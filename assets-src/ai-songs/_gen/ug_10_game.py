@@ -1,4 +1,5 @@
-# UG 10「愛してるゲーム」（仮）I Love You, Your Move — 重音テト（キュート）のボカロ。Kawaii future bass。4分の4・210・ロ長調。153小節・約2分56秒（Instagram 用に3分以内）。
+# UG 10「愛してるゲーム」（仮）I Love You, Your Move — 重音テト（キュート）のボカロ。Kawaii future bass。4分の4・150・ロ長調。153小節・約4分8秒。
+# 2026-11-29 人間「愛してるゲームのテンポ150にしましょう」（v1〜v4 は 210。あわせて「曲は4〜5分、インスタは1分の切り抜き」になった）
 #
 # 2026-11-29 人間「愛してるゲームというボカロ曲を作ってください。音源は透過率100と同じで。テンポ210。交互の刻みと、FX上手く使ってください」
 #   音源は「透過率100%」（kfb_04_sky.py）と同じ: ドラム crocell-punch／ギター見本の39番（L・R・ソロ。crystal・コーラスなし）／フレットレスのベース（見本の22番）／
@@ -18,7 +19,7 @@ import gtr2_lib as G2
 from groove_lib import Groove
 import re as _re
 
-S = Song("46", "game", "愛してるゲーム（仮）", "I Love You, Your Move", 210, 4, "B", "major", "カワイイ・フューチャーベース（ボカロ）")
+S = Song("46", "game", "愛してるゲーム（仮）", "I Love You, Your Move", 150, 4, "B", "major", "カワイイ・フューチャーベース（ボカロ）")
 S.kit = "crocell-punch"; S.flags = S.flags + " --space room --space-wet 0.08"
 KB = Key("B", "major")
 CHA = ["Emaj7", "F#/E", "D#m7", "G#m7", "C#m7", "F#7sus4", "Bmaj7", "D#7"]
@@ -166,7 +167,7 @@ def arp(b, k=0):
 
 
 TR = [None]
-_ss = sorted(G2.patterns("弾き語り風"), key=lambda p: (abs(p["テンポ"] - 210), -p["打数"]))
+_ss = sorted(G2.patterns("弾き語り風"), key=lambda p: (abs(p["テンポ"] - 150), -p["打数"]))
 PGL, PGR = [p["id"] for p in _ss[0:4:2]], [p["id"] for p in _ss[1:5:2]]
 GARP = ("0---1---2---1---", "0---2---1---2---", "0-1-2---1---2---", "2---1---0---1---")
 
@@ -224,7 +225,7 @@ GM = Groove("twobeat")
 NO = "................"
 BM = ("r-r-r-r-5-r-R-r-", "r-r-r-r-r-5-R-5-", "r---r-r-5---r-r-", "r-r-5-r-R-r-3-5-")      # ベース（2ビート）: 8分で根音、ときどき5度とオクターブへ
 BL = ("r-------5---R---", "r-----3-5-------", "r-------R---5-3-", "r---5---R-9-R-5-")
-SOLO_PH = [p["id"] for p in sorted(G2.phrases(offbeat16=6, min_single=6), key=lambda p: (abs(p["テンポ"] - 210), p["id"]))[:6]]
+SOLO_PH = [p["id"] for p in sorted(G2.phrases(offbeat16=6, min_single=6), key=lambda p: (abs(p["テンポ"] - 150), p["id"]))[:6]]
 
 
 def full(b, i, k=0, gtr=True):
@@ -333,7 +334,7 @@ for b, hits in FXH.items():
     if hits: FXT.bar(b, " ".join(out))
 SL.end(S.nb); SR.end(S.nb); LS.end(S.nb)
 S.fade_out = 0
-S.desc = ("仮: 重音テトのカワイイ・フューチャーベース（210・ロ長調・約2分56秒）。「あいしてる」と言い合って先に照れたほうが負けの遊び。冗談のふりをした本音が、最後に引き分けになる。"
+S.desc = ("仮: 重音テトのカワイイ・フューチャーベース（150・ロ長調・約4分8秒）。「あいしてる」と言い合って先に照れたほうが負けの遊び。冗談のふりをした本音が、最後に引き分けになる。"
           "音源は「透過率100%」と同じ。リードギターのソロで始まり、テンポを落として終わる。交互の刻み（左ギター・ベルのピアノ・右ギター・プラック）と、照れた所の心臓の音。自作")
 finish(S, LY, V, 0, flat=True)
 
@@ -350,8 +351,7 @@ if VOCAL:
     voice_by_scene(path, S, {}, default="cute", tweak={"cute": {"formant": 1.15, "consonant": 2.0, "glide": 0.7, "legato": 0.0, "eq": [["peak", 220, 0.8, 1], ["peak", 1600, 1.2, 0], ["peak", 2600, 2.0, 4], ["hshelf", 6500, 0.7, 10]], "deess": -5.0}})
     sing_ends(path, S, human=0.3)
     js = load(path)
-    for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0; v["throw"] = 0.0     # v4: 210 では句の終わりのやまびこが次の句に重なるので外す
-    js["vocalLevel"] = round(js.get("vocalLevel", 0.6) * 0.75, 3)                                   # v4: 伴奏だけのサビは 7.22 点なのに、歌が入ると 6.4 点に下がった → 歌を少し下げる
+    for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0;               # v5（150）: 句の終わりのやまびこは元にもどす
     save(path, js)
 js = load(path); drum_center(js)
 if VOCAL:                                                                           # 歌のあるサビは、広い和音とかけ上がりを 0.8 倍（透過率100% と同じ）
