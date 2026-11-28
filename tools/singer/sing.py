@@ -759,6 +759,7 @@ def declick(x, sr, amount=1.0):
 
 def voiced_mask(x, sr):
     """声が出ている所（音程のある所）は 1、息・子音（音程のない所）は 0 の、なめらかな目印（サンプルごと）"""
+    if np.ndim(x) > 1: x = np.asarray(x).mean(1)                              # 2026-11-29: 左右2本の音が来ても落ちないように（短い試しの書き出しで落ちていた）
     N, H = 1024, int(sr * 0.005)
     if len(x) < N + H: return np.ones(len(x))
     n = 1 + (len(x) - N) // H
