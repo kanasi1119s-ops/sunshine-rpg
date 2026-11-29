@@ -1,4 +1,4 @@
-# UG 10「愛してるゲーム」（仮）I Love You, Your Move — 重音テト（キュート）のボカロ。Kawaii future bass。4分の4・150・変イ長調。167小節・約4分27秒。
+# UG 10「愛してるゲーム」（仮）I Love You, Your Move — 重音テト（キュート）のボカロ。Kawaii future bass。4分の4・150・変イ長調。173小節・約4分37秒。
 #
 # 2026-11-29 人間「愛してるゲームというボカロ曲を作ってください。音源は透過率100と同じで。テンポ210。交互の刻みと、FX上手く使ってください」
 #   → 同日「テンポ150にしましょう」「曲は4〜5分、インスタは1分の切り抜き」「くじからやり直そう」。前の形（v1〜v6）は ug_10_game_old.py に残した。
@@ -11,7 +11,9 @@
 #   最後に「こんどはきみが言って」と頼み、ふたりとも負け。最後の1回だけの旋律で「負けていいよ、あしたも言ってね」。
 # 交互の刻み: 左ギター → ベルのピアノ → 右ギター → プラック の順（alt）。語りでは左ギターとベルのピアノの2つだけで8分の裏を交互に（ヒップホップの切り刻み）。
 # FX: 上がる音・下がる音・逆回しのシンバル・当たる音・きらめき・低く落ちる音・グリッチ・ウインドチャイム・心臓の音（照れた所だけ）。「ヒョイ」に聞こえる音は使わない。
-# この曲だけのもの: 曲の頭のベースだけの2小節が、最後の1回だけの旋律の和音（Dbm6 → Abmaj9）を先に弾いている（最後に答え合わせになる）。
+# この曲だけのもの: 前奏（呼び出し音 → 「あいしてる」の5音を4人で回す → 照れの間 → Abmaj9）。Dbm6 → Abmaj9 は最後の1回の旋律の和音で、最後に答え合わせになる。
+# v9（2026-11-29 人間「前奏緩急つけた、交互の刻みから初めよう」）: 始まりを「ベースだけ」から「交互の刻みの前奏（8小節・緩急）」に替えた。
+# v10（同日 人間「前奏とか、曲の始まりがオリジナリティーないのが多いよねー」）: 前奏を、この曲の物語からしか出てこない形にした（呼び出し音・5音を4人で回す順番・照れの間）。
 # 歌詞: 曲名（あいしてるげーむ）はそのまま歌わない（「げーむ」は使わない）。
 from vocalo_lib import *
 import gtr2_lib as G2
@@ -33,7 +35,7 @@ def scene(name, n, kind, chs):
     assert len(chs) == n, (name, n, len(chs)); SC.append(name); S.scene(name, n, kind, chs)
 
 
-scene("ベース", 2, "intro", ["Dbm6", "Abmaj9"])
+scene("刻み", 8, "intro", ["Dbmaj7", "Eb", "Fm9", "Fm9", "Dbm6", "Dbm6", "Dbm6", "Abmaj9"])   # v10: 物語から作った前奏（呼び出し音 → 順番の回る「あいしてる」→ 照れて止まる → 全員）
 scene("通話", 8, "verse", QT)
 scene("はじめよう", 4, "pre", ["Gbmaj7", "Fm7", "Dbm6", "Eb"])
 scene("決まり", 16, "verse", NEW * 2)
@@ -246,11 +248,52 @@ def quiet(b, i, k=0): GQ.drums(D, b, i + k)
 def light(b): D.set(b, "X.........X.....", NO, "..x...x...x...x.")
 
 
+
+ROT = [0]
+def rot_bar(b, step, k0=0):
+    """「あ・い・し・て・る」の5つの音（サビの頭 6' 5' 4' 3' 1'）を、ベルのピアノ → プラック → 左ギター → リード の4つで順番に回す（k0＝通しの番号）"""
+    mot = [77, 75, 73, 72, 68]                                                          # F5 Eb5 Db5 C5 Ab4（変イ長調の 6' 5' 4' 3' 1'）
+    n = int(4 / step); outs = {"e": [], "p": [], "l": []}; tm = {"e": 0.0, "p": 0.0, "l": 0.0}; gl = ["."] * 16
+    c = simple(S.chords[b]); shL = G2.low_shape(c, with_third=True)
+    for s_ in range(n):
+        k = k0 + s_; who = "epgl"[k % 4]; at = s_ * step; pitch = mot[k % 5]
+        if who == "g":
+            q = int(at / 0.25); gl[q] = str(k % 3)
+            for z in range(q + 1, min(16, q + int(step / 0.25))): gl[z] = "-"
+            continue
+        if at - tm[who] > 1e-6: outs[who].append(f"R:{at - tm[who]:g}")
+        outs[who].append(f"{N(pitch + (12 if who == 'p' else 0))}:{step * 0.9:g}"); tm[who] = at + step * 0.9
+    for who, tr in (("e", EPX), ("p", ARP), ("l", HOOK)):
+        if outs[who]:
+            if 4 - tm[who] > 1e-6: outs[who].append(f"R:{4 - tm[who]:g}")
+            tr.bar(b, " ".join(outs[who]))
+    if any(x != "." for x in gl): G2.arp(SL, b, "".join(gl), shL[-3:])
+
+
 _last = [None]
 for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1
-    if n == "ベース":                                                   # 始まり: ベースだけ（最後の1回の旋律の和音 Dbm6 → Abmaj9 を先に弾く）
-        bass(b, ("r-------5---7-..", "r-----3-5---R---")[i])
+    if n == "刻み":                                                     # 前奏（v10）: この曲の物語だけの始まり
+        #   1〜2小節: 通話の呼び出し音を楽器で（ベルのピアノ「トゥルル、トゥルル」→ プラックが1つ上で返す）
+        #   3〜6小節: サビの「あ・い・し・て・る」の5つの音を、4つの楽器（ベルのピアノ → プラック → 左ギター → リード）で順番に回す。
+        #            5音を4人で回すので、回るたびに言い出す楽器がずれる＝「順番が回る遊び」。8分 → 16分で速くなる（急）
+        #   7小節: 照れて全員が止まり、心臓の音だけ（間）。8小節: 全員で Abmaj9（最後の1回の旋律の和音を先に聞かせる）
+        if i in (0, 1):
+            tr = EPX if i == 0 else ARP; base = 80 if i == 0 else 84; sh_ = 0 if i == 0 else 2
+            tr.bar(b, f"{N(base + sh_)}:0.25 {N(base - 3 + sh_)}:0.25 {N(base + sh_)}:0.25 R:0.25 {N(base + sh_)}:0.25 {N(base - 3 + sh_)}:0.25 {N(base + sh_)}:0.25 R:2.25")
+            if i == 1: fxh(b, 2, "rev", 2)
+            pad(b, 64)                                                  # v11: 呼び出し音だけだと -36dB と小さすぎたので、うすいパッドを下に敷く
+        elif i in (2, 3, 4, 5):
+            step = 0.5 if i < 4 else 0.25; rot_bar(b, step, k0=ROT[0]); ROT[0] += int(4 / step)
+            if i == 2: D.set(b, "X.......X.......", NO, NO)
+            if i == 3: D.set(b, "X.......X.......", "....x.......x...", NO); bass(b, "r---------------")
+            if i == 4: GM.drums(D, b, 0); bass(b, BM[0]); fxh(b, 0, "riser", 8)
+            if i == 5: GM.drums(D, b, 1); bass(b, BM[1]); D.S[b] = D.S[b][:8] + "x.x.xxxx"
+        elif i == 6:
+            heart(b); fxh(b, 3.5, "glitch", 0.5)                        # 照れた間: 心臓の音だけ
+        else:
+            GM.drums(D, b, 2); bass(b, "r-----3-5---R---"); saw(b, "x--x--x-x-------"); pad(b, 64); swell(b); crash(D, b, "C2", 4)
+            fxh(b, 0, "impact", 2); fxh(b, 0.5, "kira", 1); D.set(b, D.K[b][:12] + "....", D.S[b][:12] + "....", D.H[b][:12] + "....")
     elif n == "通話":                                                   # 通話の夜: 右ギターの分散和音・パッド・ベース。5小節めから軽い4つ打ち（たてノリ）
         garp(b, i); pad(b, 64); bass(b, BL[i % 4])
         if i >= 4: quiet(b, i)
@@ -379,6 +422,12 @@ if VOCAL:                                                                       
             for name in ("サビ1", "サビ2", "サビ3", "サビ半"):
                 for b in S.sc(name): g[b] = round(g[b] * 0.8, 4)
             p_["barGain"] = g[:S.nb]
+INTRO_G = (1.0, 1.0, 0.75, 0.85, 0.95, 1.0, 1.0, 1.0)                                # 前奏の刻みの強さ（だんだん強く）
+for p_ in js["parts"]:
+    if any(k_ in p_["role"] for k_ in ("Lギター", "Rギター", "交互の刻み", "かけ上がり", "フックのシンセ")):
+        g = list(p_.get("barGain", [1] * S.nb)) + [1] * S.nb
+        for j_, b in enumerate(S.sc("刻み")): g[b] = round(g[b] * INTRO_G[j_], 4)
+        p_["barGain"] = g[:S.nb]
 js["guitarWobble"] = False
 GM.apply(js)
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and (not VOCAL or p_.get("patch") != "kfbSineLead")]   # 歌の版: 歌をなぞるリードはパートごと外す
