@@ -11,7 +11,7 @@
 #           A#5 レコードのパチパチ（3秒）  B5 タンバリン  C6 シェイカー  C#6 ウッドブロック（高い）  D6 ウッドブロック（低い）  D#6 グリッチ（細かく刻む）
 #   2026-11-28 追加（人間「キーボード、シンセ、DJ、FX」「雪とクリスマスとあなたと私」）。DJ の音と冬の音:
 #   2026-11-29 追加（人間「スカイダイビング。ヘリの音も入れて」）:
-#           A#6 ヘリのローター（すぐそばで浮かんでいる。4秒・くり返して使える）  B6 遠くのヘリ（こもった音・4秒）  C7 落ちていく風（風を切る音・4秒）
+#           A#6 ヘリ（本物の録音。OpenGameArt「Helicopter Sounds」aquinn・CC0 の4秒）  B6 遠くのヘリ（同じ録音をこもらせた音・4秒）  C7 落ちていく風（風を切る音・4秒）
 #           音の高さは動かさない（「ヒョイ」に聞こえないように。近づく・遠ざかるは音量とこもり方だけ）
 #           E6 スクラッチ（前・後ろの2回こする「ベイビー」）  F6 スクラッチ（短く3回「チャープ」）  F#6 テープストップ（回転が止まって音が下がる）
 #           G6 巻きもどし（逆回しで速く戻る）  G#6 そりの鈴（じゃらん）  A6 雪のきらめき（やわらかく高い粒・3秒）
@@ -220,21 +220,46 @@ def _rotor(n, rate=5.4, far=False):
     t = np.arange(n) / SR
     ph = (t * rate) % 1.0                                              # 羽根が1回通るごとの「バッ」
     slap = np.exp(-ph / 0.045) * (1 + 0.15 * np.sin(2 * np.pi * 0.7 * t))
-    body = lp(noise(n), 260 if far else 900) * slap * 1.4               # 空気をたたく音
+    body = lp(noise(n), 260 if far else 900, 4) * slap * 1.4               # 空気をたたく音
     thump = np.sin(2 * np.pi * 52 * t) * np.exp(-ph / 0.06) * 0.9          # 低い「ドッ」
     whine = (np.sin(2 * np.pi * 880 * t) * 0.05 + np.sin(2 * np.pi * 1320 * t) * 0.025) * (0.6 if far else 1.0)   # タービンの「キーン」（音程は一定）
-    x = body + thump + whine + lp(noise(n), 400) * 0.25
-    return lp(x, 700) if far else x
+    x = body + thump + whine + lp(noise(n), 400, 4) * 0.25
+    return lp(x, 700, 4) if far else lp(x, 5000, 4)
 
 
-def heli(side): t = t_(4.0); x = _rotor(len(t)); return x * np.minimum(1, t / 0.15) * np.minimum(1, (4.0 - t) / 0.15)
-def heli_far(side): t = t_(4.0); x = _rotor(len(t), 5.4, True); return x * np.minimum(1, t / 0.2) * np.minimum(1, (4.0 - t) / 0.2)
+_HELI = None
+def _heli_rec():
+    """2026-11-29 人間「ヘリのFXを手に入れるか作っていいよ」→ 本物の録音（OpenGameArt「Helicopter Sounds」aquinn・CC0）の 25.0〜29.0 秒（羽根が 毎秒6〜7回、近くで安定している所）を使う。
+    元: assets-src/sfx/opengameart-helicopter/helicopter_0.mp3（docs/assets-credits.md に記録）。読めないときは合成の音（_rotor）にもどる"""
+    global _HELI
+    if _HELI is None:
+        src = os.path.join(ROOT, "assets-src", "sfx", "opengameart-helicopter", "helicopter_0.mp3")
+        try:
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-ss", "25.0", "-t", "4.0", "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+            _HELI = np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).astype(np.float64)
+        except Exception:
+            _HELI = False
+    return _HELI
+
+
+def heli(side):
+    r = _heli_rec(); t = t_(4.0)
+    if r is False: x = _rotor(len(t))
+    else: x = hp(r[:len(t), int(side) % 2], 40, 2); x = np.pad(x, (0, len(t) - len(x)))
+    return x * np.minimum(1, t / 0.15) * np.minimum(1, (4.0 - t) / 0.15)
+
+
+def heli_far(side):              # 遠くのヘリ: 同じ録音を こもらせて（高い音を切って）小さく
+    r = _heli_rec(); t = t_(4.0)
+    if r is False: x = _rotor(len(t), 5.4, True)
+    else: x = lp(r[:len(t), int(side) % 2], 650, 4); x = np.pad(x, (0, len(t) - len(x)))
+    return x * np.minimum(1, t / 0.2) * np.minimum(1, (4.0 - t) / 0.2)
 
 
 def wind(side):                  # 落ちていく風: 風を切る「ゴォー」（帯のノイズが ゆっくり ふくらむ・しぼむ）
     t = t_(4.0); n = len(t)
     g = 0.7 + 0.3 * np.sin(2 * np.pi * (0.45 + 0.05 * side) * t + rng.uniform(0, 6))
-    x = bp(noise(n), 250, 2600) * g + hp(noise(n), 4000) * 0.15 * g
+    x = lp(bp(noise(n), 150, 1800) * g + bp(noise(n), 2000, 5000) * 0.05 * g, 6000, 4)
     return x * np.minimum(1, t / 0.3) * np.minimum(1, (4.0 - t) / 0.3)
 
 

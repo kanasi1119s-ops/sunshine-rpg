@@ -227,6 +227,14 @@
 | smpldsnds/supersaw・Hydrogen のドラムキット・FreePats の古い SF2 | GitHub ほか | GPL（作曲ソフト全体に影響するおそれ） |
 | Michael Fischer の TR-808 サンプルほか「無料」とだけあるドラムマシンの音 | — | 再配布の許可が書かれていない |
 
+## 作曲ソフト用の効果音（2026-11-29、人間「ヘリのFXを手に入れるか作っていいよ」→ 下のファイルのダウンロードを人間が承認。作曲ソフト専用で、ゲーム本体 `dist/` には入れていない）
+
+| 素材 | 入手元 | 規約の要点 | クレジット |
+|---|---|---|---|
+| Helicopter Sounds（`helicopter_0.mp3`・37秒・ヘリの音いくつか） | OpenGameArt https://opengameart.org/content/helicopter-sounds （作者 aquinn） | CC0（パブリックドメイン。商用・加工・再配布・ゲームへの組み込み可） | 不要（任意で「Helicopter Sounds by aquinn (CC0)」） |
+
+- 元のファイル: `assets-src/sfx/opengameart-helicopter/helicopter_0.mp3`。kawaiiFx（`tools/soundfont/build-kawaii-fx.py`）の A#6（ヘリ・近い）・B6（遠くのヘリ＝同じ音をこもらせたもの）に、4秒を切り出して入れた。
+
 ## 使わないと決めた素材（2026-10-14、音源の調査で外したもの）
 
 | 素材 | URL | 外した理由 |
