@@ -10,6 +10,9 @@
 #           F#5 ハードなキック（歪ませた長い尾）  G5 インパクト（ドーン）  G#5 サブドロップ（低い音が落ちる）  A5 レーザー（ピュン）
 #           A#5 レコードのパチパチ（3秒）  B5 タンバリン  C6 シェイカー  C#6 ウッドブロック（高い）  D6 ウッドブロック（低い）  D#6 グリッチ（細かく刻む）
 #   2026-11-28 追加（人間「キーボード、シンセ、DJ、FX」「雪とクリスマスとあなたと私」）。DJ の音と冬の音:
+#   2026-11-29 追加（人間「スカイダイビング。ヘリの音も入れて」）:
+#           A#6 ヘリのローター（すぐそばで浮かんでいる。4秒・くり返して使える）  B6 遠くのヘリ（こもった音・4秒）  C7 落ちていく風（風を切る音・4秒）
+#           音の高さは動かさない（「ヒョイ」に聞こえないように。近づく・遠ざかるは音量とこもり方だけ）
 #           E6 スクラッチ（前・後ろの2回こする「ベイビー」）  F6 スクラッチ（短く3回「チャープ」）  F#6 テープストップ（回転が止まって音が下がる）
 #           G6 巻きもどし（逆回しで速く戻る）  G#6 そりの鈴（じゃらん）  A6 雪のきらめき（やわらかく高い粒・3秒）
 import os, sys, subprocess
@@ -213,13 +216,36 @@ def snowfall(side):              # 雪のきらめき: やわらかく高い粒�
     return x + lp(bp(noise(n), 3000, 9000), 8000) * 0.02
 
 
+def _rotor(n, rate=5.4, far=False):
+    t = np.arange(n) / SR
+    ph = (t * rate) % 1.0                                              # 羽根が1回通るごとの「バッ」
+    slap = np.exp(-ph / 0.045) * (1 + 0.15 * np.sin(2 * np.pi * 0.7 * t))
+    body = lp(noise(n), 260 if far else 900) * slap * 1.4               # 空気をたたく音
+    thump = np.sin(2 * np.pi * 52 * t) * np.exp(-ph / 0.06) * 0.9          # 低い「ドッ」
+    whine = (np.sin(2 * np.pi * 880 * t) * 0.05 + np.sin(2 * np.pi * 1320 * t) * 0.025) * (0.6 if far else 1.0)   # タービンの「キーン」（音程は一定）
+    x = body + thump + whine + lp(noise(n), 400) * 0.25
+    return lp(x, 700) if far else x
+
+
+def heli(side): t = t_(4.0); x = _rotor(len(t)); return x * np.minimum(1, t / 0.15) * np.minimum(1, (4.0 - t) / 0.15)
+def heli_far(side): t = t_(4.0); x = _rotor(len(t), 5.4, True); return x * np.minimum(1, t / 0.2) * np.minimum(1, (4.0 - t) / 0.2)
+
+
+def wind(side):                  # 落ちていく風: 風を切る「ゴォー」（帯のノイズが ゆっくり ふくらむ・しぼむ）
+    t = t_(4.0); n = len(t)
+    g = 0.7 + 0.3 * np.sin(2 * np.pi * (0.45 + 0.05 * side) * t + rng.uniform(0, 6))
+    x = bp(noise(n), 250, 2600) * g + hp(noise(n), 4000) * 0.15 * g
+    return x * np.minimum(1, t / 0.3) * np.minimum(1, (4.0 - t) / 0.3)
+
+
 SOUNDS = [(60, "bubble", bubble), (61, "drop", drop), (62, "sparkle-up", sparkle(True)), (63, "sparkle-down", sparkle(False)), (64, "squeak", squeak),
           (65, "boing", boing), (66, "riser", riser), (67, "downer", downer), (68, "revcym", revcym),
           (69, "kick", kick), (70, "snare", snare), (71, "clap", clap), (72, "snap", snap), (73, "hat-closed", hat_c), (74, "hat-open", hat_o),
           (75, "rim", rim), (76, "tom-hi", tom(330)), (77, "tom-lo", tom(170)),
           (78, "hardkick", hardkick), (79, "impact", impact), (80, "subdrop", subdrop), (81, "laser", laser), (82, "vinyl", vinyl), (83, "tamb", tamb),
           (84, "shaker", shaker), (85, "wood-hi", wood(1250)), (86, "wood-lo", wood(820)), (87, "glitch", glitch),
-          (88, "scratch-baby", scratch_baby), (89, "scratch-chirp", scratch_chirp), (90, "tapestop", tapestop), (91, "rewind", rewind), (92, "sleigh", sleigh), (93, "snowfall", snowfall)]
+          (88, "scratch-baby", scratch_baby), (89, "scratch-chirp", scratch_chirp), (90, "tapestop", tapestop), (91, "rewind", rewind), (92, "sleigh", sleigh), (93, "snowfall", snowfall),
+          (94, "heli", heli), (95, "heli-far", heli_far), (96, "wind", wind)]
 lines = []; longest = 0
 for key, name, fn in SOUNDS:
     x = stereo(fn); x -= x.mean(0)
