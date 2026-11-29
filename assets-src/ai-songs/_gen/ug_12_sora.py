@@ -161,8 +161,41 @@ def solo(b, i):
         _last[0] = G2.play_phrase(LS, b, SOLO_PH[(i // 2) % len(SOLO_PH)], [simple(S.chords[b]), simple(S.chords[b + 1])], {8, 10, 0, 1, 3, 5, 7}, start=_last[0], lo=59, hi=82)
 
 
+# v5（人間「ドラムプログレッシブでもいいかも」）: 盛り上がる場面（サビ・フック・落下・ドロップ）のドラムをプログレ風にする。
+#   気に入られたプログレの譜面（drum-refs/prog100-naked.json）の要素: 3・3・2 のキックとライドのベル、5つずつのかたまり、リニアのフィル、3連16分のタム下り。
+#   ふつうの場面（機内・合図・静か など）は今までどおりシンプルに（全部に当てはめると「ぐじゃぐじゃ」になる）
+PK = ("X..X..X..X..X.X.", "X.....X...X..X..", "X..X..X...X.X...", "X..X..X.........")
+PS = ("....X.......X...", "....X..o.o..X...", "....X.......X.o.", "....X.......X...")
+RIDE = ("F2:0.5! D2:0.5 D2:0.5 F2:0.5! D2:0.5 D2:0.5 F2:0.5! D2:0.5", "F2:0.5! D2:0.5 D2:0.5 F2:0.5! D2:0.5 D2:0.5 F2:0.5! D2:0.5")
+H5 = "X....X....X....X"                                                            # 5つずつのかたまり（4拍子の上に5）
+
+
+def bass_k(kp):
+    """キックの位置に合わせたベース（キックで根音、3回めごとに5度）"""
+    out = []; n = 0
+    for j, c in enumerate(kp):
+        if c in "Xx": out.append("5" if n % 3 == 2 else "r"); n += 1
+        else: out.append("-" if out else ".")
+    return "".join(out)
+
+
+def prog(b, i, five=False):
+    k = i % 4; kp, sp = PK[k], PS[k]
+    if k == 3:                                                                     # 4小節め: 後半2拍はリニアのフィル（キック・スネア・タムを1打ずつ）
+        kp = "X..X..X.X..X..X."; sp = "....X....X..X..X"
+        D.tom(b, "R:2.5 A3:0.25 R:0.5 F3:0.25 R:0.5") if i % 8 != 7 else D.tom(b, "R:3 A3:0.1667 A3:0.1667 F3:0.1667 F3:0.1667 D3:0.1667 A2:0.1665!")
+        if i % 8 == 7: kp = kp[:12] + "...."; sp = sp[:12] + "...."                  # 8小節め: 最後の1拍は3連16分のタム下り
+    D.set(b, kp, sp, H5 if five else (NO if k != 2 else "X.x.X.x.X.x.X.x."))
+    if not five and k != 2 and k != 3: D.R.bar(b, RIDE[k % 2])
+    if i % 8 == 0: crash(D, b, "C2", 4)
+    bass(b, bass_k(kp))
+
+
 def full(b, i, gtr=True, stab=True):
-    GM.drums(D, b, i); bass(b, GM.B[i % 4]); keys(b, GM.C[i % 4])
+    n_ = S.scene_of(b)[0]
+    if n_ in ("サビ1", "サビ2", "サビ3", "フック", "落下", "ドロップ"): prog(b, i, five=n_ in ("ドロップ", "フック") and i % 2 == 1)
+    else: GM.drums(D, b, i); bass(b, GM.B[i % 4])
+    keys(b, GM.C[i % 4])
     if stab: saw(b, ("x..x..x...x..x..", "x..x..x...x.x...")[i % 2])
     if gtr: strum(b, i, right=True, left=False)
 
