@@ -9,7 +9,7 @@
 # 前奏の中身（物語から作る）: すぐそばのヘリのローター → ヘッドセットごしのような、こもったギター39がパラシュートの旋律（サビ半）を先に弾く → ドアのすき間の風 → ドアが開く。
 # この曲だけのもの: ヘリと風の音（kawaiiFx に新しく作った A#6 ヘリ・B6 遠くのヘリ・C7 風。音の高さは動かさない）。パラシュートが開く所で、4つ打ちから急に半分の速さになる。
 #   自由落下のサビで Cmaj7 → Dmaj7（半音下の明るい和音へ外れる）。
-# 音: ギター39（R・ソロの2本。crystal・コーラスなし。L も入れると点が 0.4〜0.6 下がったので、L は使わない（v2））／ガラスのピアノ surgeKeysAliasGlassPiano2／明るいパッド surgePadBright／スーパーソウ kfbSupersaw（刻み）／
+# 音: ギター39（v4 から R の和音だけ。人間「ギターの音和音だけでいいかなー」。v3 までは R・ソロの2本。crystal・コーラスなし。L も入れると点が 0.4〜0.6 下がったので、L は使わない（v2））／ガラスのピアノ surgeKeysAliasGlassPiano2／明るいパッド surgePadBright／スーパーソウ kfbSupersaw（刻み）／
 #   プラックのかけ上がり surgeNicePluck／ベース surgeBassPop＋kfbSub／ドラム crocell-punch／効果音 kawaiiFx。鳴りはじめの音の高さは測った（動かない）。
 # 歌詞: 曲名の言葉（空を泳ぐ）はそのまま歌わない。
 from vocalo_lib import *
@@ -64,7 +64,7 @@ GL = [S.track(f"Lギター{i + 1}弦め", "guitar", **C39(0.12, -0.55, gainDb=-4
 GR = [S.track(f"Rギター{i + 1}弦め", "guitar", **C39(0.115, 0.55, gainDb=-4)) for i in range(6)]
 GS = [S.track(f"ソロのギター{i + 1}弦め", "guitar", **C39(0.22, 0.1, reverb=0.2)) for i in range(6)]
 SL, SR, LS = G2.Strummer(GL, S, 41), G2.Strummer(GR, S, 62), G2.Strummer(GS, S, 13); SL.gap = SR.gap = 0.0
-GH = S.track("ヘッドセットごしのギター（前奏と終わり）", "guitar", **C39(0.22, -0.1, reverb=0.25, fx=[LP(1600)]))
+GH = S.track("ヘッドセットごしのピアノ（前奏と終わり）", "keys", patch="surgeKeysAliasGlassPiano2", volume=0.12, pan=-0.1, reverb=0.3, fx=[LP(1600)])   # v4: ギターは和音だけにしたので、旋律はピアノに
 KEY = [S.track(f"ガラスのピアノ{i + 1}", "keys", patch="surgeKeysAliasGlassPiano2", volume=0.055, pan=(-0.2, 0, 0.2, 0.1)[i], reverb=0.22, fx=[LP(6500)]) for i in range(4)]
 PAD = [S.track(f"明るいパッド{i + 1}", "pad", patch="surgePadBright", volume=0.05, pan=(-0.3, 0.3, 0)[i], reverb=0.35, fx=[LP(5000)]) for i in range(3)]
 SAW = [S.track(f"スーパーソウの刻み{i + 1}", "lead", patch="kfbSupersaw", volume=0.05, pan=(0, 0.3, -0.3, 0.15)[i], reverb=0.2, duck=0.3, fx=rack_supersaw(lp=4500, wide=0.4)) for i in range(4)]
@@ -127,6 +127,7 @@ def arp(b, k=0):
 TR = [None]; TL = [None]
 _ss = sorted(G2.patterns("弾き語り風"), key=lambda p: (abs(p["テンポ"] - 170), -p["打数"]))
 PGL, PGR = [p["id"] for p in _ss[0:4:2]], [p["id"] for p in _ss[1:5:2]]
+PSOFT = [p["id"] for p in sorted(G2.patterns("弾き語り風"), key=lambda p: (p["打数"], abs(p["テンポ"] - 170)))[:2]]   # 打つ数の少ない型（静かな場面）
 GARP = ("0---1---2---1---", "0---2---1---2---", "0-1-2---1---2---", "2---1---0---1---")
 
 
@@ -139,7 +140,9 @@ def strum(b, i, right=True, left=True):
 
 
 def garp(b, i):
-    TR[0] = G2.triad(simple(S.chords[b]), TR[0], top_lo=64, top_hi=71, groups=((2, 3, 4), (3, 4, 5))); G2.arp(SR, b, GARP[i % 4], TR[0])
+    """v4（人間「ギターの音和音だけでいいかなー」）: 分散和音（1音ずつ）をやめ、打つ数の少ないゆったりしたかき鳴らし（和音）にした"""
+    c = simple(S.chords[b]); TR[0] = G2.triad(c, TR[0], top_lo=64, top_hi=71, groups=((2, 3, 4), (3, 4, 5)))
+    G2.play(SR, b, PSOFT[i % len(PSOFT)], TR[0], half=0, human=0.6, single=False)
 
 
 def fill(b, kind):
@@ -264,7 +267,7 @@ for b in range(S.nb):
     elif n in ("飛ぶ", "ゆらゆら"):                                       # 飛び出した瞬間・ゆらゆら: ドラムなし（ゆらゆらは後半だけ軽く）。分散和音とパッド
         pad(b, 66); (garp(b, i) if not (n == "ゆらゆら" and i >= 8) else None); arp(b, i) if i % 2 == 1 else None
         if n == "飛ぶ" and i < 2: wind(b, 4)
-        if n == "ゆらゆら" and i >= 8: light(b, i); solo(b, i)
+        if n == "ゆらゆら" and i >= 8: light(b, i); strum(b, i, right=True, left=False)
         if i == 0: fxh(b, 0, "kira", 2)
         if last: fxh(b, 0, "riser", 4)
     elif n in ("サビ1", "サビ2", "サビ3"):                                # サビ: 4つ打ちで全員
@@ -278,7 +281,7 @@ for b in range(S.nb):
         if i == 0: wind(b, 4)
         if last: fxh(b, 2, "rev", 2)
     elif n == "フック":                                                   # ギター39のソロ
-        full(b, i, gtr=False); solo(b, i); pad(b, 66)
+        full(b, i); arp(b, i); pad(b, 66)                                  # v4: ギターのソロをやめ、かき鳴らしの和音とプラックのかけ上がり
         if i == 0: crash(D, b, "C2", 4); fxh(b, 0, "impact", 2)
         if last: fill(b, 0)
     elif n == "高度計":
@@ -305,7 +308,7 @@ for b in range(S.nb):
         if i == 7: fill(b, 3)
         if last: fill(b, 0); fxh(b, 0, "riser", 4)
     elif n == "ドロップ":                                                 # いちばんの山: ギター39のソロとスーパーソウ、風
-        full(b, i, gtr=False); solo(b, i)                                # ソロの間は L・R のギターを休ませる（重なると点が下がった）
+        full(b, i); arp(b, i)                                              # v4: ギターのソロをやめ、かき鳴らしの和音とプラックのかけ上がり
         if i == 0: fxh(b, 0, "subdrop", 4); crash(D, b, "C2", 4)
         if i == 4: crash(D, b, "C2", 4)
         if last: D.set(b, "X.......X.......", "........X.x.XXXX", NO); fxh(b, 0, "down", 4)
@@ -335,7 +338,7 @@ finish(S, LY, V, 0, flat=True)
 from vt3x_lib import *
 path = sys.argv[1]
 js = load(path); print("  ギターの強さ:", SL.velocity(js) + SR.velocity(js) + LS.velocity(js)); save(path, js)
-final_gain(path, {"カウント": 1.5, "飛ぶ": 1.5, "静か": 1.0, "サビ3": 0.5, "ドロップ": 0.5})
+final_gain(path, {"前奏": 1.5, "カウント": 1.5, "飛ぶ": 1.5, "静か": 1.0, "サビ3": 0.5, "ドロップ": 0.5})
 if VOCAL:
     backing(path, 0.9)
     remark(path, S, std_mark(("chorus",)))
