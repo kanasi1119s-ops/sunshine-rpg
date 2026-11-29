@@ -1,7 +1,7 @@
 """HUMMING RELAY の1曲ぶんの YouTube サムネイル（1280×720）。アルバムのサムネ（yt_thumbnail_humming_relay.py）と同じ形: 舞台の絵・左の歌詞ボードに文字・右の台にテト。
   python3 yt_thumbnail_song.py <曲番号> <songs.tsv> <1行の紹介（日本語）> <出力.jpg>
 テトは、目の穴を埋めた切り抜き（/tmp/yt2/tm。tools/mv/fix_cutout_eyes.py を通したもの）の 052 コマを使う。"""
-import sys, numpy as np, cv2
+import sys, os, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 NO, TSV, TAG, OUT = sys.argv[1:5]
 rows = {r[0]: r for r in (l.rstrip("\n").split("\t") for l in open(TSV, encoding="utf-8")) if r and r[0]}
@@ -29,7 +29,8 @@ for b_ in range(30):
     x = int(140 + b_ * 25.2); h = int(hs[b_] * 330)
     for yy in range(930 - h, 930, 7): dg.rectangle((x, yy, x + 18, yy + 4), fill=(220, 50, 100, 95))
 bg = Image.alpha_composite(bg, gl)
-bg = txt(bg, (X, 165), f"HUMMING RELAY   {NO} / 25", fitf(FE, f"HUMMING RELAY   {NO} / 25", 36, 740), (255, 150, 180, 255), stroke=2)
+HEAD = os.environ.get("THUMB_HEAD", f"HUMMING RELAY   {NO} / 25")                         # 2026-11-29: 1曲だけの動画は SUNSHINE PIXEL SOUND
+bg = txt(bg, (X, 165), HEAD, fitf(FE, HEAD, 36, 740), (255, 150, 180, 255), stroke=2)
 # 曲名（日本語）: 長ければ「、」や助詞のあとで2行に分ける
 def split(t):
     if ImageFont.truetype(FJ, 96).getbbox(t)[2] <= 740: return [t]
