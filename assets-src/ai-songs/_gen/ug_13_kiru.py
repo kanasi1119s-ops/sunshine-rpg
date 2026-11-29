@@ -121,18 +121,108 @@ def grid_notes(pat, pitch_of):
     return " ".join(out)
 
 
-# ---- ギター（プログレメタルのリフ）。低い B のきざみに、3・3・2 や 5つずつのかたまり ----
-RIFFS = {"332": "X-.x-.X-.x-.X-x-", "5": "X-x-.X-x-.X-x-.x", "gal": "X.xxX.xxX.xxX.xx", "stab": "X-------....X---", "long": "X---------------", "chug": "x.x.x.x.x.x.x.x."}
-def guitar(b, kind, clear=True):
-    ch = S.chords[b]; r = low_root(ch); pat = RIFFS[kind]
-    RIFF.bar(b, grid_notes(pat, lambda i: r))
-    if clear: RIFFC.bar(b, grid_notes(pat, lambda i: r + 12))
-    RL.bar(b, grid_notes(pat, lambda i: r)); RH.bar(b, grid_notes(pat, lambda i: r + 7))
+# ---- 音の階段（ロ短調の音。和音にぶつかる音は外す）----
+SCALE = {11, 1, 2, 4, 6, 7, 9}
+def ladder(b, lo):
+    """その小節の根音から上下に、使える音を並べる。返り値 (並び, 根音の位置)"""
+    ch = S.chords[b]; r = low_root(ch, lo); cp = {x % 12 for x in voice(ch, 60, 4)}
+    ok = {pc for pc in SCALE if pc in cp or not any((pc - c) % 12 in (1, 11) for c in cp)} | cp
+    L = [m for m in range(r - 12, r + 25) if m % 12 in ok]
+    return L, L.index(r)
 
+def tone(L, z, ch, r):
+    """riff の1文字 → 音。0〜9＝根音から上へ何段目、a/b＝下へ1・2段、p＝半音上（フリジアンの暗さ）、f＝増4度"""
+    if ch == "p": return r + 1
+    if ch == "f": return r + 6
+    if ch in "ab": return L[z - (1 if ch == "a" else 2)]
+    return L[z + int(ch)]
+
+def riff_notes(s, pitch, kick=False):
+    """16文字の riff を音にする。休みのあとの音は強く（！）。kick=True なら、同じ所のキックの型も返す"""
+    out = []; kk = ["."] * 16; i = 0
+    while i < 16:
+        c = s[i]; L_ = 1
+        if c not in ".-":
+            while i + L_ < 16 and s[i + L_] == "-": L_ += 1
+            acc = i == 0 or s[i - 1] == "."; out.append(f"{N(pitch(c))}:{L_ * 0.25:g}" + ("!" if acc else "")); kk[i] = "X" if acc else "x"
+        else:
+            while i + L_ < 16 and s[i + L_] in ".-": L_ += 1
+            out.append(f"R:{L_ * 0.25:g}")
+        i += L_
+    return (" ".join(out), "".join(kk)) if kick else " ".join(out)
+
+
+# ---- ギター（プログレメタルのリフ）。根音のきざみだけでなく、音が動く・フリジアンの半音・7つずつのかたまりで小節をまたぐ ----
+RIFFS = {
+    "332":  ["0-.0-.7-.0-.p-4-", "0-.0-.6-.4-.3-2-", "0-.0-.7-.0-.p-4-", "0-.p-.0-.7-.6-5-"],
+    "5":    ["0-0-.4-3-.0-0-.7", "0-0-.p-0-.6-5-.4"],
+    "gal":  ["0.00p.007.006.00", "0.004.005.006.77"],
+    "chug": ["0.0.p.0.0.4.3.2.", "0.0.p.0.2.3.4.5."],
+    "stab": ["0-------....4-5-", "0-------....6-4-"],
+    "long": ["0---------------", "0-------4-------"],
+    "run":  ["0123456776543210"],
+}
+SEVEN = "0-.07-."                                                                              # 7マスのかたまり（4/4 の上で、小節をまたいでずれていく）
+GR = {}                                                                                        # 小節ごとのギターの riff（ベース・キックが合わせる）
+
+def riff_of(b, kind):
+    n, i, L, _ = S.scene_of(b)
+    if kind == "7": return "".join(SEVEN[(i * 16 + k) % 7] for k in range(16))
+    v = RIFFS[kind]; s = v[i % len(v)]
+    if i == L - 1 and kind in ("332", "5", "7", "gal") and n not in ("ソロ2", "フック3"): s = RIFFS["run"][0]   # 場面の最後: 16分で駆け上がって下りる
+    return s
+
+def guitar(b, kind, clear=True):
+    s = riff_of(b, kind); GR[b] = s
+    L, z = ladder(b, 35); r = L[z]
+    RIFF.bar(b, riff_notes(s, lambda c: tone(L, z, c, r)))
+    RL.bar(b, riff_notes(s, lambda c: tone(L, z, c, r))); RH.bar(b, riff_notes(s, lambda c: tone(L, z, c, r) + 7))
+    if clear:
+        if kind in ("long", "stab"):                                                            # 透明感の層: のばす所は、上で和音を分けて弾く
+            t = sorted(voice(S.chords[b], 64, 4)); o = (0, 1, 2, 3, 2, 1, 3, 2) if b % 2 else (0, 2, 1, 3, 0, 2, 3, 1)
+            RIFFC.bar(b, " ".join(f"{N(t[k])}:0.5" for k in o))
+        else: RIFFC.bar(b, riff_notes(s, lambda c: tone(L, z, c, r) + 12))
+
+
+# ---- ベース（メロディを持つ）。リフの場面はギターと同じ動き（ユニゾン）、歌の場面は和音の音とつなぎの音で歩く ----
+BMEL = {
+    "verse":  [("X-.x-.X-..x-x-x-", "0 0 4 2 3 4"), ("X---x-.x-.x-X-.-", "0 7 6 4 2"), ("X-.x-.X-x-x-.xx-", "0 0 2 4 5 4 2"), ("X-.x-.X-.x-.xxxx", "0 0 7 0 4 5 6 7")],
+    "light":  [("X-------..x-x---", "0 4 2"), ("X-------..x---x-", "0 6 4"), ("X-------x---x-x-", "0 2 3 4"), ("X-------..x-xxx-", "0 7 6 5 4")],
+    "chorus": [("x-x-x-x-x-x-x-x-", "0 0 7 0 0 0 4 5"), ("x-x-x-x-x-x-x-x-", "0 0 2 0 4 0 6 7"), ("x-x-x-x-x-x-x-x-", "0 7 0 7 0 4 3 2"), ("x-x-x-x-x-xxxxx-", "0 0 0 4 0 7 6 5 4 2")],
+    "half":   [("X-------x---x-x-", "0 6 5 4"), ("X-----x-x---x---", "0 2 4 7")],
+    "heavy":  [("X-----------x-x-", "0 a b"), ("X-------x-x-x-x-", "0 7 6 5 4")],
+    "quiet":  [("x---x-x-x-------", "7 9 8 7"), ("x-----x-x-x-x---", "7 6 4 2 0"), ("x---x---x-x-x-x-", "4 5 7 8 9 7"), ("x-------x-----x-", "7 4 6")],
+    "outro":  [("X-------x---x---", "0 4 2"), ("X---------------", "0")],
+}
+BCAT = {"A1": "light", "A4": "light", "A2": "verse", "A3": "verse", "A5": "verse", "サビ1": "chorus", "サビ1b": "chorus", "サビ2": "chorus",
+        "サビ3": "chorus", "サビ3b": "chorus", "B1": "half", "B2": "half", "D1": "heavy", "D2": "heavy", "静か1": "quiet", "静か2": "quiet", "終わり": "outro"}
 
 def bass(b, pat):
-    r = low_root(S.chords[b], 28)                                                             # E1 から上
-    BASS.bar(b, grid_notes(pat.replace("-", "-"), lambda i: r))
+    n, i, Lsc, _ = S.scene_of(b)
+    L, z = ladder(b, 28); r = L[z]
+    if n == "前奏" or (n not in BCAT and b not in GR):                                          # 前奏: エンジンのアイドリングに根音で合わせる
+        BASS.bar(b, grid_notes(pat, lambda k: r)); return
+    if n not in BCAT:                                                                          # リフの場面: ギターと同じ動き（1オクターブ下）
+        BASS.bar(b, riff_notes(GR[b], lambda c: tone(L, z, c, r))); return
+    g, sh = BMEL[BCAT[n]][i % len(BMEL[BCAT[n]])]; ds = sh.split(); pos = [k for k, c in enumerate(g) if c in "xX"]; assert len(ds) == len(pos), (g, sh)
+    ps = [tone(L, z, d, r) if not d.isdigit() or int(d) < 10 else r for d in ds]
+    nb = b + 1 if b + 1 < S.nb else None
+    if nb is not None and root(S.chords[nb]) != root(S.chords[b]) and pos[-1] >= 12 and BCAT[n] not in ("quiet",):   # 次の和音へ半音でつなぐ
+        nr = low_root(S.chords[nb], 28); ps[-1] = nr - 1 if abs(nr - 1 - ps[-2 if len(ps) > 1 else -1]) <= abs(nr + 2 - ps[-1]) else nr + 2
+    BASS.bar(b, _gn(g, ps))
+
+def _gn(g, ps):
+    out = []; k = 0; i = 0
+    while i < 16:
+        L_ = 1
+        if g[i] in "xX":
+            while i + L_ < 16 and g[i + L_] == "-": L_ += 1
+            out.append(f"{N(ps[k])}:{L_ * 0.25:g}" + ("!" if g[i] == "X" else "")); k += 1
+        else:
+            while i + L_ < 16 and g[i + L_] not in "xX": L_ += 1
+            out.append(f"R:{L_ * 0.25:g}")
+        i += L_
+    return " ".join(out)
 
 
 def _ch(tracks, b, pat, center, n):
@@ -168,20 +258,72 @@ def solo(b, k):
     if k % 2 == 1: ARP.bar(b, line)
 
 
-# ---- ドラム（プログレの型）----
-PK = {"332": "X..X..X..X..X.X.", "5": "X....X....X....X", "drive": "X.X...X.X.X...X.", "dbl": "X.X.X.X.X.X.X.X.", "half": "X.......X.......", "light": "X.........X....."}
-PSN = {"back": "....X.......X...", "ghost": "....X..o.o..X..o", "half": "........X.......", "none": "." * 16}
-RIDE332 = "F2:0.5! D2:0.5 D2:0.5 F2:0.5! D2:0.5 D2:0.5 F2:0.5! D2:0.5"
+# ---- ドラム: 学んだフレーズ集（GMD＝実際のドラマーの演奏 2,628個と自作の型。docs/sound/drum-phrase-library.md）から場面ごとに選ぶ ----
+#   リフの場面は、キックだけギターのリフに合わせる（プログレのユニゾン）。スネアのゴースト・ハイハットの強弱・ライド・タム・フィルは演奏のまま
+from loud25_drums import Library
+LIB = Library(seed=2161)
 NO = "." * 16
+TOMP = {"1": "C4", "2": "A3", "3": "F3", "4": "D3"}; CYMP = {"c": "C2", "g": "G2", "s": "A2", "n": "B2"}; RIDEP = {"r": "D2", "u": "F2"}
+DP = {
+    "走り出し": dict(kind="chorus", energy=(0.65, 0.95), styles=["metal", "loudrock", "rock", "metalcore"]),
+    "サビ1": dict(kind="chorus", energy=(0.65, 0.95), styles=["rock", "loudrock", "funk"]),
+    "にせ1": dict(kind="pre", energy=(0.6, 0.95), styles=["metal", "metalcore", "loudrock"]),
+    "ソロ": dict(kind="solo", energy=(0.55, 0.9), styles=["funk", "rock", "afrobeat", "latin"], need_toms=True),
+    "A1": dict(kind="verse", energy=(0.25, 0.5), styles=["funk", "soul", "hiphop", "rock"]),
+    "A": dict(kind="verse", energy=(0.4, 0.68), styles=["funk", "rock", "soul", "hiphop"]),
+    "フック": dict(kind="inter", energy=(0.6, 0.9), styles=["rock", "funk", "loudrock"]),
+    "サビ2": dict(kind="chorus", energy=(0.6, 0.9), styles=["rock", "funk", "latin"], need_ride=True),
+    "B": dict(kind="bridge", energy=(0.35, 0.7), need_ride=True),
+    "早口": dict(kind="verse", energy=(0.8, 1.0), styles=["metal", "metalcore", "punk"]),
+    "ドロップ": dict(kind="break", energy=(0.85, 1.0), styles=["metalcore", "metal", "loudrock"]),
+    "D": dict(kind="break", energy=(0.6, 1.0), feel="half"),
+    "サビ3": dict(kind="chorus", energy=(0.8, 1.0), styles=["metal", "loudrock", "metalcore", "rock"]),
+    "終わり": dict(kind="outro", energy=(0.3, 0.6), need_ride=True),
+}
+UNI = ("走り出し", "ソロ", "フック", "早口", "ドロップ", "にせ")
+def _dp(n):
+    for k in (n, n.rstrip("0123456789b"), n[0] if n[0] in "AB" else None, "サビ3" if n.startswith("サビ3") else None, "サビ1" if n.startswith("サビ1") else None, "D" if n[0] == "D" and n[1:].isdigit() else None):
+        if k and k in DP: return k, DP[k]
+    return None, None
+def _bpm(b): return 160 if b >= B3_ else 140 if b >= B2_ else 120
+PRE = {}
+_done = set()
+for _b in range(S.nb):
+    _n, _i, _L, _ = S.scene_of(_b)
+    if _n in _done: continue
+    _done.add(_n); _k, _c = _dp(_n)
+    if not _c: continue
+    _c = dict(_c); _kind = _c.pop("kind")
+    for _j, _bar in enumerate(LIB.fit(_L, kind=_kind, bpm=_bpm(_b), **_c)): PRE[_b + _j] = _bar
+USED_IDS = sorted({v["_id"] for v in PRE.values()})
 
+def _lane(s, table, ring):
+    out, t = [], 0
+    hits = [k for k, c in enumerate(s) if c.lower() in table]
+    if not hits: return None
+    if hits[0] > 0: out.append(f"R:{hits[0] * 0.25:g}")
+    for j, k in enumerate(hits):
+        e = hits[j + 1] if j + 1 < len(hits) else 16
+        L_ = (e - k) if ring else min(e - k, 2)
+        out.append(f"{table[s[k].lower()]}:{L_ * 0.25:g}" + ("!" if s[k].isupper() else ""))
+        if not ring and e - k > L_: out.append(f"R:{(e - k - L_) * 0.25:g}")
+    return " ".join(out)
 
-def drums(b, i, kick="332", sn="back", hat="X.x.X.x.X.x.X.x.", ride=False, fill_at=8):
-    k, s, h = PK[kick], PSN[sn], hat
-    if i % fill_at == fill_at - 1:                                                        # 区切りの小節: 後半はリニアのフィル（または3連16分のタム下り）
-        if i % (fill_at * 2) == fill_at * 2 - 1: k = k[:12] + "...."; s = s[:12] + "...."; h = h[:12] + "...."; D.tom(b, "R:3 A3:0.1667 A3:0.1667 F3:0.1667 F3:0.1667 D3:0.1667 A2:0.1665!")
-        else: k = k[:8] + "X..X..X."; s = s[:8] + ".X..X..X"; h = h[:8] + "........"; D.tom(b, "R:2.5 A3:0.25 R:0.5 F3:0.25 R:0.5")
-    if ride: h = NO; D.R.bar(b, RIDE332)
-    D.set(b, k, s, h)
+TOMQ = {"1": "C4", "2": "A3", "3": "F3", "4": "D3", "a": "C4", "b": "A3", "c": "F3", "d": "D3"}     # 大文字の A〜D は強く
+def drums(b, i, kick="332", sn="back", hat=None, ride=False, fill_at=8):
+    bar = PRE.get(b)
+    if bar is None: return
+    D.set(b, bar["k"], bar["s"], bar["h"])
+    tm = _lane(bar["t"], TOMQ, False); cy = _lane(bar["c"], CYMP, True); rd = _lane(bar["c"], RIDEP, True)
+    if tm: D.tom(b, tm)
+    if cy: D.cym(b, cy)
+    if rd: D.R.bar(b, rd)
+
+def drums_unison():
+    """伴奏を書いたあと: リフの場面のキックを、ギターのリフと同じ所にする（フィルの小節と場面の最後はフレーズのまま）"""
+    for b, bar in PRE.items():
+        n, i, L, _ = S.scene_of(b)
+        if n.startswith(UNI) and b in GR and i != L - 1 and all(c == "." for c in bar["t"]): D.K[b] = riff_notes(GR[b], lambda c: 60, kick=True)[1]
 
 
 # ================= 歌（1＝B3。テトの歌いやすい A3〜E5）=================
@@ -325,12 +467,12 @@ for b in range(S.nb):
         if i == 0: layer_up(b)
         if i == L - 2: fxh(b, 0, "down", 4); fxh(b, 0, "glitch", 0.5)
     elif n in ("静か1", "静か2"):                                         # 静か: キーボード（クリア＋重低音）とパッドだけ。ギターなし
-        keys(b, "x---------------", 72); pad(b, 66)
+        keys(b, "x---------------", 72); pad(b, 66); bass(b, "")                     # ベースが高めの音でメロディを弾く
         if i % 4 == 0: fxh(b, 0, "kira", 1)
         if n == "静か2" and last: veh(b, "engine", 0, 4)
         if last and n == "静か1": layer_up(b)
     elif n.startswith("ソロ"):                                            # キーボードとシンセのソロのかけ合い、5つずつのかたまりのドラム
-        drums(b, i, "5" if i % 2 else "332", "ghost", ride=i % 4 < 2); guitar(b, "5" if i % 2 else "332"); bass(b, "X-x-.X-x-.X-x-.x"); solo(b, i); pad(b, 64)
+        drums(b, i); guitar(b, ("7", "7", "5", "332")[i % 4]); bass(b, "X-x-.X-x-.X-x-.x"); solo(b, i); pad(b, 64)
         if i == 0: layer_hit(b); crash(D, b, "C2", 4)
         if last: layer_up(b)
         if n == "ソロ2" and last:                                         # 第1部 → 第2部: ギアを上げる（後半2拍止めて加速の音）
@@ -378,6 +520,7 @@ for b in range(S.nb):
         elif i == 4: keys(b, "x---------------", 72); pad(b, 66); veh(b, "engine", 0, 2)
         else: keys(b, "x---------------", 72)
 
+drums_unison()
 for b, hits in FXH.items():                                                     # 効果音の重ねがけ: 1つめ・2つめのパートに振り分ける
     A_, B__ = [], []
     for at, name, L_ in sorted(hits): (A_ if name in ("riser", "impact", "subdrop", "down") else B__).append((at, name, L_))
@@ -396,6 +539,7 @@ finish(S, LY, V, 0, flat=True)
 
 from vt3x_lib import *
 path = sys.argv[1]
+final_gain(path, {"前奏": 2.2, "静か": 1.4, "終わり": 1.2})                                       # v2: 前奏が他より7dBほど小さかったので上げる（エンジンがかかるところの小ささは残す）
 if VOCAL:
     backing(path, 0.9)
     remark(path, S, std_mark(("chorus",)))
