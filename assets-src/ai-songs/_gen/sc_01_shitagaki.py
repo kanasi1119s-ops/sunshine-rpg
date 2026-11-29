@@ -212,4 +212,4 @@ S.desc = ("仮: インスト。シティポップ × ファンク・エレクト
           "送れないメッセージを書いては消す夜の話。A#5 の刻みがカーソルの点滅になり、最後は保存して、テンポが落ちて終わる。形はくじ（種 1053）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)        # 歌はない（音符を置かないので書き出されない）
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"点滅": 3.0, "迷い": 2.0, "保存": 2.0}, swing=0.12, feel="laidback", human=0.38)
+post(sys.argv[1], S, False, "clear", gains={"点滅": 1.0, "迷い": 2.0, "保存": 2.0}, swing=0.12, feel="laidback", human=0.38)
