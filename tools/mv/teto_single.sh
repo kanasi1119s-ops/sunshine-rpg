@@ -13,7 +13,7 @@ mv $o.tmp.mp4 $o
 # 縦（上に歌詞ボード、下に台のテト）。前と同じ形
 IGF="[0:v]split=3[a][b][c];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,scale=108:192,boxblur=3:1,scale=1080:1920,eq=brightness=-0.15[bg];[b]crop=889:951:71:60,scale=-2:880[p];[c]crop=960:1080:960:0,scale=-2:880[t];[bg][p]overlay=(W-w)/2:100[x];[x][t]overlay=(W-w)/2:980"
 ffmpeg -nostdin -y -v error -i $o -filter_complex "$IGF,fps=24[v]" -map "[v]" -map 0:a -c:v libx264 -preset veryfast -crf 21 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart "/tmp/v14/out/$no.igf.mp4"
-ffmpeg -nostdin -y -v error -ss $ss -t 60 -i $o -filter_complex "$IGF,fps=24,fade=t=in:d=0.6,fade=t=out:st=59.2:d=0.8[v];[0:a]afade=t=in:d=0.6,afade=t=out:st=58.5:d=1.5[a]" -map "[v]" -map "[a]" \
+ffmpeg -nostdin -y -v error -ss $ss -t 60 -i $o -filter_complex "$IGF,fps=24,fade=t=out:st=59.2:d=0.8[v];[0:a]afade=t=in:d=0.3,afade=t=out:st=58.5:d=1.5[a]" -map "[v]" -map "[a]" \
   -c:v libx264 -preset veryfast -crf 21 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart "/tmp/v14/out/$no.ig1.mp4"
 cp $o "$dst/$name（ボカロ・YouTube）.mp4"; cp /tmp/v14/out/$no.igf.mp4 "$dst/$name（ボカロ・Instagram・フル）.mp4"; cp /tmp/v14/out/$no.ig1.mp4 "$dst/$name（ボカロ・Instagram・1分）.mp4"
 rm -f $o /tmp/v14/out/$no.igf.mp4 /tmp/v14/out/$no.ig1.mp4
