@@ -60,37 +60,64 @@ def rot_pts(mask_, ang, piv, extra=None):
             p=(int(math.floor(sy)),int(math.floor(sx)))
             if p in srcset: out[(y,x)]=extra[p] if extra is not None else Q[p]
     return out
-def leg_pixels(mask_, foot, ank, kneeAng, piv, footAng):
-    # まず足首から先を回し、そのあと、ひざから下（すね）ごと回す
-    img={}
-    shin=mask_&~foot
-    for (y,x) in zip(*np.nonzero(shin)): img[(y,x)]=Q[y,x]
-    for k,v in rot_pts(foot,footAng,ank).items():
-        if k not in img: img[k]=v
-    m=np.zeros((H,W),bool); ex={}
-    for (y,x),v in img.items(): m[y,x]=True; ex[(y,x)]=v
-    return rot_pts(m,kneeAng,piv,ex)
-# 3) まばたき
-skinL=Q[289,108:120].copy(); skinR=Q[288,123:139].copy()
-lash=int(nearest(np.array([[[30,12,28]]],np.uint8))[0,0])
-def eyes(level):
-    """level 0=開く 1=半分 2=閉じる。変える画素の辞書"""
+def leg_pixels(mask_, ank, axis, kneeAng, piv, footAng):
+    """ひざ・足首を、なめらかに曲げる（逆写像なので、すき間ができない）。
+    ひざから離れるほど・足首から先ほど、回る角度が大きくなる"""
+    out={}
+    ys,xs=np.nonzero(mask_)
+    ax=np.array(axis,float); ax/=np.linalg.norm(ax)
+    def rot(px,py,ang,c):
+        a=math.radians(ang); ca,sa=math.cos(a),math.sin(a)
+        dx,dy=px-c[0],py-c[1]
+        return c[0]+ca*dx+sa*dy, c[1]-sa*dx+ca*dy
+    for y in range(ys.min()-8,ys.max()+3):
+        for x in range(xs.min()-8,xs.max()+8):
+            tx,ty=x+0.5,y+0.5
+            wk=min(1,max(0,(piv[1]-2-ty)/10))
+            sx,sy=rot(tx,ty,kneeAng*wk,piv)
+            d=(sx-ank[0])*ax[0]+(sy-ank[1])*ax[1]
+            wf=min(1,max(0,(d+1)/5))
+            sx,sy=rot(sx,sy,footAng*wf,ank)
+            p=(int(math.floor(sy)),int(math.floor(sx)))
+            if 0<=p[0]<H and 0<=p[1]<W and mask_[p]: out[(y,x)]=Q[p]
+    return out
+# 3) まばたき: 上まぶた（まつ毛の列）が、元の形のまま下へ降りてきて、上は肌（まぶた）でおおう
+tot=im.astype(int).sum(-1)
+def pal_near(rgb): return int(((P.astype(int)-np.array(rgb))**2).sum(1).argmin())
+EYES=[dict(x0=107,x1=115,y0=282,ybot=287,cheek=289,outer=107,skinx=117),
+      dict(x0=125,x1=137,y0=279,ybot=286,cheek=288,outer=137,skinx=122)]
+def eyes(k):
     d={}
-    if level==0: return d
-    boxes=[(108,119,281,287,[(110,284),(111,285),(112,285),(113,285),(114,285),(115,285),(116,285),(117,284)],[(109,283)]),
-           (123,138,280,286,[(125,283),(126,284),(127,284),(128,284),(129,284),(130,284),(131,284),(132,284),(133,284),(134,284),(135,283),(136,283)],[(137,282)])]
-    for i,(x0,x1,y0,y1,line,tip) in enumerate(boxes):
-        sk=Q[y1+2,x0:x1+1]
-        ytop=y0 if level==2 else y0
-        ybot=y1 if level==2 else (y0+y1)//2
-        for y in range(ytop,ybot+1):
-            for x in range(x0,x1+1): d[(y,x)]=int(sk[x-x0])
-        if level==2:
-            for p in line+tip: d[(p[1],p[0])]=lash
-        else:
-            for (x,y) in line: d[(ybot,x)]=lash
-            for (x,y) in tip: d[(ybot-1,x)]=lash
+    if k<=0: return d
+    for e in EYES:
+        for x in range(e['x0'],e['x1']+1):
+            col=[y for y in range(e['y0'],e['ybot']+1) if tot[y,x]<260]
+            if not col: continue
+            yt=col[0]
+            th=1+(yt+1<=e['ybot'] and tot[yt+1,x]<200)      # まつ毛の太さ（1〜2ドット）
+            lash=[Q[yt+i,x] for i in range(th)]
+            ybot=e['ybot']
+            yl=int(round(yt+k*(ybot-th+1-yt)))
+            up=P[Q[yt-1,x]].astype(float); dn=P[Q[ybot+1,x]].astype(float)
+            if up.sum()<380: up=BASE*0.97
+            if dn.sum()<330: dn=BASE
+            skin_at=lambda y,up=up,dn=dn,yt=yt,ybot=ybot: (up+(dn-up)*min(1,max(0,(y-yt+1)/(ybot-yt+2))))*0.98
+            for y in range(yt,yl): d[(y,x)]=pal_near(skin_at(y)*0.98)
+            for i,v in enumerate(lash):
+                if yl+i<=ybot+1: d[(yl+i,x)]=v
+            if k>=0.99:
+                # 閉じた目: まつ毛の下は肌、上に うすい二重の線（まぶたのふくらみ）
+                for y in range(yl+len(lash),ybot+1): d[(y,x)]=pal_near(skin_at(y))
+                if yl-1>=yt and e['x0']<x<e['x1']: d[(yl-1,x)]=pal_near(skin_at(yl-1)*0.92)  # まぶたの下の かげ
+        if k>=0.99:
+            # 目じりのまつ毛を1ドット下へ（閉じた目らしく）
+            ox=e['outer']; dx=-1 if ox==e['x0'] else 1
+            d[(e['ybot']+1,ox+dx)]=lash_c
     return d
+lash_c=pal_near((28,10,26))
+_r=im[282:288,116:122].reshape(-1,3).astype(float)
+_ok=(_r[:,0]-_r[:,2]>40)&(_r.sum(1)>380)
+BASE=np.median(_r[_ok],0)
 N=48; T=24
 frames=[]
 for f in range(N):
@@ -98,9 +125,9 @@ for f in range(N):
     ka=4.5*math.sin(ph); kb=4.5*math.sin(ph+math.pi)
     fa=9*math.sin(ph+math.pi/2); fb=9*math.sin(ph+math.pi*1.5)
     top=np.full((H,W),-1,int)
-    for k,v in leg_pixels(B,footB,(257,291),kb,(251,324),fb).items(): top[k]=v
-    for k,v in leg_pixels(A,footA,(245,289),ka,(246,325),fa).items(): top[k]=v
-    lv={34:1,35:2,36:2,37:2,38:1}.get(f,0)
+    for k,v in leg_pixels(B,(257,291),(11,-8),kb,(251,324),fb).items(): top[k]=v
+    for k,v in leg_pixels(A,(245,289),(0.3,-1),ka,(246,325),fa).items(): top[k]=v
+    lv={33:0.35,34:0.7,35:1.0,36:1.0,37:0.6,38:0.25}.get(f,0)
     for k,v in eyes(lv).items(): top[k]=v
     frames.append(top)
 json.dump({'palette':['#%02x%02x%02x'%tuple(c) for c in P],'bg':bgQ.tolist(),'frames':[t.tolist() for t in frames],'dur':100},open('/tmp/lp/gen/anim.json','w'))
