@@ -186,4 +186,4 @@ S.desc = ("仮: 重音テト（クリア）の K-POP × カワイイ・フュー
           "速いブレイクビートで細かく切り、のばす和音が雪のように漂う。半分の速さの重いサビに倍の速さのハイハット。ベルだけで始まり、最後に新しい旋律を1回歌って終わる。自作")
 FXB.write()
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, VOCAL, "clear", gains={"雪": 2.0}, swing=0.0, feel="tight")
+post(sys.argv[1], S, VOCAL, "clear", gains={"雪": 4.5}, swing=0.0, feel="tight")
