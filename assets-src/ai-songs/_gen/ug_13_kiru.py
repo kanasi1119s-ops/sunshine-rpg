@@ -271,7 +271,7 @@ DP = {
     "ソロ": dict(kind="solo", energy=(0.55, 0.9), styles=["funk", "rock", "afrobeat", "latin"], need_toms=True),
     "A1": dict(kind="verse", energy=(0.25, 0.5), styles=["funk", "soul", "hiphop", "rock"]),
     "A": dict(kind="verse", energy=(0.4, 0.68), styles=["funk", "rock", "soul", "hiphop"]),
-    "フック": dict(kind="inter", energy=(0.6, 0.9), styles=["rock", "funk", "loudrock"]),
+    "フック": dict(kind="inter", energy=(0.6, 0.9), styles=["rock", "funk", "loudrock"], need_toms=True),
     "サビ2": dict(kind="chorus", energy=(0.6, 0.9), styles=["rock", "funk", "latin"], need_ride=True),
     "B": dict(kind="bridge", energy=(0.35, 0.7), need_ride=True),
     "早口": dict(kind="verse", energy=(0.8, 1.0), styles=["metal", "metalcore", "punk"]),
@@ -310,20 +310,72 @@ def _lane(s, table, ring):
     return " ".join(out)
 
 TOMQ = {"1": "C4", "2": "A3", "3": "F3", "4": "D3", "a": "C4", "b": "A3", "c": "F3", "d": "D3"}     # 大文字の A〜D は強く
-def drums(b, i, kick="332", sn="back", hat=None, ride=False, fill_at=8):
-    bar = PRE.get(b)
-    if bar is None: return
+CR = set()                                                                                     # 場面の頭などで crash() を足した小節
+_crash0 = crash
+def crash(D_, b, which="C2", L=4): CR.add(b); _crash0(D_, b, which, L)
+
+# ---- テクニカルに: 4小節ごとのフィル（リニア・GMD の実演のフィル）、チャイナ、スプラッシュ、ツーバスの連打 ----
+import random as _rnd
+TR = _rnd.Random(2913)
+LIN8 = ["SK1KSK4K", "1K2K4KSN", "SS1K22K4", "S.SK1.4N", "K1K2K4SS", "SKS1K2KN", "1S2S4KKN", "SK2K4K4N"]   # S スネア・K キック・1〜4 タム・N チャイナ（キックと一緒）
+LIN4 = ["SK1K", "1K4K", "SS4N", "K2K4", "S1S4"]
+def put_lin(bar, seq):
+    st = 16 - len(seq); L = {k: list(bar[k]) for k in "kshtc"}
+    for j, ch in enumerate(seq):
+        p = st + j
+        for k in "kshtc": L[k][p] = "."
+        if ch == "S": L["s"][p] = "X" if j == 0 else "x"
+        elif ch == "K": L["k"][p] = "x"
+        elif ch == "N": L["c"][p] = "N"; L["k"][p] = "X"
+        elif ch.isdigit(): L["t"][p] = "ABCD"[int(ch) - 1] if j == 0 or seq[j - 1] in ".SK" and j % 4 == 0 else ch
+    for k in "kshtc": bar[k] = "".join(L[k])
+    bar["_fill"] = True
+def _set(bar, k, p, v):
+    x = list(bar[k]); x[p] = v; bar[k] = "".join(x)
+
+for b, bar in sorted(PRE.items()):
+    n, i, L, _ = S.scene_of(b); last = i == L - 1; has_fill = any(c != "." for c in bar["t"])
+    if not last and i % 4 == 3 and not has_fill:
+        if n[0] == "A": put_lin(bar, TR.choice(LIN4))                                         # 歌の場面は短く（最後の1拍）
+        elif (i // 4) % 2 == 1:
+            g = LIB.gmd_fill_bar(bpm=_bpm(b), energy=(0.5, 1.0))
+            if g: bar.update({k: g[k] for k in "kshtc"}); bar["_fill"] = True; bar["_fid"] = g["_id"]
+        else: put_lin(bar, TR.choice(LIN8))
+    if bar.get("_fill"): continue
+    if (n[0] in "AB" or n.startswith(("サビ1", "サビ2", "フック", "ソロ"))) and i % 4 == 1 and bar["c"][14] == ".":
+        _set(bar, "c", 14, "s"); _set(bar, "h", 14, ".")                                       # スプラッシュ: 4拍目の裏
+    if n[0] == "A" and i % 4 == 2 and bar["c"][6] == ".": _set(bar, "c", 6, "s")               # 2拍目の裏にも、ときどき
+    if n in ("D1", "D2") and i % 2 == 1: bar["h"] = NO; bar["c"] = "N...n...N...n..."           # Dメロ: ハーフの上でチャイナを4分で
+    if n.startswith(("早口", "ドロップ")):
+        if i % 2 == 1: bar["k"] = bar["k"][:12] + "xxxx"                                      # ツーバスの連打
+        else:
+            for q in (4, 12): _set(bar, "c", q, "N"); _set(bar, "h", q, ".")                    # 2・4拍にチャイナ
+    if n.startswith("サビ3") and i % 2 == 1: _set(bar, "c", 14, "N"); _set(bar, "h", 14, ".")
+FILL_IDS = sorted({v["_fid"] for v in PRE.values() if "_fid" in v})
+
+def write_bar(b, bar):
     D.set(b, bar["k"], bar["s"], bar["h"])
-    tm = _lane(bar["t"], TOMQ, False); cy = _lane(bar["c"], CYMP, True); rd = _lane(bar["c"], RIDEP, True)
+    c = bar["c"]
+    if b in CR and c[0] == ".": c = "C" + c[1:]
+    tm = _lane(bar["t"], TOMQ, False); cy = _lane(c, CYMP, True); rd = _lane(c, RIDEP, True)
     if tm: D.tom(b, tm)
     if cy: D.cym(b, cy)
     if rd: D.R.bar(b, rd)
 
+def drums(b, i, kick="332", sn="back", hat=None, ride=False, fill_at=8):
+    bar = PRE.get(b)
+    if bar is not None: write_bar(b, bar)
+
 def drums_unison():
-    """伴奏を書いたあと: リフの場面のキックを、ギターのリフと同じ所にする（フィルの小節と場面の最後はフレーズのまま）"""
+    """伴奏を書いたあと: リフの場面のキックを、ギターのリフと同じ所にする（フィルの小節と場面の最後はフレーズのまま）。1小節おきに、リフの強い所へチャイナ"""
     for b, bar in PRE.items():
         n, i, L, _ = S.scene_of(b)
-        if n.startswith(UNI) and b in GR and i != L - 1 and all(c == "." for c in bar["t"]): D.K[b] = riff_notes(GR[b], lambda c: 60, kick=True)[1]
+        if not (n.startswith(UNI) and b in GR) or i == L - 1 or bar.get("_fill") or any(c != "." for c in bar["t"]): continue
+        kk = riff_notes(GR[b], lambda c: 60, kick=True)[1]; bar["k"] = kk
+        if i % 2 == 1 and not n.startswith(("早口", "ドロップ")):
+            for q in range(8, 16):
+                if kk[q] == "X": _set(bar, "c", q, "N"); _set(bar, "h", q, ".")
+        write_bar(b, bar)
 
 
 # ================= 歌（1＝B3。テトの歌いやすい A3〜E5）=================
