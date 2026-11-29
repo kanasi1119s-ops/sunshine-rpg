@@ -383,6 +383,6 @@ if VOCAL:
     for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
     save(path, js)
 js = load(path); drum_center(js); js["guitarWobble"] = False; GM.apply(js)
-js.setdefault("drumMix", {}).setdefault("kick", {})["level"] = round(js["drumMix"]["kick"].get("level", 1.0) * 0.95, 4)   # v6 人間「バスドラの音100だとしたら95ぐらいに」
+js.setdefault("drumMix", {}).setdefault("kick", {})["level"] = round(js["drumMix"]["kick"].get("level", 1.0) * 0.85, 4)   # v6 人間「バスドラの音100だとしたら95ぐらいに」→ v7「バスドラ85にしよう」
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and (not VOCAL or p_.get("patch") != "kfbSineLead")]   # 歌の版: 歌をなぞる正弦波はパートごと外す
 save(path, js)

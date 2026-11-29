@@ -233,6 +233,10 @@
 |---|---|---|---|
 | Helicopter Sounds（`helicopter_0.mp3`・37秒・ヘリの音いくつか） | OpenGameArt https://opengameart.org/content/helicopter-sounds （作者 aquinn） | CC0（パブリックドメイン。商用・加工・再配布・ゲームへの組み込み可） | 不要（任意で「Helicopter Sounds by aquinn (CC0)」） |
 
+| バイクの音3つ（`bsb_0906.mp3` 2台のバイクが通りすぎる・`bsb_0603.mp3` 75cc の加速・`bsb_0281.mp3` バイクのエンジン） | BigSoundBank https://bigsoundbank.com/2-motorcycle-passing-s0906.html ・ https://bigsoundbank.com/75-cm3-motorcycle-acceleration-s0603.html ・ https://bigsoundbank.com/motorcycle-s0281.html （Joseph Sardin） | CC0（ページに「License CC0 (public domain)」。帰属は不要） | 不要 |
+| Jet Engine Takeoff（`engine_takeoff.wav`・3.6秒・少しドップラー） | OpenGameArt https://opengameart.org/content/jet-engine-takeoff （作者 dklon） | CC-BY 3.0（商用・加工可。帰属が必要） | **必要**: 「Jet Engine Takeoff by dklon (CC-BY 3.0)」。この音を入れた曲の動画の説明欄に書く |
+
+- 2026-11-29 人間「バイクのFXもダウンロードしてよし。ジェット音もダウンロードしてよし」。ジェットは CC0 のよいものがなく、GPL・CC-BY-SA のものは使わないことにした。
 - 元のファイル: `assets-src/sfx/opengameart-helicopter/helicopter_0.mp3`。kawaiiFx（`tools/soundfont/build-kawaii-fx.py`）の A#6（ヘリ・近い）・B6（遠くのヘリ＝同じ音をこもらせたもの）に、4秒を切り出して入れた。
 
 ## 使わないと決めた素材（2026-10-14、音源の調査で外したもの）
