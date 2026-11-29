@@ -191,4 +191,4 @@ S.desc = ("仮: 重音テト（クリア）の K-POP × カワイイ・フュー
           "全員で叩いて止める「切る」が主役。ノックの3連打（和音＋木の音）が怒りの合図で、最後は本物のノックになる。低いベース1音で始まり、楽器が抜けてベースだけが残る。自作")
 FXB.write()
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, VOCAL, "clear", gains={"B1": 1.5, "静か": 1.2, "B2": 1.0}, swing=0.06, feel="tight")
+post(sys.argv[1], S, VOCAL, "clear", gains={"B1": 1.5, "静か": 5.0, "B2": 1.0}, swing=0.06, feel="tight")

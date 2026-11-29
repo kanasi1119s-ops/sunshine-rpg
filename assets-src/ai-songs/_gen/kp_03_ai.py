@@ -140,4 +140,4 @@ S.desc = ("仮: 重音テト（ウィスパー）の K-POP バラード × カ�
           "のばす音（ガラスのピアノ・やまびこ・ふくらむ和音）が主役で、切るのはにじむ刻みだけ。最後は伴奏が先に消えて、歌の1句だけが残る。自作")
 FXB.write()
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, VOCAL, "whisper", gains={"新1": 1.5, "静か": 2.0}, swing=0.0, feel="laidback", human=0.4)
+post(sys.argv[1], S, VOCAL, "whisper", gains={"新1": 1.5, "静か": 5.0}, swing=0.0, feel="laidback", human=0.4)
