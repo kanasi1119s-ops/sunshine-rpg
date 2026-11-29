@@ -30,6 +30,7 @@ for (let i = 4; i < A.palette.length; i++) await p.click("#addSymbolBtn");
 const ci = await p.$$("#symbolList input[type=color]");
 for (let i = 0; i < A.palette.length; i++) await ci[i].evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }, A.palette[i]);
 const sym = await p.$$eval("#symbolList .symbol-row .sym", (els) => els.map((e) => e.textContent).filter((t) => t !== "消"));
+if (new Set(sym).size !== A.palette.length) { console.error(`色が多すぎます: エディタの記号は ${new Set(sym).size} 個までしか区別できません（${A.palette.length} 色）`); process.exit(1); }
 const toRows = (g) => g.map((r) => r.map((v) => (v < 0 ? "." : sym[v])).join(""));
 const load = async (g) => { await p.fill("#importRows", JSON.stringify(toRows(g))); await p.click("#importBtn"); await p.waitForTimeout(50); };
 const setName = async (n) => { await p.fill("#layerName", n); await p.dispatchEvent("#layerName", "change"); };
