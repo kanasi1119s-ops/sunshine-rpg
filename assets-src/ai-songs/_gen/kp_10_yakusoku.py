@@ -153,4 +153,4 @@ S.desc = ("仮: 重音テト（クリア）の K-POP（バラード → ダン�
           "前半はのばす音のバラード、半音上がるサビからはダンスで和音を切って刻む。約束の旋律（オルゴール）で始まり、同じ旋律にもどって終わる。自作")
 FXB.write()
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, VOCAL, "clear", gains={"前夜": 1.5, "秘密基地": 1.5}, swing=0.0, feel="laidback", human=0.38)
+post(sys.argv[1], S, VOCAL, "clear", gains={"前夜": 1.5, "秘密基地": 1.5, "フック": 4.0, "ありがとう": 2.0, "約束の旋律": 1.0}, swing=0.0, feel="laidback", human=0.38)
