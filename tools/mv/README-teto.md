@@ -30,3 +30,9 @@
 ## 動画の書き出し
 `MV_SMOOTH=1 MV_FPS=48 python3 tools/mv/stage_mv.py <曲番号> <songs.tsv> <歌の mp3> <曲の JSON> <UST> <並び json> <切り抜きのフォルダ（縮めたもの）> <舞台の絵> <出力 mp4>`
 - 舞台の上に置くときは 0.66 倍（844 ピクセルの高さ）に縮めた切り抜きを使う（teto_matte2.py の倍率 0.66）
+
+## 1曲だけの動画（2026-11-29）
+- 舞台の絵: 人間が以前に送った 1024×572 の絵（アップロードの `6e7d7c38-1793014830358_image.png`）を /tmp/yt2/stage.png に写して使う。作業場所が新しくなると /tmp は消えるので、そのつど写す。
+- 切り抜き 0.66 倍（/tmp/yt2/tm）と白い背景のコマ（/tmp/yt2/fr、teto_mv.py の姿勢の比べ用）は、/mnt/user-data/outputs/teto_matte（目の穴を埋めた版）から作り直せる（α をかけて縮める／白の上に重ねる）。
+- 書き出し: `tools/mv/teto_single.sh`（YouTube・インスタのフル・インスタ1分）。サムネイルは `THUMB_HEAD="SUNSHINE PIXEL SOUND" python3 tools/mv/yt_thumbnail_song.py 01 <songs.tsv> <1行の紹介> <出力>`。
+- UST が残っていない曲は `tools/mv/lead_ust.py` で曲の JSON と .kana から作る（頭の Tempo= は曲の速さに直す）。
