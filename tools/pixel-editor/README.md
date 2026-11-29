@@ -133,3 +133,7 @@ node tools/pixel-practice/editor-draw.mjs 絵.txt パレット.json 出力.png -
 ```
 
 エディタを直すときは、`editor-draw.mjs` が使う部品の名前（`#gridW` `#gridH` `#resizeBtn` `#zoom` `#symmetry` `#showShading` `#templateSelect` `#loadTemplateBtn` `#addSymbolBtn` `#symbolList` の各行・`#gridCanvas` `#importRows` `#importBtn` `#exportRows` `#refFile` `#refOpacity` `#refClearBtn`）を変えないこと。直したら、上の3つの使い方で「食い違い 0 マス」になるか確かめる。
+
+### 動くドット絵を組み立てる（2026-11-29）
+
+`tools/pixel-practice/editor-anim.mjs <anim.json> <出力フォルダ>` は、色番号の配列（動かない所1枚＋動く所の各フレーム）から、エディタの画面操作でパレット・2枚のレイヤー・フレームを組み立て、各フレームの書き出しと比べて食い違いを数え、エディタの「作品を保存」とGIF書き出しを保存する。例: `assets-src/loop-video/aishiteru-bed/`。
