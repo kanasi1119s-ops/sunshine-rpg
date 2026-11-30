@@ -155,6 +155,7 @@ for b in range(S.nb):
         dr(b, "ride" if i < 4 else "ride2", crash_="c" if i in (0, 4) else None, fill="drag" if i == 3 else None)
     elif n == "止まる":                                                    # 全員が止まる。手紙を読む（ピアノの和音がひとつ響くだけ）
         comp(b, "x---------------", 64); shell(b, "x---------------", 52); root_(b, "x---------------", 28)
+        PRH.bar(b, "G#5:4"); BASS.bar(b, "E2:4"); D.R.bar(b, "D2:4")                  # v2: 1小節だけ −26 LUFS まで落ちたので、上の音・ベース・ライドの余韻を足して、止まっても響きは残す
     elif n == "読み返す":                                                  # 窓の光の旋律を別の和音で。ライドが伸びて広がる。曲でいちばん強い
         mel(b, KAESU[i], b * 7 // 3); comp(b, ("x-----x---x-----", "..x-----x---x---", "x-------x-x-----", "....x---x-----x-")[i % 4], 64); shell(b, "x---------------", 53)
         bass(b, *B4[i % 4]); dr(b, "ride2" if i < 10 else "ride", crash_="c" if i in (0, 8) else None, fill="toms" if i == 7 else "drag" if last else None)
@@ -172,4 +173,4 @@ S.desc = ("仮: インスト。ジャズのピアノ・トリオのバラード�
           "町の図書館の閲覧室で、返された本に手紙がはさまっている。ピアノひとりの時計の音で始まり、同じ音にもどって終わる。形はくじ（種 1024）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"静かな閲覧室": 5.0, "ベースのソロ": 4.0, "止まる": 4.0}, swing=0.28, feel="laidback", human=0.42)
+post(sys.argv[1], S, False, "clear", gains={"静かな閲覧室": 5.0, "ベースのソロ": 1.0, "止まる": 2.5}, swing=0.28, feel="laidback", human=0.42)
