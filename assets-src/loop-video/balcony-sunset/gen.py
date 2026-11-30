@@ -16,7 +16,8 @@ import numpy as np, cv2
 
 src, out = sys.argv[1], sys.argv[2]
 prev_dir = sys.argv[3] if len(sys.argv) > 3 else None
-W, H, PX, PAL = 320, 180, 4, int(os.environ.get("PAL", "96"))
+W, H, PX = (int(v) for v in os.environ.get("GRID", "320x180x4").split("x"))
+PAL = int(os.environ.get("PAL", "96"))
 DITHER, EDGE_L, EDGE_K, STILL = float(os.environ.get("DITHER", "4.0")), 38.0, 0.72, float(os.environ.get("STILL", "6.0"))
 files = sorted(glob.glob(os.path.join(src, "src_*.png")))
 
@@ -30,7 +31,7 @@ def small(img):
 smp = [small(cv2.imread(f)) for f in files[::20]]
 cv2.setRNGSeed(5)
 _, _, CEN = cv2.kmeans(np.concatenate([s.reshape(-1, 3) for s in smp]), PAL, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 50, 0.3), 3, cv2.KMEANS_PP_CENTERS)
-BAYER = np.tile(np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], np.float32) / 16 - 0.47, (H // 4 + 1, W // 4))[:H, :W]
+BAYER = np.tile(np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], np.float32) / 16 - 0.47, (H // 4 + 1, W // 4 + 1))[:H, :W]
 
 
 def q(L): return ((L[:, :, None, :] - CEN[None, None]) ** 2).sum(-1).argmin(-1)
@@ -66,7 +67,7 @@ for n, f in enumerate(files):
         bgr = cv2.cvtColor(CEN[idx].astype(np.uint8), cv2.COLOR_LAB2BGR)
         cv2.imwrite(os.path.join(prev_dir, f"prev_{n:03d}.png"), cv2.resize(bgr, (W * PX, H * PX), interpolation=cv2.INTER_NEAREST))
 
-A = np.stack(frames_idx)
+A = np.stack(frames_idx)[int(os.environ.get("SKIP", "0")):]          # ループ動画: 2周ぶん入れて2周めだけ使う（つなぎ目でも、ちらつき止めの状態が続くように）
 used = np.unique(A); remap = -np.ones(PAL, int); remap[used] = np.arange(len(used)); A = remap[A]
 pal = cv2.cvtColor(CEN[used][None].astype(np.uint8), cv2.COLOR_LAB2RGB)[0]
 flat = A.reshape(len(A), -1)

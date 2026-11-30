@@ -50,7 +50,7 @@ await p.keyboard.press("Escape");
 let bad = 0;
 const readBack = async () => JSON.parse((await p.$eval("#exportRows", (t) => t.value)).replace(/,\s*\]/, "]"));
 for (let f = 0; f < N; f++) {
-  await p.click(`#timeline th.tl-frame[data-f="${f}"]`);
+  await p.click(`#timeline th.tl-frame[data-f="${f}"]`, { timeout: 300000 });   // フレームが多いと（380コマなど）エディタが重くなるので長めに待つ
   await p.waitForTimeout(30);
   const got = await readBack();
   fs.writeFileSync(path.join(outDir, "rows", String(f).padStart(2, "0") + ".txt"), got.join("\n") + "\n");
@@ -65,7 +65,7 @@ await p.keyboard.press("Escape");
 await p.click("#exGifBtn");
 await p.selectOption("#exScale", "1").catch(() => {});
 await p.evaluate(() => { const b = [...document.querySelectorAll(".modal button")].find((e) => /GIFを作る/.test(e.textContent)); b.click(); });
-await p.waitForSelector("#outBox img", { timeout: 120000 });
+await p.waitForSelector("#outBox img", { timeout: 900000 });
 const url = await p.$eval("#outBox img", (i) => i.src);
 fs.writeFileSync(path.join(outDir, "anim.gif"), Buffer.from(url.split(",")[1], "base64"));
 console.log(`エディタで組み立て: ${W}x${H}・${N}フレーム・${A.palette.length}色、作りたかった絵との食い違い ${bad} マス`);
