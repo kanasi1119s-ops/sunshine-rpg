@@ -18,8 +18,13 @@ from vp25_lib import midi
 from lm25_lib import transpose
 VOCAL = False
 
-S = Song("98", "futamoji", "たった2文字（仮）", "Just Two Letters", 180, 4, "Bb", "major", "ピアノだけのキュートコア（インスト）")
-S.flags = "--piano salamander " + S.flags + " --space room --space-wet 0.12"
+# 2026-11-30 人間「たった2文字を電子ピアノバージョンと、キーボードシンセバージョンも作って。」
+#   CC_VER=ep（電子ピアノ版）・CC_VER=synth（キーボードシンセ版）。旋律・形・弾き方は同じで、楽器だけを役ごとに選び直す。既定はピアノ版
+import os as _os
+VER = _os.environ.get("CC_VER", "piano")
+_VN = {"piano": ("", "ピアノだけ"), "ep": ("-ep", "電子ピアノだけ"), "synth": ("-synth", "キーボードシンセだけ")}[VER]
+S = Song("98", "futamoji" + _VN[0], "たった2文字（仮）", "Just Two Letters", 180, 4, "Bb", "major", f"{_VN[1]}のキュートコア（インスト）")
+S.flags = ("--piano salamander " if VER == "piano" else "") + S.flags + " --space room --space-wet 0.12"
 def scene(name, n, kind, chs): assert len(chs) == n, (name, n, len(chs)); S.scene(name, n, kind, chs)
 THEME = ["Bbmaj9", "Dmaj7", "Gm9", "Ebmaj7#11", "Cm9", "Dm7", "Ebmaj7#11", "F7sus4"]
 scene("鏡の前", 8, "intro", ["Bbmaj9", "Dmaj7", "Gm9", "Ebmaj7#11", "Cm9", "F7sus4", "Bbmaj9", "F7sus4"])
@@ -47,16 +52,32 @@ UP1 = {"あふれる", "すき"}                                                
 LY = Lyrics(S); D = S.drumkit(); NO16 = "." * 16
 
 PIANO = lambda v, pn, rv=0.2, br=-0.15, **k: dict(volume=v, pan=pn, reverb=rv, sustain=1.0, bright=br, **k)
-PRH = S.track("ピアノ右手（すきのテーマ・旋律）", "piano", mono=True, **PIANO(0.16, 0.05, 0.2, -0.25))
-POCT = S.track("ピアノ（旋律の1オクターブ下・両手のオクターブ）", "piano", mono=True, **PIANO(0.08, -0.05, 0.18, -0.2))
-PC = [S.track(f"ピアノ右手（和音）{i + 1}", "piano", **PIANO(0.048, (0.18, 0.24, 0.3)[i])) for i in range(3)]
-PX = S.track("ピアノ（手の交差・高い鈴の音）", "piano", mono=True, **PIANO(0.07, 0.34, 0.32, -0.3))
-PRUN = S.track("ピアノ（グリッサンド・ソロの速弾き）", "piano", mono=True, **PIANO(0.07, 0.22, 0.24, -0.25))
-PARP = S.track("ピアノ（分散和音・左手の早口）", "piano", mono=True, **PIANO(0.06, -0.12, 0.2, -0.2))
-PCL = [S.track(f"ピアノ（音の固まり・てのひら打ち）{i + 1}", "piano", **PIANO(0.04, (0.12, 0.2, 0.28)[i], 0.22)) for i in range(3)]
-PLB = S.track("ピアノ左手（低い音）", "piano", **PIANO(0.085, -0.18, 0.16, -0.1))
-PLO = S.track("ピアノ左手（低い音の1オクターブ上）", "piano", **PIANO(0.05, -0.22, 0.16, -0.1))
-PLC = [S.track(f"ピアノ左手（和音）{i + 1}", "piano", **PIANO(0.045, (-0.26, -0.32)[i], 0.16)) for i in range(2)]
+LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
+DL = lambda beats, mix, fb: {"type": "delay", "beats": beats, "mix": mix, "feedback": fb}
+# 役ごとの楽器（音色・音量の倍率・高い音を削る周波数・ほかのエフェクト）。高い音が尖らないよう、どれも上を削る
+ROLE = {
+ "ep": {"mel": ("surgeKeysFmEPiano135", 0.62, 6800, []), "oct": ("surgeKeysLightEp", 0.75, 5200, []), "comp": ("surgeKeysLightEp", 0.85, 5600, []),
+        "bell": ("kfbGlassEp", 0.7, 7000, [DL(0.75, 0.18, 0.3)]), "run": ("surgeKeysDxEp", 0.7, 6500, []), "arp": ("surgeKeysDxEp", 0.75, 5600, []),
+        "cl": ("surgeKeysDxTonez", 0.75, 5800, []), "lb": ("surgeKeysLightEp", 0.9, 2600, []), "lc": ("surgeKeysLightEp", 0.85, 3200, [])},
+ "synth": {"mel": ("surgeKeysNanowaveWithNimbus", 0.55, 6500, []), "oct": ("surgeKeysNanowave2Oscs", 0.6, 5000, []), "comp": ("surgeKeysBellKeys2156", 0.7, 6000, []),
+        "bell": ("kfbBrightBells", 0.6, 7200, [DL(0.75, 0.22, 0.35)]), "run": ("kfbSquarePluck", 0.65, 6500, [DL(0.5, 0.25, 0.35)]), "arp": ("kfbSquarePluck", 0.6, 6000, [DL(0.75, 0.2, 0.3)]),
+        "cl": ("kfbSawStab", 0.55, 5200, []), "lb": ("kfbSub", 0.9, 900, []), "lc": ("surgeKeysNanowave2Oscs", 0.75, 3600, [])}}
+_LBL = {"ep": "電子ピアノ", "synth": "キーボードシンセ"}
+def TR(name, role, v, pn, rv=0.2, br=-0.15, mono=False):
+    mk = {"mono": True} if mono else {}
+    if VER == "piano": return S.track(name, "piano", **mk, **PIANO(v, pn, rv, br))
+    patch, vf, lp, more = ROLE[VER][role]
+    return S.track(name.replace("ピアノ", _LBL[VER]) + f"（{patch}）", "keys", patch=patch, **mk, volume=round(v * vf, 4), pan=pn, reverb=rv + 0.04, modulate=False, fx=[LP(lp)] + more)
+PRH = TR("ピアノ右手（すきのテーマ・旋律）", "mel", 0.16, 0.05, 0.2, -0.25, True)
+POCT = TR("ピアノ（旋律の1オクターブ下・両手のオクターブ）", "oct", 0.08, -0.05, 0.18, -0.2, True)
+PC = [TR(f"ピアノ右手（和音）{i + 1}", "comp", 0.048, (0.18, 0.24, 0.3)[i]) for i in range(3)]
+PX = TR("ピアノ（手の交差・高い鈴の音）", "bell", 0.07, 0.34, 0.32, -0.3, True)
+PRUN = TR("ピアノ（グリッサンド・ソロの速弾き）", "run", 0.07, 0.22, 0.24, -0.25, True)
+PARP = TR("ピアノ（分散和音・左手の早口）", "arp", 0.06, -0.12, 0.2, -0.2, True)
+PCL = [TR(f"ピアノ（音の固まり・てのひら打ち）{i + 1}", "cl", 0.04, (0.12, 0.2, 0.28)[i], 0.22) for i in range(3)]
+PLB = TR("ピアノ左手（低い音）", "lb", 0.085, -0.18, 0.16, -0.1)
+PLO = TR("ピアノ左手（低い音の1オクターブ上）", "lc", 0.05, -0.22, 0.16, -0.1)
+PLC = [TR(f"ピアノ左手（和音）{i + 1}", "lc", 0.045, (-0.26, -0.32)[i], 0.16) for i in range(2)]
 
 
 def chk(L):
@@ -231,4 +252,6 @@ S.desc = ("仮: インスト。ピアノだけのキュートコア（180・変�
           "手の交差・音の固まり・グリッサンド・3つ割り・ストライドなど場面ごとに弾き方を変えた。形はくじ（種 3127）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"鏡の前": 1.5, "オルゴール": 2.0, "止まる": 2.0, "顔から火が出る": 2.5, "落ち着いて": 2.0, "言い訳を早口で": -0.5, "心臓が勝手に": 3.0, "深呼吸": 1.5, "目の前に": 1.0, "声がふるえる": 1.5}, swing=0.0, feel="pushed", human=0.36)
+GAINS = {"鏡の前": 1.5, "オルゴール": 2.0, "止まる": 2.0, "顔から火が出る": 2.5, "落ち着いて": 2.0, "言い訳を早口で": -0.5, "心臓が勝手に": 3.0, "深呼吸": 1.5, "目の前に": 1.0, "声がふるえる": 1.5}
+if VER == "ep": GAINS.update({"止まる": 9.5, "オルゴール": 4.0})          # 電子ピアノは音の消えが速く、止まる所が −22 LUFS まで落ちたため（v2）
+post(sys.argv[1], S, False, "clear", gains=GAINS, swing=0.0, feel="pushed", human=0.36)
