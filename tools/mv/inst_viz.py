@@ -8,6 +8,7 @@
 import json, re, subprocess, sys, os, math
 import numpy as np, librosa
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from collage import Collage
 
 WHICH = sys.argv[1]; OUT = sys.argv[2]
 LIMIT = float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] else None
@@ -50,7 +51,7 @@ GR = {"aoi": [("CHOP", ["チョップ"], ()), ("LEAD", ["主旋律"], ()), ("PLU
       "hinode": [("PIANO", ["ピアノ（楽譜"], ()), ("LEAD", ["主旋律"], ()), ("GLOCK", ["グロッケン"], ()), ("EP", ["電子ピアノ"], ()), ("PAD", ["パッド"], ()),
                  ("BASS", [], ("bass",)), ("DRUMS", [], ("kick", "snare", "hihat", "tom", "crash")), ("FX", ["効果音"], ())]}[WHICH]
 NG = len(GR)
-LV = np.zeros((NG, N + 2)); NOTES = []                                    # (始まり, 終わり, 高さ, 群, 役)
+LV = np.zeros((NG, N + 2)); NOTES = []; DRUMT = {"kick": [], "snare": []}                                    # (始まり, 終わり, 高さ, 群, 役)
 def hit(g, s0, d, strong=1.0):
     i0 = int(s0 * FPS); i1 = int((s0 + d) * FPS)
     for i in range(max(0, i0), min(N + 1, i1 + 8)):
@@ -61,6 +62,7 @@ for p in song["parts"]:
     if p["notes"].startswith("g:"):
         for k, c in enumerate(p["notes"][2:]):
             if c in "xXoO": hit(g, k * BP / 4, BP / 4, 1.0 if c in "XO" else 0.7)
+            if c in "xX" and p["instrument"] in DRUMT: DRUMT[p["instrument"]].append(k * BP / 4)
         continue
     b = 0.0
     for t in p["notes"].split():
@@ -142,6 +144,7 @@ if WHICH == "aoi":
     CHOPS = [(s, e, p_) for s, e, p_, g, r in NOTES if g == 0]
     CS = np.array([c[0] for c in CHOPS]); CP = np.array([c[2] for c in CHOPS])
     T_MORN = SEC_T[[s["name"] for s in secs].index("朝")]
+    COL = Collage(hw, hh, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, ["room", "balcony", "sky", "stage", "room", "girl", "balcony", "sky"], 310, [x.lower() for x in SEC_N])
     SKYST = [(0, (4, 5, 12)), (0.25, (10, 18, 52)), (0.55, (24, 54, 128)), (0.85, (54, 104, 186)), (1.0, (120, 160, 220))]
     SKYLOW = [(0, (8, 8, 20)), (0.55, (30, 50, 110)), (0.85, (150, 120, 160)), (1.0, (255, 170, 110))]
 
@@ -150,32 +153,10 @@ if WHICH == "aoi":
         beat = t / BP; bar = int(beat // 4); bi = beat - bar * 4; si = sec_at(t); lvl = float(RMS[col_at(t)]); pr = t / DUR
         d.text((W - M, 66), f"SEC {si + 1:02d}/{len(SEC_N)}  {SEC_N[si]}", font=fT2, fill=P["ink"], anchor="ra")
         d.text((W - M, 96), f"{int(t // 60):02d}:{t % 60:04.1f}   BAR {bar + 1:03d}.{int(bi) + 1}", font=fS, fill=P["acc"], anchor="ra")
-        # ---- 窓の景色 ----
-        top = grad(SKYST, pr); low = grad(SKYLOW, pr)
-        g_ = np.linspace(0, 1, hh)[:, None]; sky = (np.array(top)[None, None] * (1 - g_[..., None]) + np.array(low)[None, None] * g_[..., None]) * np.ones((1, hw, 1))
-        pim = Image.fromarray(sky.astype(np.uint8)); pd = ImageDraw.Draw(pim)
-        sa = max(0, 1 - pr * 1.4)
-        for sx, sy, r, ph in STARS:
-            a = sa * (0.6 + 0.4 * math.sin(t * 2 + ph)); c = lerp(top, (230, 236, 255), a); pd.ellipse((sx - r, sy - r, sx + r, sy + r), fill=c)
-        if t > T_MORN - 2:                                                         # 朝: 日がのぼる
-            k = min(1, (t - T_MORN + 2) / (DUR - T_MORN + 2)); sx, sy = hw * 0.68, hh * (0.95 - 0.45 * k)
-            for rr_, aa in ((140, 0.15), (90, 0.3), (52, 1.0)):
-                pd.ellipse((sx - rr_, sy - rr_, sx + rr_, sy + rr_), fill=lerp(low, (255, 220, 150), aa * min(1, k * 3)))
-        bc = lerp((4, 6, 14), (30, 36, 60), pr)
-        for (x, bw_, bh_, wins) in BLD:
-            pd.rectangle((x, hh - bh_, x + bw_, hh), fill=bc)
-            for wx, wy, th in wins:
-                if th > pr * 1.1: pd.rectangle((x + wx, hh - bh_ + wy, x + wx + 5, hh - bh_ + wy + 7), fill=(255, 214, 140) if th - pr * 1.1 > 0.08 else (200, 150, 90))
-        for k in np.nonzero((CS <= t) & (CS > t - 2.2))[0]:                        # チョップの泡（B）
-            age = t - CS[k]; bx = hw * 0.3 + ((k * 97) % 300) - 150 + 30 * math.sin(age * 3 + k); by = hh * 0.62 - age * 130
-            a = max(0, 1 - age / 2.2); r = 16 + 6 * (1 - a); nm = PCN[CP[k] % 12]
-            pd.ellipse((bx - r, by - r, bx + r, by + r), outline=lerp(top, (190, 220, 255), a), width=2)
-            pd.text((bx, by), nm, font=f(MONOB, 18), fill=lerp(top, (230, 240, 255), a), anchor="mm")
-        pd.line((hw / 2, 0, hw / 2, hh), fill=(14, 16, 26), width=10); pd.line((0, hh * 0.46, hw, hh * 0.46), fill=(14, 16, 26), width=10)
-        pd.rectangle((0, 0, hw - 1, hh - 1), outline=(14, 16, 26), width=12)
-        pd.text((26, 22), f"05:{10 + int(t // 60):02d}:{int(t % 60):02d}", font=f(MONOB, 40), fill=(230, 238, 255))
-        pd.text((28, 70), f"SKY {int(pr * 100):3d}% BLUE", font=fXS, fill=(170, 190, 230))
-        a_ = np.asarray(pim).astype(np.float32); a_[::3] *= 0.96; im.paste(Image.fromarray(a_.astype(np.uint8)), (HX0, HY0))
+        # ---- 窓の景色 → 2026-11-30 人間がくれた絵と動画の切りはり＋リズムノイズ（collage.py）----
+        pim = COL.frame(t, beat, lvl); pd = ImageDraw.Draw(pim)
+        pd.text((26, 22), f"05:{10 + int(t // 60):02d}:{int(t % 60):02d}", font=f(MONOB, 40), fill=(230, 238, 255), stroke_width=2, stroke_fill=(10, 12, 20))
+        im.paste(pim, (HX0, HY0))
         # ---- 和音と鍵盤 ----
         ch = chord_at(t); d.text((CHD[0] + 30, CHD[1] + 48), ch, font=f(MONOB, 56), fill=P["ink"])
         nxt = chord_at(t + BAR); d.text((CHD[2] - 26, CHD[1] + 60), f"NEXT  {nxt}", font=fS, fill=P["sub"], anchor="ra")
@@ -255,6 +236,7 @@ else:
     FH = 180; FW = NB; WF = np.zeros((FH, FW, 3), np.uint8)
     def wcol(v): return np.array(grad([(0, (26, 24, 44)), (0.4, (70, 60, 160)), (0.7, (230, 110, 90)), (1.0, (255, 230, 150))], v))
     WFT = [-1]
+    COL = Collage(cw, chh, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, ["sky", "girl", "balcony", "stage", "sky", "room", "girl", "balcony"], 516, [x.lower() for x in SEC_N])
 
     def frame(n, t):
         im = base.copy(); d = ImageDraw.Draw(im)
@@ -269,38 +251,11 @@ else:
         d.polygon([(AX0 - 14, yy - 8), (AX0 - 2, yy), (AX0 - 14, yy + 8)], fill=P["hot"])
         d.text((ALT[0] + 20, ALT[1] + 40), f"{alt * 80:4.1f}", font=f(MONOB, 22), fill=P["ink"])
         spd = 12 + 26 * float(RSM[col_at(t)]); d.text((ALT[0] + 20, ALT[3] - 30), f"{spd:4.1f}km/h", font=fXS, fill=P["acc"])
-        # ---- 自転車の窓 ----
-        top = grad(SKYT, sk); low = grad(SKYB, sk)
-        g_ = np.linspace(0, 1, chh)[:, None]; sky = (np.array(top)[None, None] * (1 - g_[..., None]) + np.array(low)[None, None] * g_[..., None]) * np.ones((1, cw, 1))
-        pim = Image.fromarray(sky.astype(np.uint8)); pd = ImageDraw.Draw(pim)
-        for sx, sy, r, ph in STARS:
-            a = max(0, 1 - sk * 1.3) * (0.6 + 0.4 * math.sin(t * 2 + ph)); pd.ellipse((sx - r, sy - r, sx + r, sy + r), fill=lerp(top, (240, 240, 255), a))
-        horizon = chh * 0.66
-        sun_y = horizon + 80 - (max(0, t - (T_SUN - 6)) / 22) * 260; sun_y = max(chh * 0.22, sun_y)
-        for rr_, aa in ((150, 0.12), (100, 0.25), (60, 1.0)):
-            pd.ellipse((cw * 0.7 - rr_, sun_y - rr_, cw * 0.7 + rr_, sun_y + rr_), fill=lerp(low, (255, 226, 160), aa * min(1, max(0, (t - T_SUN + 10) / 10))))
-        off = t * BPM * 0.9
-        for k, (base_y, amp, col_k, sp) in enumerate(((0.58, 0.8, 0.25, 0.3), (0.66, 1.0, 0.45, 0.6), (0.76, 1.3, 0.7, 1.2))):
-            col = lerp(lerp(top, (10, 10, 20), col_k), (40, 40, 60), sk * 0.3)
-            pts = [(x, chh * base_y + ridge(k, x / 3, off * sp) * amp) for x in range(0, cw + 8, 8)] + [(cw, chh), (0, chh)]
-            pd.polygon(pts, fill=col)
-            if k == 1:
-                for li in range(0, cw, 37):
-                    if (li * 7) % 5 == 0 and sk < 0.97: pd.ellipse((li, chh * base_y + ridge(k, li / 3, off * sp) * amp + 8, li + 3, chh * base_y + ridge(k, li / 3, off * sp) * amp + 11), fill=(255, 210, 140))
-        ry = chh * 0.86; pd.rectangle((0, ry, cw, chh), fill=(16, 14, 24)); pd.line((0, ry, cw, ry), fill=(60, 56, 80), width=2)
-        for xx in range(-int(off * 3) % 80 - 80, cw, 80): pd.line((xx, ry + 24, xx + 40, ry + 24), fill=(90, 84, 110), width=3)
-        bx, by = cw * 0.38, ry - 6 + 2 * math.sin(beat * math.pi)
-        ang = beat * math.pi; col = (240, 236, 230)
-        for wx in (-38, 38): pd.ellipse((bx + wx - 26, by - 26 - 26, bx + wx + 26, by - 26 + 26), outline=col, width=4)
-        pd.line((bx - 38, by - 26, bx, by - 26), fill=col, width=4); pd.line((bx, by - 26, bx + 38, by - 26), fill=col, width=4); pd.line((bx, by - 26, bx - 10, by - 70), fill=col, width=4)
-        pd.line((bx - 10, by - 70, bx + 30, by - 74), fill=col, width=4); pd.line((bx + 30, by - 74, bx + 38, by - 26), fill=col, width=3)
-        kx, ky = bx + 14 * math.cos(ang), by - 26 + 14 * math.sin(ang); pd.line((bx, by - 26, kx, ky), fill=P["acc"], width=4)
-        hx, hy = bx - 8, by - 112; pd.ellipse((hx - 12, hy - 12, hx + 12, hy + 12), fill=col); pd.line((hx, hy + 10, bx - 10, by - 72), fill=col, width=6)
-        pd.line((hx + 2, hy + 24, bx + 28, by - 78), fill=col, width=4); pd.line((bx - 10, by - 72, kx, ky), fill=col, width=5)
-        pd.text((22, 18), f"05:16:{int(t % 60):02d}" if t < 60 else f"05:{16 + int(t // 60):02d}:{int(t % 60):02d}", font=f(MONOB, 38), fill=(244, 240, 236))
-        pd.text((24, 62), "ROAD TO THE RIVERBANK", font=fXS, fill=(200, 190, 220))
+        # ---- 自転車の窓 → 2026-11-30 人間がくれた絵と動画の切りはり＋リズムノイズ（collage.py）----
+        pim = COL.frame(t, beat, lvl); pd = ImageDraw.Draw(pim)
+        pd.text((22, 18), f"05:{16 + int(t // 60):02d}:{int(t % 60):02d}", font=f(MONOB, 38), fill=(244, 240, 236), stroke_width=2, stroke_fill=(20, 20, 24))
         if t > T_SUN and t < T_SUN + 4: pd.text((cw / 2, chh * 0.12), "SUNRISE", font=f(MONOB, 64), fill=(255, 236, 180), anchor="mm", stroke_width=3, stroke_fill=(150, 70, 40))
-        a_ = np.asarray(pim).astype(np.float32); a_[::3] *= 0.96; im.paste(Image.fromarray(a_.astype(np.uint8)), (CX0, CY0))
+        im.paste(pim, (CX0, CY0))
         # ---- ペダルの回転計 ----
         cx, cy, R = (CRK[0] + CRK[2]) // 2, CRK[1] + 150, 96
         d.ellipse((cx - R, cy - R, cx + R, cy + R), outline=P["line"], width=2)
