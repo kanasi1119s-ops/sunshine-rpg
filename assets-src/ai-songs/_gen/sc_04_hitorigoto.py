@@ -140,9 +140,9 @@ for L_ in (HK, SO): assert all(abs(sum(float(x.split(":")[1]) for x in s.split()
 for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1
     if n == "ホーム":                                                      # 楽譜どおり、アコギと歌だけ（ひとりごと）。針の音ひとつで始まる
-        gl(b, "score" if i % 2 == 0 else "score2")
+        gl(b, "score" if i % 2 == 0 else "score2"); gr(b, "half" if i < 4 else "score2" if i % 2 == 0 else "score"); pad(b, 61)
         if i == 0: FXB.add(b, 0, "vinyl", 1)
-        if i >= 6: pad(b, 61)
+        if i >= 4: bass(b, "x-------x-------", "0 4"); dr(b, "rim", i, fill="short" if last else None)      # v2: 前半4小節はアコギと歌だけ、後半からベースとリム（v1 は -20 LUFS で小さすぎた）
         if last: FXB.add(b, 2, "rev", 2)
     elif n in ("サビ1", "サビ2", "サビ3"):
         end = n == "サビ3"
@@ -188,4 +188,4 @@ S.fade_out = 0
 S.desc = ("仮: 重音テト（ウィスパー）のボカロ。アコギ × ローファイ・ヒップホップ（80・イ長調・約4分42秒）。人間が作った楽譜（5:14。話すような16分の歌・アコギの16分のかき鳴らし）を素材にした曲。"
           "眠れないまま朝になり、駅のホームで、きのう言えなかった言葉を小さな声で言い直す。Aメロはアコギと歌だけ、最後はアコギだけが残る。形はくじ（種 514）")
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, VOCAL, "whisper", gains={"ホーム": 2.0, "止まる": 2.0, "アコギのソロ": 1.0, "後奏": 2.0}, swing=0.18, feel="laidback", human=0.4)
+post(sys.argv[1], S, VOCAL, "whisper", gains={"ホーム": 2.0, "止まる": 2.0, "アコギのソロ": 1.0, "後奏": 4.5}, swing=0.18, feel="laidback", human=0.4)
