@@ -11,16 +11,19 @@
 # この曲だけのもの: 最初の「同じ音を3回打ってから跳ぶ」句が時計。2つめの場面がいきなりベースのソロ（今までの曲にない置き方）。
 #   ホ長調の和音（Emaj7）へ3度で飛ぶ所が、窓の光が動く所。
 # 楽器（ジャズの条件）: 生ピアノ（録音・Salamander）、指で弾くベース（録音）、ドラム（Naked Drums。ブラシの代わりに小さいスネアとライド）。電子音・効果音なし。
+# v4（2026-11-30 人間「sc10はピアノのとFXだけでいいんじゃないかな」）: ベースとドラムを外し、ピアノとFXだけにした。
+#   ベースの役はピアノの左手（低い音）が受けもち、2つめの場面は「左手のソロ」（同じ旋律を1オクターブ上で）。
+#   FX: 最初と最後の「じー」という針の音、場面の変わり目の逆回し・上がる音、窓の光と手紙のきらめき、止まる所の下がる音。旋律には、ピアノのこだま（遅れて響く2本め）を重ねる。
 from kp10_lib import *
 from vp25_lib import midi
 VOCAL = False
 
 S = Song("74", "mado", "図書館の窓辺（仮）", "Library Window", 65, 4, "Ab", "major", "ジャズのピアノ・トリオのバラード（インスト）")
-S.kit = "naked"; S.flags = "--piano salamander --bass finger " + S.flags + " --space room --space-wet 0.16"
+S.kit = "naked"; S.flags = "--piano salamander --bass finger " + S.flags + " --space room --space-wet 0.2"
 SC = []
 def scene(name, n, kind, chs): assert len(chs) == n, (name, n, len(chs)); SC.append(name); S.scene(name, n, kind, chs)
 scene("静かな閲覧室", 12, "intro", ["Abmaj9", "Dbmaj7#11", "Abmaj9", "Dbmaj7#11", "Fm9", "Bbm9", "Eb7sus4", "Emaj7", "Dbmaj9", "Cm7", "Fm11", "Eb7sus4"])
-scene("ベースのソロ", 10, "solo", ["Fm9", "Fm9", "Dbmaj7#11", "Dbmaj7#11", "Bbm9", "Eb13", "Abmaj9", "Gm7b5", "C7b9", "Eb7sus4"])
+scene("左手のソロ", 10, "solo", ["Fm9", "Fm9", "Dbmaj7#11", "Dbmaj7#11", "Bbm9", "Eb13", "Abmaj9", "Gm7b5", "C7b9", "Eb7sus4"])
 scene("窓の光", 12, "verse", ["Dbmaj9", "Cm7", "Bbm9", "Abmaj9", "Gbmaj7", "Fm9", "Emaj7", "Eb7sus4", "Dbmaj9", "Dm7b5", "Dbm6", "Eb7sus4"])
 scene("ページをめくる", 6, "pre", ["Abmaj9", "Dbmaj7#11", "Fm9", "Emaj7", "Bbm9", "Eb13"])
 scene("しおりの手紙", 8, "chorus", ["Fm9", "Dbmaj7#11", "Bbm9", "Eb7sus4", "Fm9", "Dbmaj7#11", "Gbmaj7", "Eb13"])
@@ -39,7 +42,10 @@ PC = [S.track(f"ピアノ右手（和音）{i + 1}", "piano", **PIANO(0.055, (0.
 PL = [S.track(f"ピアノ左手（3度と7度）{i + 1}", "piano", **PIANO(0.055, (-0.14, -0.2)[i])) for i in range(2)]
 PROOT = S.track("ピアノ左手（低い音）", "piano", **PIANO(0.075, -0.22, 0.24))
 PRUN = [S.track(f"ピアノの速弾き（ページをはじく）{i + 1}", "piano", **PIANO(0.05, (0.3, 0.38, 0.22)[i], 0.3)) for i in range(3)]
-BASS = S.track("ウッドベース（録音・指弾き）", "bass", volume=0.2, pan=-0.04, duck=0.0, fx=[{"type": "eq", "low": 0.5, "mid": 1.5, "midHz": 2200, "high": -1}])
+BASS = S.track("ピアノ左手（ベースの役）", "piano", **PIANO(0.085, -0.1, 0.22))      # v4: ベースを外し、ピアノの左手が低い音を受けもつ
+PECHO = S.track("ピアノのこだま（遅れて響く2本め）", "piano", mono=True, **PIANO(0.045, -0.3, 0.55))
+FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "keys", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
+FXB = FxBus([FXT("効果音の重ね1（上がる・当たる・下がる）", 0.04, 0.1, 0.4), FXT("効果音の重ね2（針の音・きらめき・逆回し）", 0.035, -0.15, 0.45)])
 
 
 def chk(L):
@@ -74,7 +80,7 @@ def score_lh(b, k): PROOT.bar(b, grid(LHP[k % 4], lambda i: low_root(S.chords[b]
 
 
 # ================= ベース =================
-def bass(b, pat, steps): walk(S, BASS, b, pat, steps, 28, SCL)
+def bass(b, pat, steps): walk(S, BASS, b, pat, steps, 36, SCL)
 B2 = [("x-------x-------", "0 4"), ("x-------x---x---", "0 4 2"), ("x-----x-x-------", "0 2 4"), ("x-------x-----x-", "0 4 a")]
 B4 = [("x---x---x---x---", "0 2 4 5"), ("x---x---x---x---", "0 4 2 a"), ("x---x---x--xx---", "0 1 2 4 a"), ("x---x---x---x---", "0 b a 1")]
 BSOLO = ["F2:1 C3:0.5 Eb3:0.5 G3:1 Ab3:1", "G3:0.5 F3:0.5 Eb3:0.5 C3:0.5 Ab2:1.5 R:0.5", "Db2:1 Ab2:0.5 C3:0.5 F3:1.5 G3:0.5", "F3:1 Eb3:0.5 C3:0.5 Ab2:2",
@@ -89,6 +95,7 @@ BR = {"swish": dict(k="o...............", s="o.o.x.o.o.o.x.o.", h="....x.......x
       "ride": dict(k="o.......o.......", s="....o..o....o...", h="....x.......x...", c="r...r.r.r...r.r."),
       "ride2": dict(k="o.....o.o.......", s="....x..o.o..x..o", h="....x.......x...", c="r...r.r.r...r.rr")}
 def dr(b, kind, crash_=None, fill=None):
+    return                                                                                  # v4: ドラムなし
     g = BR[kind]; c = g.get("c", NO)
     if crash_: c = crash_ + c[1:]
     put_bar(D, b, {"k": g["k"], "s": g["s"], "h": g["h"], "t": NO, "c": c})
@@ -128,7 +135,16 @@ def orn(b, s, k):
             m = midi(toks[i][0]); L0 = toks[i][1]; toks[i][1] = 0.5
             toks[i + 1:i + 1] = [[N(SCALE_UP(m, ch)), 0.25], [toks[i][0], 0.25], [N(m - 1 if (m - 1) % 12 in SCL else m - 2), L0 - 1.0 if L0 - 1.0 > 0 else 0.5]] if L0 >= 2 else [[N(SCALE_UP(m, ch)), 0.25], [toks[i][0], L0 - 0.75]]
     out = " ".join(f"{a}:{c:g}" for a, c in toks); chk([out]); return out
-def mel(b, s, k): PRH.bar(b, orn(b, s, k))
+ECHO_ON = {"窓の光", "読み返す", "新しい頁"}
+def mel(b, s, k):
+    o = orn(b, s, k); PRH.bar(b, o)
+    if S.scene_of(b)[0] in ECHO_ON:                                                         # ピアノのこだま: 3/4拍遅れて、遠くで同じ旋律
+        toks = [[a, float(c)] for a, c in (t.split(":") for t in o.split())]; out, t = ["R:0.75"], 0.75
+        for a, c in toks:
+            if t >= 4 - 1e-6: break
+            c = min(c, 4 - t); out.append(f"{a}:{c:g}"); t += c
+        PECHO.bar(b, " ".join(out))
+UP = lambda s: " ".join(t if t.startswith("R") else N(midi(t.split(":")[0]) + 12) + ":" + t.split(":")[1] for t in s.split())
 
 # ================= 場面ごと =================
 for b in range(S.nb):
@@ -137,8 +153,8 @@ for b in range(S.nb):
         mel(b, YOMI[i], b * 7 // 3); root_(b, "x---------------" if i % 2 == 0 else "x-------..x-----")
         shell(b, ("..x-------------", "x---------------", "......x---------")[i % 3], 53)
         if i >= 6: comp(b, "........x-------" if i % 2 == 0 else "....x-----------", 62)
-    elif n == "ベースのソロ":                                              # ベースが歌う。ピアノは小さな和音だけ。ブラシは途中から
-        BASS.bar(b, BSOLO[i]); shell(b, "x---------------" if i % 2 == 0 else "......x---------", 55)
+    elif n == "左手のソロ":                                                # v4: 左手が歌う（もとはベースのソロ。1オクターブ上）。右手は小さな和音だけ
+        BASS.bar(b, UP(BSOLO[i])); shell(b, "x---------------" if i % 2 == 0 else "......x---------", 55)
         if i >= 2 and i % 2 == 0: comp(b, "........x-------", 63)
         if i >= 4: dr(b, "light" if i < 7 else "swish", fill="drag" if last else None)
     elif n == "窓の光":                                                    # 3人がそろう。旋律は高い所から下りてくる
@@ -155,7 +171,7 @@ for b in range(S.nb):
         dr(b, "ride" if i < 4 else "ride2", crash_="c" if i in (0, 4) else None, fill="drag" if i == 3 else None)
     elif n == "止まる":                                                    # 全員が止まる。手紙を読む（ピアノの和音がひとつ響くだけ）
         comp(b, "x---------------", 64); shell(b, "x---------------", 52); root_(b, "x---------------", 28)
-        PRH.bar(b, "G#5:4"); BASS.bar(b, "E2:4"); D.R.bar(b, "D2:4")                  # v2: 1小節だけ −26 LUFS まで落ちたので、上の音・ベース・ライドの余韻を足して、止まっても響きは残す
+        PRH.bar(b, "G#5:4"); BASS.bar(b, "E3:4")                  # v2: 1小節だけ −26 LUFS まで落ちたので、上の音・ベース・ライドの余韻を足して、止まっても響きは残す
     elif n == "読み返す":                                                  # 窓の光の旋律を別の和音で。ライドが伸びて広がる。曲でいちばん強い
         mel(b, KAESU[i], b * 7 // 3); comp(b, ("x-----x---x-----", "..x-----x---x---", "x-------x-x-----", "....x---x-----x-")[i % 4], 64); shell(b, "x---------------", 53)
         bass(b, *B4[i % 4]); dr(b, "ride2" if i < 10 else "ride", crash_="c" if i in (0, 8) else None, fill="toms" if i == 7 else "drag" if last else None)
@@ -163,14 +179,29 @@ for b in range(S.nb):
     elif n == "新しい頁":                                                  # 3小節の句。だんだん人が減って、最後は時計の音（同じ音の連打）にもどる
         mel(b, ATARA[i], b * 7 // 3); shell(b, "x---------------", 53)
         if i < 9: comp(b, ("x-------..x-----", "x---------------", "....x-----------")[i % 3], 63)
-        if i < 10: bass(b, *B2[i % 4]) if i < 8 else BASS.bar(b, f"{N(low_root(S.chords[b], 28))}:4")
+        if i < 10: bass(b, *B2[i % 4]) if i < 8 else BASS.bar(b, f"{N(low_root(S.chords[b], 36))}:4")
         if i < 6: dr(b, "ride" if i < 3 else "swish")
         elif i < 9: dr(b, "light")
         if i >= 9: root_(b, "x---------------", 32)
-        if last: comp(b, "........x-------", 66); BASS.bar(b, "R:2 Ab1:2")
+        if last: comp(b, "........x-------", 66); BASS.bar(b, "R:2 Ab2:2")
+    # ---- FX（場面の変わり目と、物語の所だけ）----
+    if b == 0: FXB.add(b, 0, "vinyl", 4)                                                     # 最初の「じー」（針の音）
+    if n == "静かな閲覧室" and last: FXB.add(b, 2, "rev", 2)
+    if n == "左手のソロ" and last: FXB.add(b, 0, "riser", 4)
+    if n == "窓の光" and i in (0, 6): FXB.add(b, 0, "kira", 1)                               # 窓の光（i=6 は光が動く Emaj7）
+    if n == "窓の光" and last: FXB.add(b, 2, "rev", 2)
+    if n == "ページをめくる" and last: FXB.add(b, 0, "riser", 4)
+    if n == "しおりの手紙" and i == 0: FXB.add(b, 0, "impact", 2); FXB.add(b, 0, "kira", 1)
+    if n == "止まる": FXB.add(b, 0, "down", 4); FXB.add(b, 2, "rev", 2)                      # 手紙を読んで、手が止まる
+    if n == "読み返す" and i in (0, 8): FXB.add(b, 0, "kira", 1)
+    if n == "読み返す" and i == 0: FXB.add(b, 0, "impact", 2)
+    if n == "読み返す" and last: FXB.add(b, 2, "rev", 2)
+    if n == "新しい頁" and i == 9: FXB.add(b, 0, "kiradn", 2)
+    if n == "新しい頁" and last: FXB.add(b, 2, "vinyl", 2)                                   # 最後にまた針の音（始まりにもどる）
+FXB.write()
 S.fade_out = 0
-S.desc = ("仮: インスト。ジャズのピアノ・トリオのバラード（65・変イ長調・約4分30秒）。人間が作った楽譜（10:24。右手が2〜3音の和音を16分で細かく打つピアノ）を素材にした曲。"
+S.desc = ("仮: インスト。ピアノとFXだけのジャズ・バラード（65・変イ長調・約4分30秒。v4 でベースとドラムを外した）。人間が作った楽譜（10:24。右手が2〜3音の和音を16分で細かく打つピアノ）を素材にした曲。"
           "町の図書館の閲覧室で、返された本に手紙がはさまっている。ピアノひとりの時計の音で始まり、同じ音にもどって終わる。形はくじ（種 1024）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"静かな閲覧室": 5.0, "ベースのソロ": 1.0, "止まる": 2.5}, swing=0.28, feel="laidback", human=0.42)
+post(sys.argv[1], S, False, "clear", gains={"静かな閲覧室": 5.0, "左手のソロ": 3.0, "止まる": 2.5}, swing=0.28, feel="laidback", human=0.42)
