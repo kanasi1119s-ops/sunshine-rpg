@@ -56,6 +56,23 @@ def vowel_of(kana, prev="a"):
         if c == "ー": return prev
     return prev
 
+_VOWEL_KANA = {"a": "あ", "i": "い", "u": "う", "e": "え", "o": "お", "n": "ん"}
+SOKU_GAP = 0.11   # 「っ」で息を止める長さ（秒）。日本語の「っ」は 1 拍ぶんの無音だが、歌では 0.08〜0.15 秒ほど（速い曲でも聞こえる長さ）
+
+
+def apply_sokuon(pieces):
+    """「っ」のついた音（sok）は、終わりの SOKU_GAP 秒（音の長さの 45% まで）を無音にして、そこで止める。
+    次の音は同じ句のまま（音程の線は続く・しゃくりは付けない）で、子音から入り直す（after_sok）"""
+    for i, p in enumerate(pieces):
+        if not p.get("sok"): continue
+        nxt_start = pieces[i + 1]["start"] if i + 1 < len(pieces) else p["end"]
+        stop = min(p["end"], nxt_start)
+        gap = min(SOKU_GAP, 0.45 * (stop - p["start"]))
+        p["end"] = stop - gap
+        ev = [list(x) for x in p["events"]]
+        ev[-1][1] = min(ev[-1][1], p["end"])
+        p["events"] = [tuple(x) for x in ev if x[1] > x[0]]
+
 # ---------- 原音設定 ----------
 class Bank:
     def __init__(self, voice):
@@ -163,7 +180,14 @@ def parse_notes(text):
             ln = float(parts[1]); out.append({"beat": beat, "len": ln, "midi": None, "lyric": None, "vel": 1, "fl": ""}); beat += ln; continue
         if len(parts) < 3: raise ValueError(f"「音名:拍:歌詞」の形ではありません「{tok}」")
         midi, vel, fl = midi_of(parts[0]); ln = float(parts[1]); ly = parts[2]
-        out.append({"beat": beat, "len": ln, "midi": midi, "lyric": ly, "vel": vel, "fl": fl}); beat += ln
+        # 2026-11-30 人間「テトさん、歌で『っ』を上手く使えてない」: 「きっ」のように「っ」がついた音は、母音のあとで息を止める（sok）。
+        #   これまでは前の段階（歌詞の割りふり）で音を 6 割に縮めて休みにしていたため、①休みのあとが「新しい句」あつかいになり
+        #   しゃくり・入りのやわらかさが付く ②前の音の母音が 0.2 秒かけて消えるので、止まった感じがしない（「きぃと」とにじむ）になっていた
+        sok = len(ly) > 1 and ly.endswith(("っ", "ッ"))
+        if sok: ly = ly[:-1]
+        if ly in ("っ", "ッ"):          # 「っ」だけの音は、息を止める間（休み）
+            out.append({"beat": beat, "len": ln, "midi": None, "lyric": None, "vel": 1, "fl": ""}); beat += ln; continue
+        out.append({"beat": beat, "len": ln, "midi": midi, "lyric": ly, "vel": vel, "fl": fl, "sok": sok}); beat += ln
     return out
 
 # ---------- 音程の線 ----------
@@ -518,10 +542,16 @@ def build_vocal(vdef, bpm, bank, sr_out, total_sec=None, seed=1, tempo=None, bea
         s, e = b2s(n["beat"]), b2s(n["beat"] + n["len"])
         if n["lyric"] is None:
             prev_rest = True; continue
-        if n["lyric"] in ("ー", "-", "~") and pieces and not prev_rest:
+        if n["lyric"] in ("ー", "-", "~") and pieces and not prev_rest and not pieces[-1].get("sok"):
             pieces[-1]["end"] = e; pieces[-1]["events"].append((s, e, n["midi"], n["vel"], n["fl"], n["beat"])); continue
-        pieces.append({"lyric": n["lyric"], "start": s, "end": e, "events": [(s, e, n["midi"], n["vel"], n["fl"], n["beat"])], "head": prev_rest, "beat": n["beat"]})
+        if n["lyric"] in ("ー", "-", "~"):          # 休みや「っ」のあとの「ー」: 「あ」で歌わず、前の母音のまま入り直す（2026-11-30）
+            n = {**n, "lyric": _VOWEL_KANA.get(pieces[-1]["vowel_hint"] if pieces else "a", "あ")}
+        after_sok = bool(pieces) and pieces[-1].get("sok") and not prev_rest
+        pieces.append({"lyric": n["lyric"], "start": s, "end": e, "events": [(s, e, n["midi"], n["vel"], n["fl"], n["beat"])], "head": prev_rest, "beat": n["beat"],
+                       "after_sok": after_sok, "vowel_hint": vowel_of(n["lyric"], pieces[-1]["vowel_hint"] if pieces else "a")})
+        if n.get("sok"): pieces[-1]["sok"] = True
         prev_rest = False
+    apply_sokuon(pieces)
     if not pieces: return np.zeros((int(sr_out * (total_sec or 1)), 2))
     # 2) 音を選ぶ・前の母音（blend があれば、もう1つの声の同じ音も選んでおく）
     bl = vdef.get("blend")
@@ -529,7 +559,7 @@ def build_vocal(vdef, bpm, bank, sr_out, total_sec=None, seed=1, tempo=None, bea
     bamt = float(bl.get("amount", 0.5)) if bl else 0.0
     pv = None
     for p in pieces:
-        if p["head"]: pv = None
+        if p["head"] or p.get("after_sok"): pv = None      # 「っ」のあとは、息を止めてから子音で入り直す（前の母音からつながる連続音を使わない）
         oto, kind = bank.pick(p["lyric"], pv)
         if oto is None:
             print(f"注意: 音源に「{(pv + ' ') if pv else ''}{p['lyric']}」がありません。「あ」で代わりに歌います", file=sys.stderr)
@@ -543,7 +573,7 @@ def build_vocal(vdef, bpm, bank, sr_out, total_sec=None, seed=1, tempo=None, bea
     # 3) 先行発声・オーバーラップを、前の音の長さに合わせて縮める（UTAU と同じ考え方）
     for i, p in enumerate(pieces):
         pre, ovl = p["oto"]["pre"] / 1000, p["oto"]["ovl"] / 1000
-        if i > 0 and not p["head"]:
+        if i > 0 and not p["head"] and not p.get("after_sok"):
             q = pieces[i - 1]; room = (q["end"] - q["start"]) * 0.5
             if pre - ovl > room > 0:
                 f = room / (pre - ovl); pre *= f; ovl *= f
@@ -581,7 +611,7 @@ def build_vocal(vdef, bpm, bank, sr_out, total_sec=None, seed=1, tempo=None, bea
             p = pieces[i]
             a = p["start"] - p["pre"]
             nxt = pieces[i + 1] if i + 1 < len(pieces) else None
-            joined = nxt is not None and not nxt["head"]
+            joined = nxt is not None and not nxt["head"] and not p.get("sok")
             LG = float(vdef.get("legato", 0.0))   # 2026-10-26: つなぎ目の重ね（秒）を足して、前の音の母音から次の音へなめらかに移る
             if joined: b = nxt["start"] - nxt["pre"] + nxt["ovl"] + LG
             ER = float(vdef.get("endRelease", 0.0)); ext_ = 0.12
@@ -590,6 +620,7 @@ def build_vocal(vdef, bpm, bank, sr_out, total_sec=None, seed=1, tempo=None, bea
                 #   のばした音ほど長く、句ごとに少しずつ違う長さで消えるようにする（"endRelease": 0〜1。使う曲だけ）
                 dl_ = min((p["end"] - p["start"]) / 0.8, 1.0)
                 ext_ = 0.12 + ER * (0.06 + 0.20 * dl_) * rel_rng.uniform(0.75, 1.3)
+            if p.get("sok"): ext_ = 0.012                     # 「っ」: 余韻をのばさず、ここで息を止める
             if joined: pass
             else: b = p["end"] + ext_          # フレーズの終わりは、母音をそのまま自然に消す（息の音を足すと「ふっ」と引っかかるため）
             b = max(b, a + 0.05)
@@ -603,12 +634,12 @@ def build_vocal(vdef, bpm, bank, sr_out, total_sec=None, seed=1, tempo=None, bea
             # 2026-11-08 人間「白い息のリテイクですが、歌い始めにノイズがあります」: 母音から始まる句（「え」など）は、無音から 14ms で
             #   一気に立ち上がり「プツッ」と聞こえた。"headFade"（秒。既定 0.02＝これまでどおり）で、句の頭の入りをやわらかくできる。使う曲だけ
             hf_ = float(vdef.get("headFade", 0.02)) if p["lyric"] in VOWEL_HEADS else 0.02
-            fi = max(1, int(round(((p["ovl"] + LG) if not p["head"] else hf_) * 1000 / FP)))
+            fi = max(1, int(round(((p["ovl"] + LG) if not (p["head"] or p.get("after_sok")) else (hf_ if p["head"] else 0.008)) * 1000 / FP)))
             fi = min(fi, n); env[:fi] = np.sin(np.linspace(0, np.pi / 2, fi + 1)[1:]) ** 2
-            fo = max(1, int(round(((nxt["ovl"] + LG) if joined else (0.20 + (ext_ - 0.12) * 1.6)) * 1000 / FP))); fo = min(fo, n)
+            fo = max(1, int(round(((nxt["ovl"] + LG) if joined else (0.025 if p.get("sok") else (0.20 + (ext_ - 0.12) * 1.6))) * 1000 / FP))); fo = min(fo, n)
             env[n - fo:] *= np.cos(np.linspace(0, np.pi / 2, fo + 1)[:-1]) ** 2
             items.append((k0, pr, env))
-            if not joined and vdef.get("tails", False):
+            if not joined and not p.get("sok") and vdef.get("tails", False):
                 tl = bank.tail(p["vowel"])
                 if tl and bank2 is not None:
                     t2 = bank2.tail(p["vowel"])

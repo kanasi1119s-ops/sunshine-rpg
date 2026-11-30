@@ -45,7 +45,9 @@ def build_vocal_ds(vdef, bpm, sr_out, total_sec=None, seed=1, tempo=None, beats=
         if n["lyric"] in ("ー", "-", "~") and pieces and not prev_rest:
             pieces[-1]["end"] = e; pieces[-1]["events"].append((s, e, n["midi"], n["vel"], n["fl"], n["beat"])); continue
         pieces.append({"lyric": n["lyric"], "start": s, "end": e, "events": [(s, e, n["midi"], n["vel"], n["fl"], n["beat"])], "head": prev_rest, "beat": n["beat"]})
+        if n.get("sok"): pieces[-1]["sok"] = True
         prev_rest = False
+    S.apply_sokuon(pieces)                 # 2026-11-30: 「っ」は音の終わりを止める（sing.py と同じ）
     if not pieces: return np.zeros(int(sr_out * (total_sec or 1)))
     total = max(total_sec or 0, max(p["end"] for p in pieces) + 1.5)
     # 2) 音程の線（sing.py と同じ作り方）

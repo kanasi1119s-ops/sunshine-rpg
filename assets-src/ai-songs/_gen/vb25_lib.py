@@ -713,7 +713,7 @@ class Lyrics:
             L = tok_beats(x)
             if not x.startswith("R"):
                 kk = ks[k] if k < len(ks) else "ー"
-                self.ev.append((t, L * 0.6 if kk.endswith("っ") else L, _re.sub(r"[!?/~\\]+$", "", x.split(":")[0]), kk.rstrip("っ") or "ー")); self.full.append((t, kk)); k += 1
+                self.ev.append((t, L, _re.sub(r"[!?/~\\]+$", "", x.split(":")[0]), kk)); self.full.append((t, kk)); k += 1
             t += L
         if ks and k != len(ks):
             self.bad += 1; print(f"  注意: {b + 1}小節目の歌詞の数が合いません（音 {k}・歌詞 {len(ks)}「{words}」）")
@@ -733,7 +733,7 @@ class Lyrics:
             for kana in ph:
                 if k >= len(notes): break
                 st, L, nn = notes[k]
-                self.ev.append((st, L * 0.6 if kana.endswith("っ") else L, nn, kana.rstrip("っ") or "ー")); self.full.append((st, kana)); k += 1   # 「っ」は前の音を短く切る
+                self.ev.append((st, L, nn, kana)); self.full.append((st, kana)); k += 1   # 「っ」は歌の仕組み（sing.py）が、音の終わりで息を止めて表す（2026-11-30）
             if 0 < k < len(notes):
                 gap = notes[k][0] - (notes[k - 1][0] + notes[k - 1][1])
                 if gap < 0.45: self.bad += 1; print(f"  注意: {tag} {pi + 1}つ目の句「{''.join(ph)}」の終わりが息つぎと合いません（{int(notes[k - 1][0] // self.S.beats) + 1}小節目）")
