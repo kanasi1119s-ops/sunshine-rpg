@@ -1,35 +1,359 @@
-{"loop": "/mnt/user-data/outputs/pixel_video/夕暮れのベランダ（ドット絵・ループ）.mp4",
+{
+ "loop": "/mnt/user-data/outputs/pixel_video/夕暮れのベランダ（ドット絵・ループ）.mp4",
  "audio": "/mnt/user-data/outputs/vt3/all/MN01 カーテンのない朝（歌：重音テト・仮）v9.mp3",
- "secs": "/mnt/user-data/outputs/vbq/mn-01-curtain-v9vo.json.secs", "bpm": 112, "beats": 4,
- "title": "カーテンのない朝", "artist": "歌：重音テト",
- "ig_crop_x": 470, "ig1_start": 132.857, "out": "/mnt/user-data/outputs/loop_mv", "name": "カーテンのない朝（ボカロ・ループ動画）",
+ "secs": "/mnt/user-data/outputs/vbq/mn-01-curtain-v9vo.json.secs",
+ "bpm": 112,
+ "beats": 4,
+ "title": "カーテンのない朝",
+ "artist": "歌：重音テト",
+ "ig_crop_x": 470,
+ "ig1_start": 132.857,
+ "out": "/mnt/user-data/outputs/loop_mv",
+ "name": "カーテンのない朝（ボカロ・ループ動画）",
  "lines": [
-  ["からっぽの部屋", 0, 3, "電話の向こう　段ボールの音　聞こえてくる"],
-  ["からっぽの部屋", 3, 3, "「窓あけたよ」と　はずんだ声が　風をはこぶ"],
-  ["からっぽの部屋", 6, 2, "ねえ、きみの声　うれしい"],
-  ["サビ1", 0, 2, "焦らなくていい　きみならね"], ["サビ1", 2, 2, "新しいとびらも　ひらけるよ"],
-  ["サビ1", 4, 2, "疲れたら少し　休んで"], ["サビ1", 6, 2, "遠くからずっと　聴いてるよ"],
-  ["通話の夜", 0, 2, "引っ越しの前の　夜の通話で"], ["通話の夜", 2, 2, "「不安だよ」って　きみが笑う"],
-  ["通話の夜", 4, 2, "会ったこともない　きみの声だけ"], ["通話の夜", 6, 2, "それでもわかるよ　前向きね"],
-  ["通話の夜", 8, 2, "その声が好きで　元気出る"],
-  ["心配", 0, 2, "からだのこと　つらくないかな"], ["心配", 2, 2, "新しい人と　仲良くなれるかな"],
-  ["心配", 4, 2, "心配しすぎて　笑われた"], ["心配", 6, 2, "きみは「平気」って　言うけれど"],
-  ["心配", 8, 2, "スマホの向こうで　がんばるきみ"], ["心配", 10, 2, "姿は見えない　けれども"],
-  ["心配", 12, 2, "だからわたしは　ここから言うよ"], ["心配", 14, 2, "「無理しないで」　何度でも"],
-  ["知らない角", 0, 3, "知らない角を　曲がるたびに　きみは強くなる"],
-  ["知らない角", 3, 3, "迷子になっても　それも地図になる　から"],
-  ["知らない角", 6, 2, "ゆっくりで　いい"],
-  ["サビ2", 0, 2, "窓べに　好きなフィギュア"], ["サビ2", 2, 2, "並べて　名前をつけて"],
-  ["サビ2", 4, 2, "きみだけの　場所にしてね"], ["サビ2", 6, 2, "慣れたら　写真を送って"],
-  ["サビ2", 8, 2, "かぎの　音がひびく"], ["サビ2", 10, 2, "新しい　朝がくる"],
-  ["サビ3", 0, 2, "焦らなくていい　きみならね"], ["サビ3", 2, 2, "新しいとびらも　ひらけるよ"],
-  ["サビ3", 4, 2, "疲れたら少し　休んで"], ["サビ3", 6, 2, "遠くからずっと　聴いてるよ"],
-  ["サビ3", 8, 2, "がんばってる声が　届いてる"], ["サビ3", 10, 2, "眠れない夜には　電話して"],
-  ["サビ3", 12, 2, "電話越しでまた　乾杯"], ["サビ3", 14, 2, "飲みすぎないで　約束ね"],
-  ["同じ月", 0, 2, "ひとりじゃないよ　空はつながる"], ["同じ月", 2, 2, "同じ月を　見ている"],
-  ["遠くても", 0, 2, "離れてても　声は届く"], ["遠くても", 2, 2, "ずっと"],
-  ["遠くても", 4, 2, "会えなくても　応援だよ"], ["遠くても", 6, 2, "ね"],
-  ["サビ4", 0, 2, "焦らなくていい　きみならね"], ["サビ4", 2, 2, "新しいとびらも　ひらけるよ"],
-  ["サビ4", 4, 2, "疲れたら少し　休んで"], ["サビ4", 6, 2, "遠くからずっと　聴いてるよ"],
-  ["サビ4", 8, 2, "会ったことないけど　わかるんだ"], ["サビ4", 10, 2, "きみはすごい　いってらっしゃい"]
- ]}
+  [
+   "からっぽの部屋",
+   0,
+   3,
+   "電話の向こう　段ボールの音　聞こえてくる",
+   "Through the phone, I hear the sound of cardboard boxes"
+  ],
+  [
+   "からっぽの部屋",
+   3,
+   3,
+   "「窓あけたよ」と　はずんだ声が　風をはこぶ",
+   "\"I opened the window!\" Your bright voice carries the breeze"
+  ],
+  [
+   "からっぽの部屋",
+   6,
+   2,
+   "ねえ、きみの声　うれしい",
+   "Hey, hearing your voice makes me happy"
+  ],
+  [
+   "サビ1",
+   0,
+   2,
+   "焦らなくていい　きみならね",
+   "No need to rush — you'll be fine"
+  ],
+  [
+   "サビ1",
+   2,
+   2,
+   "新しいとびらも　ひらけるよ",
+   "You can open new doors, too"
+  ],
+  [
+   "サビ1",
+   4,
+   2,
+   "疲れたら少し　休んで",
+   "When you're tired, rest a little"
+  ],
+  [
+   "サビ1",
+   6,
+   2,
+   "遠くからずっと　聴いてるよ",
+   "I'm always listening, from far away"
+  ],
+  [
+   "通話の夜",
+   0,
+   2,
+   "引っ越しの前の　夜の通話で",
+   "On a late-night call before the move"
+  ],
+  [
+   "通話の夜",
+   2,
+   2,
+   "「不安だよ」って　きみが笑う",
+   "\"I'm nervous,\" you say with a laugh"
+  ],
+  [
+   "通話の夜",
+   4,
+   2,
+   "会ったこともない　きみの声だけ",
+   "We've never met — I only know your voice"
+  ],
+  [
+   "通話の夜",
+   6,
+   2,
+   "それでもわかるよ　前向きね",
+   "Still, I can tell you're looking ahead"
+  ],
+  [
+   "通話の夜",
+   8,
+   2,
+   "その声が好きで　元気出る",
+   "I love that voice; it lifts me up"
+  ],
+  [
+   "心配",
+   0,
+   2,
+   "からだのこと　つらくないかな",
+   "Is your body holding up okay?"
+  ],
+  [
+   "心配",
+   2,
+   2,
+   "新しい人と　仲良くなれるかな",
+   "Will you get along with new people?"
+  ],
+  [
+   "心配",
+   4,
+   2,
+   "心配しすぎて　笑われた",
+   "I worried too much, and you laughed at me"
+  ],
+  [
+   "心配",
+   6,
+   2,
+   "きみは「平気」って　言うけれど",
+   "You say \"I'm fine,\" but..."
+  ],
+  [
+   "心配",
+   8,
+   2,
+   "スマホの向こうで　がんばるきみ",
+   "You, working hard on the other side of the screen"
+  ],
+  [
+   "心配",
+   10,
+   2,
+   "姿は見えない　けれども",
+   "I can't see you, but still"
+  ],
+  [
+   "心配",
+   12,
+   2,
+   "だからわたしは　ここから言うよ",
+   "So I'll say it from right here"
+  ],
+  [
+   "心配",
+   14,
+   2,
+   "「無理しないで」　何度でも",
+   "\"Don't push yourself,\" again and again"
+  ],
+  [
+   "知らない角",
+   0,
+   3,
+   "知らない角を　曲がるたびに　きみは強くなる",
+   "Every unknown corner you turn makes you stronger"
+  ],
+  [
+   "知らない角",
+   3,
+   3,
+   "迷子になっても　それも地図になる　から",
+   "Even getting lost becomes part of your map, so"
+  ],
+  [
+   "知らない角",
+   6,
+   2,
+   "ゆっくりで　いい",
+   "take your time"
+  ],
+  [
+   "サビ2",
+   0,
+   2,
+   "窓べに　好きなフィギュア",
+   "On the windowsill, your favorite figures"
+  ],
+  [
+   "サビ2",
+   2,
+   2,
+   "並べて　名前をつけて",
+   "line them up and give them names"
+  ],
+  [
+   "サビ2",
+   4,
+   2,
+   "きみだけの　場所にしてね",
+   "make it a place that's yours alone"
+  ],
+  [
+   "サビ2",
+   6,
+   2,
+   "慣れたら　写真を送って",
+   "Once you settle in, send me a photo"
+  ],
+  [
+   "サビ2",
+   8,
+   2,
+   "かぎの　音がひびく",
+   "The sound of a key rings out"
+  ],
+  [
+   "サビ2",
+   10,
+   2,
+   "新しい　朝がくる",
+   "A new morning is coming"
+  ],
+  [
+   "サビ3",
+   0,
+   2,
+   "焦らなくていい　きみならね",
+   "No need to rush — you'll be fine"
+  ],
+  [
+   "サビ3",
+   2,
+   2,
+   "新しいとびらも　ひらけるよ",
+   "You can open new doors, too"
+  ],
+  [
+   "サビ3",
+   4,
+   2,
+   "疲れたら少し　休んで",
+   "When you're tired, rest a little"
+  ],
+  [
+   "サビ3",
+   6,
+   2,
+   "遠くからずっと　聴いてるよ",
+   "I'm always listening, from far away"
+  ],
+  [
+   "サビ3",
+   8,
+   2,
+   "がんばってる声が　届いてる",
+   "Your hardworking voice reaches me"
+  ],
+  [
+   "サビ3",
+   10,
+   2,
+   "眠れない夜には　電話して",
+   "On sleepless nights, give me a call"
+  ],
+  [
+   "サビ3",
+   12,
+   2,
+   "電話越しでまた　乾杯",
+   "Another toast, over the phone"
+  ],
+  [
+   "サビ3",
+   14,
+   2,
+   "飲みすぎないで　約束ね",
+   "Don't drink too much — promise?"
+  ],
+  [
+   "同じ月",
+   0,
+   2,
+   "ひとりじゃないよ　空はつながる",
+   "You're not alone; the sky connects us"
+  ],
+  [
+   "同じ月",
+   2,
+   2,
+   "同じ月を　見ている",
+   "We're looking at the same moon"
+  ],
+  [
+   "遠くても",
+   0,
+   2,
+   "離れてても　声は届く",
+   "Even apart, my voice will reach you"
+  ],
+  [
+   "遠くても",
+   2,
+   2,
+   "ずっと",
+   "Always"
+  ],
+  [
+   "遠くても",
+   4,
+   2,
+   "会えなくても　応援だよ",
+   "Even if we can't meet, I'm cheering for you"
+  ],
+  [
+   "遠くても",
+   6,
+   2,
+   "ね",
+   "Okay?"
+  ],
+  [
+   "サビ4",
+   0,
+   2,
+   "焦らなくていい　きみならね",
+   "No need to rush — you'll be fine"
+  ],
+  [
+   "サビ4",
+   2,
+   2,
+   "新しいとびらも　ひらけるよ",
+   "You can open new doors, too"
+  ],
+  [
+   "サビ4",
+   4,
+   2,
+   "疲れたら少し　休んで",
+   "When you're tired, rest a little"
+  ],
+  [
+   "サビ4",
+   6,
+   2,
+   "遠くからずっと　聴いてるよ",
+   "I'm always listening, from far away"
+  ],
+  [
+   "サビ4",
+   8,
+   2,
+   "会ったことないけど　わかるんだ",
+   "We've never met, but I know"
+  ],
+  [
+   "サビ4",
+   10,
+   2,
+   "きみはすごい　いってらっしゃい",
+   "you're amazing. Off you go — take care"
+  ]
+ ],
+ "title_en": "A Morning Without Curtains"
+}
