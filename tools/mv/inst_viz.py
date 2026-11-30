@@ -12,6 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from collage imp
 
 WHICH = sys.argv[1]; OUT = sys.argv[2]
 LIMIT = float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] else None
+START = float(os.environ.get("IV_START", 0))              # 2026-11-30 短いリール用: この秒から書き出す（終わりは LIMIT）
+NOROOM = os.environ.get("IV_NOROOM") == "1"               # 2026-11-30 人間「金髪の女の子はなしにしましょう」: 部屋の絵（金髪の女の子が寝ころぶ）を窓に出さない
 STILLS = sys.argv[4].split(",") if len(sys.argv) > 4 else None
 CFG = {"aoi": dict(song="/mnt/user-data/outputs/vt3/all/SC03 青い時間（仮）v1.mp3", json="/mnt/user-data/outputs/vbq/sc-03-aoi-v1.json"),
        "hinode": dict(song="/mnt/user-data/outputs/vt3/all/SC05 日の出まであと2分（仮）v2.mp3", json="/mnt/user-data/outputs/vbq/sc-05-hinode-v2.json")}[WHICH]
@@ -145,7 +147,7 @@ if WHICH == "aoi":
     CS = np.array([c[0] for c in CHOPS]); CP = np.array([c[2] for c in CHOPS])
     T_MORN = SEC_T[[s["name"] for s in secs].index("朝")]
     # 2026-11-30 人間「金髪の女の子はなしにしましょう」→ 白い背景の立ち絵（girl）を使わない
-    COL = Collage(hw, hh, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, ["room", "balcony", "sky", "stage", "room", "sky", "balcony", "stage"], 310, [x.lower() for x in SEC_N])
+    COL = Collage(hw, hh, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, [x for x in ["room", "balcony", "sky", "stage", "room", "sky", "balcony", "stage"] if not (NOROOM and x == "room")], 310, [x.lower() for x in SEC_N])
     SKYST = [(0, (4, 5, 12)), (0.25, (10, 18, 52)), (0.55, (24, 54, 128)), (0.85, (54, 104, 186)), (1.0, (120, 160, 220))]
     SKYLOW = [(0, (8, 8, 20)), (0.55, (30, 50, 110)), (0.85, (150, 120, 160)), (1.0, (255, 170, 110))]
 
@@ -237,7 +239,7 @@ else:
     FH = 180; FW = NB; WF = np.zeros((FH, FW, 3), np.uint8)
     def wcol(v): return np.array(grad([(0, (26, 24, 44)), (0.4, (70, 60, 160)), (0.7, (230, 110, 90)), (1.0, (255, 230, 150))], v))
     WFT = [-1]
-    COL = Collage(cw, chh, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, ["sky", "balcony", "stage", "sky", "room", "balcony", "stage", "sky"], 516, [x.lower() for x in SEC_N])
+    COL = Collage(cw, chh, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, [x for x in ["sky", "balcony", "stage", "sky", "room", "balcony", "stage", "sky"] if not (NOROOM and x == "room")], 516, [x.lower() for x in SEC_N])
 
     def frame(n, t):
         im = base.copy(); d = ImageDraw.Draw(im)
@@ -297,9 +299,9 @@ else:
 enc = None
 if not STILLS:
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                            "-t", str(DUR), "-i", CFG["song"], "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast",
+                            "-ss", str(START), "-t", str(DUR - START), "-i", CFG["song"], "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast",
                             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", OUT + ".tmp.mp4"], stdin=subprocess.PIPE)
-frames = range(N) if not STILLS else [int(float(s) * FPS) for s in STILLS]
+frames = range(int(START * FPS), N) if not STILLS else [int(float(s) * FPS) for s in STILLS]
 for n in frames:
     t = n / FPS; im = frame(n, t); A = np.asarray(im)
     if STILLS: os.makedirs("/tmp/iv", exist_ok=True); Image.fromarray(A).save(f"/tmp/iv/{WHICH}_{t:06.2f}.png"); continue
