@@ -26,7 +26,7 @@ def pixel_text(path, W, H, k, items, band=False):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.fontmode = "1"
     for it in items:
         text, size, where, col = it[:4]; en = it[4] if len(it) > 4 else ""
-        f = ImageFont.truetype(FONT, size, index=0); fe = ImageFont.truetype(FONT, max(11, size - 2), index=0)
+        f = ImageFont.truetype(FONT, size, index=0); fe = ImageFont.truetype(FONT, max(11, size - 3), index=0)
         rows = [text]
         if where == "lyric" and d.textlength(text, font=f) > w - 16 and "　" in text:      # はばに入らなければ、全角の空白で2行に分ける
             parts = text.split("　"); best = min(range(1, len(parts)), key=lambda i: abs(d.textlength("　".join(parts[:i]), font=f) - d.textlength("　".join(parts[i:]), font=f)))
@@ -39,9 +39,9 @@ def pixel_text(path, W, H, k, items, band=False):
         lh = size + 3; le = fe.size + 3
         total = lh * len(rows) + (2 + le * len(erows) if erows else 0)
         if where == "lyric":
-            y0 = h - int(h * (0.2 if band else 0.07)) - total
+            y0 = h - int(h * (0.2 if h > w else 0.06)) - total
         else:
-            y0 = int(h * 0.05) + {"title": 0, "title_en": 30, "artist": 46}[where]
+            y0 = int(h * 0.05) + {"title": 0, "title_en": 40, "artist": 60}[where]
         if band and where == "lyric":
             d.rectangle([0, y0 - 5, w, y0 + total + 3], fill=(28, 16, 34, 150))
         lines = [(r, f, col, lh) for r in rows] + [(r, fe, (226, 214, 255, 255), le) for r in erows]
@@ -64,7 +64,7 @@ def overlays(tag, W, H, k, fs, band, t0=0.0, t1=None):
     out = []
     if t0 < 7:
         p = f"/tmp/llv_{tag}_title.png"
-        pixel_text(p, W, H, k, [(C["title"], 25, "title", (255, 255, 255, 255)), (C.get("title_en", ""), 12, "title_en", (226, 214, 255, 255)), (C["artist"], 12, "artist", (255, 226, 238, 255))])
+        pixel_text(p, W, H, k, [(C["title"], 32, "title", (255, 255, 255, 255)), (C.get("title_en", ""), 15, "title_en", (226, 214, 255, 255)), (C["artist"], 15, "artist", (255, 226, 238, 255))])
         out.append((p, 0.0, 7 - t0))
     for i, (sc, b, n, text, *en) in enumerate(C["lines"]):
         a = secs[sc] + b * bar; e = a + n * bar - 0.12
@@ -89,8 +89,8 @@ def run(args): subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error"] + args
 
 name, out, loop, au = C["name"], C["out"], C["loop"], C["audio"]
 lw, lh = (int(v) for v in subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", loop]).decode().strip().split(","))
-# YouTube（横）: 1ドット＝4画素の文字
-ovs = overlays("yt", 1920, 1080, 4, 13, False)
+# YouTube（横）: 1ドット＝3画素の文字（2026-11-30 人間「もう少し見やすいピクセル文字に」→ 4画素から3画素に細かく、字を大きく、うすい帯を敷く）
+ovs = overlays("yt", 1920, 1080, 3, 17, True)
 fc, last = chain("b", ovs, 2)
 run(["-stream_loop", "-1", "-i", loop, "-i", au] + sum([["-i", p] for p, _, _ in ovs], []) + ["-filter_complex", f"[0:v]scale=1920:1080:flags=neighbor[b];{fc}", "-map", f"[{last}]", "-map", "1:a",
      "-t", f"{dur:.3f}", "-r", "60", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", f"{out}/tmp_yt.mp4"])
@@ -98,13 +98,13 @@ os.replace(f"{out}/tmp_yt.mp4", f"{out}/{name}（YouTube）.mp4")
 # Instagram（縦）: 人物のあたりを 9:16 で切り出す。歌詞はうすい帯の上に
 cw = round(lh * 9 / 16 / 2) * 2; cx = C["ig_crop_x"]
 IGV = f"[0:v]crop={cw}:{lh}:{cx}:0,scale=1080:1920:flags=neighbor[b]"
-ovs = overlays("ig", 1080, 1920, 4, 14, True)
+ovs = overlays("ig", 1080, 1920, 3, 18, True)
 fc, last = chain("b", ovs, 2)
 run(["-stream_loop", "-1", "-i", loop, "-i", au] + sum([["-i", p] for p, _, _ in ovs], []) + ["-filter_complex", f"{IGV};{fc}", "-map", f"[{last}]", "-map", "1:a", "-t", f"{dur:.3f}", "-r", "30",
      "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", f"{out}/tmp_igf.mp4"])
 os.replace(f"{out}/tmp_igf.mp4", f"{out}/{name}（Instagram・フル）.mp4")
 s0 = C["ig1_start"]
-ovs = overlays("ig1", 1080, 1920, 4, 14, True, s0, s0 + 60)
+ovs = overlays("ig1", 1080, 1920, 3, 18, True, s0, s0 + 60)
 fc, last = chain("b", ovs, 2)
 run(["-stream_loop", "-1", "-i", loop, "-ss", f"{s0:.3f}", "-t", "60", "-i", au] + sum([["-i", p] for p, _, _ in ovs], []) + ["-filter_complex",
      f"{IGV};{fc};[1:a]afade=t=in:d=0.3,afade=t=out:st=58.5:d=1.5[a]", "-map", f"[{last}]", "-map", "[a]", "-t", "60", "-r", "30",
