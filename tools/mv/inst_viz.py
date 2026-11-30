@@ -144,7 +144,8 @@ if WHICH == "aoi":
     CHOPS = [(s, e, p_) for s, e, p_, g, r in NOTES if g == 0]
     CS = np.array([c[0] for c in CHOPS]); CP = np.array([c[2] for c in CHOPS])
     T_MORN = SEC_T[[s["name"] for s in secs].index("朝")]
-    COL = Collage(hw, hh, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, ["room", "balcony", "sky", "stage", "room", "girl", "balcony", "sky"], 310, [x.lower() for x in SEC_N])
+    # 2026-11-30 人間「金髪の女の子はなしにしましょう」→ 白い背景の立ち絵（girl）を使わない
+    COL = Collage(hw, hh, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, ["room", "balcony", "sky", "stage", "room", "sky", "balcony", "stage"], 310, [x.lower() for x in SEC_N])
     SKYST = [(0, (4, 5, 12)), (0.25, (10, 18, 52)), (0.55, (24, 54, 128)), (0.85, (54, 104, 186)), (1.0, (120, 160, 220))]
     SKYLOW = [(0, (8, 8, 20)), (0.55, (30, 50, 110)), (0.85, (150, 120, 160)), (1.0, (255, 170, 110))]
 
@@ -236,7 +237,7 @@ else:
     FH = 180; FW = NB; WF = np.zeros((FH, FW, 3), np.uint8)
     def wcol(v): return np.array(grad([(0, (26, 24, 44)), (0.4, (70, 60, 160)), (0.7, (230, 110, 90)), (1.0, (255, 230, 150))], v))
     WFT = [-1]
-    COL = Collage(cw, chh, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, ["sky", "girl", "balcony", "stage", "sky", "room", "girl", "balcony"], 516, [x.lower() for x in SEC_N])
+    COL = Collage(cw, chh, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, ["sky", "balcony", "stage", "sky", "room", "balcony", "stage", "sky"], 516, [x.lower() for x in SEC_N])
 
     def frame(n, t):
         im = base.copy(); d = ImageDraw.Draw(im)
