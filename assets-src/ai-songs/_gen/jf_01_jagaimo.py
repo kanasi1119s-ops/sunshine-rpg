@@ -304,4 +304,4 @@ finish(S, LY, V, 0, flat=True)
 from vt3x_lib import load, save
 path = sys.argv[1]
 js = load(path); print("  ギターの強さ:", SL.velocity(js) + SR.velocity(js)); js["diGuitar"] = "emily"; js["guitarWobble"] = False; save(path, js)
-post(path, S, VOCAL, "clear", gains={"手びょうし": 3.0, "たき火": 1.5, "後夜祭": 1.0}, swing=0.0, feel="pushed", human=0.38)
+post(path, S, VOCAL, "clear", gains={"手びょうし": 3.0, "たき火": 1.5, "ドロップ": 1.5, "ギターのソロ2": 0.8, "後夜祭": 1.0}, swing=0.0, feel="pushed", human=0.38)
