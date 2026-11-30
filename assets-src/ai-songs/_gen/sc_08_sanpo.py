@@ -46,11 +46,11 @@ D = S.drumkit(); LY = Lyrics(S); NO = "." * 16
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "pingpong", "beats": beats, "mix": mix, "feedback": fb}
 PR = [S.track(f"ピアノ右手（和音の刻み）{i + 1}", "piano", volume=0.075, pan=(0.12, 0.2, 0.28)[i], reverb=0.25) for i in range(3)]
-PLH = S.track("ピアノ左手（16分のオクターブ）", "piano", volume=0.07, pan=-0.12, reverb=0.22)
+PLH = S.track("ピアノ左手（16分のオクターブ）", "piano", volume=0.05, pan=-0.12, reverb=0.22)
 PSOLO = S.track("ピアノのソロ", "piano", volume=0.11, mono=True, pan=0.05, reverb=0.25)
-HOOK = S.track("フックのシンセ", "lead", patch="surgeHappySaws", volume=0.05, mono=True, pan=0.1, reverb=0.25, fx=[LP(5600), DL(0.5, 0.15, 0.25)])
+HOOK = S.track("フックのシンセ", "lead", patch="kfbSquareLead", volume=0.05, mono=True, pan=0.1, reverb=0.25, fx=[LP(5600), DL(0.5, 0.15, 0.25)])
 BELL = S.track("きらきらのベル", "lead", patch="kfbBrightBells", volume=0.03, pan=0.3, reverb=0.32, fx=[LP(7000)])
-PAD = [S.track(f"パッド{i + 1}", "pad", patch="surgePadBright", volume=0.022, pan=(-0.38, 0.38)[i], reverb=0.35, duck=0.3, fx=[LP(4600)]) for i in range(2)]
+PAD = [S.track(f"パッド{i + 1}", "pad", patch="surgePadCrystals", volume=0.02, pan=(-0.38, 0.38)[i], reverb=0.35, duck=0.3, fx=[LP(4600)]) for i in range(2)]
 BASS = S.track("シンセベース（ウラの8分）", "bass", patch="surgeBassPop", volume=0.07, pan=0, duck=0.25, fx=[LP(2200)])
 SUB = S.track("サブベース", "bass", patch="kfbSub", volume=0.07, pan=0, duck=0.4)
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "keys", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
@@ -58,7 +58,8 @@ FXB = FxBus([FXT("効果音の重ね1（上がる・当たる・下がる）", 0
 
 def root(b, lo): ch = S.chords[b]; return low_root(ch.split("/")[1] if "/" in ch else ch, lo)
 def piano(b, pat="..x...x...x...x.", center=67): chord_tracks(S, PR, b, pat, center)
-def lh(b, pat="x.x.x.x.x.x.x.x."):
+def lh(b, pat="x.x.x.x.x.x.x.x."):   # v2: 点数が 7.4 で目安に届かなかったので、左手を小さく・8分に（16分の低いオクターブが続くと濁る）
+    pat = pat.replace("x.x.x.x.x.x.x.x.", "x...x.x.x...x.x.")
     r = root(b, 41); PLH.bar(b, grid(pat, lambda i: r + (12 if i % 2 else 0)))
 # ベース: 楽譜のウラの8分。そのままだと過去の曲と同じ形になったので、16分の食い・オクターブを小節ごとに入れかえる
 BV = ["..x...x...x..xx.", "..x...x.x.x...x.", "..x..xx...x...x.", "..x...x...xx..x."]
@@ -192,4 +193,4 @@ S.fade_out = 18
 S.desc = ("仮: 重音テト（キュート）のボカロ。ピアノのダンスポップ（155・ヘ長調・約4分26秒）。人間が作った楽譜（10:20。歌・ピアノの刻みと16分のオクターブ・ウラの8分のベース・4つ打ち）を素材にした曲。"
           "月曜の10時20分、有給休暇で平日の町を歩く。いきなり歌だけで始まり、最後はフックをくり返しながら消えていく。形はくじ（種 1020）")
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, VOCAL, "cute", gains={"月曜の駅前": 1.0, "夕方": 1.5, "あしたも": 1.5}, swing=0.0, feel="pushed", human=0.35)
+post(sys.argv[1], S, VOCAL, "cute", gains={"月曜の駅前": 0.0, "フック1": 0.5, "サビ1": 1.0, "サビ3": 1.0, "夕方": 0.5, "あしたも": 0.5, "帰りの電車": 1.0}, swing=0.0, feel="pushed", human=0.35)
