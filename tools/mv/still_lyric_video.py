@@ -7,6 +7,7 @@
 import json, subprocess, sys, os
 
 img, audio, rows_p, secs_p, out = sys.argv[1:6]; PREVIEW = "--preview" in sys.argv
+EN = json.load(open(sys.argv[sys.argv.index("--en") + 1])) if "--en" in sys.argv else None      # 2026-11-30 人間「英語付けて」: 画面のまとまりごとの英訳（数をそろえる）
 rows = json.load(open(rows_p)); secs = {s["name"]: s["t"] for s in json.load(open(secs_p))}
 dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", audio]).decode())
 os.makedirs(out, exist_ok=True)
@@ -22,6 +23,7 @@ for k, u in enumerate(units):
     u["start"] = u["rows"][0]["start"] - 0.25
     nxt = units[k + 1]["rows"][0]["start"] - 0.25 if k + 1 < len(units) else dur
     u["end"] = min(nxt, u["rows"][-1]["end"] + 1.6)
+if EN: assert len(EN) == len(units), (len(EN), len(units)); [u.__setitem__("en", e) for u, e in zip(units, EN)]
 
 
 def ts(t):
@@ -29,7 +31,7 @@ def ts(t):
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
-def ass(path, W, H, fs, mv, t0=0.0, t1=None, credit=True):
+def ass(path, W, H, fs, mv, t0=0.0, t1=None, credit=True, efs=0, emv=0):
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -39,6 +41,7 @@ WrapStyle: 0
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Ly,Noto Sans CJK JP Black,{fs},&H0030E8FF,&H00FFFFFF,&H000A4CE8,&H96000000,0,0,0,0,100,100,2,0,1,{fs // 11},{fs // 18},2,60,60,{mv},1
+Style: En,Noto Sans CJK JP Black,{efs or 40},&H00FFFFFF,&H00FFFFFF,&H000A4CE8,&H96000000,0,0,0,0,100,100,1,0,1,{max(2, (efs or 40) // 12)},2,2,80,80,{emv},1
 Style: Cr,Noto Sans CJK JP Black,{fs // 2},&H00FFFFFF,&H00FFFFFF,&H000A4CE8,&H96000000,0,0,0,0,100,100,1,0,1,{fs // 20},2,9,50,50,40,1
 
 [Events]
@@ -55,6 +58,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             txt += f"{{\\kf{round((r['end'] - r['start']) * 100)}}}{r['text']}"; pos = r["end"]
             if j < len(u["rows"]) - 1: txt += "\\N"
         ev.append(f"Dialogue: 0,{ts(u['start'] - t0)},{ts(min(u['end'], t1) - t0)},Ly,,0,0,0,,{{\\fad(120,180)}}" + txt)
+        if EN and efs: ev.append(f"Dialogue: 0,{ts(u['start'] - t0)},{ts(min(u['end'], t1) - t0)},En,,0,0,0,,{{\\fad(120,180)}}" + u["en"])
     open(path, "w").write(head + "\n".join(ev) + "\n")
 
 
@@ -63,7 +67,7 @@ FLICK = "eq=brightness='0.018*sin(2*PI*t*1.7)+0.012*sin(2*PI*t*4.3)':saturation=
 ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart"]
 
 # ---- YouTube（横） ----
-a_yt = os.path.join(out, "yt.ass"); ass(a_yt, 1920, 1080, 84, 64)
+a_yt = os.path.join(out, "yt.ass"); ass(a_yt, 1920, 1080, 80, 150, efs=46, emv=62) if EN else ass(a_yt, 1920, 1080, 84, 64)
 vf = f"scale=-2:1188:flags=lanczos,crop=2112:1188,unsharp=5:5:0.6,{MOVE.format(s='1920x1080')},{FLICK},ass={a_yt},format=yuv420p"
 if PREVIEW:
     for t in (3.5, 30.5, 92.0):
@@ -72,11 +76,11 @@ if PREVIEW:
 else:
     tmp = os.path.join(out, "_yt.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-framerate", "30", "-i", img, "-i", audio, "-vf", vf, "-t", f"{dur:.3f}", "-shortest", *ENC, tmp], check=True)
-    os.replace(tmp, os.path.join(out, "不死鳥の唐揚げ（歌詞動画・YouTube）.mp4"))
+    os.replace(tmp, os.path.join(out, "不死鳥の唐揚げ（歌詞動画・英訳つき・YouTube）.mp4" if EN else "不死鳥の唐揚げ（歌詞動画・YouTube）.mp4"))
 
 # ---- Instagram（縦・1分。サビの頭から） ----
 s0 = secs["サビ"] - 1.4; s1 = s0 + 60
-a_ig = os.path.join(out, "ig1.ass"); ass(a_ig, 1080, 1920, 78, 470, s0, s1, credit=False)
+a_ig = os.path.join(out, "ig1.ass"); ass(a_ig, 1080, 1920, 78, 560, s0, s1, credit=False, efs=44, emv=440) if EN else ass(a_ig, 1080, 1920, 78, 470, s0, s1, credit=False)
 fc = (f"[0:v]split[a][b];[a]scale=-2:1920,crop=1080:1920,boxblur=24:2,eq=brightness=-0.18[bg];"
       f"[b]scale=1180:-2:flags=lanczos,unsharp=5:5:0.6,{MOVE.format(s='1080x590')}[fg];"
       f"[bg][fg]overlay=0:560:shortest=1,{FLICK},ass={a_ig},format=yuv420p[v]")
@@ -87,5 +91,5 @@ else:
     tmp = os.path.join(out, "_ig.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-framerate", "30", "-i", img, "-ss", f"{s0:.3f}", "-t", "60", "-i", audio, "-filter_complex", fc + f";[1:a]afade=t=in:d=0.4,afade=t=out:st=58.3:d=1.7[aa]",
                     "-map", "[v]", "-map", "[aa]", "-t", "60", *ENC, tmp], check=True)
-    os.replace(tmp, os.path.join(out, "不死鳥の唐揚げ（歌詞動画・Instagram 1分）.mp4"))
+    os.replace(tmp, os.path.join(out, "不死鳥の唐揚げ（歌詞動画・英訳つき・Instagram 1分）.mp4" if EN else "不死鳥の唐揚げ（歌詞動画・Instagram 1分）.mp4"))
 print("units", len(units))
