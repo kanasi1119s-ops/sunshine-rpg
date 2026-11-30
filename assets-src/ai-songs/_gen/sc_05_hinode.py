@@ -148,8 +148,9 @@ def lead(b, s): LEAD.bar(b, s)
 for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1; maj = n in MAJ
     if n == "坂の下":                                                      # 日の出の旋律を、まだ暗い短調でグロッケンが先に聞かせる。ピアノの和音だけ
-        GLK.bar(b, PRE[i]); cut(b, "x---------------", 63); pad(b, 62)
-        if i >= 3: PL.bar(b, f"{N(low_root(S.chords[b], 38))}:4")
+        GLK.bar(b, PRE[i]); cut(b, "x-------x-------" if i >= 2 else "x---------------", 63); pad(b, 62)          # v2: v1 は -21 LUFS で小さすぎた → 左手を最初から・和音を2回・ベルのような高い音を足す
+        PL.bar(b, f"{N(low_root(S.chords[b], 38))}:2 {N(low_root(S.chords[b], 38) + 7)}:2"); sub(b)
+        if i >= 2: motif(b, 3, keep={1, 6, 9})
         if last: FXB.add(b, 0, "riser", 4)
     elif n in ("ペダル", "立ちこぎ", "もう一度こぐ", "ラストスパート"):          # こぐ: 楽譜の主題（ペダルの B♭ の連打）と左手・付点8分のベース
         sprint = n == "ラストスパート"
@@ -220,4 +221,4 @@ S.desc = ("仮: インスト。2ステップ（UKガラージ）× ピアノ（1
           "日の出に間に合うか、自転車で坂をのぼる。最初に短調で聞かせた旋律が、日が出る所で長調になって返ってくる。最後はフックをくり返しながら消えていく。形はくじ（種 1606）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"坂の下": 1.5, "息切れ": 0.5}, swing=0.28, feel="laidback", human=0.35)
+post(sys.argv[1], S, False, "clear", gains={"坂の下": 0.0, "息切れ": 0.5, "日の出": 1.5, "光の町": 1.0, "遠ざかる": 1.0}, swing=0.28, feel="laidback", human=0.35)
