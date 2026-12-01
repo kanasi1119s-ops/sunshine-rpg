@@ -54,7 +54,7 @@ V = Voice(S, vol=0.16, delay=0.2, bright=0.0, patch="kfbDreamLead", low=False)  
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DLY = lambda beats, mix, fb: {"type": "pingpong", "beats": beats, "mix": mix, "feedback": fb}
 BASS = S.track("ベース（指弾き・明るい）", "bass", volume=0.19, pan=0, duck=0.06, fx=[{"type": "eq", "low": 1, "mid": 2.5, "midHz": 1000, "high": 2}])
-GSP = lambda v, pn: {**{k: v_ for k, v_ in rock_gtr_spec(v, pn).items() if k != "guitarTone"}, "sustain": 2.5, "release": 0.6}
+GSP = lambda v, pn: {**{k: v_ for k, v_ in rock_gtr_spec(v, pn).items() if k != "guitarTone"}, "guitarTone": "electro-rock", "sustain": 2.5, "release": 0.6}   # v2: 歪みのリフを消すと 6.88→7.56 だったので、ギターの音を 11 electro-rock に
 GTL = S.track("歪みの左ギター（リフ）", "distGuitar", **GSP(0.13, -0.66))
 GTR = S.track("歪みの右ギター（リフ）", "distGuitar", **GSP(0.125, 0.66))
 LG = S.track("リードギター（ソロ・ユニゾン）", "leadGuitar", volume=0.2, mono=True, pan=0.12, reverb=0.16, guitarTone="warm-lead-a")
