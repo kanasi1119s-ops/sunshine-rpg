@@ -16,7 +16,8 @@ START = float(os.environ.get("IV_START", 0))              # 2026-11-30 短いリ
 NOROOM = os.environ.get("IV_NOROOM") == "1"               # 2026-11-30 人間「金髪の女の子はなしにしましょう」: 部屋の絵（金髪の女の子が寝ころぶ）を窓に出さない
 STILLS = sys.argv[4].split(",") if len(sys.argv) > 4 else None
 CFG = {"aoi": dict(song="/mnt/user-data/outputs/vt3/all/SC03 青い時間（仮）v1.mp3", json="/mnt/user-data/outputs/vbq/sc-03-aoi-v1.json"),
-       "hinode": dict(song="/mnt/user-data/outputs/vt3/all/SC05 日の出まであと2分（仮）v2.mp3", json="/mnt/user-data/outputs/vbq/sc-05-hinode-v2.json")}[WHICH]
+       "hinode": dict(song="/mnt/user-data/outputs/vt3/all/SC05 日の出まであと2分（仮）v2.mp3", json="/mnt/user-data/outputs/vbq/sc-05-hinode-v2.json"),
+       "jitensha": dict(song="/mnt/user-data/outputs/vt3/all/SC12 12時40分、川ぞいの自転車（仮）v2.mp3", json="/mnt/user-data/outputs/vbq/sc-12-jitensha-v2.json")}[WHICH]
 W, H, FPS = 1080, 1920, 30
 song = json.load(open(CFG["json"])); BPM = song["bpm"]; BP = 60 / BPM; BAR = 4 * BP
 secs = [s for s in json.load(open(CFG["json"] + ".secs")) if not s["name"].startswith("_")]
@@ -51,7 +52,9 @@ def group(p, names):
 GR = {"aoi": [("CHOP", ["チョップ"], ()), ("LEAD", ["主旋律"], ()), ("PLUCK", ["プラック"], ()), ("STAB", ["刻み"], ()), ("KEYS", ["電子ピアノ"], ()),
               ("SAW", ["スーパーソウ", "パッド", "グロッケン"], ()), ("BASS", [], ("bass",)), ("DRUMS", [], ("kick", "snare", "hihat", "tom", "crash")), ("FX", ["効果音"], ())],
       "hinode": [("PIANO", ["ピアノ（楽譜"], ()), ("LEAD", ["主旋律"], ()), ("GLOCK", ["グロッケン"], ()), ("EP", ["電子ピアノ"], ()), ("PAD", ["パッド"], ()),
-                 ("BASS", [], ("bass",)), ("DRUMS", [], ("kick", "snare", "hihat", "tom", "crash")), ("FX", ["効果音"], ())]}[WHICH]
+                 ("BASS", [], ("bass",)), ("DRUMS", [], ("kick", "snare", "hihat", "tom", "crash")), ("FX", ["効果音"], ())],
+      "jitensha": [("LEAD", ["主役の旋律"], ()), ("PEDAL", ["ペダル"], ()), ("SPARK", ["きらっと"], ()), ("EP", ["電子ピアノ"], ()), ("PAD", ["パッド"], ()),
+                   ("BASS", [], ("bass",)), ("DRUMS", [], ("kick", "snare", "hihat", "tom", "crash")), ("FX", ["効果音"], ())]}[WHICH]
 NG = len(GR)
 LV = np.zeros((NG, N + 2)); NOTES = []; DRUMT = {"kick": [], "snare": []}                                    # (始まり, 終わり, 高さ, 群, 役)
 def hit(g, s0, d, strong=1.0):
@@ -208,6 +211,107 @@ if WHICH == "aoi":
                 v = LV[g, ni] if 0 <= ni < LV.shape[1] else 0
                 if v > 0.05: d.rectangle((lx0 + c * (lx1 - lx0) / cols, ly0 + g * rh + 2, lx0 + (c + 1) * (lx1 - lx0) / cols - 1, ly0 + (g + 1) * rh - 3), fill=lerp(P["card"], (P["hot"] if g == 0 else P["acc"]), min(1, v)))
         footer(d, P, n, beat, NAME)
+        return im
+
+# =====================================================================================
+elif WHICH == "jitensha":
+    # 2026-12-02 人間「川沿いの自転車で、インスト曲動画を作りましょう。以前のインスト楽曲と同じような感じにして更に、モザイク、モノクロ場面場面で追加しましょう。背景は全体白で」
+    #   ・白い計器の画面（背景は全部白）。配置とグラフは SC03・SC05 と変えた: 横長の窓（切りはり）／川の地図（自転車がどこまで来たか）／ペダルの回転（付点8分の3つ割り）／
+    #     主役の旋律の巻き紙（ピアノロール）／風のスペクトル（左右に広がる横の線）
+    #   ・場面ごとに、窓の絵へ「モノクロ」「モザイク」「両方」をかける（EFF の表）。場面の変わり目は、画面全体が大きなモザイクから細かくなって戻る（0.35 秒）
+    P = dict(page=(250, 250, 248), card=(255, 255, 255), ink=(28, 32, 40), sub=(132, 138, 150), line=(206, 212, 220), acc=(30, 140, 210), hot=(240, 120, 50), grid=(234, 238, 243), river=(150, 205, 235))
+    NAME = "12:40, RIVERSIDE BICYCLE"
+    EN = {"お昼": "AFTER LUNCH", "走り出す": "START PEDALING", "向かい風": "HEADWIND", "川面": "RIVER SURFACE", "橋の下": "UNDER THE BRIDGE", "すれちがう": "PASSING BY",
+          "坂道": "DOWNHILL", "立ち上げ": "SPEEDING UP", "川ぞい": "ALONG THE RIVER", "土手": "THE BANK", "鳥": "BIRDS", "ひと休み前": "SLOWING DOWN", "フック": "HOOK",
+          "ひと休み": "A SHORT REST", "帰り道": "WAY BACK", "夕方の手前": "BEFORE EVENING", "また来週": "SEE YOU NEXT WEEK"}
+    EFF = {"お昼": "mono", "走り出す": None, "向かい風": "mosaic", "川面": None, "橋の下": "mono", "すれちがう": "both", "坂道": "mosaic", "立ち上げ": None, "川ぞい": None,
+           "土手": "mono", "鳥": "mosaic", "ひと休み前": "mono", "フック": "both", "ひと休み": "mono", "帰り道": "mosaic", "夕方の手前": None, "また来週": "mono"}
+    NM = [s["name"] for s in secs]; SEC_N = [EN.get(x, x) for x in NM]
+    base, d = base_page(P, "12:40, RIVERSIDE BICYCLE", "12時40分、川ぞいの自転車  ·  SC12  ·  インスト", "MATH ROCK × E.PIANO  ·  144 BPM  ·  C MAJOR  ·  CORE: D E C")
+    WIN = (M, 180, W - M, 880); MAP = (M, 904, W - M, 1096); PED = (M, 1120, 470, 1440); ROLL = (494, 1120, W - M, 1440); WIND = (M, 1464, W - M, 1830)
+    frame_box(d, WIN, "WINDOW / SAT 12:40", "", P); frame_box(d, MAP, "RIVER MAP", "km", P); frame_box(d, PED, "PEDAL / 3 OVER 4", "", P)
+    frame_box(d, ROLL, "MELODY ROLL / E.PIANO", "2 BARS", P); frame_box(d, WIND, "WIND / SPECTRUM", "40 Hz - 12 kHz", P)
+    WX0, WY0, WX1, WY1 = WIN[0] + 12, WIN[1] + 40, WIN[2] - 12, WIN[3] - 14; ww_, wh_ = WX1 - WX0, WY1 - WY0
+    # 川の地図（先に描く）: 左から右へ流れる川。場面の変わり目に橋の印
+    MX0, MX1, MY = MAP[0] + 30, MAP[2] - 30, (MAP[1] + MAP[3]) // 2 + 14
+    def river_y(x): return MY + 22 * math.sin((x - MX0) / 70.0) + 10 * math.sin((x - MX0) / 23.0)
+    for x in range(MX0, MX1): d.line((x, river_y(x) - 7, x, river_y(x) + 7), fill=P["river"])
+    for j, tj in enumerate(SEC_T):
+        x = MX0 + (MX1 - MX0) * tj / DUR; yv = river_y(x); d.line((x, yv - 18, x, yv + 18), fill=P["line"], width=3)
+        if j % 3 == 0: d.text((x + 3, MAP[3] - 26), SEC_N[j][:12], font=fXS, fill=P["sub"])
+    PEDN = [(s_, e_, p_) for s_, e_, p_, g, r in NOTES if g == 1]; PDS = np.array([x[0] for x in PEDN])
+    LEADN = [(s_, e_, p_) for s_, e_, p_, g, r in NOTES if g == 0]
+    COL = Collage(ww_, wh_, BP, DUR, SEC_T, SEC_N, (DRUMT["kick"], DRUMT["snare"]), RMS, ["sky", "balcony", "stage", "sky", "balcony", "stage"], 1240, [x.lower() for x in SEC_N])
+    KICK = np.array(sorted(DRUMT["kick"]))
+    def kick_env(t):
+        k = np.searchsorted(KICK, t, "right") - 1
+        return math.exp(-(t - KICK[k]) / 0.2) if k >= 0 else 0.0
+    def mosaic(im, bs):
+        bs = max(2, int(bs)); w0, h0 = im.size
+        return im.resize((max(1, w0 // bs), max(1, h0 // bs)), Image.BILINEAR).resize((w0, h0), Image.NEAREST)
+    def mono(im, k=1.0):
+        g = ImageOps.grayscale(im).convert("RGB"); g = ImageOps.autocontrast(g, cutoff=1)
+        return g if k >= 1 else Image.blend(im, g, k)
+    from PIL import ImageOps
+
+    def frame(n, t):
+        im = base.copy(); d = ImageDraw.Draw(im)
+        beat = t / BP; bar = int(beat // 4); bi = beat - bar * 4; si = sec_at(t); lvl = float(RMS[col_at(t)]); pr = t / DUR
+        d.text((W - M, 66), f"SEC {si + 1:02d}/{len(SEC_N)}  {SEC_N[si]}", font=fT2, fill=P["ink"], anchor="ra")
+        clock = 12 * 3600 + 40 * 60 + t * 10                                                  # 曲の1秒＝10秒（4分半で土曜の午後が45分すすむ）
+        d.text((W - M, 96), f"SAT {int(clock // 3600):02d}:{int(clock % 3600 // 60):02d}   BAR {bar + 1:03d}.{int(bi) + 1}", font=fS, fill=P["acc"], anchor="ra")
+        # ---- 窓（切りはり）＋場面ごとのモノクロ・モザイク ----
+        pim = COL.frame(t, beat, lvl); e = EFF.get(NM[si]); ek = kick_env(t)
+        since = t - SEC_T[si]
+        if e in ("mono", "both"): pim = mono(pim, min(1.0, since / 0.4) if si > 0 else 1.0)
+        if e in ("mosaic", "both"): pim = mosaic(pim, 10 + 26 * ek)                           # キックのたびにブロックが大きくなる
+        pd = ImageDraw.Draw(pim)
+        pd.text((24, 18), f"{int(clock // 3600):02d}:{int(clock % 3600 // 60):02d}:{int(clock % 60):02d}", font=f(MONOB, 40), fill=(255, 255, 255), stroke_width=2, stroke_fill=(20, 22, 26))
+        tag = {"mono": "MONO", "mosaic": "MOSAIC", "both": "MONO + MOSAIC", None: "COLOR"}[e]
+        pd.text((ww_ - 20, 22), tag, font=f(MONOB, 18), fill=(255, 255, 255), anchor="ra", stroke_width=2, stroke_fill=(20, 22, 26))
+        im.paste(pim, (WX0, WY0))
+        # ---- 川の地図: 自転車の位置 ----
+        x = MX0 + (MX1 - MX0) * pr; yv = river_y(x) - 26
+        for k in range(1, 30):
+            xx = x - k * 6
+            if xx > MX0: d.ellipse((xx - 2, river_y(xx) - 26 - 2, xx + 2, river_y(xx) - 26 + 2), fill=lerp(P["card"], P["acc"], 1 - k / 30))
+        d.ellipse((x - 9, yv - 9, x + 9, yv + 9), fill=P["hot"], outline=P["ink"], width=2)
+        d.text((MAP[0] + 30, MAP[1] + 44), f"{pr * 6.2:4.2f} km", font=f(MONOB, 26), fill=P["ink"])
+        d.text((MAP[2] - 30, MAP[1] + 50), f"{14 + 12 * float(RSM[col_at(t)]):4.1f} km/h", font=fS, fill=P["acc"], anchor="ra")
+        # ---- ペダル（付点8分の3つ割り: ペダルのギターが鳴るたびに、3つの点のどれかが光る）----
+        cx, cy, R = (PED[0] + PED[2]) // 2, PED[1] + 170, 100
+        d.ellipse((cx - R, cy - R, cx + R, cy + R), outline=P["line"], width=3)
+        for q in range(4): a = 2 * math.pi * q / 4 - math.pi / 2; d.line((cx + (R - 10) * math.cos(a), cy + (R - 10) * math.sin(a), cx + (R + 6) * math.cos(a), cy + (R + 6) * math.sin(a)), fill=P["sub"], width=2)
+        kk = int(np.searchsorted(PDS, t, "right")) - 1
+        for q in range(3):
+            a = 2 * math.pi * q / 3 - math.pi / 2; age = (t - PDS[kk]) if kk >= 0 and kk % 3 == q else 9
+            c = lerp(P["grid"], P["hot"], max(0, 1 - age / 0.5)); d.ellipse((cx + R * math.cos(a) - 14, cy + R * math.sin(a) - 14, cx + R * math.cos(a) + 14, cy + R * math.sin(a) + 14), fill=c, outline=P["line"])
+        a = 2 * math.pi * (beat % 4) / 4 - math.pi / 2; d.line((cx, cy, cx + (R - 24) * math.cos(a), cy + (R - 24) * math.sin(a)), fill=P["acc"], width=6)
+        d.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), fill=P["ink"])
+        d.text((cx, PED[3] - 34), f"3 : 4    STROKE x{max(0, kk + 1):04d}", font=fS, fill=P["ink"], anchor="ma")
+        # ---- 主役の旋律の巻き紙 ----
+        rx0, rx1, ry0, ry1 = ROLL[0] + 20, ROLL[2] - 20, ROLL[1] + 46, ROLL[3] - 20; span = 2 * BAR; tl = t - span * 0.5; lo, hi = 60, 90
+        for pp in range(lo, hi + 1):
+            if pp % 12 in (1, 3, 6, 8, 10): yy = ry1 - (pp - lo) * (ry1 - ry0) / (hi - lo); d.rectangle((rx0, yy - 4, rx1, yy + 4), fill=P["grid"])
+        for bb in range(bar - 2, bar + 3):
+            xx = rx0 + (bb * BAR - tl) / span * (rx1 - rx0)
+            if rx0 <= xx <= rx1: d.line((xx, ry0, xx, ry1), fill=P["line"])
+        for s_, e_, p_ in LEADN:
+            if e_ < tl or s_ > tl + span: continue
+            x0 = max(rx0, rx0 + (s_ - tl) / span * (rx1 - rx0)); x1 = min(rx1, rx0 + (e_ - tl) / span * (rx1 - rx0)); yy = ry1 - (min(hi, max(lo, p_)) - lo) * (ry1 - ry0) / (hi - lo)
+            on = s_ <= t < e_; d.rectangle((x0, yy - 5, max(x0 + 3, x1 - 1), yy + 5), fill=P["hot"] if on else (P["acc"] if s_ <= t else P["line"]))
+        px = rx0 + 0.5 * (rx1 - rx0); d.line((px, ry0, px, ry1), fill=P["hot"], width=2)
+        d.text((ROLL[2] - 26, ROLL[3] - 30), f"CHORD {chord_at(t)}", font=fS, fill=P["ink"], anchor="ra")
+        # ---- 風のスペクトル（まん中から左右に広がる横の線）----
+        fx0, fx1, fy0, fy1 = WIND[0] + 24, WIND[2] - 24, WIND[1] + 50, WIND[3] - 34; cxm = (fx0 + fx1) / 2; nb_ = NB // 2
+        for k in range(nb_):
+            v = float(BARS[2 * k:2 * k + 2, col_at(t)].mean()); v2 = float(BARS[2 * k:2 * k + 2, col_at(max(0, t - 0.4))].mean())
+            yy = fy1 - k * (fy1 - fy0) / nb_; L = v * (fx1 - fx0) / 2; L2 = v2 * (fx1 - fx0) / 2
+            d.line((cxm - L2, yy, cxm + L2, yy), fill=P["grid"], width=4); d.line((cxm - L, yy, cxm + L, yy), fill=lerp(P["river"], P["acc"], v), width=4)
+        for k, lab in ((0, "40"), (8, "250"), (16, "1.6k"), (22, "8k")): d.text((fx0, fy1 - k * (fy1 - fy0) / nb_ - 6), lab, font=fXS, fill=P["sub"])
+        footer(d, P, n, beat, NAME)
+        # ---- 場面の変わり目: 画面全体が大きなモザイクから戻る ----
+        if si > 0 and since < 0.35: im = mosaic(im, 4 + 60 * (1 - since / 0.35) ** 2)
         return im
 
 # =====================================================================================
