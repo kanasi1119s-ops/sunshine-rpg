@@ -359,3 +359,4 @@ if VOCAL:
 js = load(path); drum_center(js)
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and (not VOCAL or p_.get("patch") != "kfbDreamLead")]
 save(path, js)
+final_gain(path, {"振り子": 3.0, "静か": 2.0, "時計塔の中": 0.5})                      # v7: いちばん静かな始まりが -21 と小さすぎたので上げた
