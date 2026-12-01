@@ -42,7 +42,7 @@ scene("サビ", 8, "chorus", LOOP * 2)
 scene("にせ1", 6, "pre", [GB, AB, BM, DB, EB, F5])
 scene("夜明け", 12, "verse", [DB, AB, GB, GB, DB, AB, EB, EB, BM, AB, GB, F5])
 scene("にせ2", 8, "pre", [GB, GB, AB, AB, BM, DB, EB, F5])
-scene("ギターのソロ", 8, "solo", LOOP * 2)
+scene("ギターのソロ", 8, "solo", LOOP * 2)                                                # v5: 名前はそのまま（中身はシンセのソロ）
 scene("ねえ", 4, "verse", [GB, AB, BM, F5])
 scene("サビ半", 10, "chorus", [BM, BM, EB, EB, DB, DB, F5, F5, GB, F5])
 scene("ドロップ", 8, "drop", LOOP * 2)
@@ -54,11 +54,12 @@ D = S.drumkit(); LY = Lyrics(S); NO = "." * 16
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "pingpong", "beats": beats, "mix": mix, "feedback": fb}
 C39 = lambda v, pn, **k: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "humanPitch": 0, "noScoop": True, "sustain": 1.6, **k}
-GL = [S.track(f"Lギター（クリーン・和音の刻み）{i + 1}弦め", "guitar", **C39(0.13, -0.5, reverb=0.2)) for i in range(6)]
-GR = [S.track(f"Rギター（クリーン・分散和音）{i + 1}弦め", "guitar", **C39(0.11, 0.5, reverb=0.24)) for i in range(6)]
-GSP = lambda v, pn: {**{k: v_ for k, v_ in rock_gtr_spec(v, pn).items() if k != "guitarTone"}, "guitarTone": "electro-rock", "sustain": 2.2, "release": 0.6}
-DG = [S.track(f"歪みのリフギター{i + 1}弦め", "distGuitar", **GSP(0.065, (-0.6, 0.6)[i % 2])) for i in range(6)]
-LG = S.track("リードギター（ソロ）", "leadGuitar", volume=0.17, mono=True, pan=0.1, reverb=0.22, guitarTone="warm-lead-a")
+# v5（2026-12-02 人間「sc11のギター、キーボードに変えよう」）: ギターを全部キーボードにした
+#   和音の刻み＝電子ピアノ／分散和音＝矩形波のプラック／歪みのリフ＝のこぎり波のスタブ（根音と5度）／ソロ＝シンセのリード
+EPK = [S.track(f"電子ピアノ（和音の刻み）{i + 1}", "keys", patch="surgeKeysLightEp", volume=0.045, pan=(-0.45, -0.3, -0.15)[i], reverb=0.2, fx=[LP(4600)]) for i in range(3)]
+PLK = S.track("プラック（分散和音）", "keys", patch="kfbSquarePluck", volume=0.04, pan=0.45, reverb=0.24, fx=[LP(5200), DL(0.75, 0.15, 0.25)])
+STB = [S.track(f"シンセのスタブ（リフ）{i + 1}", "keys", patch="kfbSawStab", volume=0.032, pan=(-0.55, 0.55)[i], reverb=0.12, fx=[LP(3800)]) for i in range(2)]
+LG = S.track("シンセのソロ", "keys", patch="kfbTranceLead", volume=0.05, pan=0.1, reverb=0.22, fx=[LP(5600), DL(0.75, 0.12, 0.2)])
 BASS = S.track("エレキベース（指弾き・オクターブを跳ぶ）", "bass", volume=0.18, pan=0, duck=0.12, fx=[{"type": "eq", "low": 1, "mid": 2, "midHz": 900, "high": 1}])
 SUB = S.track("サブベース（4つ打ちの所）", "bass", patch="kfbSub", volume=0.06, pan=0, duck=0.45)
 HOOK = S.track("フックのシンセ（ガラスの電子ピアノ）", "keys", patch="kfbGlassEp", volume=0.06, mono=True, pan=0.12, reverb=0.3, fx=[LP(5200), DL(0.75, 0.2, 0.3)])
@@ -66,13 +67,21 @@ SHEEP = S.track("ひつじの数（小さなベル）", "keys", patch="kfbGlocke
 PAD = [S.track(f"パッド{i + 1}", "pad", patch="kfbSparklePad", volume=0.016, pan=(-0.4, 0.4)[i], reverb=0.4, duck=0.35, fx=[LP(4200)]) for i in range(2)]
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "keys", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
 FXB = FxBus([FXT("効果音の重ね1（上がる・当たる・下がる）", 0.045, 0.1, 0.3), FXT("効果音の重ね2（逆回し・きらめき・グリッチ）", 0.035, -0.15, 0.35)])
-SL, SR, DS = G2.Strummer(GL, S, 1103), G2.Strummer(GR, S, 2103), G2.Strummer(DG, S, 3103); SL.gap = SR.gap = 0.02
 
 def root(b, lo): ch = S.chords[b]; return low_root(ch.split("/")[0], lo)
-TRI = [None]
-def gl(b, pat): c = S.chords[b]; TRI[0] = G2.triad(c, TRI[0], top_lo=63, top_hi=71, groups=((2, 3, 4), (3, 4, 5))); SL.bar(b, pat, TRI[0], feel=16)
-def gr_arp(b, pat="0--1--2--1-3--2-"): G2.arp(SR, b, pat, G2.open_shape(S.chords[b]))
-def riff(b, pat="D.d.D.d.D.d.D.d."): DS.bar(b, pat, G2.low_shape(S.chords[b], with_third=False), feel="down")
+def _hits(pat):                                                                         # ギターの型（D d U u -）を、鍵盤の打つ位置（x と -）にする
+    return "".join("x" if c in "DdUu" else ("-" if c == "-" else ".") for c in pat)
+def gl(b, pat): chord_tracks(S, EPK, b, _hits(pat), 64)
+def gr_arp(b, pat="0--1--2--1-3--2-"):                                                   # プラックの分散和音（数字＝和音の何番めの音、-＝のばす）
+    ts = sorted(voice(S.chords[b], 70, 4)); out = []; k = 0
+    while k < 16:
+        L = 1
+        while k + L < 16 and pat[k + L] == "-": L += 1
+        out.append((f"{N(ts[min(3, int(pat[k]))])}" if pat[k].isdigit() else "R") + f":{L * 0.25:g}"); k += L
+    PLK.bar(b, " ".join(out))
+def riff(b, pat="D.d.D.d.D.d.D.d."):
+    r = root(b, 46); h = _hits(pat)
+    STB[0].bar(b, grid(h, lambda i_: r)); STB[1].bar(b, grid(h, lambda i_: r + 7))
 # 楽譜のギター: 休みをはさむ付点8分の刻み（D.. の形）
 GP = {"score": "D..-D..-..D-.U--", "score2": "..D-D..-D..-.U-u", "push": "D-.uD-.uD-.uD-du", "ring": "D---------------", "half": "D-------D-------"}
 # 楽譜のベース: オクターブを跳ぶ16分の食い
