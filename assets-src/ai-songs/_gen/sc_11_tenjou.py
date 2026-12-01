@@ -218,4 +218,11 @@ S.fade_out = 12
 S.desc = ("仮: 重音テト（ウィスパー）のボカロ。ダークなダンスロック（132・変ロ短調・約4分22秒）。人間が作った楽譜（10/11 3:02。歌の 5・♮6・♭7 の動き・ギターの B♭m/D♭ と増三和音の刻み・オクターブを跳ぶベース）を素材にした曲。"
           "眠れない夜中、ひとりで床の上で踊りだす。ギターとベースだけで始まり、最後はフックをくり返しながら消えていく。ひつじを数える小さなベルが最初から最後まで鳴る。形はくじ（種 1102）")
 finish(S, LY, V, 0, flat=True)
+# v3（2026-12-02 人間「sc11は歌がかなり聞きにくい」）: ステムから歌 +3.5dB・伴奏 -1.5dB で混ぜ直した（v3_remix.sh --gain vocal=+3.5 --gain backing=-1.5）
 post(sys.argv[1], S, VOCAL, "whisper", gains={"フック": 3.5, "眠れない": 2.5, "A": 2.5, "窓": 2.0, "立ち上げ1": 1.0, "立ち上げ2": 1.5, "にせ2": 1.5, "夜明け": 2.0, "ギターのソロ": 2.5, "ねえ": 2.0, "バトン": 1.5}, swing=0.0, feel="pushed", human=0.35)
+if VOCAL:                                                                              # v3: 歌を +3.5dB・伴奏を -1.5dB（作り直しても同じになるように）
+    from vt3x_lib import load, save
+    js = load(sys.argv[1]); js["vocalLevel"] = js.get("vocalLevel", 1) * 10 ** (3.5 / 20)
+    for p_ in js["parts"]: p_["volume"] = p_.get("volume", 1) * 10 ** (-1.5 / 20) if "volume" in p_ else p_.get("volume")
+    js["parts"] = [{k: v for k, v in p_.items() if not (k == "volume" and v is None)} for p_ in js["parts"]]
+    save(sys.argv[1], js)
