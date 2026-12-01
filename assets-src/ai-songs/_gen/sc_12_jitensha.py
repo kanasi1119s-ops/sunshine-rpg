@@ -193,4 +193,4 @@ S.fade_out = 6
 S.desc = ("仮: インスト。きらきらしたギターと電子ピアノのマスロック寄り（144・ハ長調・約4分28秒）。人間が作った楽譜（10/25 12:40。鍵盤の D E C の16分・ぽつんと置く左手・ギターの高い単音・高い所で歌うベース）を素材にした曲。"
           "土曜の昼、川ぞいを自転車で走る。いちばん静かな場面から始まり、始まりと同じ音にもどって終わる。ペダルのギター（付点8分の3つ割り）が最初から最後まで回る。形はくじ（種 1201）")
 finish(S, LY, V := Voice(S, vol=0.0, delay=0.0, bright=0.0, patch="kfbSineLead", low=False), 0, flat=True)
-post(sys.argv[1], S, VOCAL, "clear", gains={"ひと休み": 1.5, "ひと休み前": 1.0, "また来週": 1.5}, swing=0.0, feel="laidback", human=0.4)
+post(sys.argv[1], S, VOCAL, "clear", gains={"お昼": 4.0, "ひと休み": 3.5, "ひと休み前": 1.0, "また来週": 3.0}, swing=0.0, feel="laidback", human=0.4)
