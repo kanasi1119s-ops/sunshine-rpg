@@ -1,9 +1,10 @@
 # UG 10R「愛してるゲーム（ロック版）」（仮）— 2026-12-01 人間「愛してるゲーム別バージョンで編曲をしましょうか」→「生バンドのロック」。
 #   旋律・歌詞・場面の並び・物語は UG10（ug_10_game.py の v11）のまま。伴奏を生バンド（歪みギター左右・クリーンギター・リードギター・ピック弾きのベース・生ドラム・ピアノ）に替えた。
-#   シンセ・効果音（FX）は使わない。前奏の「あ・い・し・て・る」の回しは、ピアノ → クリーンのリード → 左ギター → 歪んだリードで回す。心臓の音はフロアタムで。
+#   シンセ・効果音（FX）は使わない。前奏の「あ・い・し・て・る」の回しは、ピアノ → クリーンのリード → 左ギター → フックのリードギターで回す。心臓の音はフロアタムで。
 #   音: ドラム crocell-punch・ギターは TRiDENT 寄り（参考の音 glossy-jrock）・ベースはピック弾きの明るい音。
 # （もとの説明）UG 10「愛してるゲーム」（仮）I Love You, Your Move — 重音テト（キュート）のボカロ。Kawaii future bass。4分の4・150・変イ長調。173小節・約4分37秒。
 #
+# 2026-12-01 人間「ギターをリフを11、他を39に」: リフの歪みギター＝ギターの音40種の 11 electro-rock、ほかのギター（ソロ・フック・クリーンのリード）＝39 クリーン crystal。
 # 2026-11-29 人間「愛してるゲームというボカロ曲を作ってください。音源は透過率100と同じで。テンポ210。交互の刻みと、FX上手く使ってください」
 #   → 同日「テンポ150にしましょう」「曲は4〜5分、インスタは1分の切り抜き」「くじからやり直そう」。前の形（v1〜v6）は ug_10_game_old.py に残した。
 #   音源は「透過率100%」（kfb_04_sky.py）と同じ: ドラム crocell-punch／ギター見本の39番（L・R・ソロ。crystal・コーラスなし）／フレットレスのベース（見本の22番）／
@@ -67,17 +68,17 @@ BASS = S.track("ベース（ピック弾き）", "bass", volume=0.18, pan=0, duc
 C39 = lambda v, pn, **k: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "humanPitch": 0, "noScoop": True, **k}
 GL = [S.track(f"クリーンの左ギター{i + 1}弦め", "guitar", **C39(0.15, -0.5)) for i in range(6)]
 GR = [S.track(f"クリーンの右ギター{i + 1}弦め", "guitar", **C39(0.145, 0.5)) for i in range(6)]
-GS = [S.track(f"ソロのギター{i + 1}弦め", "leadGuitar", volume=0.26, pan=0.08, reverb=0.18, guitarTone="warm-lead-a") for i in range(6)]
+GS = [S.track(f"ソロのギター{i + 1}弦め", "leadGuitar", volume=0.26, pan=0.08, reverb=0.18, amp="crystal", chorus=0) for i in range(6)]
 GSP = lambda v, pn: {**{k: v_ for k, v_ in rock_gtr_spec(v, pn).items() if k != "guitarTone"}, "sustain": 3.0, "release": 0.9}
-DGL = [S.track(f"歪みの左ギター{i + 1}弦め", "distGuitar", **GSP(0.11, -0.62)) for i in range(6)]
-DGR = [S.track(f"歪みの右ギター{i + 1}弦め", "distGuitar", **GSP(0.105, 0.62)) for i in range(6)]
+DGL = [S.track(f"歪みの左ギター{i + 1}弦め", "distGuitar", guitarTone="electro-rock", **GSP(0.11, -0.62)) for i in range(6)]
+DGR = [S.track(f"歪みの右ギター{i + 1}弦め", "distGuitar", guitarTone="electro-rock", **GSP(0.105, 0.62)) for i in range(6)]
 SL, SR, LS = G2.Strummer(GL, S, 41), G2.Strummer(GR, S, 62), G2.Strummer(GS, S, 13); SL.gap = SR.gap = 0.0
 DL, DR = G2.Strummer(DGL, S, 1001), G2.Strummer(DGR, S, 1002)
 PIA = lambda v, pn: dict(volume=v, pan=pn, reverb=0.2, sustain=1.4, bright=-0.15)
 EP = [S.track(f"ピアノ{i + 1}", "piano", **PIA(0.05, (-0.2, 0, 0.2, 0.1)[i])) for i in range(4)]
 EPX = S.track("ピアノ（交互の刻み）", "piano", mono=True, **PIA(0.075, -0.15))
-ARP = S.track("クリーンのリードギター（かけ上がり・交互の刻み）", "leadGuitar", patch="cleanGuitar", amp="clean", volume=0.12, mono=True, pan=0.25, reverb=0.2)
-HOOK = S.track("歪んだリードギター（フック）", "leadGuitar", volume=0.2, mono=True, pan=-0.08, reverb=0.2, guitarTone="warm-lead-a")
+ARP = S.track("クリーンのリードギター（かけ上がり・交互の刻み）", "leadGuitar", patch="cleanGuitar", amp="crystal", chorus=0, volume=0.12, mono=True, pan=0.25, reverb=0.2)
+HOOK = S.track("クリーンのリードギター（フック）", "leadGuitar", volume=0.2, mono=True, pan=-0.08, reverb=0.2, amp="crystal", chorus=0)
 D = S.drumkit(); LY = Lyrics(S); N = lambda m: nm(m); FXH = {}
 # ---- ロック版: シンセの関数を、生の楽器に置き換える ----
 def _pat(p16):

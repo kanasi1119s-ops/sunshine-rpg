@@ -179,14 +179,14 @@ def chord_tracks_(tracks, b, pat, center, n):
     for j in range(n): tracks[j].bar(b, grid(pat, lambda i, j=j: v[j]))
 def cl_arp(b):                                                                          # クリーンギターの分散和音（16分。上がって下りる）
     ts = tones(b, 52, 76); path = ts + ts[-2:0:-1]; seq(CLG, b, [path[k % len(path)] for k in range(16)], 0.25)
-def sextuplet_run(b, up=True, lo=62, hi=91):                                            # 6連の速弾き（音階を 1 拍に 6 音）
+def sextuplet_run(b, up=True, lo=62, hi=86):                                            # 6連の速弾き（音階を 1 拍に 6 音）
     sc = [m for m in range(lo, hi + 1) if m % 12 in SCL]; sc = sc if up else sc[::-1]; n = 24
     KL.bar(b, " ".join(f"{nm(sc[(k % len(sc))])}:{1 / 6:.4f}" for k in range(n)))
 def sweep(b, tr=KL):                                                                    # スウィープ: 和音の音を3オクターブ駆け上がって下りる（16分）
-    ts = tones(b, 55, 91); path = ts[:8] + ts[8:0:-1][:8]; seq(tr, b, path[:16], 0.25)
+    ts = tones(b, 55, 86); path = ts[:8] + ts[8:0:-1][:8]; seq(tr, b, path[:16], 0.25)
 def kb_melody(b, s): KL.bar(b, mel(s))
 def clock(b, k):                                                                        # 時計の音: 16分 14 個の周期で 2 回（0・7）に打つ。ずれていく時間
-    notes = ["A6" if ((b * 16 + i) % 14) == 0 else "E6" if ((b * 16 + i) % 14) == 7 else None for i in range(16)]
+    notes = ["A5" if ((b * 16 + i) % 14) == 0 else "E5" if ((b * 16 + i) % 14) == 7 else None for i in range(16)]
     out = [f"{n_}:0.25" if n_ else "R:0.25" for n_ in notes]; CLK.bar(b, " ".join(out))
 KSOLO = ["1':0.25 2':0.25 3':0.25 5':0.25 4':0.5 3':0.5 2':0.25 1':0.25 7:0.25 6:0.25 5:1", "6:0.25 7:0.25 1':0.25 2':0.25 3':0.25 2':0.25 1':0.25 7:0.25 1':1 R:1",
          "5':0.25 4':0.25 3':0.25 2':0.25 3':0.25 2':0.25 1':0.25 7:0.25 6:0.5 b2':0.5 1':1", "3':0.5 2':0.25 1':0.25 7:0.5 6:0.5 5:2"]
