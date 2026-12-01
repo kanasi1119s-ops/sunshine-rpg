@@ -45,7 +45,7 @@ SCL = {11, 1, 2, 4, 6, 7, 9}
 D = S.drumkit(); LY = Lyrics(S); NO = "." * 16
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "pingpong", "beats": beats, "mix": mix, "feedback": fb}
-GSP = lambda v, pn: {**{k: v_ for k, v_ in rock_gtr_spec(v, pn).items() if k != "guitarTone"}, "sustain": 2.0, "release": 0.5}
+GSP = lambda v, pn: {**{k: v_ for k, v_ in rock_gtr_spec(v, pn).items() if k != "guitarTone"}, "guitarTone": "electro-rock", "sustain": 2.0, "release": 0.5}   # v2: v1 は 6.68。PM01 と同じく、標準の歪みの音が点を下げていたので 11 electro-rock に
 RL = S.track("歪みの左ギター（リフ）", "distGuitar", **GSP(0.12, -0.65))
 RR = S.track("歪みの右ギター（リフ）", "distGuitar", **GSP(0.115, 0.65))
 C39 = lambda v, pn, **k: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "humanPitch": 0, "noScoop": True, "sustain": 1.6, **k}
