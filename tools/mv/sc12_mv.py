@@ -3,7 +3,7 @@
   → 同日「動画、この画像だけ使って。あと、モザイクと、モノクロはランダムで入れるのと、切り抜きも入れて。で、ほかはもっと凝った感じにして」
 ・絵は人間がくれた1枚（自転車の女の子・あじさい・入道雲の坂道）だけを使う。窓では、その絵の中をゆっくり寄ったり流れたりする（場面の強さで切りかえの速さを変える）
 ・モノクロ・モザイクはランダム（ショットごとにくじ。キック・スネアでも一瞬だけ入る）。場面の変わり目は画面全体が大きなモザイクから戻る
-・切り抜き: 女の子と自転車・あじさいの茂み・入道雲を、絵から切りぬいて（OpenCV の GrabCut。白いふちと影のシール）、窓の外へ飛び出させたり、川の地図の上を走らせたりする
+・v3（人間「切り抜きやめて。画像はこれに差し替え」）: 切り抜きはやめた。絵は川の見える坂道の1枚に差しかえ
 ・白い計器の画面。配置: 左に縦長の窓／右にフィルムの帯（次のショット）とペダルの歯車／川の地図／旋律の巻き紙／絵の色の見本と楽器の強さ／風のスペクトル（あじさいの花びらが流れる）
 使い方: python3 sc12_mv.py <出力.mp4> [<終わりの秒>] [<確認用の秒,秒,…>]   環境変数 IV_START＝この秒から"""
 import json, re, subprocess, sys, os, math
@@ -14,7 +14,7 @@ OUT = sys.argv[1]; LIMIT = float(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[
 STILLS = sys.argv[3].split(",") if len(sys.argv) > 3 else None
 START = float(os.environ.get("IV_START", 0))
 SONG = "/mnt/user-data/outputs/vt3/all/SC12 12時40分、川ぞいの自転車（仮）v2.mp3"; JS = "/mnt/user-data/outputs/vbq/sc-12-jitensha-v2.json"
-IMG = "/mnt/user-data/uploads/65cc0b9d-image.jpg"
+IMG = "/mnt/user-data/uploads/165ff788-image.jpg"          # v3: 人間「切り抜きやめて。画像はこれに差し替え」（川の見える坂道の絵）
 W, H, FPS = 1080, 1920, 30
 song = json.load(open(JS)); BPM = song["bpm"]; BP = 60 / BPM; BAR = 4 * BP
 secs = [s for s in json.load(open(JS + ".secs")) if not s["name"].startswith("_")]
@@ -93,7 +93,7 @@ def grabcut(poly, fg_rects, bg_rects, box, it=10):
     m = cv2.GaussianBlur(keep, (3, 3), 0); x0, y0, x1, y1 = [v * SC4 for v in box]
     return Image.fromarray(np.dstack([BIG, m])[y0:y1, x0:x1])
 # 女の子と自転車（頭・ポニーテール・自転車の前輪まで欠けないように、ふちの多角形と「必ず残す／必ず消す」所を手で決めた）
-GIRL = grabcut([(205, 228), (225, 224), (240, 238), (265, 246), (291, 250), (293, 266), (270, 272), (258, 290), (262, 320), (266, 350), (263, 360), (273, 375), (271, 385), (273, 400),
+GIRL = None and grabcut([(205, 228), (225, 224), (240, 238), (265, 246), (291, 250), (293, 266), (270, 272), (258, 290), (262, 320), (266, 350), (263, 360), (273, 375), (271, 385), (273, 400),
                 (276, 425), (271, 472), (250, 477), (235, 452), (229, 446), (212, 441), (194, 438), (183, 420), (184, 372), (170, 345), (172, 322), (193, 308), (199, 280), (203, 255)],
                [(206, 285, 250, 350), (212, 360, 224, 425), (213, 232, 232, 262)],
                [(268, 270, 286, 340), (259, 296, 276, 338), (236, 265, 250, 277), (293, 259, 298, 272), (186, 318, 204, 327), (263, 364, 272, 378)], (165, 220, 300, 480))
@@ -102,14 +102,14 @@ def flowers():
     x, y, w, h = [v * SC4 for v in (0, 335, 105, 177)]; cv2.grabCut(big, mask, (x, y, w, h), bg, fg, 6, cv2.GC_INIT_WITH_RECT)
     m = cv2.GaussianBlur(np.where((mask == 1) | (mask == 3), 255, 0).astype(np.uint8), (5, 5), 0)
     return Image.fromarray(np.dstack([BIG, m])[y:y + h, x:x + w])
-FLOW = flowers()
+FLOW = None
 def cloud():
     hsv = cv2.cvtColor(cv2.cvtColor(BIG, cv2.COLOR_RGB2BGR), cv2.COLOR_BGR2HSV); x0, y0, x1, y1 = [v * SC4 for v in (30, 28, 190, 140)]
     sub = hsv[y0:y1, x0:x1]; m = ((sub[..., 1] < 75) & (sub[..., 2] > 180)).astype(np.uint8) * 255
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((21, 21), np.uint8))
     n, lab, stt, _ = cv2.connectedComponentsWithStats(m); k = 1 + np.argmax(stt[1:, 4]); m = cv2.GaussianBlur(np.where(lab == k, 255, 0).astype(np.uint8), (15, 15), 0)
     return Image.fromarray(np.dstack([BIG[y0:y1, x0:x1], m]))
-CLOUD = cloud()
+CLOUD = None
 def sticker(im, border=10, shadow=(0, 0, 0, 60)):
     """切り抜きをシールにする: 白いふち＋うすい影"""
     a = np.asarray(im.getchannel("A")); pad = border * 2 + 12
@@ -118,7 +118,7 @@ def sticker(im, border=10, shadow=(0, 0, 0, 60)):
     sh = Image.fromarray(dil).filter(ImageFilter.GaussianBlur(7)); shl = Image.new("RGBA", out.size, shadow); shl.putalpha(sh.point(lambda v: v * shadow[3] // 255))
     out.alpha_composite(shl, (6, 9)); wl = Image.new("RGBA", out.size, (255, 255, 255, 255)); wl.putalpha(Image.fromarray(dil)); out.alpha_composite(wl)
     out.alpha_composite(im, (pad, pad)); return out
-GIRL_S = sticker(GIRL, 12); FLOW_S = sticker(FLOW, 10); CLOUD_S = sticker(CLOUD, 8, (0, 0, 0, 30))
+GIRL_S = FLOW_S = CLOUD_S = None                                                   # v3: 切り抜きは使わない
 def scaled(im, s):
     return im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.BILINEAR)
 # 絵の色の見本（8色）
@@ -157,9 +157,9 @@ for j, tj in enumerate(SEC_T):
 
 # ---------------- 窓のショット（1枚の絵の中を動く。モノクロ・モザイクはくじ）----------------
 BW, BH = BIG.shape[1], BIG.shape[0]; AR = ww / wh
-SPOTS = {"all": (0.5, 0.5, 1.0), "girl": (0.66, 0.66, 2.0), "sky": (0.32, 0.18, 1.7), "town": (0.5, 0.34, 1.8), "flowers": (0.14, 0.82, 2.1), "stairs": (0.88, 0.62, 2.0),
-         "road": (0.55, 0.86, 1.8), "pole": (0.8, 0.35, 2.1), "hair": (0.72, 0.5, 2.8), "basket": (0.58, 0.64, 2.6)}
-ORDER = ["all", "girl", "sky", "flowers", "town", "hair", "road", "stairs", "basket", "pole"]
+SPOTS = {"all": (0.5, 0.5, 1.0), "girl": (0.68, 0.7, 2.0), "sky": (0.3, 0.16, 1.7), "town": (0.4, 0.36, 1.9), "flowers": (0.14, 0.86, 2.1), "stairs": (0.9, 0.6, 2.1),
+         "river": (0.2, 0.52, 2.0), "road": (0.55, 0.88, 1.8), "pole": (0.8, 0.3, 2.1), "hair": (0.74, 0.53, 2.8), "riverbank": (0.32, 0.62, 1.8)}
+ORDER = ["all", "girl", "river", "sky", "flowers", "town", "hair", "riverbank", "road", "stairs", "pole"]
 rng = np.random.default_rng(1240); SHOTS = []; t = 0.0; k = 0
 while t < DUR + 1:
     lv = float(np.mean(RMS[col_at(t):col_at(t + BAR) + 1])) if col_at(t) < len(RMS) - 1 else 0
@@ -196,8 +196,6 @@ def window(t, beat, lvl):
     im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA"); dd = ImageDraw.Draw(im)
     # 窓の中の切り抜き: 入道雲が後ろを流れる（静かな場面）、サビでは女の子のシールが拍に合わせてはずむ
     nm = NM[sec_at(t)]
-    if nm in ("お昼", "ひと休み", "また来週", "ひと休み前"):
-        c = scaled(CLOUD_S, 0.33); im.alpha_composite(c, (int(ww - (t * 12) % (ww + c.width)), 30))
     clock = 12 * 3600 + 40 * 60 + t * 10
     dd.text((22, 16), f"{int(clock // 3600):02d}:{int(clock % 3600 // 60):02d}:{int(clock % 60):02d}", font=f(MONOB, 36), fill=(255, 255, 255), stroke_width=2, stroke_fill=(20, 22, 26))
     tag = {None: "COLOR", "mono": "MONO", "mosaic": "MOSAIC", "both": "MONO+MOSAIC"}[eff]
@@ -205,13 +203,11 @@ def window(t, beat, lvl):
     dd.text((22, wh - 30), sh["spot"].upper(), font=f(MONOB, 16), fill=(255, 255, 255), stroke_width=2, stroke_fill=(20, 22, 26))
     return im.convert("RGB"), sh, eff
 
-GW = scaled(GIRL_S, 0.5); FW = scaled(FLOW_S, 0.42)
 def frame(n, t):
     im = base.copy(); d = ImageDraw.Draw(im)
     beat = t / BP; bar = int(beat // 4); bi = beat - bar * 4; si = sec_at(t); lvl = float(RMS[col_at(t)]); pr = t / DUR; nm = NM[si]; since = t - SEC_T[si]
     ek = env(KICK, t, 0.18)
     # 見出しの後ろの入道雲（シール）
-    cs = scaled(CLOUD_S, 0.34); im.paste(cs, (int(W - 40 - cs.width + 18 * math.sin(t / 3)), 14), cs)
     d = ImageDraw.Draw(im)
     d.text((W - M, 160), f"SEC {si + 1:02d}/{len(SEC_N)}  {SEC_N[si]}   BAR {bar + 1:03d}.{int(bi) + 1}", font=fS, fill=P["ink"], anchor="ra")
     # ---- 窓 ----
@@ -248,12 +244,12 @@ def frame(n, t):
     for j, tj in enumerate(SEC_T):
         if tj <= t and j > 0:
             x = MX0 + (MX1 - MX0) * tj / DUR; age = t - tj; s_ = 0.045 * min(1, age / 0.3) * (1 + 0.25 * math.exp(-age / 0.2))
-            fl = scaled(FLOW_S, s_); im.paste(fl, (int(x - fl.width / 2), int(river_y(x) + 6)), fl)
-    x = MX0 + (MX1 - MX0) * pr; bob = 4 * abs(math.sin(math.pi * beat)); gs = scaled(GIRL_S, 0.085)
+            rr_ = 9 * s_ / 0.045; c_ = PETAL[j % 5]; d.ellipse((x - rr_, river_y(x) + 12 - rr_, x + rr_, river_y(x) + 12 + rr_), fill=c_, outline=P["card"], width=2)
+    x = MX0 + (MX1 - MX0) * pr; bob = 4 * abs(math.sin(math.pi * beat))
     for kq in range(1, 24):
         xx = x - kq * 7
         if xx > MX0: d.ellipse((xx - 2, river_y(xx) - 2, xx + 2, river_y(xx) + 2), fill=lerp(P["card"], P["acc"], 1 - kq / 24))
-    im.paste(gs, (int(x - gs.width / 2), int(river_y(x) - gs.height + 6 - bob)), gs); d = ImageDraw.Draw(im)
+    d.ellipse((x - 10, river_y(x) - 26 - bob, x + 10, river_y(x) - 6 - bob), fill=P["hot"], outline=P["ink"], width=2); d.line((x, river_y(x) - 6 - bob, x, river_y(x)), fill=P["ink"], width=2)
     d.text((MAP[0] + 30, MAP[1] + 40), f"{pr * 6.2:4.2f} km", font=f(MONOB, 24), fill=P["ink"])
     # ---- 旋律の巻き紙（光る尾つき）----
     rx0, rx1, ry0, ry1 = ROLL[0] + 20, ROLL[2] - 20, ROLL[1] + 46, ROLL[3] - 36; span = 2 * BAR; tl = t - span * 0.5; lo, hi = 62, 90
@@ -293,13 +289,6 @@ def frame(n, t):
         x0p = pr_.uniform(0, 1); y0p = pr_.uniform(0, 1); sp = pr_.uniform(0.6, 1.4); rr = pr_.uniform(3, 7); c = PETAL[q % 5]
         xx = fx0 + ((x0p * (fx1 - fx0) + t * spd * sp) % (fx1 - fx0)); yy = fy0 + y0p * (fy1 - fy0) + 6 * math.sin(t * 2 + q)
         d.ellipse((xx - rr, yy - rr * 0.7, xx + rr, yy + rr * 0.7), fill=c)
-    # ---- 切り抜きのシール: サビの小節の頭で、女の子が窓の外へ飛び出す（窓の右下から右の欄へ）----
-    if nm in CHORUS:
-        ph = (beat % 8) / 8; pop = math.exp(-((beat % 8)) / 1.6)
-        s_ = 0.42 + 0.06 * pop; g = scaled(GIRL_S, s_); gx = int(WIN[2] - g.width * 0.55 + 10 * math.sin(beat * math.pi / 2)); gy = int(WIN[3] - g.height + 40 - 18 * pop)
-        im.paste(g, (gx, gy), g)
-    if nm in ("坂道", "フック", "向かい風", "すれちがう"):                                     # あじさいの茂みのシールが、窓の左下でキックに合わせてはずむ
-        s_ = 0.36 * (1 + 0.08 * ek); fl = scaled(FLOW_S, s_); im.paste(fl, (WIN[0] - 30, int(WIN[3] - fl.height * 0.8)), fl)
     d = ImageDraw.Draw(im)
     rr = np.random.default_rng(int(beat * 2))
     d.text((M, 1858), "SUNSHINE PIXEL SOUND   ·   12:40, RIVERSIDE BICYCLE   ·   ORIGINAL", font=fS, fill=P["sub"])
