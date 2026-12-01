@@ -15,6 +15,10 @@
 #   ドラムの代わりの短い刻み → 16分で上がり下がりし続ける分散和音（止まらない流れ）／スーパーソウの刻み → のばす和音／ベースはのばす
 #   旋律は、次の音までの短い休みをつないで（レガート）歌うように／オルゴールのつっかえ・グリッチのソロ → なめらかな速い旋律／「ハッ」も音を止めずに和音を残す
 FLOW = True
+# v7（2026-12-01 人間「流れすぎてるかも」）: v4（刻む）と v6（流れる）のあいだ。分散和音に息つぎの休みを入れ、フック・ドロップのスーパーソウは刻みに戻し、
+#   旋律は 0.5 拍以下の休みだけつなぐ。オルゴールのつっかえ（頭の2音）はフックの所だけ戻す
+FMASK = ["xxxxxxxxxxxx....", "x.xxx.xxx.xxx.x.", "xxxx..xxxxxx..xx", "x.x.xxx.x.x.xxx."]
+CHOP_SCENES = {"夢の中のパレード", "走れ走れ", "フック", "ん？", "パジャマのまま"}
 from kp10_lib import *
 from vp25_lib import midi
 VOCAL = False
@@ -78,7 +82,7 @@ def lr(b, lo=31): return low_root(S.chords[b], lo)
 def tones(b, lo, hi): pcs = {v % 12 for v in voice(S.chords[b], 60, 4)}; return [m for m in range(lo, hi + 1) if m % 12 in pcs]
 def pad(b, pat="x---------------", c=66): chord_tracks(S, PAD, b, pat, c)
 def _legato_pat(pat): return "x---------------" if pat.count("x") <= 1 else "x-------x-------"
-def saw(b, pat, c=68): chord_tracks(S, SAW, b, _legato_pat(pat) if FLOW else pat, c)
+def saw(b, pat, c=68): chord_tracks(S, SAW, b, _legato_pat(pat) if FLOW and S.scene_of(b)[0] not in CHOP_SCENES else pat, c)
 BFLOW = [("x-----x---x-----", "0 4 5"), ("x---------x---x-", "0 2 4"), ("x-------x-----x-", "0 4 b"), ("x-----x-------x-", "0 a 1"), ("x---------x-x---", "0 4 2")]
 def sub(b, pat="x-------..x-----"):
     if FLOW:                                                                      # v5: 流れるベース（のばしながら、5度・経過音で次の和音へ）
@@ -96,7 +100,8 @@ ALARM = ["Ab5:0.5 F5:0.5 Db6:0.5 Ab5:0.5 Eb6:0.5 Db6:0.5 Ab5:0.5 F5:0.5", "Gb5:0
 def alarm(b, k, broken=0, tr=BOX):
     """broken=0 そのまま／1 頭の2音を16分で3回つっかえる／2 半分で切れる／3 16分で同じ音がこわれたように連打"""
     s = ALARM[k % 2]
-    if FLOW and broken in (1, 3): broken = 0
+    if FLOW and broken == 3: broken = 0
+    if FLOW and broken == 1 and S.scene_of(b)[0] not in CHOP_SCENES: broken = 0
     if broken == 1: s = "Ab5:0.25 F5:0.25 Ab5:0.25 F5:0.25 Ab5:0.25 F5:0.25 Db6:0.5 Ab5:0.5 Eb6:0.5 R:1"
     elif broken == 2: s = " ".join(s.split()[:4]) + " R:2"
     elif broken == 3: s = "Db6:0.25 Db6:0.25 Db6:0.25 Db6:0.25 R:0.5 Db6:0.25 Db6:0.25 Ab5:0.25 Ab5:0.25 Ab5:0.25 R:0.75 F5:0.5 R:0.5"
@@ -130,7 +135,8 @@ def flow8(b, lo=58, hi=79):
 def flow16(b, k, lo=60, hi=84):
     """流れる分散和音: 和音の音を16分で上がって下りる（小節ごとに向きと始まりの高さを変え、つなぎ目で飛ばない）"""
     ts = tones(b, lo, hi); path = ts + ts[-2:0:-1]; st = (k * 3) % len(path)
-    TICK.bar(b, " ".join(f"{N(path[(st + j) % len(path)])}:0.25" for j in range(16)))
+    mk = FMASK[(b + b // 4) % 4]
+    TICK.bar(b, grid(mk.replace("x", "x"), lambda j: path[(st + j) % len(path)]))
 def laid(b, k, cr=False):
     if NODRUMS and FLOW: flow8(b); return
     if NODRUMS: return
@@ -183,7 +189,7 @@ def legato(s):
     """次の音までの 1 拍以下の休みをつなぐ（句の終わりの長い休みは残す）"""
     toks = [[a, float(c)] for a, c in (t.split(":") for t in s.split())]; out = []
     for a, c in toks:
-        if a == "R" and out and out[-1][0] != "R" and c <= 1.0: out[-1][1] += c
+        if a == "R" and out and out[-1][0] != "R" and c <= 0.5: out[-1][1] += c
         else: out.append([a, c])
     return " ".join(f"{a}:{c:g}" for a, c in out)
 def vary(b, s, k):
