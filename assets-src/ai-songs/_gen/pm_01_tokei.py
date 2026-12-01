@@ -59,8 +59,8 @@ LG = S.track("ソロのギター（warm-lead-a）", "leadGuitar", volume=0.19, p
 CG = [S.track(f"クリーンギター（分散和音）{i + 1}弦め", "guitar", volume=0.1, pan=-0.3, reverb=0.25, amp="crystal", chorus=0, humanPitch=0, noScoop=True) for i in range(6)]
 KB = S.track("キーボード（ソロ・ユニゾン・掛け合い）", "lead", patch="kfbHardcoreLead", volume=0.05, pan=-0.15, reverb=0.16, fx=[LP(6000), DLY(0.75, 0.1, 0.2)])
 PIA = [S.track(f"ピアノ{i + 1}", "piano", volume=0.055, pan=(-0.15, 0, 0.15, 0.08)[i], reverb=0.24, sustain=1.6) for i in range(4)]
-PAD = [S.track(f"パッド{i + 1}", "pad", patch="kfbSupersawSwell", volume=0.022, pan=(-0.45, 0.45, 0)[i], reverb=0.32, duck=0.35, fx=[LP(4800)]) for i in range(3)]
-BELL = S.track("鐘（変拍子の1周ごと）", "keys", patch="kfbBrightBells", volume=0.04, pan=0.28, reverb=0.4, fx=[LP(6500), DLY(0.75, 0.15, 0.25)])
+PAD = [S.track(f"パッド{i + 1}", "pad", patch="kfbSparklePad", volume=0.016, pan=(-0.45, 0.45, 0)[i], reverb=0.32, duck=0.35, fx=[LP(4200)]) for i in range(3)]   # v5: 楽器を1つずつ消して確かめたら、のこぎり波のパッドと明るいベルが点を下げていた（両方消すと 6.56→7.45）
+BELL = S.track("鐘（変拍子の1周ごと）", "keys", patch="kfbGlocken", volume=0.026, pan=0.28, reverb=0.4, fx=[LP(4800), DLY(0.75, 0.12, 0.2)])          # v5: 明るいベル → やわらかいグロッケン
 BASS = S.track("ベース（指弾き・明るい）", "bass", volume=0.19, pan=0, duck=0.06, fx=[{"type": "eq", "low": 1, "mid": 2.5, "midHz": 1000, "high": 2}])
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "keys", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
 FXB = FxBus([FXT("効果音1（上がる・当たる・下がる）", 0.05, 0.12, 0.35), FXT("効果音2（グリッチ・逆回し・低く落ちる）", 0.045, -0.12, 0.3)])
@@ -83,7 +83,8 @@ def chord_tracks_(tracks, b, pat, center, n):
     v = sorted(voice(S.chords[b], center, n))
     for j in range(n): tracks[j].bar(b, grid(pat, lambda i, j=j: v[j]))
 def piano(b, pat="x-------x-------", c=64): chord_tracks_(PIA, b, pat, c, 4)
-def pad(b, c=64): chord_tracks_(PAD, b, "x---------------", c, 3)
+def pad(b, c=64):                                                                      # v5: パッドは静かな場面だけ（にぎやかな場面ではほかの楽器で十分）
+    if S.scene_of(b)[3] in ("break", "bridge", "verse", "intro"): chord_tracks_(PAD, b, "x---------------", c, 3)
 def root(b, lo): return low_root(S.chords[b].split("|")[0], lo)
 def arp(b, pat="0--1--2--1--3--2"): G2.arp(CSG, b, pat, G2.open_shape(S.chords[b]))
 def bell(beat, m=76, L=1.5): BELL.at(beat, f"{nm(m)}:{L:g}")
