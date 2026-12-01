@@ -472,3 +472,4 @@ js["guitarWobble"] = False
 GM.apply(js)
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and (not VOCAL or p_.get("patch") != "kfbSineLead")]   # 歌の版: 歌をなぞるリードはパートごと外す
 save(path, js)
+final_gain(path, {"刻み": 2.0, "通話": 1.5, "ソロ": 1.0})                         # 2026-12-02: 前奏が -17 と小さかったので上げた（v2）
