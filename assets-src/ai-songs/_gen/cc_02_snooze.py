@@ -11,6 +11,10 @@
 # 音色: CC01（ピアノ）・CM01・JF01 と重ならないものを選んだ（オルゴール・夢のリード・ポッと鳴るプラック・キラキラのパッド・スーパーソウ・グロウルベース）。
 # v3（2026-12-01 人間「ドラムいらないかも。」）: ドラム（ブレイク・硬いキック・タム）を全部外した。
 #   リズムは、ベース・スーパーソウの刻み・ポッの早口・オルゴールで作る。ドラムがなくなって刻みが消える場面には、スーパーソウの16分の刻みを足した。
+# v5（2026-12-01 人間「流れるような曲にして欲しいかも？」）: 刻む・止まる・つっかえるを減らし、音がつながって流れるようにした。
+#   ドラムの代わりの短い刻み → 16分で上がり下がりし続ける分散和音（止まらない流れ）／スーパーソウの刻み → のばす和音／ベースはのばす
+#   旋律は、次の音までの短い休みをつないで（レガート）歌うように／オルゴールのつっかえ・グリッチのソロ → なめらかな速い旋律／「ハッ」も音を止めずに和音を残す
+FLOW = True
 from kp10_lib import *
 from vp25_lib import midi
 VOCAL = False
@@ -73,15 +77,26 @@ def chk(L):
 def lr(b, lo=31): return low_root(S.chords[b], lo)
 def tones(b, lo, hi): pcs = {v % 12 for v in voice(S.chords[b], 60, 4)}; return [m for m in range(lo, hi + 1) if m % 12 in pcs]
 def pad(b, pat="x---------------", c=66): chord_tracks(S, PAD, b, pat, c)
-def saw(b, pat, c=68): chord_tracks(S, SAW, b, pat, c)
-def sub(b, pat="x-------..x-----"): SUB.bar(b, grid(pat, lambda i: lr(b)))
-def growl(b, pat="x.x.x.xxx.x.x.x."): GRW.bar(b, grid(pat, lambda i: lr(b, 31) + (12 if i % 8 == 6 else 0)))
+def _legato_pat(pat): return "x---------------" if pat.count("x") <= 1 else "x-------x-------"
+def saw(b, pat, c=68): chord_tracks(S, SAW, b, _legato_pat(pat) if FLOW else pat, c)
+BFLOW = [("x-----x---x-----", "0 4 5"), ("x---------x---x-", "0 2 4"), ("x-------x-----x-", "0 4 b"), ("x-----x-------x-", "0 a 1"), ("x---------x-x---", "0 4 2")]
+def sub(b, pat="x-------..x-----"):
+    if FLOW:                                                                      # v5: 流れるベース（のばしながら、5度・経過音で次の和音へ）
+        if pat.count("x") <= 1: SUB.bar(b, grid("x---------------", lambda i: lr(b))); return
+        p_, st = BFLOW[(b * 3 + b // 4) % len(BFLOW)]; walk(S, SUB, b, p_, st, 31, SCL); return
+    SUB.bar(b, grid(pat, lambda i: lr(b)))
+def growl(b, pat="x.x.x.xxx.x.x.x."):
+    if FLOW:                                                                    # v5: のばしてつなぐ。形は小節ごとに回す（同じ形の連打は、ほかの曲のベースと同じになった）
+        GP = [("x-----x-----x---", "0 4 7"), ("x---------x---x-", "0 2 4"), ("x-------x-x-----", "0 7 5"), ("x-----------x-x-", "0 5 4")]
+        p_, st = GP[(b + b // 3) % 4]; walk(S, GRW, b, p_, st, 31, SCL); return
+    GRW.bar(b, grid(pat, lambda i: lr(b, 31) + (12 if i % 8 == 6 else 0)))
 
 # ---- 目覚ましのオルゴール（この曲の芯）と、それがこわれた形 ----
 ALARM = ["Ab5:0.5 F5:0.5 Db6:0.5 Ab5:0.5 Eb6:0.5 Db6:0.5 Ab5:0.5 F5:0.5", "Gb5:0.5 Ab5:0.5 Bb5:0.5 Ab5:0.5 F5:1 R:1"]
 def alarm(b, k, broken=0, tr=BOX):
     """broken=0 そのまま／1 頭の2音を16分で3回つっかえる／2 半分で切れる／3 16分で同じ音がこわれたように連打"""
     s = ALARM[k % 2]
+    if FLOW and broken in (1, 3): broken = 0
     if broken == 1: s = "Ab5:0.25 F5:0.25 Ab5:0.25 F5:0.25 Ab5:0.25 F5:0.25 Db6:0.5 Ab5:0.5 Eb6:0.5 R:1"
     elif broken == 2: s = " ".join(s.split()[:4]) + " R:2"
     elif broken == 3: s = "Db6:0.25 Db6:0.25 Db6:0.25 Db6:0.25 R:0.5 Db6:0.25 Db6:0.25 Ab5:0.25 Ab5:0.25 Ab5:0.25 R:0.75 F5:0.5 R:0.5"
@@ -97,6 +112,7 @@ LAID = [dict(k="x.........x.....", s="........X.......", h="x.x.x.x.x.x.x.x."), 
 NODRUMS = True
 def brk(b, k, fill=None, cr=False, open_hat=False):
     if NODRUMS:                                                                 # ドラムの代わり: ブレイクのキック・スネアの位置で、和音の音をプラックで短く鳴らす（音程のある刻み）
+        if FLOW: flow16(b, k); return
         g = BRK[k % len(BRK)]; ts = tones(b, 60, 79)
         pat = "".join("x" if (g["k"][i] != "." or g["s"][i] in "Xx") else "." for i in range(16))
         TICK.bar(b, grid(pat, lambda i: ts[(0, 2, 1, 3)[(i // 2) % 4] % len(ts)] if g["s"][i] in "Xx" else ts[0]))
@@ -107,7 +123,16 @@ def brk(b, k, fill=None, cr=False, open_hat=False):
     if fill == "roll": D.S[b] = D.S[b][:8] + "oxoxXxXX"; D.H[b] = D.H[b][:8] + "........"
     elif fill == "chop": D.S[b] = D.S[b][:8] + "X.XXX.XX"; D.K[b] = D.K[b][:8] + "x...x..."; D.H[b] = D.H[b][:8] + "........"
     elif fill == "toms": D.S[b] = D.S[b][:8] + "........"; D.H[b] = D.H[b][:8] + "........"; D.tom(b, "R:2 C4:0.25 C4:0.25 A3:0.5 F3:0.25 F3:0.25 D3:0.5")
+def flow8(b, lo=58, hi=79):
+    """静かな場面の流れ: 8分でゆっくり上がって下りる分散和音"""
+    ts = tones(b, lo, hi); path = ts + ts[-2:0:-1]
+    TICK.bar(b, " ".join(f"{N(path[j % len(path)])}:0.5" for j in range(8)))
+def flow16(b, k, lo=60, hi=84):
+    """流れる分散和音: 和音の音を16分で上がって下りる（小節ごとに向きと始まりの高さを変え、つなぎ目で飛ばない）"""
+    ts = tones(b, lo, hi); path = ts + ts[-2:0:-1]; st = (k * 3) % len(path)
+    TICK.bar(b, " ".join(f"{N(path[(st + j) % len(path)])}:0.25" for j in range(16)))
 def laid(b, k, cr=False):
+    if NODRUMS and FLOW: flow8(b); return
     if NODRUMS: return
     g = LAID[k % 2]; put_bar(D, b, {"k": g["k"], "s": g["s"], "h": g["h"], "t": NO, "c": ("c" if cr else ".") + "." * 15})
 
@@ -154,6 +179,13 @@ M = {
  "おやすみ": ["Db6:4", "C6:2 Bb5:2", "Ab5:4", "F5:2 Ab5:2", "Ab5:4", "Gb5:2 F5:2", "Bb5:4", "Ab5:2 F5:2", "Gb5:4", "Ab5:4", "R:4", "R:4", "R:4", "R:4", "R:4"],
 }
 for k_, L_ in M.items(): chk([x for x in L_ if x])
+def legato(s):
+    """次の音までの 1 拍以下の休みをつなぐ（句の終わりの長い休みは残す）"""
+    toks = [[a, float(c)] for a, c in (t.split(":") for t in s.split())]; out = []
+    for a, c in toks:
+        if a == "R" and out and out[-1][0] != "R" and c <= 1.0: out[-1][1] += c
+        else: out.append([a, c])
+    return " ".join(f"{a}:{c:g}" for a, c in out)
 def vary(b, s, k):
     """リズムの形を変える（日の出まであと2分と小節の形が 65% 重なったため）: 頭の長い音を短く切る／長い音の途中に上の音を16分でひっかける"""
     toks = [[a, float(c)] for a, c in (t.split(":") for t in s.split())]; nt = [j for j, (a, c) in enumerate(toks) if a != "R"]
@@ -171,7 +203,7 @@ def vary(b, s, k):
 # ================= 場面ごと =================
 for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1; m = M.get(n)
-    if m and m[i]: (BOOP.bar(b, m[i]) if n in ("あと5分", "なんだ、休みじゃん") else LEAD.bar(b, vary(b, m[i], b * 5 // 2)))
+    if m and m[i]: (BOOP.bar(b, m[i]) if n in ("あと5分", "なんだ、休みじゃん") else LEAD.bar(b, legato(vary(b, m[i], b * 5 // 2)) if FLOW else vary(b, m[i], b * 5 // 2)))
     if n == "アラームが鳴る":                              # 始まり: 目覚ましが上がっていく（2小節）→ いきなり落ちて全員
         if i < 2: alarm(b, i, 0); FXB.add(b, 0, "riser", 4); pad(b, "x---------------", 64)
         else:
@@ -190,7 +222,8 @@ for b in range(S.nb):
     elif n == "二度寝":                                    # 1拍早く食って入る。ハーフ、うすく
         laid(b, i); sub(b, "x---------------"); pad(b, "x---------------", 62)
     elif n == "ハッ":                                      # 止まる。目が覚める
-        if i == 0: FXB.add(b, 0, "down", 4); pad(b, "x---------------", 64)
+        if FLOW: pad(b, "x---------------", 64); sub(b, "x---------------"); flow8(b); BOX.bar(b, "E6:2 C#6:2" if i == 0 else "Ab5:1 Bb5:1 C6:1 Eb6:1"); FXB.add(b, 0, "down" if i == 0 else "kira", 4 if i == 0 else 1)
+        elif i == 0: FXB.add(b, 0, "down", 4); pad(b, "x---------------", 64)
         else: FXB.add(b, 2, "glitch", 1); BOX.bar(b, "R:3 Db6:0.25 Db6:0.25 Db6:0.25 Db6:0.25")
     elif n == "時計を見る":                                # 5小節の句。ブレイクが戻る
         brk(b, i % 3, cr=i in (0, 10), fill="roll" if i in (9, 15) else None); sub(b); pad(b, "x-------..x-----", 64)
@@ -207,6 +240,8 @@ for b in range(S.nb):
         if last: FXB.add(b, 0, "riser", 4)
     elif n == "靴が片方ない":                              # ソロ: こわれた目覚ましの細かい切れ（グリッチ）。ドラムも刻み直す
         brk(b, 4, fill="chop"); sub(b, "x.x.....x.x....."); growl(b, "xxxx....x.x.x...")
+        if FLOW: LEAD.bar(b, ("Db6:0.25 C6:0.25 Bb5:0.25 Ab5:0.25 F5:0.5 Ab5:0.5 Bb5:0.5 Db6:0.5 Eb6:1", "E6:0.25 C#6:0.25 B5:0.25 A5:0.25 E5:0.5 A5:0.5 B5:1 C#6:1",
+                              "Gb5:0.25 Ab5:0.25 Bb5:0.25 Db6:0.25 F6:1.5 Eb6:0.5 Db6:1")[i % 3]); continue
         GLT.bar(b, ("Db6:0.25 Db6:0.25 Db6:0.25 R:0.25 Ab5:0.25 Ab5:0.25 R:0.5 F6:0.25 Eb6:0.25 Db6:0.25 C6:0.25 Ab5:0.5 R:0.5",
                     "Bb5:0.125 Bb5:0.125 Bb5:0.125 Bb5:0.125 R:0.5 Gb5:0.25 Ab5:0.25 Bb5:0.25 Db6:0.25 R:0.5 Eb6:0.25 Eb6:0.25 Eb6:0.25 Eb6:0.25 R:0.5",
                     "Ab5:0.25 R:0.25 Ab5:0.25 R:0.25 Ab5:0.25 Ab5:0.25 Ab5:0.25 Ab5:0.25 Db6:1 C6:0.5 R:0.5")[i % 3])

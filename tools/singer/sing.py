@@ -1004,9 +1004,17 @@ def main():
         sr = int(opt("--sr", 48000))
         v = render_song(song, sr, dry="--dry" in a)
         sf.write(a[2], v.astype(np.float32), sr, subtype="PCM_24"); print("ok", a[2]); return
+    if cmd == "vocalraw":   # 2026-12-01 ステム用: 伴奏（a[2]）と同じ長さ・同じ sr で、歌だけを描いて a[3] に書く（大きさ合わせ前）
+        acc, sr = sf.read(a[2], dtype="float64", always_2d=True)
+        v = render_song(song, sr, total_sec=len(acc) / sr); n = len(acc)
+        if len(v) < n: v = np.vstack([v, np.zeros((n - len(v), 2))])
+        sf.write(a[3], v[:n].astype(np.float32), sr, subtype="FLOAT"); print("ok", a[3]); return
     if cmd == "mix":
         acc, sr = sf.read(a[2], dtype="float64", always_2d=True)
-        v = render_song(song, sr, total_sec=len(acc) / sr)
+        if "--vocal-wav" in a:   # 2026-12-01 混ぜ直し（remix）用: 描いておいた歌（vocalraw）を使い、歌い直さない
+            v, _ = sf.read(a[a.index("--vocal-wav") + 1], dtype="float64", always_2d=True)
+        else:
+            v = render_song(song, sr, total_sec=len(acc) / sr)
         n = len(acc)
         if len(v) < n: v = np.vstack([v, np.zeros((n - len(v), 2))])
         g = float(song.get("vocalLevel", 1.0))
