@@ -61,13 +61,36 @@ ROLE = {
         "cl": ("surgeKeysDxTonez", 0.75, 5800, []), "lb": ("surgeKeysLightEp", 0.9, 2600, []), "lc": ("surgeKeysLightEp", 0.85, 3200, [])},
  "synth": {"mel": ("surgeKeysNanowaveWithNimbus", 0.55, 6500, []), "oct": ("surgeKeysNanowave2Oscs", 0.6, 5000, []), "comp": ("surgeKeysBellKeys2156", 0.7, 6000, []),
         "bell": ("kfbBrightBells", 0.6, 7200, [DL(0.75, 0.22, 0.35)]), "run": ("kfbSquarePluck", 0.65, 6500, [DL(0.5, 0.25, 0.35)]), "arp": ("kfbSquarePluck", 0.6, 6000, [DL(0.75, 0.2, 0.3)]),
-        "cl": ("kfbSawStab", 0.55, 5200, []), "lb": ("kfbSub", 0.9, 900, []), "lc": ("surgeKeysNanowave2Oscs", 0.75, 3600, [])}}
+        "cl": ("kfbSawStab", 0.55, 5200, []), "lb": ("kfbSub", 0.62, 900, []), "lc": ("surgeKeysNanowave2Oscs", 0.75, 3600, [])}}
 _LBL = {"ep": "電子ピアノ", "synth": "キーボードシンセ"}
+# 2026-12-01 人間「もう少し切れ味ある音にできないかな？」（電子ピアノ版・キーボードシンセ版）:
+#   ①高い音を削る所を上げる（5〜7kHz → 8.5〜11kHz）②2.5kHz あたりと 4.5kHz より上を少し持ち上げる
+#   ③コンプのアタックを遅く（25ms）・戻りを速く: 音の立ち上がりだけが前に出る ④響き・やまびこを減らす
+#   ⑤和音・音の固まり・左手の和音は短く切る（スタッカート）。旋律はのばしたまま
+CUT = {"mel": 1.0, "oct": 1.0, "comp": 0.375, "bell": 1.0, "run": 1.0, "arp": 0.5, "cl": 0.25, "lb": 1.0, "lc": 0.375}
+SHARP = lambda lp: [{"type": "eq", "low": -1.0, "mid": 2.0, "midHz": 2600, "high": 2.5 if VER == "ep" else 0.0},
+                    {"type": "compressor", "threshold": -22, "ratio": 3.5, "attack": 0.025, "release": 0.08}, LP(lp)]
+# キーボードシンセ版 v5: 測ると、のこぎり波・矩形波の 5〜10kHz が v1 より 2.7dB 多く、低いサブベースが全体の大半を占めていた。
+#   高い所は v1 のまま開けず、2.6kHz だけ持ち上げ、サブベースを下げて（0.9→0.62）輪郭を出す。
+# キーボードシンセ版 v3: v2 は 7.24 点に下がった。のこぎり波・矩形波は上を開けすぎると耳に痛いので、上げ幅を小さくした（上限 8.5kHz・高い所 +1dB）
+def _staccato(s, cap):
+    out = []
+    for t in s.split():
+        n, L_ = t.split(":")[0], t.split(":")[1]; L = float(L_.rstrip("!"))
+        if n == "R" or L <= cap: out.append(t); continue
+        out.append(t.replace(":" + L_, f":{cap:g}" + ("!" if L_.endswith("!") else ""), 1)); out.append(f"R:{L - cap:g}")
+    return " ".join(out)
 def TR(name, role, v, pn, rv=0.2, br=-0.15, mono=False):
     mk = {"mono": True} if mono else {}
     if VER == "piano": return S.track(name, "piano", **mk, **PIANO(v, pn, rv, br))
     patch, vf, lp, more = ROLE[VER][role]
-    return S.track(name.replace("ピアノ", _LBL[VER]) + f"（{patch}）", "keys", patch=patch, **mk, volume=round(v * vf, 4), pan=pn, reverb=rv + 0.04, modulate=False, fx=[LP(lp)] + more)
+    lp2 = (min(11000, int(lp * 1.6)) if VER == "ep" else lp) if role not in ("lb",) else lp
+    more2 = [{**d, "mix": round(d["mix"] * 0.6, 3)} if d.get("type") in ("delay", "pingpong") and VER == "ep" else d for d in more]   # シンセ版 v6: やまびこは v1 のまま
+    t = S.track(name.replace("ピアノ", _LBL[VER]) + f"（{patch}）", "keys", patch=patch, **mk, volume=round(v * vf, 4), pan=pn, reverb=max(0.08, rv - 0.06) if VER == "ep" else rv + 0.04, modulate=False, fx=SHARP(lp2) + more2)
+    cap = CUT[role] if VER == "ep" else {"comp": 0.5, "cl": 0.25}.get(role, 1.0)   # シンセ版 v4: 左手の和音まで切ると体が薄くなり 7.2 点台に下がったので、切るのは右手の和音と固まりだけ
+    if cap < 1.0:
+        _bar = t.bar; t.bar = lambda b, s, _bar=_bar, cap=cap: _bar(b, _staccato(s, cap))
+    return t
 PRH = TR("ピアノ右手（すきのテーマ・旋律）", "mel", 0.16, 0.05, 0.2, -0.25, True)
 POCT = TR("ピアノ（旋律の1オクターブ下・両手のオクターブ）", "oct", 0.08, -0.05, 0.18, -0.2, True)
 PC = [TR(f"ピアノ右手（和音）{i + 1}", "comp", 0.048, (0.18, 0.24, 0.3)[i]) for i in range(3)]
