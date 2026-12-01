@@ -9,6 +9,8 @@
 # 物語: 目覚ましを10回止めて、大あわてで駅まで走ったら、日曜日だった。おふとんに戻って、おやすみ。
 # この曲だけのもの: 目覚ましのオルゴールの旋律が、場面ごとに細かく切れて（こわれて）戻ってくる。最後はテンポごとゆっくりになって眠る。
 # 音色: CC01（ピアノ）・CM01・JF01 と重ならないものを選んだ（オルゴール・夢のリード・ポッと鳴るプラック・キラキラのパッド・スーパーソウ・グロウルベース）。
+# v3（2026-12-01 人間「ドラムいらないかも。」）: ドラム（ブレイク・硬いキック・タム）を全部外した。
+#   リズムは、ベース・スーパーソウの刻み・ポッの早口・オルゴールで作る。ドラムがなくなって刻みが消える場面には、スーパーソウの16分の刻みを足した。
 from kp10_lib import *
 from vp25_lib import midi
 VOCAL = False
@@ -52,13 +54,18 @@ DL = lambda beats, mix, fb: {"type": "delay", "beats": beats, "mix": mix, "feedb
 BOX = S.track("目覚ましのオルゴール", "keys", patch="kfbMusicBox", volume=0.07, mono=True, pan=0.22, reverb=0.3, fx=[LP(7000), DL(0.75, 0.2, 0.3)])
 LEAD = S.track("夢のリード（旋律）", "lead", patch="kfbDreamLead", volume=0.062, mono=True, pan=0.04, reverb=0.24, fx=[LP(6200), DL(0.5, 0.12, 0.22)])
 BOOP = S.track("ポッと鳴る丸いプラック（早口）", "lead", patch="kfbBoops", volume=0.06, mono=True, pan=-0.16, reverb=0.2, fx=[LP(6500), DL(0.75, 0.15, 0.25)])
+TICK = S.track("刻みのプラック（ドラムの代わり）", "lead", patch="kfbSquarePluck", volume=0.04, mono=True, pan=-0.24, reverb=0.16, fx=[LP(5600), DL(0.75, 0.15, 0.25)])
 GLT = S.track("こわれた目覚まし（細かく切れる・ソロ）", "lead", patch="kfbWobbleLead", volume=0.05, mono=True, pan=0.12, reverb=0.18, fx=[{"type": "bitcrusher", "bits": 8, "mix": 0.35}, LP(6000)])
 SAW = [S.track(f"スーパーソウ{i + 1}", "pad", patch="kfbSupersaw", volume=0.024, pan=(-0.45, 0.45, 0)[i], reverb=0.26, duck=0.45, fx=[LP(5400)]) for i in range(3)]
 PAD = [S.track(f"キラキラのパッド{i + 1}", "pad", patch="kfbSparklePad", volume=0.022, pan=(-0.3, 0.3)[i], reverb=0.35, duck=0.3, fx=[LP(6500)]) for i in range(2)]
 SUB = S.track("サブベース", "bass", patch="kfbSub", volume=0.07, pan=0, duck=0.35)
 GRW = S.track("グロウルベース（走る所だけ・2本め）", "bass", patch="kfbGrowlBass", volume=0.04, pan=0, duck=0.3, fx=[LP(3200)])
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "keys", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
-FXB = FxBus([FXT("効果音1（上がる・当たる・下がる）", 0.045, 0.1, 0.35), FXT("効果音2（硬いキック・きらめき・グリッチ）", 0.04, -0.1, 0.3)])
+class _NoKick(FxBus):
+    def add(self, b, at, name, L):
+        if name == "hardkick": return                                           # v3: 硬いキックも外す
+        super().add(b, at, name, L)
+FXB = _NoKick([FXT("効果音1（上がる・当たる・下がる）", 0.045, 0.1, 0.35), FXT("効果音2（硬いキック・きらめき・グリッチ）", 0.04, -0.1, 0.3)])
 
 
 def chk(L):
@@ -87,7 +94,13 @@ BRK = [dict(k="x.........x.....", s="....X.......X...", h="x.x.x.x.x.x.x.x."),
        dict(k="x.....x...x.....", s="....X..oX..o..X.", h="x.xxx.x.x.xxx.x."),
        dict(k="x..x......x..x..", s="....X.o.X.o.X.X.", h="x.x...x.x.x...x.")]
 LAID = [dict(k="x.........x.....", s="........X.......", h="x.x.x.x.x.x.x.x."), dict(k="x.....x...x.....", s="........X.....o.", h="x.x.x.x.x.x.xOx.")]
+NODRUMS = True
 def brk(b, k, fill=None, cr=False, open_hat=False):
+    if NODRUMS:                                                                 # ドラムの代わり: ブレイクのキック・スネアの位置で、和音の音をプラックで短く鳴らす（音程のある刻み）
+        g = BRK[k % len(BRK)]; ts = tones(b, 60, 79)
+        pat = "".join("x" if (g["k"][i] != "." or g["s"][i] in "Xx") else "." for i in range(16))
+        TICK.bar(b, grid(pat, lambda i: ts[(0, 2, 1, 3)[(i // 2) % 4] % len(ts)] if g["s"][i] in "Xx" else ts[0]))
+        return
     g = dict(BRK[k % len(BRK)]); h = g["h"]
     if open_hat: h = "".join("O" if (i % 4 == 2 and c != ".") else c for i, c in enumerate(h))
     put_bar(D, b, {"k": g["k"], "s": g["s"], "h": h, "t": NO, "c": ("c" if cr else ".") + "." * 15})
@@ -95,6 +108,7 @@ def brk(b, k, fill=None, cr=False, open_hat=False):
     elif fill == "chop": D.S[b] = D.S[b][:8] + "X.XXX.XX"; D.K[b] = D.K[b][:8] + "x...x..."; D.H[b] = D.H[b][:8] + "........"
     elif fill == "toms": D.S[b] = D.S[b][:8] + "........"; D.H[b] = D.H[b][:8] + "........"; D.tom(b, "R:2 C4:0.25 C4:0.25 A3:0.5 F3:0.25 F3:0.25 D3:0.5")
 def laid(b, k, cr=False):
+    if NODRUMS: return
     g = LAID[k % 2]; put_bar(D, b, {"k": g["k"], "s": g["s"], "h": g["h"], "t": NO, "c": ("c" if cr else ".") + "." * 15})
 
 # ================= 旋律 =================
@@ -159,7 +173,7 @@ for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1; m = M.get(n)
     if m and m[i]: (BOOP.bar(b, m[i]) if n in ("あと5分", "なんだ、休みじゃん") else LEAD.bar(b, vary(b, m[i], b * 5 // 2)))
     if n == "アラームが鳴る":                              # 始まり: 目覚ましが上がっていく（2小節）→ いきなり落ちて全員
-        if i < 2: alarm(b, i, 0); FXB.add(b, 0, "riser", 4); D.S[b] = ("o.o.o.o.x.x.x.x." if i == 0 else "xxxxXXXXXXXXXXXX"); pad(b, "x---------------", 64)
+        if i < 2: alarm(b, i, 0); FXB.add(b, 0, "riser", 4); pad(b, "x---------------", 64)
         else:
             brk(b, (i - 2) % 3, cr=i == 2, fill="roll" if last else None); sub(b); pad(b, "x-------x-------")
             if i == 2: FXB.add(b, 0, "impact", 2); FXB.add(b, 0, "hardkick", 1)
@@ -245,4 +259,4 @@ S.desc = ("仮: インスト。電子の音のキュートコア（ブレイク�
           "生ドラムのオリジナルのブレイク、オルゴールの目覚ましの旋律がこわれて戻ってくる。最後はテンポが落ちて眠る。形はくじ（種 4401）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"アラームが鳴る": 1.0, "ふわふわの夢": 2.5, "ハッ": 8.0, "トーストくわえて": 1.0, "階段を3段とばし": 1.5, "カレンダー": 3.0, "帰り道": 3.0}, swing=0.0, feel="pushed", human=0.34)
+post(sys.argv[1], S, False, "clear", gains={"アラームが鳴る": 1.0, "ふわふわの夢": 1.0, "ハッ": 3.5, "時計を見る": 0.5, "パジャマのまま": 1.5, "トーストくわえて": 1.0, "階段を3段とばし": 1.5, "靴が片方ない": 3.5, "走れ走れ": 5.0, "駅まで全力": 2.5, "カレンダー": 0.0, "にちようび": 0.5, "帰り道": -0.5, "おふとんへダイブ": 3.0}, swing=0.0, feel="pushed", human=0.34)
