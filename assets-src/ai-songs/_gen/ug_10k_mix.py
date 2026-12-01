@@ -1,6 +1,6 @@
 # UG 10K「愛してるゲーム（フューチャーロック版）」（仮）— 重音テト（キュート）のボカロ。Kawaii future bass × ロック。4分の4・150・変イ長調。173小節・約4分37秒。
 # 2026-12-02 人間「愛してるゲームはkawaiifutureベースにロックを混ぜた版で作りましょう」→ ug_10_game.py（Kawaii future bass 版）を元に、ロックの楽器を混ぜた。
-#   足したもの: 歪みのリフギター（左右・ギターの音40種の 11 electro-rock）、ピック弾きのベース、TRiDENT の音（--ref-tone glossy-jrock・crocell-punch）。
+#   足したもの: かき鳴らしのギター（左右。v1・v2 は 11 electro-rock の歪み → v3 で 39 crystal だけに）、ピック弾きのベース、TRiDENT の音（--ref-tone glossy-jrock・crocell-punch）。
 #   クリーンとソロのギターは元から 39 crystal。シンセ（広い和音・パッド・プラック・ふくらむ和音・効果音）は元の版のまま。
 #   サビ: 広い和音のシンセと歪みギターが同じリズムで刻む。前奏の最後の全員の一打にもギターを入れる。
 #   この曲だけのもの: ドロップでは、シンセの和音とギターが1拍ずつ交互に鳴る（シンセ版ともロック版ともちがう掛け合い）。
@@ -67,8 +67,9 @@ S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.3
 V = Voice(S, vol=0.17, delay=0.2, bright=0.0, patch="kfbSineLead", low=False)        # 歌なし版の旋律。歌の版ではパートごと外す
 BASS = S.track("ベース（ピック弾き）", "bass", volume=0.18, pan=0, duck=0.08, fx=[{"type": "eq", "low": 1, "mid": 2, "midHz": 900, "high": 1.5}])
 GSP = lambda v, pn: {**{k: v_ for k, v_ in rock_gtr_spec(v, pn).items() if k != "guitarTone"}, "guitarTone": "electro-rock", "sustain": 3.0, "release": 0.9}
-DGL = [S.track(f"歪みの左ギター（11 electro-rock）{i + 1}弦め", "distGuitar", **GSP(0.1, -0.62)) for i in range(6)]
-DGR = [S.track(f"歪みの右ギター（11 electro-rock）{i + 1}弦め", "distGuitar", **GSP(0.095, 0.62)) for i in range(6)]
+# v3（2026-12-02 人間「愛してるゲームギター39だけにしよう」）: 歪みのギター（11）をやめて、かき鳴らしのギターも 39 crystal（クリーン・コーラスなし）にした
+DGL = [S.track(f"かき鳴らしの左ギター（39 crystal）{i + 1}弦め", "guitar", volume=0.13, pan=-0.62, amp="crystal", chorus=0, humanPitch=0, noScoop=True) for i in range(6)]
+DGR = [S.track(f"かき鳴らしの右ギター（39 crystal）{i + 1}弦め", "guitar", volume=0.125, pan=0.62, amp="crystal", chorus=0, humanPitch=0, noScoop=True) for i in range(6)]
 C39 = lambda v, pn, **k: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "humanPitch": 0, "noScoop": True, **k}
 GL = [S.track(f"Lギター{i + 1}弦め", "guitar", **C39(0.17, -0.55)) for i in range(6)]
 GR = [S.track(f"Rギター{i + 1}弦め", "guitar", **C39(0.165, 0.55)) for i in range(6)]
@@ -187,8 +188,8 @@ def _pat(p16):
 def driven(b, p16):                                                                  # 歪みギター（左右）のかき鳴らし。左は低い形、右は3和音
     if "x" not in p16: return
     c = simple(S.chords[b]); lo = G2.low_shape(c, with_third=False)[:3]
-    G2.play(DL, b, _pat(p16), lo, half=0, human=0.4, tight=5, all_down=True)
-    TR2[0] = G2.triad(c, TR2[0], top_lo=62, top_hi=70, groups=((2, 3, 4), (3, 4, 5))); G2.play(DR, b, _pat(p16), lo, half=0, human=0.4, tight=5, all_down=True)
+    G2.play(DL, b, _pat(p16), lo, half=0, human=0.5, all_down=True)
+    TR2[0] = G2.triad(c, TR2[0], top_lo=62, top_hi=70, groups=((2, 3, 4), (3, 4, 5))); G2.play(DR, b, _pat(p16), TR2[0], half=0, human=0.5, all_down=True)
 TR2 = [None]
 def _mask(pat, keep):                                                                 # keep(拍) が真の拍だけ残す（ほかは休み）
     out = list(pat)
