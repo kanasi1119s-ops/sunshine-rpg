@@ -33,6 +33,8 @@
 | 和音の鳴らし方 | のばしてポンプ（浅め）／3・3・2／8分・付点8分・3連で刻む（transgate）／刻みの速さを途中で変える／リリースカット（ジャッと切る）／フィルターを拍で開け閉め（syncfilter）／ピッチが下からしゃくって入る |
 | リード・飾り | 矩形波・正弦波・フォルマントのリード、ベル・鉄琴・オルゴール・トイピアノ・チャイム、ピロピロピロピーン（人間のお気に入り）、チップ風の速いアルペジオは小さく後ろに（ゲームの音にしない） |
 | 声 | キュート（基本）／ウィスパー（静かな曲）／クリア。チョップ・同じ字の連打・ケロケロ（階段の音程）・語尾のこだま・ひと声の合いの手 |
+| 声のチョップの加工（2026-12-03 保存。人間「使う機会少ないかもだけど保存しよう」） | テトの声のパートに `chopFx`: 1オクターブ上の高い声 `{"pitch":12,"gate":0.8}`／32分のくり返し `{"stutter":0.125}`／逆再生＋ざらざら `{"reverse":true,"crush":0.35}`／3声の「あ」の和音を切る。**声なしの曲には入れない**（使うときは人間に確かめる）。見本: kfb-new/29 |
+| 2026-12-03 に増やした音源（28種類） | 和音: kfbPowanChord・kfbScoopChord・kfbBendSaw・kfbMellowChord・kfbWarmDrive・kfbSquareChord・kfbCrushStab・kfbSynthBrass・kfbAnalogKeys／パッド: kfbShimmerPad・kfbVowelChoir・kfbFilterDive・kfbReverseSwell／プラック・ベル: kfbDropPluck・kfbSnapPluck・kfbFmBellPluck・kfbDigiMallet・kfbToyPiano・kfbBellStack・kfbTalkPluck・kfbTapeBox／声っぽい: kfbMunchkinVox・kfbChopAh／ベース: kfb808Slide・kfbRubberBass／飾り: kfbLaserBlip／効果音: kfbTransitionFx・kfbTransitionFx2（見本は kfb-new/01〜28） |
 | 過激な音 | ひずませたドラム（bitcrusher・drive）／グリッチ（くり返しが細かくなる）／テープストップ／わざと音がとぶ（休みで切る）／いきなり別の曲のように切りかわる（2小節だけ） |
 | ベース | サブ（真ん中・根音だけ）＋中域のベース（FM・うなり）を重ねる／ドロップの頭のサブドロップ／Bメロではベースを抜いて、サビで戻す（見本の型） |
 | ドラム | 4・8・16小節の区切りにフィル（タムの駆け下り・スネアの連打・グリッチ）／ハイハットのロールは句の終わりだけ／指パッチン・木の音・泡などを、すき間に1つずつ |
