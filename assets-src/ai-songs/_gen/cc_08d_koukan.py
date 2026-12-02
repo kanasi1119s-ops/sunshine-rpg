@@ -155,7 +155,7 @@ S.desc = ("仮: インスト（声なし）。キュートコア × Kawaii futur
           "ばれそうな所で電子ピアノがグリッチで割れ、ドラムがつぶれる。リードギターのソロで始まり、最後のサビの途中で「パタン」と閉じる。形はくじ（種 10806）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"ギターのソロ": 2.2, "返事がきた": 1.25, "返事がきた2": 1.3, "返事を待つ": 1.8, "夜": 1.8, "しーっ": 1.6}, swing=0.12, feel="laidback", human=0.36)
+post(sys.argv[1], S, False, "clear", gains={"ギターのソロ": 3.2, "返事がきた": 1.25, "返事がきた2": 1.3, "返事を待つ": 1.8, "夜": 1.8, "しーっ": 3.5}, swing=0.12, feel="laidback", human=0.36)
 import json as _j
 js = _j.load(open(sys.argv[1])); gtr_velocity(js, "ギター（かき鳴らし）"); _j.dump(js, open(sys.argv[1], "w"), ensure_ascii=False)
 from cc_fix import fix as _fix; _fix(sys.argv[1])
