@@ -101,6 +101,16 @@ export const SYNTH_PATCHES: Record<string, number> = {
   //   kfbReverseSwell＝逆再生の和音（スーッと吸いこむ。ドロップの前に）
   //   kfbTransitionFx＝場面転換の効果音（C4＝上がる音・D4＝下がる低い音・E4＝ノイズのスウィープ・F4＝テープが止まる音）
   kfbPowanChord: 229, kfbScoopChord: 230, kfb808Slide: 231, kfbMunchkinVox: 232, kfbToyPiano: 233, kfbDigiMallet: 234, kfbFmBellPluck: 235, kfbWarmDrive: 236, kfbReverseSwell: 237, kfbTransitionFx: 238,
+  // 2026-12-03 2回め 人間「これらの音源作って欲しい」（参考の画面録画8本の音をスペクトログラムで見て、近い性格の音を作った。メロディは使わない）:
+  //   kfbBendSaw＝1オクターブ下から0.3秒かけて大きくしゃくり上がり、遅れてビブラートがかかるスーパーソウ
+  //   kfbMellowChord＝1.5kHz より上を落とした、やわらかくこもった和音
+  //   kfbDropPluck＝音の頭で1オクターブ上から一瞬で落ちる「ピュン」とした矩形波のプラック
+  //   kfbCrushStab＝ビットクラッシュでざらざらにした短い和音（0.25秒で減る）
+  //   kfbLaserBlip＝2オクターブ上から急に落ちる、正弦波の短い「ピッ」
+  //   kfbVowelChoir＝声の「オ・ア」の山がある和音に、ゆっくりしたうねり
+  //   kfbFilterDive＝明るい所から3秒かけてこもっていくスーパーソウ（1回きり）
+  //   kfbSnapPluck＝カチッと短い、明るいプラック
+  kfbBendSaw: 239, kfbMellowChord: 240, kfbDropPluck: 241, kfbCrushStab: 242, kfbLaserBlip: 243, kfbVowelChoir: 244, kfbFilterDive: 245, kfbSnapPluck: 246,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）

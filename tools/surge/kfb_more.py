@@ -28,6 +28,18 @@ SOUNDS = {
   "warm-drive":    (236, T + "Dan Maurer/Synths/Warm Reception.fxp", {}, [], "warm", "chord"),
   "reverse-swell": (237, F + "Plucks/Diamonds.fxp", {}, [], "reverse", "swell"),
 }
+# 2026-12-03 2回め: 人間が送った画面録画8本（参考の曲）の音を、スペクトログラムで見て、近い性格の音を作る（メロディは使わない・録画の音は残さない）
+SOUNDS.update({
+  "bend-saw":     dict(prog=239, preset=T + "Luna/Leads/96 Osc Supersaw.fxp", edits=dict(a_env2_attack=-8.0, a_env2_decay=-1.6, a_env2_sustain=0.0), mods=[("a_pitch", 16, -12.0)],
+                       post=["vibrato", "tame"], role="chord", shift=0),          # 参考1: 1オクターブ下から 0.3秒かけて大きくしゃくり上がり、そのあと遅れてビブラート
+  "mellow-chord": dict(prog=240, preset=T + "Luna/Leads/96 Osc Supersaw.fxp", post=["mellow"], role="chord", shift=0),   # 参考2: 1.5kHz より上を落とした、やわらかい和音（倍音が 3kHz あたりまで）
+  "drop-pluck":   dict(prog=241, preset=F + "Plucks/Square Pop.fxp", post=["drop12"], role="arp", shift=12),   # Square Pop は Surge の中の動きが効かなかったので、録ったあとで高さを動かす                                  # 参考3: 音の頭で高い所から一瞬で落ちる「ピュン」とした矩形波のプラック
+  "crush-stab":   dict(prog=242, preset=T + "Luna/Leads/JP8K Supersaw.fxp", post=["crush"], role="chord", shift=0, oneshot=0.35),   # 参考4: ビットクラッシュでざらざらにした短い和音
+  "laser-blip":   dict(prog=243, preset=T + "Luna/Plucks/Sine Drops.fxp", post=["drop24"], role="arp", shift=-12),                                 # 参考4: 2オクターブ上から急に落ちる、正弦波の短い「ピッ」
+  "vowel-choir":  dict(prog=244, preset=T + "Giana Brotherz/Pads/OAH Choir.fxp", post=["wobble"], role="chord", shift=12),    # 参考5: 声の「オ・ア」の山がある和音に、ゆっくりしたうねり
+  "filter-dive":  dict(prog=245, preset=T + "Luna/Leads/96 Osc Supersaw.fxp", post=["dive"], role="swell", shift=0, oneshot=4.0),  # 参考6: 明るい所から 3秒かけてこもっていく
+  "snap-pluck":   dict(prog=246, preset=F + "Plucks/Snap.fxp", role="arp", shift=12),   # 参考7: カチッと短い、明るいプラック
+})
 FX = {"name": "transition-fx", "program": 238, "keys": [   # 場面転換の効果音（1つの鍵盤に1つの音）
   (60, T + "Giana Brotherz/FX/Pitch Up Drop 1.fxp", 4.0, "上がる音（ライザー）"),
   (62, T + "Cybersoda/FX/Sub Drop.fxp", 2.0, "下がる低い音（サブドロップ）"),
@@ -44,6 +56,10 @@ def load(path, edits, mods):
     if edits or mods:
         p = Patch(src); p.set(**edits)
         for name, s, dep in mods: p.mod(name, s, dep)
+        if p.get("scenemode") not in (None, "0"):              # 2つのシーンを重ねて鳴らすプリセット（96 Osc など）は、シーン B にも同じ動きを入れる
+            p.set(**{"b" + k[1:]: v for k, v in edits.items() if k.startswith("a_")})
+            for name, s, dep in mods:
+                if name.startswith("a_"): p.mod("b" + name[1:], s, dep)
         src = p.write(os.path.join(WORK, "patch_" + os.path.basename(path)))
     pl = plugin(); S.load_fxp(pl, src); pl([], duration=0.3, sample_rate=SR, reset=False); SM.render_note(pl, 60, 1.0, 0.5)
     return pl
@@ -70,17 +86,53 @@ def warm(x):
     Y = np.fft.rfft(y, axis=0); fr = np.fft.rfftfreq(len(y), 1 / SR); Y *= (1 - 0.3 / (1 + (6000 / np.maximum(fr, 1)) ** 2))[:, None]
     y = np.fft.irfft(Y, n=len(y), axis=0); return 0.7 * y * np.abs(x).max() / (np.abs(y).max() + 1e-9) + 0.3 * x
 
+def vibrato(x, delay=0.35, ramp=0.4, rate=5.6, semi=0.28):
+    """遅れて始まるビブラート（0.35秒から 0.4秒かけて深くなる・5.6Hz・±0.28半音）。読み出す位置を前後にずらして高さをゆらす"""
+    n = len(x); t = np.arange(n) / SR; depth = np.clip((t - delay) / ramp, 0, 1) * semi
+    r = 2 ** (depth * np.sin(2 * np.pi * rate * t) / 12); pos = np.concatenate([[0], np.cumsum(r)[:-1]]); pos = np.clip(pos, 0, n - 1)
+    return np.stack([np.interp(pos, np.arange(n), x[:, c]) for c in range(2)], 1)
+def pitch_drop(x, semi, tau):
+    """音の頭で semi 半音高い所から始まり、tau 秒で落ちる（読み出す速さを変える）"""
+    n = len(x); t = np.arange(n) / SR; r = 2 ** (semi * np.exp(-t / tau) / 12); pos = np.clip(np.concatenate([[0], np.cumsum(r)[:-1]]), 0, n - 1)
+    return np.stack([np.interp(pos, np.arange(n), x[:, c]) for c in range(2)], 1)
+def lowpass_t(x, fc_of_t, order=4):
+    f, t, Z = stft(x.T, SR, nperseg=1024, noverlap=1024 - 128); fc = fc_of_t(t)
+    g = 1 / np.sqrt(1 + (f[:, None] / fc[None]) ** (2 * order)); _, y = istft(Z * g[None], SR, nperseg=1024, noverlap=1024 - 128); y = y.T[:len(x)]
+    return np.vstack([y, np.zeros((len(x) - len(y), 2))]) if len(y) < len(x) else y
+def mellow(x): return lowpass_t(x, lambda t: np.full_like(t, 1500.0), 3)
+def tame(x): return lowpass_t(x, lambda t: np.full_like(t, 9000.0), 2)    # 高音が尖らないように 9kHz から上をなだらかに下げる
+def dive(x): return lowpass_t(x, lambda t: 800 + 11200 * np.exp(-t / 0.9), 3)
+def crush(x):
+    """6ビット・11kHz に落としてざらざらにし、0.25秒で減らす（短い和音）。高すぎる所は少し下げる"""
+    hold = np.repeat(x[::4], 4, axis=0)[:len(x)]; q = 2 ** 5; y = np.round(hold / (np.abs(hold).max() + 1e-9) * q) / q
+    y = 0.75 * y + 0.25 * x / (np.abs(x).max() + 1e-9); y = lowpass_t(y, lambda t: np.full_like(t, 9000.0), 2)
+    env = np.exp(-np.arange(len(y)) / (0.25 * SR)); return y * env[:, None]
+def wobble(x):
+    """ゆっくりしたうねり（0.8Hz で明るさが少し上下する）"""
+    return lowpass_t(x, lambda t: 3500 * 2 ** (0.8 * np.sin(2 * np.pi * 0.8 * t)), 2)
+POST = {"powan": lambda x: powan(x), "warm": lambda x: warm(x), "vibrato": vibrato, "mellow": mellow, "dive": dive, "crush": crush, "wobble": wobble, "tame": tame,
+        "drop12": lambda x: pitch_drop(x, 12, 0.03), "drop24": lambda x: pitch_drop(x, 24, 0.045)}
+
 def trim_end(x, db=-60):
     e = np.sqrt(np.convolve(x.mean(1) ** 2, np.ones(2205) / 2205, "same")); c = np.where(e > e.max() * 10 ** (db / 20))[0]
     n = min(len(x), (c[-1] if len(c) else len(x)) + 2205); y = x[:n].copy(); y[-2205:] *= np.linspace(1, 0, 2205)[:, None]; return y
 def trim_start(y):
     on = np.where(np.abs(y).max(1) > np.abs(y).max() * 0.003)[0]; s0 = max(0, (on[0] if len(on) else 0) - 44); return y[s0:], s0
 
+def spec(name):
+    v = SOUNDS[name]
+    if isinstance(v, dict): return dict(dict(edits={}, mods=[], post=[], shift=None, oneshot=None), **v)
+    return dict(prog=v[0], preset=v[1], edits=v[2], mods=v[3], post=[v[4]] if v[4] else [], role=v[5], shift=v[6] if len(v) > 6 else None, oneshot=None)
 def make(name, demo_only=False):
-    prog, preset, edits, mods, post, role = SOUNDS[name][:6]
-    pl = load(preset, edits, mods); sh = SOUNDS[name][6] if len(SOUNDS[name]) > 6 else octave_shift(pl); print(name, "オクターブのずらし", sh, flush=True)
+    S_ = spec(name); prog, preset, edits, mods, role = S_["prog"], S_["preset"], S_["edits"], S_["mods"], S_["role"]
+    posts = S_["post"]; post = "reverse" if "reverse" in posts else None
+    pl = load(preset, edits, mods); sh = S_["shift"] if S_["shift"] is not None else octave_shift(pl); print(name, "オクターブのずらし", sh, flush=True)
     t = SM.render_note(pl, 60 + sh, 4.0, 0.5); env = np.sqrt(np.convolve(t.mean(1) ** 2, np.ones(2205) / 2205, "same"))
-    sustain = post != "reverse" and env[int(3.4 * SR):int(3.9 * SR)].mean() > env.max() * 10 ** (-24 / 20)
+    sustain = post != "reverse" and not S_["oneshot"] and env[int(3.4 * SR):int(3.9 * SR)].mean() > env.max() * 10 ** (-24 / 20)
+    def proc(x):
+        for q in posts:
+            if q != "reverse": x = POST[q](x)
+        return x
     d = os.path.join(WORK, name); os.makedirs(d, exist_ok=True); keys = list(range(36, 97, 3)); lines = []; SMP = {}
     for k in keys:
         kk = min(120, max(12, k + sh))
@@ -89,14 +141,10 @@ def make(name, demo_only=False):
             n = min(len(x), int(2.4 * SR)); x = x[-n:]; x[:2205] *= np.linspace(0, 1, 2205)[:, None]; x[-200:] *= np.linspace(1, 0, 200)[:, None]
             y, loop = x, None
         elif sustain:
-            x = SM.render_note(pl, kk, 5.0, 1.5)
-            if post == "powan": x = powan(x)
-            if post == "warm": x = warm(x)
+            x = proc(SM.render_note(pl, kk, 5.0, 1.5))
             ls, le, c = SM.find_loop(x, int(2.0 * SR), int(4.8 * SR), int(1.2 * SR)); x = SM.crossfade_loop(x, ls, le, int(0.12 * SR)); y = x[:le + 2205]; loop = (ls, le)
         else:
-            x = SM.render_note(pl, kk, 6.0, 1.0)
-            if post == "powan": x = powan(x)
-            if post == "warm": x = warm(x)
+            x = proc(SM.render_note(pl, kk, S_["oneshot"] or 6.0, 2.0 if S_["oneshot"] else 1.0))
             y, loop = trim_end(x), None
         if post != "reverse":
             y, s0 = trim_start(y)

@@ -313,6 +313,9 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
   `kfb-digi-mallet`（Vospi／Flat Computer Marimba）・`kfb-fm-bell-pluck`（Damon Armani／Modern Bell）・`kfb-warm-drive`（Dan Maurer／Warm Reception に、やわらかいひずみを足した）・
   `kfb-reverse-swell`（Plucks／Diamonds を逆再生）・`kfb-transition-fx`（Giana Brotherz／Pitch Up Drop 1・Cybersoda／Sub Drop・Vospi／White Noise Flutter・Cybersoda／Tape Stop）。
   使わないと決めたもの: Argitoth／Music Toy（鍵盤どおりの高さで鳴らない）・Luna／Alias Supersaw（元が暗く、ポワンにならない）
+- 2026-12-03 追加2（人間が送った参考の画面録画8本の音を、スペクトログラムで見て近い性格の音を作った。録画の音そのものは使わず、作業のあと消した）:
+  `kfb-bend-saw`・`kfb-mellow-chord`・`kfb-filter-dive`（Luna／96 Osc Supersaw に、しゃくり＋ビブラート／1.5kHz の低域通過／3秒でこもる動き）・`kfb-drop-pluck`（Plucks／Square Pop に、頭で1オクターブ落ちる動き）・
+  `kfb-crush-stab`（Luna／JP8K Supersaw をビットクラッシュ）・`kfb-laser-blip`（Luna／Sine Drops に、2オクターブ落ちる動き）・`kfb-vowel-choir`（Giana Brotherz／OAH Choir に、ゆっくりしたうねり）・`kfb-snap-pluck`（Plucks／Snap）。
 - 2026-11-11 `kawaii-fx.sf3`（かわいい効果音 19 種と電子ドラム 9 種。2回目に ハードなキック・インパクト・サブドロップ・レーザー・レコードのパチパチ・タンバリン・シェイカー・ウッドブロック・グリッチ を足した）: `tools/soundfont/build-kawaii-fx.py` が自分で合成する（録音は使わない。CC0 扱い・クレジット不要）。
 
 ## 動画用の文字フォント（2026-10-26 追加。YouTube 用の歌の動画『SCARLET FREQUENCY』）

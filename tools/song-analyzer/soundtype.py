@@ -110,7 +110,8 @@ class Table:
         if full: D = np.sqrt((((self.F - v) / self.sd) ** 2 * w).sum(1) / w.sum())
         else:
             regs = [reg] if reg else list(self.H)
-            if semi is not None and not reg: regs = sorted([r for r in self.H if r != "c4s"], key=lambda r: abs(self.semi.get(r, 60) - semi))[:2]      # 音の高さにいちばん近い見本 2 つ（高さが離れると音色が変わるため） D = np.min([np.sqrt((((self.H[r] - v) / self.sdH) ** 2 * w).sum(1) / w.sum()) for r in regs], axis=0)
+            if semi is not None and not reg: regs = sorted([r for r in self.H if r != "c4s"], key=lambda r: abs(self.semi.get(r, 60) - semi))[:2]      # 音の高さにいちばん近い見本 2 つ（高さが離れると音色が変わるため）
+            D = np.min([np.sqrt((((self.H[r] - v) / self.sdH) ** 2 * w).sum(1) / w.sum()) for r in regs], axis=0)
         order = [i for i in np.argsort(D) if self.names[i] != skip][:k]
         return [(self.names[i], float(D[i]), TYPE_OF.get(self.names[i], "そのほか")) for i in order]
     def vote(self, nn):
@@ -345,7 +346,7 @@ def cmd_what(tp, path, stem=None):
         nn = T.near(fp, False, semi=s); used += 1
         for ty, sc in T.vote(nn)[:2]: votes[ty] = votes.get(ty, 0) + sc
         for n, d, ty in nn[:3]: pv[n] = pv.get(n, 0) + 1 / (d + 0.15)
-    if T.en:                                   # 聞き分けモデルの埋め込みで（10 秒ずつ。重なった音でも使える）
+    if T.en and os.environ.get("SOUNDTYPE_NO_EMB") != "1":   # 聞き分けモデルの埋め込みで（2026-12-03: torch が無い作業場所では SOUNDTYPE_NO_EMB=1 で飛ばす）（10 秒ずつ。重なった音でも使える）
         import librosa
         m16 = librosa.resample(m.astype(np.float32), orig_sr=sr, target_sr=16000); ev = {}; ep = {}; ec = {}; lv = []
         segs = [m16[a_:a_ + 160000] for a_ in range(0, max(1, len(m16) - 80000), 160000)]; rms = [np.sqrt(np.mean(q ** 2)) for q in segs]; thr = max(rms) * 10 ** (-20 / 20) if rms else 0
