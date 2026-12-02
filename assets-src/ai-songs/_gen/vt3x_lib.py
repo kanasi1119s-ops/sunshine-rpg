@@ -167,7 +167,9 @@ def voice_by_scene(path, S, plan, default="clear", which=0, tweak=None):
 def chops(path, S, bars, vol=0.3, pan=0.25, shift=0, **more):
     """ボーカルチョップ（2026-11-11 人間が調べた「ブルーアーカイブの曲でよく使われる要素」）: テトの声で、短い音を切って音程をつけて鳴らす（歌詞の意味はない「や・は・あ・ら」など）。
     bars: {小節の番号: "E4:0.5:や R:0.25 E4:0.25:や ..."}（その小節の拍の合計ぶん書く。足りないぶんは休み）。音源は配らないので、音源（SF3）にはせず歌の声としてその場で合成する。
-    揺らさない・息つぎなし・子音を強め。shift: 書き出しで全体を移す半音"""
+    揺らさない・息つぎなし・子音を強め。shift: 書き出しで全体を移す半音
+    2026-12-03: more に chopFx を渡すと、チョップらしく加工できる（例: chopFx={"pitch": 12, "gate": 0.8}＝1オクターブ上の高い声、{"stutter": 0.125}＝32分で頭をくり返す、
+    {"reverse": True, "crush": 0.35}＝逆再生＋ざらざら）。見本は /mnt/user-data/outputs/kfb-new/29 テトのボーカルチョップ（見本・仮）.mp3"""
     js = load(path); main = js["vocals"][0]; out = []; cnt = 0
     for b in range(S.nb):
         t = 0.0

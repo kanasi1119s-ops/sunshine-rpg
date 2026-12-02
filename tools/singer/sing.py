@@ -894,6 +894,38 @@ def debreath(x, sr, amount=1.0):
     return x * 10 ** (-amount * gs / 20)
 
 
+def chop_fx(v, sr, vd, bpm, tempo=None, beats=4):
+    """ボーカルチョップの加工（2026-12-03 人間「D」＝テトの声でチョップを作る。音源（SF3）にはせず、書き出しのときにその場で加工する）。
+    "chopFx": {"pitch": 半音（音を速く読んで高く・短くする。声の形ごと上がる＝かわいい高い声）, "gate": 音の長さの何割を残すか,
+               "stutter": 何拍ごとに頭をくり返すか（0.25＝16分）, "reverse": true（音ごとに逆再生）, "crush": 0〜1（ざらざら）, "fade": 切り口のなめらかさ（秒）}
+    音（歌詞のある音符）ごとに切り出して加工し、元の場所に置きなおす。休みの所は無音のまま"""
+    fx = vd.get("chopFx")
+    if not fx: return v
+    b2s = tempo_clock(bpm, tempo, beats); spb = 60.0 / bpm; out = np.zeros_like(v); fade = max(64, int(float(fx.get("fade", 0.004)) * sr))
+    notes = [n for n in parse_notes(vd["notes"]) if n["lyric"] is not None and n["lyric"] not in ("ー", "-", "~")]
+    for n in notes:
+        a = int(b2s(n["beat"]) * sr); b = min(len(v), int(b2s(n["beat"] + n["len"]) * sr))
+        if b - a < 64: continue
+        seg = v[a:b].copy(); L = len(seg)
+        ps = float(fx.get("pitch", 0))
+        if ps:
+            r = 2 ** (ps / 12); idx = np.arange(0, L - 1, r); seg = np.interp(idx, np.arange(L), seg)
+        if fx.get("reverse"): seg = seg[::-1].copy()
+        g = float(fx.get("gate", 1.0))
+        if g < 1.0: seg = seg[:max(64, int(L * g))]
+        st = float(fx.get("stutter", 0))
+        if st > 0:
+            piece = seg[:max(64, int(st * spb * sr))].copy(); f_ = min(fade, len(piece) // 4); piece[-f_:] *= np.linspace(1, 0, f_)
+            reps = int(np.ceil(L / len(piece))); seg = np.tile(piece, reps)[:L]
+        cr = float(fx.get("crush", 0))
+        if cr > 0:
+            k = 1 + int(round(3 * cr)); h = np.repeat(seg[::k], k)[:len(seg)]; q = 2 ** (8 - int(round(4 * cr)))
+            m = np.abs(h).max() + 1e-9; seg = (1 - cr) * seg + cr * np.round(h / m * q) / q * m
+        seg = seg[:L]; f_ = min(fade, len(seg) // 4)
+        if f_ > 0: seg[:f_] *= np.linspace(0, 1, f_); seg[-f_:] *= np.linspace(1, 0, f_)
+        out[a:a + len(seg)] += seg
+    return out
+
 def render_song(song, sr_out, total_sec=None, dry=False):
     bpm = float(song["bpm"])
     mix = None
@@ -914,6 +946,7 @@ def render_song(song, sr_out, total_sec=None, dry=False):
         v = declick(v, sr_out, float(vd.get("declick", 0.0)))
         if float(vd.get("declick", 0.0)) > 0: v = declick(v, sr_out, float(vd.get("declick", 0.0)))   # 2回目（1回目で丸めたあとに残った、となり合うとがりを取る）
         v = debreath(v, sr_out, float(vd.get("debreath", 0.0)))
+        v = chop_fx(v, sr_out, vd, bpm, song.get("tempo"), int(song.get("beats", 4)))   # ボーカルチョップの加工（chopFx があるときだけ）
         # その場所だけ息の音を小さくする（2026-11-17）: "debreathAt": [[秒, 強さ], …]。全体の debreath は 0.5 までの決まり（声が変わるため）なので、
         #   息の点検（tools/vt3/breath_check.py）が言った所の前後 0.12 秒だけ、音程のない部分を追加で下げる。母音とほかの言葉は変えない
         if vd.get("debreathAt"):
