@@ -7,6 +7,7 @@
 #     この曲だけ＝ 「甘さのメーター」: ドロップが来るたびに調が半音上がる（ヘ → 嬰ヘ → ト → 変イ）。
 # 形: くじ（form_dice.py --skeleton 10503 262 162 --min-chorus 2）。静かな場面を短くし、ブレイクコアの爆発を3つ足した。
 #   始まり＝ドラムだけ（2小節を前に足した）／終わり＝フックの旋律をくり返しながら消える。ノリ: 2ビート（Naked）。
+# d2（2026-12-02）: d1 は 7.89 だが「止まる」「電池がへる」が −23〜−24 LUFS と小さすぎたので、パッド・左手・サブを残すように直した。
 # 物語: いちごミルクを3本飲んだら、甘さで体が止まらなくなる。走って、しゃべって、どんどん甘くなる。
 from cc4_lib import *
 from lm25_lib import tr_chord
@@ -130,8 +131,9 @@ for b in range(S.nb):
         BELL.bar(b, " ".join(f"{N(ts[j + (0, 1, 2, 3, 4, 3, 2, 1)[q % 8]])}:0.25" for q in range(12)) + f" {N(ts[j + 5])}:1") if i % 4 != 3 else glitch_bar(BELL, N(ts[j + 4]), b)
         if last: break_crumble(D, b, i)
     elif n in ("止まる", "電池がへる"):                         # 止まる（電池がへる: テープストップ）
+        BS.pad(b, 63); BS.lh(b, i); BS.sub(b)                 # 止まっても音がなくならないように（パッドと左手とサブは残す）
         if n == "止まる" or i == 0: BELL.bar(b, tape_stop(N(tones(b, 72, 84)[-1]), 2, 12) + " R:2"); FXB.add(b, 0, "down", 2)
-        else: BS.pad(b, 63); FXB.add(b, 2, "up", 2)
+        else: dr(D, b, "soft", i); BS.dyads(b, "x..x..x...x..x..", 64, 84, k=i); FXB.add(b, 2, "up", 2)
     elif n == "にせ":                                          # にせの立ち上げ → 電池がへる
         BS.sub(b); BS.cut(b, ("x-------x-------", "x---x---x---x---", "x-x-x-x-x-x-x-x-")[min(2, i // 2)], 70)
         D.set(b, "X...X...X...X...", ("....X.......X...", "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx")[min(2, i // 2)], "x.x.x.x.x.x.x.x.")
@@ -144,5 +146,5 @@ S.desc = ("仮: インスト（声なし）。キュートコア × Kawaii futur
 put_answers(BS.BLINK, CH)
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"ストロー": 2.2, "ひと息": 2.0, "ゆらゆら": 2.0, "電池がへる": 1.8, "止まる": 1.6}, swing=0.0, feel="pushed", human=0.32)
+post(sys.argv[1], S, False, "clear", gains={"ストロー": 3.6, "ひと息": 2.0, "ゆらゆら": 2.0, "電池がへる": 2.0, "止まる": 2.0}, swing=0.0, feel="pushed", human=0.32)
 from cc_fix import fix as _fix; _fix(sys.argv[1])
