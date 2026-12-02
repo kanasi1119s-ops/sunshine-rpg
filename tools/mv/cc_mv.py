@@ -376,8 +376,10 @@ def overlay(im, n, t, beat):
         a = np.asarray(im).astype(np.float32); gn = np.random.default_rng(int(t * 30)).normal(0, 9, a.shape[:2])[..., None]
         dim = 0.08 + 0.32 * (1 - v); a = a * (1 - dim) + np.array([30, 28, 60]) * dim + gn; im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)))
         dd = ImageDraw.Draw(im, "RGBA")
-        lid = max(0, 1 - v * 1.4) * 0.22                                                                # まぶた
-        dd.rectangle((0, 0, w, h * lid), fill=(10, 8, 20, 230)); dd.rectangle((0, h * (1 - lid), w, h), fill=(10, 8, 20, 230))
+        lid = max(0, 1 - v * 1.4) * 0.12                                                                # まぶた（顔をかくさないよう、うすくぼかす）
+        for q in range(12):
+            a_ = int(120 * (1 - q / 12)); y_ = h * lid * q / 12
+            dd.rectangle((0, y_, w, y_ + h * lid / 12 + 1), fill=(10, 8, 20, a_)); dd.rectangle((0, h - y_ - h * lid / 12 - 1, w, h - y_), fill=(10, 8, 20, a_))
 def big_word(im, word, age, w, h, r):
     if not word or age > 3.4: return
     fade = 1 if age < 2.8 else max(0, 1 - (age - 2.8) / 0.6)
@@ -566,7 +568,7 @@ def frame(n, t):
     d.text((LGb[0] + 26, LGb[1] + 34), SEC_N[si], font=fXS, fill=P["hot"])
     draw_roll(d, t, bar); draw_mix(d, n); draw_bot(im, d, t, n); d = ImageDraw.Draw(im, "RGBA")
     rr = np.random.default_rng(int(beat * 2))
-    d.text((M, 1858), f"SUNSHINE PIXEL SOUND   ·   {C['title_en']}   ·   ORIGINAL", font=fS, fill=P["sub"])
+    d.text((M, 1858), f"ARK_songs   ·   {C["title_en"]}   ·   ORIGINAL", font=fS, fill=P["sub"])
     d.text((W - M, 1858), " ".join(f"{v_:02X}" for v_ in rr.integers(0, 256, 10)), font=fXS, fill=P["acc"], anchor="ra")
     d.text((M, 1882), f"> SCAN {n:06d}/{N:06d}  " + ("_" if n % 16 < 8 else " "), font=fXS, fill=P["ink"])
     for k9, ((x0p, y0p, x1p, y1p), tw) in enumerate(PANELS):
@@ -582,7 +584,7 @@ enc = None; T1 = min(DUR, END) if END else DUR
 if not STILLS:
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
     if not NOAUDIO: cmd += ["-ss", str(START), "-t", str(T1 - START), "-i", SONG, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k", "-shortest"]
-    cmd += ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT + ".tmp.mp4"]
+    cmd += ["-c:v", "libx264", "-crf", str(C.get("crf", 20)), "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT + ".tmp.mp4"]
     enc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 frames = range(int(round(START * FPS)), int(round(T1 * FPS))) if not STILLS else [int(float(s) * FPS) for s in STILLS]
 for n in frames:

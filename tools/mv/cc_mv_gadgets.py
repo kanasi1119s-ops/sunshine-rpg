@@ -317,7 +317,7 @@ def meteors(im, d, b, X):
             d.line((ex, ey, ex + 30 * (1 - u) + 14, ey - 50 * (1 - u) - 10), fill=(255, 250, 200, int(255 * (1 - u))), width=3); d.ellipse((ex - 4, ey - 4, ex + 4, ey + 4), fill=(255, 255, 230))
     big_ = X.nm in X.C["gp"].get("big", ())
     if big_:
-        u = min(1, X.since / 3); ex = x1 - (x1 - x0) * u; ey = y0 + 40 + (y1 - y0 - 120) * u; d.line((ex, ey, ex + 160, ey - 90), fill=(255, 230, 150), width=8); d.ellipse((ex - 12, ey - 12, ex + 12, ey + 12), fill=(255, 255, 230))
+        u = min(1, X.since / 3); ex = x1 - (x1 - x0) * u; ey = y0 + 40 + (y1 - y0 - 120) * u; Lb = min(160, x1 - ex, (ey - y0) / 0.5625); d.line((ex, ey, ex + Lb, ey - Lb * 0.5625), fill=(255, 230, 150), width=8); d.ellipse((ex - 12, ey - 12, ex + 12, ey + 12), fill=(255, 255, 230))
     txt(d, X, (b[0] + 24, b[3] - 30), f"METEORS {k:04d}" + ("   BIG ONE!" if big_ else ""), 15, P["hot"] if big_ else P["ink"])
 def wishes(im, d, b, X):
     """願いごと: 流れ星3つで願いが1つかなう（星を3つためるメーター）"""

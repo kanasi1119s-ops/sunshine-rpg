@@ -212,4 +212,4 @@ SONGS["CC12"] = dict(
     srcw=dict(scene=2, line=2, print=3, sticker=1), seed=1212, first={"こわれたオルゴール": ("print", "frame"), "悪夢": ("line", "face"), "おやすみ": ("print", "face")},
     slow=("しずかな部屋", "まぶたが重い", "まぶたが重い2", "おやすみ", "夢の入口"), tint=((25, 25, 55), (220, 215, 240)), tintname="DREAM", wfx="sleep", log="line", roll="scatter", mix="radar",
     bot="mirror", trans="fade", bgpat="diag", box="round", label="outline", wordfont="serif", wordpos=0.66, jpside="right", wclock=clock(22, 40, 3), monop=0.2, mosp=0.1, tintp=0.5,
-    flashbg=(60, 10, 40))
+    flashbg=(60, 10, 40), crf=26)
