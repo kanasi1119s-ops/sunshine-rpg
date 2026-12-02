@@ -6,6 +6,7 @@
 #   始まり＝いきなり全員でフック（4小節を前に足した）／終わり＝全員で1打して止まる（最後のソロを 3小節に縮めた）。
 # 物語: いちごミルクを3本飲んだら、甘さで体が止まらなくなる。走って、しゃべって、踊って、最後は急に電池が切れる。
 # v2（2026-12-02）: 7.26。静かな場面が -20 より小さく（ドラムなし）、硬いキックの効果音とリードの高い所が強かった → 静かな場面に半分の速さのドラムとのばす和音、効果音2を下げ、リードの高い所を丸く。
+# v3（2026-12-02）: v1 7.26・v2 7.20。ハードコアのリードとレイブのスタブを、あたたかいソーの重ねと、すっきりした和音の刻みに替えた。
 # この曲だけのもの: 「甘さのメーター」＝フックが来るたびに、調が半音ずつ上がる（ヘ→嬰ヘ→ト）。上がるたびに、硬いキックの音も
 #   1つずつ増える（1本→2本重ね）。最後の1打だけ、元の調にもどって止まる。
 from kp10_lib import *
@@ -60,9 +61,9 @@ def scl(b): up = 2 if b >= S.sc("甘さ3")[0] and b < S.sc("最後の1打")[0] e
 D = S.drumkit(); LY = Lyrics(S)
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "delay", "beats": beats, "mix": mix, "feedback": fb}
-LEAD = S.track("ハードコアのリード（旋律）", "lead", patch="kfbHardcoreLead", volume=0.05, mono=True, pan=0.0, reverb=0.22, fx=[LP(5000), DL(0.75, 0.12, 0.2)])
+LEAD = S.track("あたたかいソーの重ね（旋律）", "lead", patch="surgeHappySaws", volume=0.052, mono=True, pan=0.0, reverb=0.22, fx=[LP(5000), DL(0.75, 0.12, 0.2)])
 BELL = S.track("明るいベル（もう1つの旋律・早口）", "lead", patch="kfbBrightBells", volume=0.05, mono=True, pan=-0.15, reverb=0.24, fx=[LP(7000), DL(0.5, 0.14, 0.22)])
-STB = [S.track(f"レイブのスタブ{i + 1}（甘さのメーター）", "keys", patch="kfbRaveStab", volume=0.024, pan=(-0.3, 0.0, 0.3)[i], reverb=0.2, fx=[LP(5400)]) for i in range(3)]
+STB = [S.track(f"すっきりした和音の刻み{i + 1}（甘さのメーター）", "keys", patch="surgeChordReset", volume=0.024, pan=(-0.3, 0.0, 0.3)[i], reverb=0.2, fx=[LP(5400)]) for i in range(3)]
 SAW = [S.track(f"スーパーソウ{i + 1}", "pad", patch="kfbSupersaw", volume=0.021, pan=(-0.45, 0.45, 0)[i], reverb=0.26, duck=0.5, fx=[LP(5200)]) for i in range(3)]
 PAD = [S.track(f"きらきらのパッド{i + 1}", "pad", patch="kfbSparklePad", volume=0.02, pan=(-0.3, 0.3)[i], reverb=0.36, duck=0.3, fx=[LP(6400)]) for i in range(2)]
 BAS = S.track("FMのベース", "bass", patch="kfbFmBass", volume=0.066, pan=0, duck=0.35, fx=[LP(3400)])
@@ -183,7 +184,7 @@ for b in range(S.nb):
 FXB.write()
 S.fade_out = 0
 S.desc = ("仮: インスト。キュートコア × スピードコア（240・ヘ長調から半音ずつ上がる・約4分20秒）。いちごミルクを3本飲んで、甘さで止まらなくなる物語。"
-          "ハードコアのリード、明るいベル、レイブのスタブ、硬いキックの4つ打ち。フックのたびに調が半音上がる「甘さのメーター」がこの曲だけの形。形はくじ（種 5303）")
+          "あたたかいソーの重ねのリード、明るいベル、和音の刻み、硬いキックの4つ打ち。フックのたびに調が半音上がる「甘さのメーター」がこの曲だけの形。形はくじ（種 5303）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={"いきなり": 2.5, "甘さ1": 2.0, "甘さ2": 2.5, "甘さ3": 3.0, "止まらない": 2.0, "止まらない2": 2.0, "ちがう甘さ": 2.5, "ドロップ1": 3.0,

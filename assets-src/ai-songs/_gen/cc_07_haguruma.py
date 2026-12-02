@@ -6,6 +6,7 @@
 # 形: くじ（form_dice.py --skeleton 5307 258 210 --min-chorus 2）。始まりと終わりは見せた表のとおり:
 #   始まり＝ドラムだけ（4小節を前に足した）／終わり＝最後の音で終わる（くじの「全員で1打」から変えた）。
 # 物語: こわれて止まっていたお菓子工場の歯車が、夜中にむりやり動き出す。つまずきながら、キャンディを作りつづける。
+# v2（2026-12-02）: 7.40。汚れた太いベースを本物のシンセベース風に替え、旋律の高い所を丸く、2つの歯車を少し下げた。
 # この曲だけのもの: 「歯車の噛み合い」＝ 7拍子で回るアルペジオと、4拍子で回るアルペジオが、ずれながら回り、7小節ごとにぴたりと重なる。
 #   重なる所で、金属の「カチン」（リムとベル）が鳴る。
 from kp10_lib import *
@@ -51,12 +52,12 @@ SCL = {2, 4, 6, 7, 9, 11, 1}
 D = S.drumkit(); LY = Lyrics(S)
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "delay", "beats": beats, "mix": mix, "feedback": fb}
-LEAD = S.track("FMの明るい鍵盤（旋律）", "keys", patch="surgeKeysDxTonez", volume=0.064, mono=True, pan=0.04, reverb=0.24, fx=[LP(6800), DL(0.75, 0.14, 0.22)])
-G7 = S.track("歯車A（7拍子で回るアルペジオ）", "lead", patch="surgeConvex", volume=0.04, mono=True, pan=-0.3, reverb=0.2, fx=[LP(5800)])
-G4 = S.track("歯車B（4拍子で回るアルペジオ）", "lead", patch="surgeNicePluck", volume=0.036, mono=True, pan=0.3, reverb=0.22, fx=[LP(6200)])
+LEAD = S.track("FMの明るい鍵盤（旋律）", "keys", patch="surgeKeysDxTonez", volume=0.064, mono=True, pan=0.04, reverb=0.26, fx=[LP(6000), DL(0.75, 0.14, 0.22)])
+G7 = S.track("歯車A（7拍子で回るアルペジオ）", "lead", patch="surgeConvex", volume=0.036, mono=True, pan=-0.3, reverb=0.2, fx=[LP(5800)])
+G4 = S.track("歯車B（4拍子で回るアルペジオ）", "lead", patch="surgeNicePluck", volume=0.032, mono=True, pan=0.3, reverb=0.22, fx=[LP(6200)])
 BEL = [S.track(f"ベルと矩形波の和音{i + 1}", "keys", patch="surgeChordBellSquare2", volume=0.02, pan=(-0.2, 0.2)[i], reverb=0.26, fx=[LP(6000)]) for i in range(2)]
 PAD = [S.track(f"脈打つパッド{i + 1}", "pad", patch="surgePadMwPulsating", volume=0.02, pan=(-0.35, 0.35)[i], reverb=0.34, duck=0.3, fx=[LP(5800)]) for i in range(2)]
-BAS = S.track("汚れた太いベース", "bass", patch="surgeBassModernDirtyFat", volume=0.06, pan=0, duck=0.35, fx=[LP(3000)])
+BAS = S.track("本物のシンセベースのようなベース", "bass", patch="surgeBassEmulation", volume=0.064, pan=0, duck=0.35, fx=[LP(3000)])
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "keys", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
 FXB = FxBus([FXT("効果音1（上がる・当たる・下がる）", 0.04, 0.1, 0.32), FXT("効果音2（カチン・グリッチ）", 0.04, -0.1, 0.26)])
 
@@ -203,7 +204,7 @@ for b in range(S.nb):
 FXB.write()
 S.fade_out = 0
 S.desc = ("仮: インスト。キュートコア × プログレ（8分の7拍子・210・ニ長調・約4分20秒）。こわれたお菓子工場の歯車が、夜中にむりやり動き出す物語。"
-          "FMの明るい鍵盤、7拍子で回る歯車と 4拍子で回る歯車、汚れた太いベース。2つの歯車が 7小節ごとに噛み合う「カチン」がこの曲だけの音。形はくじ（種 5307）")
+          "FMの明るい鍵盤、7拍子で回る歯車と 4拍子で回る歯車、本物のシンセベース風のベース。2つの歯車が 7小節ごとに噛み合う「カチン」がこの曲だけの音。形はくじ（種 5307）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={"動き出す": 2.5, "歯車のフック": 2.5, "歯車のフック2": 3.0, "工場": 2.0, "工場2": 2.5, "工場3": 2.5, "ドロップ1": 3.0, "歯車のソロ": 2.5,

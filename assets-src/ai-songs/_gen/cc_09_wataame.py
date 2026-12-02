@@ -5,6 +5,8 @@
 # 形: くじ（form_dice.py --skeleton 5309 262 200 --min-chorus 2）。始まりと終わりは見せた表のとおり:
 #   始まり＝シンセのソロ（トランスのリードだけで4小節。前に足した）／終わり＝フェードアウト（最後のドロップを 2小節縮めて、後奏を足した）。
 # 物語: 夏祭りの帰り道、わたあめを持ったまま空を見上げると、流れ星がたくさん降ってくる。
+# v2（2026-12-02）: 7.02。始まりのリードだけが -28 と小さく、場面ごとの大きさが −9〜−15 とばらついた → 始まりにパッドとベース、場面の大きさをそろえ、リードとスーパーソウの高い所を丸く。
+# v3（2026-12-02）: v1 7.02・v2 7.01。トランスのリード・アルペジオ・スーパーソウを、明るく抜けるリード・現代的なプラック・明るいパッドに替え、始まりにアルペジオも足した。
 # この曲だけのもの: 「流れ星」＝ 3オクターブを 32分で一気にすべり落ちるベルの音。場面が進むほど 1小節に降る数が増え、
 #   最後のドロップでは、星がアルペジオの代わりになって降りつづける。わたあめのパッドは、星が落ちるたびに少しふくらむ（ダッキングの逆）。
 from kp10_lib import *
@@ -49,11 +51,11 @@ SCL = {0, 2, 4, 5, 7, 9, 11}
 D = S.drumkit(); LY = Lyrics(S)
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "delay", "beats": beats, "mix": mix, "feedback": fb}
-LEAD = S.track("トランスのリード（旋律）", "lead", patch="kfbTranceLead", volume=0.05, mono=True, pan=0.02, reverb=0.28, fx=[LP(6200), DL(0.75, 0.18, 0.3)])
+LEAD = S.track("明るく抜けるリード（旋律）", "lead", patch="surgeTropics", volume=0.056, mono=True, pan=0.02, reverb=0.3, fx=[LP(5200), DL(0.75, 0.18, 0.3)])
 STAR = S.track("流れ星（すべり落ちるベル）", "lead", patch="surgeBell1", volume=0.03, mono=True, pan=0.34, reverb=0.44, fx=[LP(7800), DL(0.5, 0.22, 0.3)])
-ARP = S.track("16分のアルペジオ", "lead", patch="kawaiiArp", volume=0.034, mono=True, pan=-0.28, reverb=0.26, fx=[LP(6400), DL(0.75, 0.16, 0.25)])
+ARP = S.track("16分のアルペジオ", "lead", patch="modernPluck", volume=0.028, mono=True, pan=-0.28, reverb=0.26, fx=[LP(6400), DL(0.75, 0.16, 0.25)])
 RW = S.track("80年代風のきらめき（もう1つの旋律）", "lead", patch="surgeRetroWave", volume=0.044, mono=True, pan=-0.1, reverb=0.3, fx=[LP(6600)])
-SAW = [S.track(f"ふくらむスーパーソウ{i + 1}", "pad", patch="kfbSupersawSwell", volume=0.02, pan=(-0.45, 0.45, 0)[i], reverb=0.3, duck=0.5, fx=[LP(5400)]) for i in range(3)]
+SAW = [S.track(f"明るいパッド{i + 1}", "pad", patch="surgePadBright", volume=0.02, pan=(-0.45, 0.45, 0)[i], reverb=0.3, duck=0.5, fx=[LP(4800)]) for i in range(3)]
 CAN = [S.track(f"わたあめのパッド{i + 1}", "pad", patch="surgePadHineVertigo", volume=0.022, pan=(-0.35, 0.35)[i], reverb=0.4, duck=0.2, fx=[LP(6200)]) for i in range(2)]
 BAS = S.track("転がるベース（8分ウラ）", "bass", patch="surgeBassAnalogBassImaged", volume=0.062, pan=0, duck=0.45, fx=[LP(3000)])
 SUB = S.track("サブベース", "bass", patch="kfbSub", volume=0.05, pan=0, duck=0.45)
@@ -117,6 +119,7 @@ for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1
     if n == "見上げる":                                    # 始まり: トランスのリードだけ（シンセのソロ）
         LEAD.bar(b, ("C6:0.5 E6:0.5 G6:1 E6:0.5 D6:0.5 C6:1", "D6:1.5 E6:0.5 C6:2", "A5:0.5 C6:0.5 F6:1 E6:0.5 D6:0.5 C6:1", "B5:2 R:1 G5:1")[i])
+        candy(b, 68); saw(b, "x---------------", 66); arp(b, i, 0.5); BAS.bar(b, grid("x-------x-------", lambda q: lr(b)))   # v2/v3: リードだけだと小さすぎた → パッド・アルペジオ・ベースを下に
         if i == 3: stars(b, 1, 2.0)
     elif n in ("ひとつめの星", "最後のフック"):            # フック: ベースから入って、4つ打ちが加わる
         roll(b); (four(b, cr=i == 4) if i >= 4 or n == "最後のフック" else None); arp(b, i) if i >= 2 else None
@@ -133,7 +136,7 @@ for b in range(S.nb):
         line(b, {"浴衣": "食う", "手をのばす": "休み", "わたあめ": "3小節", "指さす": "下りる", "かぞえる": "連打", "家の前": "まん中"}[n], i)
         if i % 4 == 3: stars(b, 1, 2.5)
     elif n == "止まる":
-        LEAD.bar(b, "G5:0.25 R:3.75"); FXB.add(b, 0, "down", 4)
+        LEAD.bar(b, "G5:0.25 R:3.75"); FXB.add(b, 0, "down", 4); candy(b, 64)
     elif n in ("降りはじめ", "流星群", "ドロップ2", "降りつづける"):   # ドロップ: 4つ打ち → 途中でブレイクに崩れる → もどる。星が降る
         (crumble(b, i, cr=i % 4 == 0) if i % 4 in (2, 3) else four(b, cr=i % 4 == 0)); roll(b, oct_=True); sub(b); saw(b, "x--x--x-..x-x---", 70)
         nstar = {"降りはじめ": 1, "流星群": 2, "ドロップ2": 2, "降りつづける": 4}[n]; stars(b, nstar, 0.0)
@@ -163,10 +166,7 @@ for b in range(S.nb):
 FXB.write()
 S.fade_out = 12
 S.desc = ("仮: インスト。キュートコア × トランス（200・ハ長調・約4分22秒）。夏祭りの帰り道、わたあめを持って流れ星を見上げる物語。"
-          "トランスのリード、16分のアルペジオ、転がるベース、ふくらむスーパーソウ。3オクターブを一気にすべり落ちる「流れ星」のベルがこの曲だけの音。形はくじ（種 5309）")
+          "明るく抜けるリード、16分のアルペジオ、転がるベース、明るいパッド。3オクターブを一気にすべり落ちる「流れ星」のベルがこの曲だけの音。形はくじ（種 5309）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"見上げる": 3.0, "ひとつめの星": 2.0, "屋台の灯り": 1.5, "帰り道": 3.5, "浴衣": 1.5, "降りはじめ": 2.5, "手をのばす": 1.5, "ゆっくりの夜空": 2.0,
-                                         "わたあめ": 1.5, "流星群": 2.5, "願いごと": 2.5, "金魚すくい": 1.5, "ゆっくりの夜空2": 2.0, "花火のあと": 2.0, "指さす": 2.0, "願いごと2": 2.5,
-                                         "立ち上げ": 2.0, "ためいき": 2.0, "にせの立ち上げ": 2.0, "かぞえる": 2.0, "ドロップ2": 3.0, "星の川": 2.0, "最後のフック": 2.5, "家の前": 2.0,
-                                         "降りつづける": 3.0, "後奏": 2.5, "止まる": 2.0}, swing=0.0, feel="pushed", human=0.3)
+post(sys.argv[1], S, False, "clear", gains={"見上げる": 10.0, "ひとつめの星": 1.0, "屋台の灯り": 3.0, "帰り道": 5.5, "浴衣": 0.5, "止まる": 2.0, "降りはじめ": 1.5, "手をのばす": 0.5, "ゆっくりの夜空": 3.0, "わたあめ": 0.5, "流星群": 1.5, "願いごと": 1.0, "金魚すくい": 3.0, "ゆっくりの夜空2": 3.0, "花火のあと": 3.0, "指さす": 0.5, "願いごと2": 1.0, "立ち上げ": 2.0, "ためいき": 2.0, "にせの立ち上げ": 2.5, "かぞえる": 0.5, "ドロップ2": 1.5, "星の川": 3.0, "最後のフック": 1.0, "家の前": 0.5, "降りつづける": 1.5, "後奏": 3.0}, swing=0.0, feel="pushed", human=0.3)

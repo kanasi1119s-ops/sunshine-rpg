@@ -6,6 +6,8 @@
 # 形: くじ（form_dice.py --skeleton 5301 260 220 --min-chorus 2）。始まりと終わりは、見せた表のとおり
 #   始まり＝サビの旋律を、ポップコーンのプラックが1人で先に鳴らす／終わり＝最後の音でぴたっと終わる。
 # 物語: 登校中、シャボン玉を見つけて追いかけてしまい、遅刻ぎりぎりで校門にすべりこむ。
+# 完成は v2（7.34。v3 は 7.28 に下がった）。この台本は v3 の音色のまま。v2 にもどすときは、軽いエレピ→トイピアノ（surgeKeysGluckophone）、ベル LP 7200、泡 0.034。
+# v3（2026-12-02）: v1 7.42・v2 7.34。ベル系の高い音が重なりすぎていた → トイピアノの和音を軽いエレピに替え、ベルの旋律の高い所を丸く、泡の音を下げた。
 # この曲だけのもの: 「シャボン玉の音」＝和音の音を下から上へ、16分の3つ割りでふわっと昇っていくプラック（泡が上がる）と、
 #   はじける所で鳴る小さな「ぽっ」。泡の数は場面が進むほど増え、最後の校門の場面で全部はじけて止まる。
 from kp10_lib import *
@@ -47,10 +49,10 @@ SCL = {4, 6, 8, 9, 11, 1, 3}
 D = S.drumkit(); LY = Lyrics(S)
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "delay", "beats": beats, "mix": mix, "feedback": fb}
-BELL = S.track("ベル（旋律）", "lead", patch="kfbGlocken", volume=0.06, mono=True, pan=0.06, reverb=0.26, fx=[LP(7200), DL(0.75, 0.16, 0.24)])
+BELL = S.track("ベル（旋律）", "lead", patch="kfbGlocken", volume=0.058, mono=True, pan=0.06, reverb=0.28, fx=[LP(6000), DL(0.75, 0.16, 0.24)])
 POP = S.track("ポップコーンのプラック（もう1つの旋律・はじめのサビ）", "lead", patch="surgePopcorn", volume=0.058, mono=True, pan=-0.12, reverb=0.22, fx=[LP(6800), DL(0.5, 0.14, 0.2)])
-BUB = S.track("シャボン玉の音（昇っていく3つ割り）", "lead", patch="surgeBell1", volume=0.034, mono=True, pan=0.3, reverb=0.4, fx=[LP(7600), DL(1.5, 0.22, 0.3)])
-TOY = [S.track(f"トイピアノの和音{i + 1}", "keys", patch="surgeKeysGluckophone", volume=0.026, pan=(-0.28, 0.0, 0.28)[i], reverb=0.24, fx=[LP(6200)]) for i in range(3)]
+BUB = S.track("シャボン玉の音（昇っていく3つ割り）", "lead", patch="surgeBell1", volume=0.026, mono=True, pan=0.3, reverb=0.4, fx=[LP(7600), DL(1.5, 0.22, 0.3)])
+TOY = [S.track(f"軽いエレピの和音{i + 1}", "keys", patch="surgeKeysLightEp", volume=0.028, pan=(-0.28, 0.0, 0.28)[i], reverb=0.24, fx=[LP(6200)]) for i in range(3)]
 SAW = [S.track(f"スーパーソウ{i + 1}", "pad", patch="kfbSupersawWide", volume=0.02, pan=(-0.45, 0.45, 0)[i], reverb=0.26, duck=0.45, fx=[LP(5200)]) for i in range(3)]
 PAD = [S.track(f"きらきらのパッド{i + 1}", "pad", patch="surgePadSparkly", volume=0.022, pan=(-0.32, 0.32)[i], reverb=0.36, duck=0.25, fx=[LP(6500)]) for i in range(2)]
 BAS = S.track("はずむベース", "bass", patch="surgeBassPop", volume=0.072, pan=0, duck=0.3, fx=[LP(3600)])

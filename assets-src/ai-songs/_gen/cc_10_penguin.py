@@ -6,6 +6,8 @@
 # 形: くじ（form_dice.py --skeleton 5310 262 186 --min-chorus 2）。始まりと終わりは見せた表のとおり:
 #   始まり＝上がっていく音（2小節。前に足した）→ いきなり落とす／終わり＝最後の音で終わる。
 # 物語: 水族館の閉館後、ペンギンが非常ベルのボタンを押してしまう。警報に合わせて、ペンギンたちがよちよち踊り出す。
+# v2（2026-12-02）: 7.39→7.21（ベースを「ねばりのある太い」音に替えたら下がった）。
+# v3: ベースは v1 の「うなる」音にもどし、声のようなチョップをポップなベルに替え、非常ベルの高い所を丸くした。
 # この曲だけのもの: 「ペンギンの非常ベル」＝声のような丸いパルスが、2つの音を行き来する「ピー・ポー」。ベルが鳴るたびに、
 #   2つの音の幅が広がっていく（2度→3度→4度→5度）。最後は、ベルが主音で1回だけ鳴って止まる。
 from kp10_lib import *
@@ -47,9 +49,9 @@ LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "delay", "beats": beats, "mix": mix, "feedback": fb}
 BL = S.track("はねるシンセベース（主役・旋律もひく）", "bass", patch="surgeBassCatBass", volume=0.08, mono=True, pan=0, duck=0.15, fx=[LP(3800)])
 SUB = S.track("サブベース", "bass", patch="kfbSub", volume=0.05, pan=0, duck=0.3)
-SIR = S.track("ペンギンの非常ベル（ピー・ポー）", "lead", patch="surgeFormantPulse", volume=0.04, mono=True, pan=0.2, reverb=0.26, fx=[LP(6000), DL(0.75, 0.14, 0.22)])
+SIR = S.track("ペンギンの非常ベル（ピー・ポー）", "lead", patch="surgeFormantPulse", volume=0.036, mono=True, pan=0.2, reverb=0.28, fx=[LP(4800), DL(0.75, 0.14, 0.22)])
 POP = [S.track(f"はずむ和音{i + 1}（短く切る）", "keys", patch="surgeDnaSeq", volume=0.024, pan=(-0.3, 0.0, 0.3)[i], reverb=0.2, fx=[LP(6000)]) for i in range(3)]
-CHP = S.track("声のようなチョップ（声ではない）", "lead", patch="vocalChop", volume=0.03, mono=True, pan=-0.22, reverb=0.24, fx=[LP(6400), DL(0.5, 0.12, 0.2)])
+CHP = S.track("ポップなベル（合いの手）", "lead", patch="popBell", volume=0.03, mono=True, pan=-0.22, reverb=0.24, fx=[LP(6400), DL(0.5, 0.12, 0.2)])
 PAD = [S.track(f"氷のパッド{i + 1}", "pad", patch="surgePadCrystals", volume=0.02, pan=(-0.32, 0.32)[i], reverb=0.38, duck=0.3, fx=[LP(6200)]) for i in range(2)]
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "keys", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
 FXB = FxBus([FXT("効果音1（上がる・当たる・下がる）", 0.04, 0.1, 0.3), FXT("効果音2（手拍子・指パッチン・きらめき）", 0.04, -0.1, 0.2)])
@@ -134,6 +136,7 @@ for b in range(S.nb):
         if n == "ベルのフック2" and i >= 6: pop(b, "x.xx.x.xx.xx.x.x")
     elif n == "止まる":
         (BL.bar(b, "Eb3:0.25 R:3.75"), FXB.add(b, 0, "down", 4)) if i == 0 else SIR.bar(b, "R:2 Eb6:1 R:1")
+        pad(b, 64)
     elif n == "ベースのソロ":                              # ソロ: ベースが 16分で細かくはねる（スラップのように、オクターブを行き来）
         jc(b, i % 4, cr=i % 4 == 0, crumble=i % 4 == 3); sub(b, "x---x---x---x---")
         r = lr(b, 39); BL.bar(b, grid(("x.xxx.x.x.xxx.x.", "xx.x.xx.x.x.xx.x", "x.x.xx.xx.x.x.xx", "x-x-x.x.x.xxx-x-")[i % 4], lambda q: r + (12 if q % 4 == 2 else 7 if q % 8 == 5 else 0)))
@@ -148,9 +151,9 @@ for b in range(S.nb):
 FXB.write()
 S.fade_out = 0
 S.desc = ("仮: インスト。キュートコア × ジャージークラブ（186・変ホ長調・約4分25秒）。閉館後の水族館で、ペンギンが非常ベルを押してしまう物語。"
-          "主役は、旋律もひく、はねるシンセベース。はずむ5つのキック、声のようなチョップ。ベルの2つの音の幅が回ごとに広がる「ピー・ポー」がこの曲だけの音。形はくじ（種 5310）")
+          "主役は、旋律もひく、はねるシンセベース。はずむ5つのキック、ポップなベルの合いの手。ベルの2つの音の幅が回ごとに広がる「ピー・ポー」がこの曲だけの音。形はくじ（種 5310）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={"ボタン": 2.5, "よちよち": 2.0, "非常ベル": 2.5, "氷の上": 3.5, "行進": 2.0, "水槽の前": 2.0, "すべる": 2.0, "ペンギン会議": 2.0, "赤いランプ": 2.5,
                                          "あわてる": 2.0, "ベルのフック": 2.5, "非常ベル2": 2.5, "せまい通路": 2.0, "ひと休み": 3.5, "また押した": 2.0, "非常ベル3": 3.0, "ベースのソロ": 2.5,
-                                         "係の人": 2.5, "ごめんなさい": 2.0, "ベルのフック2": 3.0, "おやすみの水槽": 2.0, "止まる": 2.0}, swing=0.0, feel="tight", human=0.3)
+                                         "係の人": 2.5, "ごめんなさい": 0.5, "ベルのフック2": 3.0, "おやすみの水槽": 2.0, "止まる": 3.0}, swing=0.0, feel="tight", human=0.3)
