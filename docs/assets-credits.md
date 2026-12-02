@@ -290,6 +290,8 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
 | 素材 | 入手元 | 規約の要点 | クレジット |
 |---|---|---|---|
 | Surge XT 1.3.4（シンセ本体・プリセット・ウェーブテーブル） | 公式の配布元 https://github.com/surge-synthesizer/releases-xt/releases/tag/1.3.4（md5 を公式の md5sum.txt と照合済み） | GPL3（本体・同梱のプリセット）。**このシンセで鳴らした音（録った音・曲）は利用者のもの**で、商用利用・加工・ゲームへの組み込みに制限なし。GPL がかかるのはソフトそのもので、ソフトを配らないかぎり義務はない。リポジトリには Surge 本体を入れない（`tools/surge/` は鳴らすための自作の小道具だけ） | 不要（入れるなら README に「一部の電子音は Surge XT で作りました」） |
+| Dexed 1.1.1（DX7 を再現した FM シンセ） | 公式 https://github.com/asb2m10/dexed/releases/tag/v1.1.1 の Dexed-1.1.1-lnx.zip（md5 を公式の artifact_md5sum.txt と照合済み） | GPL3（本体）。**鳴らした音は利用者のもの**。リポジトリには本体を入れない。同梱の音色カートリッジは使っていない（音色は `tools/surge/kfb_more.py` の DX に自分で書いた） | 不要 |
+| Odin 2（2.4.1 夜間版。公式の安定版は GitHub に本体が無いため） | 公式 https://github.com/TheWaveWarden/odin2 の NightlyDevel の Odin2.4.1Linux.zip（公式の md5 は無い）。工場出荷パッチは同じリポジトリの assets/Soundbanks | GPL3（本体・リポジトリの中身）。**鳴らした音は利用者のもの**。リポジトリには本体もパッチも入れない（録った SF3 だけ） | 不要 |
 - 雲: `/opt/surge-xt` に Linux 版を展開、`/usr/share/surge-xt` にリンク。pip の pedalboard（Spotify・GPL3）で VST3 を読みこんで鳴らす。
 - パソコン: Windows 版のインストーラーを `ダウンロード\surge-xt\` に置いた（入れるのは人間）。
 - 作曲ソフトに入れるのは、プリセットを 3半音ごとに録った SF3（`tools/surge/sample.py`）。
@@ -320,6 +322,9 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
   `kfb-rubber-bass`（Nick Moritz／Rubber Bass）・`kfb-talk-pluck`（Damon Armani／Talking）・`kfb-synth-brass`（Damon Armani／Brass Pluck 1）・`kfb-tape-box`（Plucks／Magic Music Box にテープのゆれ）・
   `kfb-shimmer-pad`（Luna／Big Brightness Pad Release に1オクターブ上を重ねた）・`kfb-analog-keys`（Landosonic／Like Old Analog Gear 1）・
   `kfb-transition-fx2`（Damon Armani／Reverse Crash・Databroth／Rezdrop・John Valentine／Fireworks - Launch・Giana Brotherz／Pitch Up Drop 2・Noisegeek／Slow-mo Samurai・FX／Space Cadet）。
+- 2026-12-03 追加4（人間「プロが使うような音源も欲しい」→「A許可！」）: Dexed で自分で音作りした `kfb-dx-tine-ep`・`kfb-dx-glass-ep`・`kfb-dx-bell`・`kfb-dx-crystal`・`kfb-dx-fm-bass`・`kfb-dx-pluck`、
+  Odin 2 の工場出荷パッチを録った `kfb-odin-glassybell`（Synth Glassybell）・`kfb-odin-ethereal-bells`・`kfb-odin-saw-pluck`（Saw Pluck [Projektor]）・`kfb-odin-synthwave-pad`・`kfb-odin-female-aah`・`kfb-odin-edm-lead`（EDM Synth Projektor）・`kfb-odin-square-lead`（Lead Square A）・`kfb-odin-wobble-bass`（Bass Wobble [4T]）・`kfb-odin-toy-piano`。
+  使わないと決めたもの: Odin 2 の House Stab（パッチ自体が和音で鳴る）。OB-Xd は GitHub に公式の Linux 版が見つからず入れていない
 - 2026-11-11 `kawaii-fx.sf3`（かわいい効果音 19 種と電子ドラム 9 種。2回目に ハードなキック・インパクト・サブドロップ・レーザー・レコードのパチパチ・タンバリン・シェイカー・ウッドブロック・グリッチ を足した）: `tools/soundfont/build-kawaii-fx.py` が自分で合成する（録音は使わない。CC0 扱い・クレジット不要）。
 
 ## 動画用の文字フォント（2026-10-26 追加。YouTube 用の歌の動画『SCARLET FREQUENCY』）

@@ -13,6 +13,7 @@ from scipy.signal import stft, istft
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import surgestate as S, sample as SM
 from patchedit import Patch
+import pluginstate as PSx
 SR = 44100; ROOT = SM.ROOT; DATA = SM.DATA; WORK = "/tmp/kfbm"
 F = "patches_factory/"; T = "patches_3rdparty/"
 
@@ -60,6 +61,54 @@ FX2 = {"name": "transition-fx2", "program": 256, "keys": [
   (65, T + "Giana Brotherz/FX/Pitch Up Drop 2.fxp", 3.0, "上がって落ちる音"),
   (67, T + "Noisegeek/FX/Slow-mo Samurai.fxp", 3.0, "スローモーションのうねり"),
   (69, F + "FX/Space Cadet.fxp", 2.5, "宇宙っぽいきらめき")]}
+# 2026-12-03 4回め: 人間「プロが使うような音源も欲しい」→「A許可！」。Dexed（DX7 の FM）と Odin 2 を入れた。
+#   Odin 2 は公式の工場出荷パッチ（リポジトリ assets/Soundbanks・GPL3）を使う。Dexed は DX7 の音作りを自分で書いた（工場出荷の音色データは写していない）
+ODIN = "/home/claude/thewavewarden/odin2/assets/Soundbanks/Factory Presets/"
+def op(ratio, level, rates, levels, fine=0, detune=7, vel=2, rs=2): return dict(ratio=ratio, level=level, rates=rates, levels=levels, fine=fine, detune=detune, vel=vel, rs=rs)
+DX = {
+  # 電子ピアノ（ティン）: 2つの「搬送波＋変調」の組（アルゴリズム5）。変調の 14倍が「チン」という金属の芯、1倍の組が胴の音
+  "tine": dict(algorithm=5, feedback=6, ops=[op(1, 99, [96, 25, 25, 67], [99, 75, 0, 0], vel=2), op(14, 58, [95, 50, 35, 78], [99, 75, 0, 0], vel=7, rs=3),
+                                             op(1, 99, [95, 20, 20, 50], [99, 95, 0, 0], detune=6), op(1, 86, [95, 29, 20, 50], [99, 95, 0, 0], vel=6),
+                                             op(1, 96, [95, 20, 20, 50], [99, 95, 0, 0], detune=8), op(1, 74, [95, 29, 20, 50], [99, 95, 0, 0], detune=9, vel=5)]),
+  # ガラスの電子ピアノ: 変調を強め・高く（5倍と14倍）して明るく
+  "glass": dict(algorithm=5, feedback=7, ops=[op(1, 99, [99, 30, 20, 60], [99, 80, 0, 0]), op(5, 76, [99, 42, 25, 70], [99, 70, 0, 0], vel=6, rs=3),
+                                              op(1, 97, [99, 28, 20, 55], [99, 85, 0, 0], detune=5), op(14, 70, [99, 55, 30, 70], [99, 60, 0, 0], vel=7, rs=4),
+                                              op(2, 82, [99, 26, 20, 55], [99, 85, 0, 0], detune=9), op(1, 70, [99, 35, 25, 60], [99, 70, 0, 0], vel=5)]),
+  # ベル: 3.5倍（倍音からはずれた金属の音）で変調し、ゆっくり消える
+  "bell": dict(algorithm=5, feedback=3, ops=[op(1, 99, [99, 18, 15, 30], [99, 70, 0, 0]), op(3, 80, [99, 22, 15, 35], [99, 60, 0, 0], fine=50, vel=5),
+                                             op(2, 92, [99, 16, 12, 28], [99, 70, 0, 0], detune=9), op(7, 70, [99, 25, 15, 35], [99, 50, 0, 0], fine=0, vel=6),
+                                             op(4, 80, [99, 30, 20, 30], [99, 40, 0, 0], detune=5), op(9, 60, [99, 40, 25, 40], [99, 30, 0, 0], vel=6)]),
+  # きらめき（クリスタル）: 1倍と 7倍を少しずらして重ね、ゆっくり立ち上がる
+  "crystal": dict(algorithm=5, feedback=4, ops=[op(1, 95, [60, 25, 20, 35], [99, 90, 80, 0]), op(7, 66, [55, 20, 20, 35], [99, 85, 70, 0], vel=4),
+                                                op(1, 95, [58, 25, 20, 35], [99, 90, 80, 0], detune=10), op(3, 62, [50, 20, 20, 35], [99, 85, 70, 0], fine=1, vel=4),
+                                                op(2, 80, [62, 25, 20, 35], [99, 90, 80, 0], detune=4), op(14, 50, [45, 20, 20, 35], [99, 80, 60, 0], vel=5)]),
+  # FM ベース: 自分自身で強く変調（フィードバック）して、頭だけ明るく「ボン」と鳴る
+  "bass": dict(algorithm=1, feedback=7, ops=[op(1, 99, [99, 40, 30, 60], [99, 88, 80, 0], vel=3), op(1, 80, [99, 55, 30, 70], [99, 60, 40, 0], vel=5),
+                                             op(1, 0, [99, 50, 50, 50], [99, 90, 0, 0]), op(1, 0, [99, 50, 50, 50], [99, 90, 0, 0]),
+                                             op(1, 0, [99, 50, 50, 50], [99, 90, 0, 0]), op(1, 0, [99, 50, 50, 50], [99, 90, 0, 0])]),
+  # プラック: 4倍の変調が一瞬で消える、短い木の音のような「ポン」
+  "pluck": dict(algorithm=5, feedback=5, ops=[op(1, 99, [99, 45, 35, 60], [99, 30, 0, 0], vel=3), op(4, 78, [99, 70, 50, 70], [99, 20, 0, 0], vel=6, rs=3),
+                                              op(1, 95, [99, 42, 35, 60], [99, 30, 0, 0], detune=9), op(2, 70, [99, 65, 50, 70], [99, 20, 0, 0], vel=6),
+                                              op(3, 80, [99, 48, 35, 60], [99, 25, 0, 0], detune=5), op(1, 0, [99, 50, 50, 50], [99, 90, 0, 0])]),
+}
+SOUNDS.update({
+  "dx-tine-ep":   dict(prog=257, engine="dexed", voice="tine", role="chord", shift=0),
+  "dx-glass-ep":  dict(prog=258, engine="dexed", voice="glass", role="chord", shift=0),
+  "dx-bell":      dict(prog=259, engine="dexed", voice="bell", role="arp", shift=0),
+  "dx-crystal":   dict(prog=260, engine="dexed", voice="crystal", role="swell", shift=0),
+  "dx-fm-bass":   dict(prog=261, engine="dexed", voice="bass", role="bass", shift=0),
+  "dx-pluck":     dict(prog=262, engine="dexed", voice="pluck", role="arp", shift=0),
+  "odin-glassybell":   dict(prog=263, engine="odin", preset="Chimes/Synth Glassybell.odin", role="arp"),
+  "odin-ethereal-bells": dict(prog=264, engine="odin", preset="Chimes/Ethereal Bells.odin", role="arp"),
+  "odin-saw-pluck":    dict(prog=265, engine="odin", preset="Stabs/Saw Pluck [Projektor].odin", role="chord"),
+  "odin-synthwave-pad": dict(prog=266, engine="odin", preset="Pads/Synthwave Pad.odin", role="swell"),
+  "odin-female-aah":   dict(prog=267, engine="odin", preset="Pads/Female aah.odin", role="swell"),
+  "odin-edm-lead":     dict(prog=268, engine="odin", preset="Leads/EDM Synth Projektor.odin", post=["tame"], role="melody"),
+  "odin-square-lead":  dict(prog=269, engine="odin", preset="Leads/Lead Square A.odin", role="melody"),
+  "odin-wobble-bass":  dict(prog=270, engine="odin", preset="Bass/Bass Wobble [4T].odin", role="bass"),
+  # "odin-house-stab"（271）は使わない: パッチ自体が和音（5半音上などを重ねて鳴る）なので、和音を弾くと音がにごる
+  "odin-toy-piano":    dict(prog=272, engine="odin", preset="Keys/Toy Piano.odin", role="melody"),
+})
 FX = {"name": "transition-fx", "program": 238, "keys": [   # 場面転換の効果音（1つの鍵盤に1つの音）
   (60, T + "Giana Brotherz/FX/Pitch Up Drop 1.fxp", 4.0, "上がる音（ライザー）"),
   (62, T + "Cybersoda/FX/Sub Drop.fxp", 2.0, "下がる低い音（サブドロップ）"),
@@ -146,12 +195,17 @@ def trim_start(y):
 
 def spec(name):
     v = SOUNDS[name]
-    if isinstance(v, dict): return dict(dict(edits={}, mods=[], post=[], shift=None, oneshot=None, layers=[]), **v)
+    if isinstance(v, dict): return dict(dict(edits={}, mods=[], post=[], shift=None, oneshot=None, layers=[], engine="surge", preset=None), **v)
     return dict(prog=v[0], preset=v[1], edits=v[2], mods=v[3], post=[v[4]] if v[4] else [], role=v[5], shift=v[6] if len(v) > 6 else None, oneshot=None, layers=[])
 def make(name, demo_only=False):
     S_ = spec(name); prog, preset, edits, mods, role = S_["prog"], S_["preset"], S_["edits"], S_["mods"], S_["role"]
     posts = S_["post"]; post = "reverse" if "reverse" in posts else None
-    pl = load(preset, edits, mods); sh = S_["shift"] if S_["shift"] is not None else octave_shift(pl); print(name, "オクターブのずらし", sh, flush=True)
+    if S_["engine"] == "dexed":
+        pl = pedalboard.load_plugin("/opt/plugins/dexed/Dexed.vst3"); PSx.dexed(pl, DX[S_["voice"]]); pl([], duration=0.3, sample_rate=SR, reset=False); SM.render_note(pl, 60, 1.0, 0.5)
+    elif S_["engine"] == "odin":
+        pl = pedalboard.load_plugin("/opt/plugins/odin2/Odin2.vst3"); PSx.set_state(pl, PSx.vc2(PSx.odin_xml(ODIN + preset))); pl([], duration=0.3, sample_rate=SR, reset=False); SM.render_note(pl, 60, 1.0, 0.5)
+    else: pl = load(preset, edits, mods)
+    sh = S_["shift"] if S_["shift"] is not None else octave_shift(pl); print(name, "オクターブのずらし", sh, flush=True)
     t = SM.render_note(pl, 60 + sh, 4.0, 0.5); env = np.sqrt(np.convolve(t.mean(1) ** 2, np.ones(2205) / 2205, "same"))
     sustain = post != "reverse" and not S_["oneshot"] and env[int(3.4 * SR):int(3.9 * SR)].mean() > env.max() * 10 ** (-24 / 20)
     LAY = []

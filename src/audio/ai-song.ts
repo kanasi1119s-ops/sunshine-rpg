@@ -123,6 +123,23 @@ export const SYNTH_PATCHES: Record<string, number> = {
   //   kfbAnalogKeys＝古いアナログシンセの鍵盤
   //   kfbTransitionFx2＝場面転換の効果音2（C4＝逆再生のシンバル・D4＝共鳴しながら落ちる・E4＝打ち上がる・F4＝上がって落ちる・G4＝スローモーションのうねり・A4＝宇宙っぽいきらめき）
   kfbChopAh: 247, kfbBellStack: 248, kfbSquareChord: 249, kfbRubberBass: 250, kfbTalkPluck: 251, kfbSynthBrass: 252, kfbTapeBox: 253, kfbShimmerPad: 254, kfbAnalogKeys: 255, kfbTransitionFx2: 256,
+  // 2026-12-03 4回め 人間「プロが使うような音源も欲しい」→ Dexed（DX7 の FM。音作りは自分で書いた）と Odin 2（工場出荷パッチ）を録った（tools/surge/kfb_more.py・pluginstate.py）:
+  //   kfbDxTineEp＝DX7 の FM で作った電子ピアノ（14倍の変調で「チン」という芯）
+  //   kfbDxGlassEp＝DX7 の FM で作った、明るいガラスの電子ピアノ
+  //   kfbDxBell＝DX7 の FM で作ったベル（3.5倍の変調で金属の響き）
+  //   kfbDxCrystal＝DX7 の FM で作った、ゆっくり立ち上がるきらめき
+  //   kfbDxFmBass＝DX7 の FM で作ったベース（頭だけ明るく「ボン」）
+  //   kfbDxPluck＝DX7 の FM で作った、短いポンというプラック
+  //   kfbOdinGlassybell＝Odin 2 のガラスのベル（工場出荷パッチ Synth Glassybell）
+  //   kfbOdinEtherealBells＝Odin 2 のふわっとしたベル（Ethereal Bells）
+  //   kfbOdinSawPluck＝Odin 2 のノコギリ波のプラック（Saw Pluck）
+  //   kfbOdinSynthwavePad＝Odin 2 のシンセウェーブのパッド（Synthwave Pad）
+  //   kfbOdinFemaleAah＝Odin 2 の女声の「あー」のパッド（Female aah）
+  //   kfbOdinEdmLead＝Odin 2 の EDM のリード（EDM Synth。高音は少し丸めた）
+  //   kfbOdinSquareLead＝Odin 2 の矩形波のリード（Lead Square A）
+  //   kfbOdinWobbleBass＝Odin 2 のうねるベース（Bass Wobble）
+  //   kfbOdinToyPiano＝Odin 2 のトイピアノ（Toy Piano）
+  kfbDxTineEp: 257, kfbDxGlassEp: 258, kfbDxBell: 259, kfbDxCrystal: 260, kfbDxFmBass: 261, kfbDxPluck: 262, kfbOdinGlassybell: 263, kfbOdinEtherealBells: 264, kfbOdinSawPluck: 265, kfbOdinSynthwavePad: 266, kfbOdinFemaleAah: 267, kfbOdinEdmLead: 268, kfbOdinSquareLead: 269, kfbOdinWobbleBass: 270, kfbOdinToyPiano: 272,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）
