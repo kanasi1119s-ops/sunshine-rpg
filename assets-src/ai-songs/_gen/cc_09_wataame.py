@@ -12,7 +12,7 @@ from vp25_lib import midi
 VOCAL = False
 
 S = Song("99", "wataame", "わたあめ流星群（仮）", "Cotton Candy Meteor Shower", 200, 4, "C", "major", "キュートコア × トランス（インスト）")
-S.kit = "naked"; S.flags = S.flags + " --space hall --space-wet 0.12"
+S.no_depth = True; S.kit = "naked"; S.flags = S.flags + " --space hall --space-wet 0.12"
 def scene(name, n, kind, chs): chs = (chs * (n // len(chs) + 1))[:n]; S.scene(name, n, kind, chs)
 A = ["Cadd9", "Am9", "Fmaj7#11", "G6"]; A2 = ["Em7", "Am9", "Fmaj9", "G7sus4"]
 B = ["Dm9", "Em7", "Fmaj9", "Abmaj7", "Bb6", "G7sus4"]; HALF = ["Fmaj9", "G6", "Em7", "Am9", "Dm9", "G7sus4", "Abmaj7", "Bb6"]

@@ -13,7 +13,7 @@ from vp25_lib import midi
 VOCAL = False
 
 S = Song("99", "haguruma", "キャンディの歯車（仮）", "Candy Gears", 210, 4, "D", "major", "キュートコア × プログレ（8分の7・インスト）")
-S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.1"
+S.no_depth = True; S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.1"
 def scene(name, n, kind, chs): chs = (chs * (n // len(chs) + 1))[:n]; S.scene(name, n, kind, chs)
 def two(L): return [c for c in L for _ in (0, 1)]                               # 和音は 2小節ずつ
 A = two(["Dmaj9", "Bm9", "Gmaj7#11", "A6"]); B = two(["Em9", "F#m7", "Gmaj9", "A7sus4"])

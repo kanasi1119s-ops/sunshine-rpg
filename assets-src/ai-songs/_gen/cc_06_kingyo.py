@@ -12,7 +12,7 @@ from vp25_lib import midi
 VOCAL = False
 
 S = Song("99", "kingyo", "雨の日の金魚（仮）", "Goldfish on a Rainy Day", 160, 4, "Ab", "major", "キュートコア × リキッド・ドラムンベース（インスト）")
-S.kit = "naked"; S.flags = S.flags + " --space hall --space-wet 0.14"
+S.no_depth = True; S.kit = "naked"; S.flags = S.flags + " --space hall --space-wet 0.14"
 def scene(name, n, kind, chs): chs = (chs * (n // len(chs) + 1))[:n]; S.scene(name, n, kind, chs)
 A = ["Abmaj9", "Fm9", "Dbmaj9", "Eb6"]; A2 = ["Cm7", "Fm9", "Bbm9", "Eb7sus4"]
 B = ["Dbmaj7#11", "Cm7", "Bbm9", "Abmaj9", "Gm7b5", "C7sus4"]; SABI = ["Dbmaj9", "Eb6", "Cm7", "Fm9", "Bbm9", "Eb7sus4", "Emaj7", "Eb7sus4"]
@@ -160,3 +160,6 @@ finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={"窓辺": 2.0, "雨つぶ": 1.5, "金魚鉢": 2.0, "水草": 2.0, "水の輪": 2.5, "はねる1": 2.5, "はねる2": 3.0, "ぶくぶく": 1.5, "立ち上げ": 1.5,
                                          "尾びれ": 1.5, "あまだれ": 1.5, "ガラスの向こう": 1.5, "にせ1": 1.5, "にせ2": 1.5, "しずく": 1.0, "くもり空": 1.5, "雨あがり": 3.0, "日が差す": 2.5},
      swing=0.08, feel="laid", human=0.36)
+
+from cc_fix import fix as _fix
+_fix(sys.argv[1])

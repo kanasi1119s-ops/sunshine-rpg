@@ -13,7 +13,7 @@ from vp25_lib import midi
 VOCAL = False
 
 S = Song("99", "penguin", "ペンギンの非常ベル（仮）", "Penguin Alarm", 186, 4, "Eb", "major", "キュートコア × ジャージークラブ（インスト）")
-S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.08"
+S.no_depth = True; S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.08"
 def scene(name, n, kind, chs): chs = (chs * (n // len(chs) + 1))[:n]; S.scene(name, n, kind, chs)
 A = ["Ebmaj9", "Abmaj7", "Fm9", "Bb7sus4"]; A2 = ["Cm9", "Abmaj9", "Ebmaj7", "Bb6"]
 B = ["Abmaj7#11", "Gm7", "Fm9", "Bb6", "Bmaj7", "Bb7sus4"]; SABI = ["Abmaj9", "Bb6", "Gm7", "Cm9", "Fm9", "Bb7sus4", "Bmaj7", "Db6"]

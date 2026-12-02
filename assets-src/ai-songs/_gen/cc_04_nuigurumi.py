@@ -13,7 +13,7 @@ from vp25_lib import midi
 VOCAL = False
 
 S = Song("99", "nuigurumi", "ぬいぐるみの夜会（仮）", "The Plush Soiree", 174, 3, "G", "major", "キュートコア × ワルツ（インスト・3拍子）")
-S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.12"
+S.no_depth = True; S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.12"
 def scene(name, n, kind, chs): assert len(chs) == n, (name, n, len(chs)); S.scene(name, n, kind, chs)
 def rep(L, n): return (L * (n // len(L) + 1))[:n]
 W1 = ["Gmaj9", "Gmaj9", "Em9", "Em9", "Cmaj7#11", "Cmaj7#11", "D6", "D7sus4"]
@@ -213,3 +213,6 @@ finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={"0時の鐘": 2.0, "起きあがる": 1.5, "ワルツ": 2.0, "気のせい": 2.0, "さいごのワルツ": 2.5, "ドロップ1": 2.5, "ドロップ2": 3.0,
                                          "ねじまき": 1.5, "ねじを巻く": 1.5, "クマのあいさつ": 1.5, "窓の月": 1.5, "ウサギの影": 1.5, "二人で": 1.5, "回る": 2.0, "もう一度": 2.0,
                                          "ひそひそ": 1.0, "空が白む": 1.0, "元の場所へ": 1.5, "おやすみの棚": 2.5, "朝": 2.5, "ゆっくりのワルツ": 1.5, "ねじが切れる": 1.0}, swing=0.0, feel="pushed", human=0.33)
+
+from cc_fix import fix as _fix
+_fix(sys.argv[1])

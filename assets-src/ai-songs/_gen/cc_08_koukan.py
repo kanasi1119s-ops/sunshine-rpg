@@ -16,7 +16,7 @@ import random as _r
 VOCAL = False
 
 S = Song("99", "koukan", "ひみつの交換日記（仮）", "Secret Exchange Diary", 176, 4, "A", "major", "キュートコア × ミッドウェスト・エモ（インスト）")
-S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.1"
+S.no_depth = True; S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.1"
 def scene(name, n, kind, chs): chs = (chs * (n // len(chs) + 1))[:n]; S.scene(name, n, kind, chs)
 A = ["Dmaj9", "Amaj7", "F#m11", "E6"]; A2 = ["Bm11", "Dmaj9", "Amaj7", "E7sus4"]
 B = ["F#m11", "E6", "Dmaj7#11", "C#m7", "Bm11", "E7sus4"]; HALF = ["F#m11", "Dmaj9", "Amaj7", "E6", "Bm11", "Dmaj7#11", "Fmaj7", "E7sus4"]
@@ -167,3 +167,6 @@ post(sys.argv[1], S, False, "clear", gains={"最初のページ": 3.0, "机の�
 import json as _j
 js = _j.load(open(sys.argv[1]))
 gtr_velocity(js, "ギター（かき鳴らし）"); _j.dump(js, open(sys.argv[1], "w"), ensure_ascii=False)
+
+from cc_fix import fix as _fix
+_fix(sys.argv[1])

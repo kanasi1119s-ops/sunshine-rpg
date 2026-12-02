@@ -15,7 +15,7 @@ import random as _r
 VOCAL = False
 
 S = Song("99", "oyasumi", "おやすみの手前（仮）", "Just Before Sleep", 150, 4, "F#", "major", "キュートコア × シューゲイズ（インスト）")
-S.kit = "naked"; S.flags = S.flags + " --space hall --space-wet 0.18"
+S.no_depth = True; S.kit = "naked"; S.flags = S.flags + " --space hall --space-wet 0.18"
 def scene(name, n, kind, chs): chs = (chs * (n // len(chs) + 1))[:n]; S.scene(name, n, kind, chs)
 A = ["F#add9", "F#add9", "Badd9", "Badd9"]; B = ["D#madd9", "C#sus2", "Badd9", "F#add9", "G#m7", "C#sus4"]
 SABI = ["Badd9", "F#add9", "C#sus2", "D#madd9", "Badd9", "F#add9", "Gmaj7", "C#sus4"]; HALF = ["Badd9", "Badd9", "F#add9", "F#add9"]

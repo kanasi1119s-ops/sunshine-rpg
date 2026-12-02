@@ -14,7 +14,7 @@ from vp25_lib import midi
 VOCAL = False
 
 S = Song("99", "onpu", "楽譜から逃げた音符（仮）", "The Notes That Ran Off the Score", 232, 4, "B", "major", "キュートコア × ブレイクコア × ピアノ（インスト）")
-S.kit = "naked"; S.flags = S.flags + " --piano salamander --space room --space-wet 0.11"
+S.no_depth = True; S.kit = "naked"; S.flags = S.flags + " --piano salamander --space room --space-wet 0.11"
 def scene(name, n, kind, chs): chs = (chs * (n // len(chs) + 1))[:n]; S.scene(name, n, kind, chs)
 A = ["Bmaj7", "G#m9", "Emaj7#11", "F#6"]; B = ["C#m9", "D#m7", "Emaj9", "Gmaj7", "F#7sus4"]
 SABI = ["Emaj9", "F#6", "D#m7", "G#m9", "C#m9", "F#7sus4", "Gmaj7", "A6"]; OTHER = ["C#m9", "D#m7", "Emaj9", "Fmaj7", "F#6", "Gmaj7", "Emaj9", "F#7sus4"]

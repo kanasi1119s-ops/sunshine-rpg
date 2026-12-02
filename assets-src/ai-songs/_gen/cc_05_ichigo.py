@@ -13,7 +13,7 @@ from lm25_lib import tr_chord
 VOCAL = False
 
 S = Song("99", "ichigo", "いちごミルク・ハイパー（仮）", "Strawberry Milk Hyper", 240, 4, "F", "major", "キュートコア × スピードコア（インスト）")
-S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.08"
+S.no_depth = True; S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.08"
 def scene(name, n, kind, chs, up=0):
     chs = (chs * (n // len(chs) + 1))[:n]
     if up: chs = [tr_chord(c, up) for c in chs]

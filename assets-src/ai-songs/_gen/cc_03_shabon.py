@@ -13,7 +13,7 @@ from vp25_lib import midi
 VOCAL = False
 
 S = Song("99", "shabon", "シャボン玉の通学路（仮）", "Bubble Route to School", 220, 4, "E", "major", "キュートコア × ジャングル（インスト）")
-S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.09"
+S.no_depth = True; S.kit = "naked"; S.flags = S.flags + " --space room --space-wet 0.09"
 def scene(name, n, kind, chs): assert len(chs) == n, (name, n, len(chs)); S.scene(name, n, kind, chs)
 A1 = ["Emaj9", "G#m7", "Amaj7#11", "B6"]; A2 = ["C#m9", "G#m7", "Amaj9", "B7sus4"]
 SABI = ["Amaj9", "B6", "G#m7", "C#m9", "F#m9", "B7sus4", "Cmaj7", "D6"]
@@ -218,3 +218,6 @@ V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={"玄関": 1.5, "シャボン玉": 1.5, "追いかける": 2.0, "また見つけた": 2.0, "全力": 2.5, "ドロップ1": 2.5, "ドロップ2": 3.0,
                                          "公園のベンチ": 0.5, "見失う": 0.5, "チャイム": 0.5, "ベルのソロ": 1.5, "泡のフック2": 1.5, "坂道": 1.5, "信号": 1.5, "すべりこみ": 2.0, "早口": 1.0, "校門が見える": 1.5}, swing=0.0, feel="pushed", human=0.33)
+
+from cc_fix import fix as _fix
+_fix(sys.argv[1])
