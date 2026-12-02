@@ -174,5 +174,5 @@ S.desc = ("仮: インスト（声なし）。キュートコア × Kawaii futur
 put_answers(BOX, CH)
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"0時": 4.0, "まどろみ": 2.0, "窓の月": 2.0, "ゆっくり踊る": 1.8, "ねじが切れる": 1.6, "元の棚へ": 1.6}, swing=0.0, feel="laidback", human=0.34)
+post(sys.argv[1], S, False, "clear", gains={"0時": 4.0, "まどろみ": 2.0, "窓の月": 2.0, "ゆっくり踊る": 1.8, "ねじが切れる": 0.9, "元の棚へ": 1.6}, swing=0.0, feel="laidback", human=0.34)
 from cc_fix import fix as _fix; _fix(sys.argv[1])
