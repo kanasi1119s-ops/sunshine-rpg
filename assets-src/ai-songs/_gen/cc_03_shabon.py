@@ -169,7 +169,8 @@ for b in range(S.nb):
     elif n in ("公園のベンチ", "見失う"):                  # 静か: 3小節の句、ドラムなし（ベンチ）／半分の速さ（見失う）
         pad(b, "x---------------", 64); bass(b, half=True)
         if n == "見失う": half(b, i % 2, cr=i == 0)
-        else: toy(b, "x-----x-----x---", 72)
+        else: toy(b, "x-----x-----x---", 72); half(b, i % 2, cr=i == 0) if i >= 4 else None   # v2: ベンチが小さすぎた（-23.5）ので、4小節めから半分の速さのドラムを入れる
+        saw(b, "x---------------", 64) if n == "公園のベンチ" and i >= 8 else None
         line(b, "3小節", i % 3, off=-1)
         if i % 3 == 2: bubbles(b, 1, 2.0)
         if n == "公園のベンチ" and i == 0: FXB.add(b, 0, "down", 4)
@@ -181,7 +182,8 @@ for b in range(S.nb):
         if n == "泡のフック2" and i >= 6: saw(b, "x..x..x.x..x..x.")
         if last: FXB.add(b, 2, "rev", 2)
     elif n == "チャイム":                                  # 学校のチャイムが遠くで鳴る（ベルの4音）
-        pad(b, "x---------------", 64); bass(b, half=True); BELL.bar(b, ("E6:1 C6:1 D6:1 G5:1", "G5:1 D6:1 E6:1 C6:1", "E6:2 R:2", "R:4")[i])
+        pad(b, "x---------------", 66); bass(b, half=True); toy(b, "x-------x-------", 70); half(b, i % 2, cr=i == 0)   # v2: チャイムが小さすぎた（-27.3）
+        BELL.bar(b, ("E6:1 C6:1 D6:1 G5:1", "G5:1 D6:1 E6:1 C6:1", "E6:2 R:2", "R:2 D#6:0.5 E6:0.5 F#6:0.5 G#6:0.5")[i])
     elif n == "坂道":
         brk(b, i % 3, cr=i == 0); bass(b); line(b, "2小節", i); toy(b, "x-.x..x-..x-.x..")
     elif n == "立ち上げ":                                  # 立ち上げ: スネアの連打が細かくなる
@@ -217,7 +219,7 @@ S.desc = ("仮: インスト。キュートコア × ジャングル（220・ホ
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={"玄関": 1.5, "シャボン玉": 1.5, "追いかける": 2.0, "また見つけた": 2.0, "全力": 2.5, "ドロップ1": 2.5, "ドロップ2": 3.0,
-                                         "公園のベンチ": 0.5, "見失う": 0.5, "チャイム": 0.5, "ベルのソロ": 1.5, "泡のフック2": 1.5, "坂道": 1.5, "信号": 1.5, "すべりこみ": 2.0, "早口": 1.0, "校門が見える": 1.5}, swing=0.0, feel="pushed", human=0.33)
+                                         "公園のベンチ": 3.0, "見失う": 1.5, "チャイム": 3.0, "ベルのソロ": 1.5, "泡のフック2": 1.5, "風に乗る": 1.5, "坂道": 1.5, "信号": 1.5, "すべりこみ": 3.0, "早口": 1.0, "校門が見える": 1.5}, swing=0.0, feel="pushed", human=0.33)
 
 from cc_fix import fix as _fix
 _fix(sys.argv[1])

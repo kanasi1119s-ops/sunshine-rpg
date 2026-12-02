@@ -5,6 +5,7 @@
 # 形: くじ（form_dice.py --skeleton 5303 262 240 --min-chorus 2）。始まりと終わりは見せた表のとおり:
 #   始まり＝いきなり全員でフック（4小節を前に足した）／終わり＝全員で1打して止まる（最後のソロを 3小節に縮めた）。
 # 物語: いちごミルクを3本飲んだら、甘さで体が止まらなくなる。走って、しゃべって、踊って、最後は急に電池が切れる。
+# v2（2026-12-02）: 7.26。静かな場面が -20 より小さく（ドラムなし）、硬いキックの効果音とリードの高い所が強かった → 静かな場面に半分の速さのドラムとのばす和音、効果音2を下げ、リードの高い所を丸く。
 # この曲だけのもの: 「甘さのメーター」＝フックが来るたびに、調が半音ずつ上がる（ヘ→嬰ヘ→ト）。上がるたびに、硬いキックの音も
 #   1つずつ増える（1本→2本重ね）。最後の1打だけ、元の調にもどって止まる。
 from kp10_lib import *
@@ -59,7 +60,7 @@ def scl(b): up = 2 if b >= S.sc("甘さ3")[0] and b < S.sc("最後の1打")[0] e
 D = S.drumkit(); LY = Lyrics(S)
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "delay", "beats": beats, "mix": mix, "feedback": fb}
-LEAD = S.track("ハードコアのリード（旋律）", "lead", patch="kfbHardcoreLead", volume=0.05, mono=True, pan=0.0, reverb=0.2, fx=[LP(6000), DL(0.75, 0.12, 0.2)])
+LEAD = S.track("ハードコアのリード（旋律）", "lead", patch="kfbHardcoreLead", volume=0.05, mono=True, pan=0.0, reverb=0.22, fx=[LP(5000), DL(0.75, 0.12, 0.2)])
 BELL = S.track("明るいベル（もう1つの旋律・早口）", "lead", patch="kfbBrightBells", volume=0.05, mono=True, pan=-0.15, reverb=0.24, fx=[LP(7000), DL(0.5, 0.14, 0.22)])
 STB = [S.track(f"レイブのスタブ{i + 1}（甘さのメーター）", "keys", patch="kfbRaveStab", volume=0.024, pan=(-0.3, 0.0, 0.3)[i], reverb=0.2, fx=[LP(5400)]) for i in range(3)]
 SAW = [S.track(f"スーパーソウ{i + 1}", "pad", patch="kfbSupersaw", volume=0.021, pan=(-0.45, 0.45, 0)[i], reverb=0.26, duck=0.5, fx=[LP(5200)]) for i in range(3)]
@@ -67,7 +68,7 @@ PAD = [S.track(f"きらきらのパッド{i + 1}", "pad", patch="kfbSparklePad",
 BAS = S.track("FMのベース", "bass", patch="kfbFmBass", volume=0.066, pan=0, duck=0.35, fx=[LP(3400)])
 SUB = S.track("サブベース", "bass", patch="kfbSub", volume=0.055, pan=0, duck=0.4)
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "keys", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
-FXB = FxBus([FXT("効果音1（上がる・当たる・下がる）", 0.042, 0.1, 0.32), FXT("効果音2（硬いキック・きらめき・グリッチ）", 0.046, -0.06, 0.18)])
+FXB = FxBus([FXT("効果音1（上がる・当たる・下がる）", 0.042, 0.1, 0.32), FXT("効果音2（硬いキック・きらめき・グリッチ）", 0.034, -0.06, 0.18)])
 
 def lr(b, lo=29): return low_root(S.chords[b], lo)
 def tones(b, lo, hi): pcs = {v % 12 for v in voice(S.chords[b], 60, 4)}; return [m for m in range(lo, hi + 1) if m % 12 in pcs]
@@ -150,7 +151,7 @@ for b in range(S.nb):
         line(b, {"廊下": "休み", "階段": "食う", "踊る": "下りる", "たたみ": "たたみ"}[n], i); stab(b, "....x.......x...")
         if n == "踊る" and i >= 8: saw(b, "....x-......x-..")
     elif n == "止まる":
-        LEAD.bar(b, "C6:0.25 R:3.75"); FXB.add(b, 0, "down", 4)
+        LEAD.bar(b, "C6:0.25 R:3.75"); FXB.add(b, 0, "down", 4); pad(b, 64)
     elif n in ("立ち上げ1", "立ち上げ2"):
         bass(b, i); pad(b); D.set(b, "x...x...x...x...", ("x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx")[0 if i < L // 2 else 1], "." * 16)
         if i == L - 4: FXB.add(b, 0, "riser", 4)
@@ -160,8 +161,9 @@ for b in range(S.nb):
         else: pad(b, 63); bass(b, half=True)
         if i == 3: FXB.add(b, 0, "riser", 4)
         if i == 6: FXB.add(b, 0, "down", 4)
-    elif n in ("ひと息", "ゆらゆら", "電池"):               # 静か: ドラムなし／電池は楽器が1つずつ抜けていく
+    elif n in ("ひと息", "ゆらゆら", "電池"):               # 静か: 半分の速さのドラム（v2: ドラムなしだと -20 より小さかった）／電池は楽器が1つずつ抜けていく
         pad(b, 63) if not (n == "電池" and i >= 8) else None
+        if not (n == "電池" and i >= 6): half(b, i, cr=i == 0); saw(b, "x---------------", 64)
         if not (n == "電池" and i >= 4): bass(b, half=True)
         line(b, {"ひと息": "下りる", "ゆらゆら": "たたみ", "電池": "食う"}[n], i, off=-1, tr=BELL if n == "ゆらゆら" else None)
         if n == "電池" and i < 6: stab(b, "x---------------", 66)
@@ -186,5 +188,5 @@ V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={"いきなり": 2.5, "甘さ1": 2.0, "甘さ2": 2.5, "甘さ3": 3.0, "止まらない": 2.0, "止まらない2": 2.0, "ちがう甘さ": 2.5, "ドロップ1": 3.0,
                                          "ストローのソロ": 2.5, "最後の1打": 3.0, "しゃべる": 1.5, "しゃべる2": 1.5, "しゃべる3": 1.5, "しゃべる4": 2.0, "一口め": 1.5, "二口め": 1.5, "三口め": 1.5,
-                                         "走る": 1.5, "廊下": 1.5, "階段": 1.5, "踊る": 1.5, "たたみ": 1.5, "ゆっくりサビ": 1.0, "ゆっくりサビ2": 1.5, "ひと息": 0.5, "ゆらゆら": 1.5, "電池": 1.0,
-                                         "立ち上げ1": 1.5, "立ち上げ2": 2.0, "にせ1": 1.5, "にせ2": 1.5}, swing=0.0, feel="pushed", human=0.3)
+                                         "走る": 1.5, "廊下": 1.5, "階段": 1.5, "踊る": 1.5, "たたみ": 1.5, "ゆっくりサビ": 1.0, "ゆっくりサビ2": 1.5, "ひと息": 3.5, "ゆらゆら": 3.5, "電池": 3.0,
+                                         "立ち上げ1": 1.5, "立ち上げ2": 2.0, "にせ1": 1.5, "にせ2": 1.5, "止まる": 2.0}, swing=0.0, feel="pushed", human=0.3)

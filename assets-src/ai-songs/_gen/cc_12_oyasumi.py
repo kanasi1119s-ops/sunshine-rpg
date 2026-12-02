@@ -142,7 +142,7 @@ for b in range(S.nb):
         far(b, i, cr=i % 4 == 0, soft=True); bass(b); vpad(b, 65); wall(b, "x---------------")
         ts = tones(b, 70, 94); j = i % max(1, len(ts) - 5); GLS.bar(b, " ".join(f"{N(ts[j + (0, 1, 2, 3, 4, 3, 2, 1)[q]])}:0.5" for q in range(8)))
     elif n == "しずか":                                    # 静か: ドラムなし。パッドだけ
-        vpad(b, 63); bass(b, "x---------------"); line(b, "食う", i, off=-1)
+        vpad(b, 63); bass(b, "x---------------"); line(b, "食う", i, off=-1); wall(b, "x---------------", both=False); far(b, i, soft=True)
     elif n == "夢":                                        # 終わり: フックをくり返しながら消える → 新しい旋律を1回だけ（ベル）
         if i < 4: far(b, i, soft=True); vpad(b, 64); wall(b, "x---------------", both=i < 2); grains(b, i); bass(b, "x---------------") if i < 2 else None
         else: BELL.bar(b, ("F#6:1.5 F6:0.5 C#6:2", "D#6:1 C#6:1 A#5:2", "F#5:4")[i - 4]); vpad(b, 62) if i == 4 else None
@@ -152,9 +152,9 @@ S.desc = ("仮: インスト。キュートコア × シューゲイズ（150・
           "深い残響のクリーンギター（39 crystal）の音の壁、響きの多いパッド、ベル。遠くでかすかに鳴る細かいブレイク。ベルの旋律が2回に1回途中で消える「まばたき」がこの曲だけの形。形はくじ（種 5312）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"でんきを消す": 2.5, "止まる": 1.5, "天井": 2.0, "にせの立ち上げ": 2.0, "ゆっくり": 2.0, "立ち上げ1": 2.0, "ひつじ": 2.0, "毛布": 2.5, "ドロップ1": 3.0,
+post(sys.argv[1], S, False, "clear", gains={"でんきを消す": 3.5, "止まる": 2.5, "天井": 2.0, "にせの立ち上げ": 2.0, "ゆっくり": 2.0, "立ち上げ1": 2.0, "ひつじ": 2.0, "毛布": 2.5, "ドロップ1": 3.0,
                                          "今日のこと": 2.0, "立ち上げ2": 2.0, "まくら": 2.5, "フック": 2.5, "ふとん": 2.5, "夢の入り口のソロ": 2.5, "あくび": 2.0, "まぶた": 2.0,
-                                         "うとうと": 2.0, "しずか": 2.0, "夢": 2.5}, swing=0.12, feel="laid", human=0.38)
+                                         "うとうと": 2.0, "しずか": 3.5, "夢": 2.5}, swing=0.12, feel="laid", human=0.38)
 import json as _j
 from vocalo_lib import gtr_velocity
 js = _j.load(open(sys.argv[1])); gtr_velocity(js, "音の壁", strong=(70, 82), mid=(58, 68), weak=(44, 54)); _j.dump(js, open(sys.argv[1], "w"), ensure_ascii=False)
