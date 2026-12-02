@@ -9,6 +9,7 @@
 #   6 この曲だけ: 「広がるサイレン」＝ 「ぴーぽー」の2つの音の幅が、出てくるたびに広がる（2度→3度→4度→5度→6度→オクターブ）。
 # 形: くじ（form_dice.py --skeleton 9311 262 150 --min-chorus 2）。始まり＝和音を1回ジャンと鳴らして、すぐサビの旋律（1小節を前に足し、ソロは後ろへ）。
 #   終わり＝サイレンがいちばん広がった所で、全員で1打してベルを止める（くじは「フックをくり返して消える」だが CC05 と同じ）。ノリ: 2ビート（くじは 3・3・2 だが CC08 と同じ）。
+# c2（2026-12-02）: c1 は 7.41。ひずんだサイレンとつぶれたドラムを少し下げ（ビットを 5→6）、フォルマントの高い所を少し丸め、静かな場面を上げた。
 # 物語: 水族館のペンギンが、まちがえて非常ベルを押してしまう。みんな大あわて、氷の上ですべって転び、サイレンはこわれ、最後に飼育員さんがベルを止める。
 from cc3_lib import *
 VOCAL = False
@@ -43,14 +44,14 @@ SCL = {0, 2, 4, 5, 7, 9, 11}
 D = S.drumkit(); LY = Lyrics(S)
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 from vocalo_lib import rack_supersaw, rack_bass
-FM = S.track("フォルマントのリード（旋律・主役）", "lead", patch="kfbFormantLead", volume=0.068, mono=True, pan=0.04, reverb=0.24, fx=[LP(5400), {"type": "delay", "beats": 0.75, "mix": 0.12, "feedback": 0.22}])
+FM = S.track("フォルマントのリード（旋律・主役）", "lead", patch="kfbFormantLead", volume=0.068, mono=True, pan=0.04, reverb=0.24, fx=[LP(4800), {"type": "delay", "beats": 0.75, "mix": 0.12, "feedback": 0.22}])
 SIR = S.track("サイレン（ぴーぽー）", "lead", patch="kfbFormantLead", volume=0.05, mono=True, pan=-0.2, reverb=0.3, fx=[LP(5000), {"type": "delay", "beats": 1.0, "mix": 0.16, "feedback": 0.28}])
-SIRC = S.track("こわれたサイレン（ビットクラッシュ）", "lead", patch="kfbFormantLead", volume=0.042, mono=True, pan=0.2, reverb=0.2,
-               fx=[{"type": "bitcrusher", "bits": 5}, {"type": "tubescreamer", "gain": 16}, LP(4600)])
+SIRC = S.track("こわれたサイレン（ビットクラッシュ）", "lead", patch="kfbFormantLead", volume=0.03, mono=True, pan=0.2, reverb=0.2,
+               fx=[{"type": "bitcrusher", "bits": 6}, {"type": "tubescreamer", "gain": 12}, LP(4200)])
 STAB = [S.track(f"付点8分で刻むソウのスタブ{i + 1}", "lead", patch="kfbSawStab", volume=0.022, pan=0.0, reverb=0.14, duck=DUCK, fx=rack_supersaw(180, 4200)) for i in range(4)]
 SUB = S.track("サブベース", "bass", patch="kfbSub", volume=0.07, pan=0, duck=0.3)
 GRB = S.track("うなるベース（中域）", "bass", patch="kfbGrowlBass", volume=0.03, pan=0, duck=0.3, fx=rack_bass() + [LP(1900)])
-CK, CS = crush_tracks(S)
+CK, CS = crush_tracks(S, 0.08, 0.07, bits=6)
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "lead", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
 FXB = FxBus([FXT("効果音1（上がる・当たる・下がる）", 0.04, 0.1, 0.3), FXT("効果音2（きゅっ・ぴょん・グリッチ）", 0.036, -0.12, 0.26)])
 CH = {}
@@ -163,9 +164,9 @@ S.desc = ("仮: インスト（テトの声のチョップだけ）。キュー�
           "こわれたサイレンはブレイクコアの爆発に。和音を1回鳴らしてすぐ旋律で始まり、全員で1打してベルを止める。形はくじ（種 9311）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"ベルが鳴る": 1.5, "非常ベル": 1.5, "大さわぎ": 1.5, "よちよち": 1.5, "みんなで行進": 1.5, "どうしよう": 1.5, "氷の上": 2.3, "すべって転ぶ": 1.5,
+post(sys.argv[1], S, False, "clear", gains={"ベルが鳴る": 1.5, "非常ベル": 1.5, "大さわぎ": 1.5, "よちよち": 1.5, "みんなで行進": 1.5, "どうしよう": 1.5, "氷の上": 2.9, "すべって転ぶ": 1.5,
                                          "非常ベル2": 1.5, "ぴーぽー": 1.5, "水の中": 1.5, "飼育員さん": 1.5, "非常ベル3": 1.5, "ペンギンのソロ": 1.5, "ひそひそ": 1.5,
-                                         "こわれたサイレン": 1.5, "水族館の夜": 2.3, "ぴーぽーMAX": 1.5, "ベルを止める": 1.5},
+                                         "こわれたサイレン": 1.5, "水族館の夜": 2.9, "ぴーぽーMAX": 1.5, "ベルを止める": 1.5},
      swing=0.0, feel="pushed", human=0.32)
 chop_voice(sys.argv[1], S, CH, voice="cute", vol=0.3, pan=-0.16)
 from cc_fix import fix as _fix; _fix(sys.argv[1])
