@@ -111,6 +111,18 @@ export const SYNTH_PATCHES: Record<string, number> = {
   //   kfbFilterDive＝明るい所から3秒かけてこもっていくスーパーソウ（1回きり）
   //   kfbSnapPluck＝カチッと短い、明るいプラック
   kfbBendSaw: 239, kfbMellowChord: 240, kfbDropPluck: 241, kfbCrushStab: 242, kfbLaserBlip: 243, kfbVowelChoir: 244, kfbFilterDive: 245, kfbSnapPluck: 246,
+  // 2026-12-03 3回め 人間「更に追加できない？」:
+  //   kfbChopAh＝声の「あ」を短く切ったようなチョップ（1回きり）
+  //   kfbBellStack＝矩形波のベルに1オクターブ上を重ねた、きらっとしたベル
+  //   kfbSquareChord＝ずらして重ねた矩形波の和音（ふくらみのある四角い音）
+  //   kfbRubberBass＝ゴムのようにはずむベース
+  //   kfbTalkPluck＝しゃべるように口の形が変わるプラック
+  //   kfbSynthBrass＝電子のブラスの短い和音（オーケストラの金管ではない）
+  //   kfbTapeBox＝テープでゆれる古いオルゴール（0.6Hz と 7Hz のゆれ・7kHz から上を落とした）
+  //   kfbShimmerPad＝1オクターブ上を薄く重ねた、きらめくパッド
+  //   kfbAnalogKeys＝古いアナログシンセの鍵盤
+  //   kfbTransitionFx2＝場面転換の効果音2（C4＝逆再生のシンバル・D4＝共鳴しながら落ちる・E4＝打ち上がる・F4＝上がって落ちる・G4＝スローモーションのうねり・A4＝宇宙っぽいきらめき）
+  kfbChopAh: 247, kfbBellStack: 248, kfbSquareChord: 249, kfbRubberBass: 250, kfbTalkPluck: 251, kfbSynthBrass: 252, kfbTapeBox: 253, kfbShimmerPad: 254, kfbAnalogKeys: 255, kfbTransitionFx2: 256,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）

@@ -40,6 +40,26 @@ SOUNDS.update({
   "filter-dive":  dict(prog=245, preset=T + "Luna/Leads/96 Osc Supersaw.fxp", post=["dive"], role="swell", shift=0, oneshot=4.0),  # 参考6: 明るい所から 3秒かけてこもっていく
   "snap-pluck":   dict(prog=246, preset=F + "Plucks/Snap.fxp", role="arp", shift=12),   # 参考7: カチッと短い、明るいプラック
 })
+# 2026-12-03 3回め: 人間「更に追加できない？」→ まだ無い種類（声の短いチョップ・ベルの重ね・矩形波の和音・ゴムのベース・しゃべるプラック・電子のブラス・テープでゆれるオルゴール・
+#   1オクターブ上を重ねたきらめくパッド・古いアナログの鍵盤）と、場面転換の効果音をもう6つ
+SOUNDS.update({
+  "chop-ah":      dict(prog=247, preset=T + "Zoozither/Vox/Munchkin 2.fxp", role="arp", oneshot=0.22),
+  "bell-stack":   dict(prog=248, preset=T + "Slowboat/Synths/Bell Square 1.fxp", layers=[(12, 0.25)], post=["tame"], role="arp", shift=0),   # 自動で測ると1オクターブまちがえる（鳴らして確かめた: ずらし0）
+  "square-chord": dict(prog=249, preset=T + "Inigo Kennedy/Leads/Fat Detuned Squares.fxp", post=["tame"], role="chord"),
+  "rubber-bass":  dict(prog=250, preset=T + "Nick Moritz/Basses/Rubber Bass.fxp", role="bass"),
+  "talk-pluck":   dict(prog=251, preset=T + "Damon Armani/Plucks/Talking.fxp", role="arp"),
+  "synth-brass":  dict(prog=252, preset=T + "Damon Armani/Plucks/Brass Pluck 1.fxp", post=["tame"], role="chord"),
+  "tape-box":     dict(prog=253, preset=F + "Plucks/Magic Music Box.fxp", post=["wow"], role="melody"),
+  "shimmer-pad":  dict(prog=254, preset=T + "Luna/Synths/Big Brightness Pad Release.fxp", layers=[(12, 0.18)], post=["tame"], role="swell", shift=12),
+  "analog-keys":  dict(prog=255, preset=T + "Landosonic/Keys/Like Old Analog Gear 1.fxp", role="chord"),
+})
+FX2 = {"name": "transition-fx2", "program": 256, "keys": [
+  (60, T + "Damon Armani/Drums/Reverse Crash.fxp", 3.0, "逆再生のシンバル（吸いこむ）"),
+  (62, T + "Databroth/FX/Rezdrop.fxp", 2.5, "共鳴しながら落ちる音"),
+  (64, T + "John Valentine/FX/Fireworks - Launch.fxp", 2.5, "打ち上がる音"),
+  (65, T + "Giana Brotherz/FX/Pitch Up Drop 2.fxp", 3.0, "上がって落ちる音"),
+  (67, T + "Noisegeek/FX/Slow-mo Samurai.fxp", 3.0, "スローモーションのうねり"),
+  (69, F + "FX/Space Cadet.fxp", 2.5, "宇宙っぽいきらめき")]}
 FX = {"name": "transition-fx", "program": 238, "keys": [   # 場面転換の効果音（1つの鍵盤に1つの音）
   (60, T + "Giana Brotherz/FX/Pitch Up Drop 1.fxp", 4.0, "上がる音（ライザー）"),
   (62, T + "Cybersoda/FX/Sub Drop.fxp", 2.0, "下がる低い音（サブドロップ）"),
@@ -95,6 +115,11 @@ def pitch_drop(x, semi, tau):
     """音の頭で semi 半音高い所から始まり、tau 秒で落ちる（読み出す速さを変える）"""
     n = len(x); t = np.arange(n) / SR; r = 2 ** (semi * np.exp(-t / tau) / 12); pos = np.clip(np.concatenate([[0], np.cumsum(r)[:-1]]), 0, n - 1)
     return np.stack([np.interp(pos, np.arange(n), x[:, c]) for c in range(2)], 1)
+def wow(x):
+    """テープのゆれ（0.6Hz の大きなゆれ＋7Hz の細かいゆれ）と、7kHz から上を落とした古い音"""
+    n = len(x); t = np.arange(n) / SR; c = 0.12 * np.sin(2 * np.pi * 0.6 * t) + 0.04 * np.sin(2 * np.pi * 7.0 * t)
+    r = 2 ** (c / 12); pos = np.clip(np.concatenate([[0], np.cumsum(r)[:-1]]), 0, n - 1)
+    y = np.stack([np.interp(pos, np.arange(n), x[:, k]) for k in range(2)], 1); return lowpass_t(y, lambda tt: np.full_like(tt, 7000.0), 2)
 def lowpass_t(x, fc_of_t, order=4):
     f, t, Z = stft(x.T, SR, nperseg=1024, noverlap=1024 - 128); fc = fc_of_t(t)
     g = 1 / np.sqrt(1 + (f[:, None] / fc[None]) ** (2 * order)); _, y = istft(Z * g[None], SR, nperseg=1024, noverlap=1024 - 128); y = y.T[:len(x)]
@@ -110,7 +135,7 @@ def crush(x):
 def wobble(x):
     """ゆっくりしたうねり（0.8Hz で明るさが少し上下する）"""
     return lowpass_t(x, lambda t: 3500 * 2 ** (0.8 * np.sin(2 * np.pi * 0.8 * t)), 2)
-POST = {"powan": lambda x: powan(x), "warm": lambda x: warm(x), "vibrato": vibrato, "mellow": mellow, "dive": dive, "crush": crush, "wobble": wobble, "tame": tame,
+POST = {"powan": lambda x: powan(x), "warm": lambda x: warm(x), "vibrato": vibrato, "mellow": mellow, "dive": dive, "crush": crush, "wobble": wobble, "tame": tame, "wow": wow,
         "drop12": lambda x: pitch_drop(x, 12, 0.03), "drop24": lambda x: pitch_drop(x, 24, 0.045)}
 
 def trim_end(x, db=-60):
@@ -121,14 +146,22 @@ def trim_start(y):
 
 def spec(name):
     v = SOUNDS[name]
-    if isinstance(v, dict): return dict(dict(edits={}, mods=[], post=[], shift=None, oneshot=None), **v)
-    return dict(prog=v[0], preset=v[1], edits=v[2], mods=v[3], post=[v[4]] if v[4] else [], role=v[5], shift=v[6] if len(v) > 6 else None, oneshot=None)
+    if isinstance(v, dict): return dict(dict(edits={}, mods=[], post=[], shift=None, oneshot=None, layers=[]), **v)
+    return dict(prog=v[0], preset=v[1], edits=v[2], mods=v[3], post=[v[4]] if v[4] else [], role=v[5], shift=v[6] if len(v) > 6 else None, oneshot=None, layers=[])
 def make(name, demo_only=False):
     S_ = spec(name); prog, preset, edits, mods, role = S_["prog"], S_["preset"], S_["edits"], S_["mods"], S_["role"]
     posts = S_["post"]; post = "reverse" if "reverse" in posts else None
     pl = load(preset, edits, mods); sh = S_["shift"] if S_["shift"] is not None else octave_shift(pl); print(name, "オクターブのずらし", sh, flush=True)
     t = SM.render_note(pl, 60 + sh, 4.0, 0.5); env = np.sqrt(np.convolve(t.mean(1) ** 2, np.ones(2205) / 2205, "same"))
     sustain = post != "reverse" and not S_["oneshot"] and env[int(3.4 * SR):int(3.9 * SR)].mean() > env.max() * 10 ** (-24 / 20)
+    LAY = []
+    for semi, gain in S_["layers"]:                                     # 同じプリセットを高さを変えて重ねる（別の Surge で鳴らす）
+        lp = pedalboard.load_plugin(SM.VST); S.load_fxp(lp, os.path.join(DATA, preset)); lp([], duration=0.3, sample_rate=SR, reset=False); SM.render_note(lp, 60, 1.0, 0.5); LAY.append((lp, semi, gain))
+    def rn(k, hold, tail):
+        x = SM.render_note(pl, k, hold, tail)
+        for lp, semi, gain in LAY:
+            y = SM.render_note(lp, min(120, k + semi), hold, tail); x = x + gain * y * (np.sqrt((x ** 2).mean()) / (np.sqrt((y ** 2).mean()) + 1e-9))
+        return x
     def proc(x):
         for q in posts:
             if q != "reverse": x = POST[q](x)
@@ -137,14 +170,14 @@ def make(name, demo_only=False):
     for k in keys:
         kk = min(120, max(12, k + sh))
         if post == "reverse":
-            x = trim_end(SM.render_note(pl, kk, 2.5, 3.0), -50)[::-1].copy()        # 逆再生: 余韻から始まり、鳴り始めで終わる
+            x = trim_end(rn(kk, 2.5, 3.0), -50)[::-1].copy()        # 逆再生: 余韻から始まり、鳴り始めで終わる
             n = min(len(x), int(2.4 * SR)); x = x[-n:]; x[:2205] *= np.linspace(0, 1, 2205)[:, None]; x[-200:] *= np.linspace(1, 0, 200)[:, None]
             y, loop = x, None
         elif sustain:
-            x = proc(SM.render_note(pl, kk, 5.0, 1.5))
+            x = proc(rn(kk, 5.0, 1.5))
             ls, le, c = SM.find_loop(x, int(2.0 * SR), int(4.8 * SR), int(1.2 * SR)); x = SM.crossfade_loop(x, ls, le, int(0.12 * SR)); y = x[:le + 2205]; loop = (ls, le)
         else:
-            x = proc(SM.render_note(pl, kk, S_["oneshot"] or 6.0, 2.0 if S_["oneshot"] else 1.0))
+            x = proc(rn(kk, S_["oneshot"] or 6.0, 2.0 if S_["oneshot"] else 1.0))
             y, loop = trim_end(x), None
         if post != "reverse":
             y, s0 = trim_start(y)
@@ -162,16 +195,16 @@ def make(name, demo_only=False):
            "--release", "0.3" if sustain else "0.4", "--fade", "0.05" if sustain else "0.2", "--stereo"] + (["--loop"] if sustain else [])
     o = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True); print((o.stdout.strip().splitlines() or [""])[-1], o.stderr.strip()[-300:])
 
-def make_fx(demo_only=False):
+def make_fx(demo_only=False, FX=FX):
     d = os.path.join(WORK, FX["name"]); os.makedirs(d, exist_ok=True); lines = []; outs = []
     for k, preset, hold, label in FX["keys"]:
         pl = load(preset, {}, []); x = trim_end(SM.render_note(pl, 60, hold, 2.5), -55); x, _ = trim_start(x); x = x / (np.abs(x).max() + 1e-12) * 0.8
         fn = f"fx_{k}.wav"; sf.write(os.path.join(d, fn), x.astype(np.float32), SR, subtype="FLOAT"); outs.append(x)
         lines.append(f"<region> sample={fn} pitch_keycenter={k} lokey={k} hikey={k}"); print(label, f"{len(x) / SR:.1f}秒", flush=True)
-    gap = np.zeros((int(0.5 * SR), 2)); dm = np.vstack(sum([[o, gap] for o in outs], [])); write_demo("transition-fx", dm)
+    gap = np.zeros((int(0.5 * SR), 2)); dm = np.vstack(sum([[o, gap] for o in outs], [])); write_demo(FX["name"], dm)
     if demo_only: return
-    sfz = os.path.join(d, "transition-fx.sfz"); open(sfz, "w").write("\n".join(lines) + "\n"); secs = max(len(o) for o in outs) / SR
-    cmd = ["node", "tools/soundfont/sfz-to-sf3.mjs", sfz, "kfb-transition-fx", "--program", str(FX["program"]), "--seconds", f"{secs + 0.2:.2f}", "--rr", "1", "--q", "7",
+    sfz = os.path.join(d, FX["name"] + ".sfz"); open(sfz, "w").write("\n".join(lines) + "\n"); secs = max(len(o) for o in outs) / SR
+    cmd = ["node", "tools/soundfont/sfz-to-sf3.mjs", sfz, "kfb-" + FX["name"], "--program", str(FX["program"]), "--seconds", f"{secs + 0.2:.2f}", "--rr", "1", "--q", "7",
            "--release", "0.5", "--fade", "0.2", "--stereo"]
     o = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True); print((o.stdout.strip().splitlines() or [""])[-1], o.stderr.strip()[-300:])
 
@@ -219,5 +252,8 @@ def write_demo(name, mix):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("name"); ap.add_argument("--demo-only", action="store_true"); a = ap.parse_args()
-    names = list(SOUNDS) + ["transition-fx"] if a.name == "all" else [a.name]
-    for n_ in names: make_fx(a.demo_only) if n_ == "transition-fx" else make(n_, a.demo_only)
+    names = list(SOUNDS) + ["transition-fx", "transition-fx2"] if a.name == "all" else a.name.split(",")
+    for n_ in names:
+        if n_ == "transition-fx": make_fx(a.demo_only)
+        elif n_ == "transition-fx2": make_fx(a.demo_only, FX2)
+        else: make(n_, a.demo_only)

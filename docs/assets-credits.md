@@ -316,6 +316,10 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
 - 2026-12-03 追加2（人間が送った参考の画面録画8本の音を、スペクトログラムで見て近い性格の音を作った。録画の音そのものは使わず、作業のあと消した）:
   `kfb-bend-saw`・`kfb-mellow-chord`・`kfb-filter-dive`（Luna／96 Osc Supersaw に、しゃくり＋ビブラート／1.5kHz の低域通過／3秒でこもる動き）・`kfb-drop-pluck`（Plucks／Square Pop に、頭で1オクターブ落ちる動き）・
   `kfb-crush-stab`（Luna／JP8K Supersaw をビットクラッシュ）・`kfb-laser-blip`（Luna／Sine Drops に、2オクターブ落ちる動き）・`kfb-vowel-choir`（Giana Brotherz／OAH Choir に、ゆっくりしたうねり）・`kfb-snap-pluck`（Plucks／Snap）。
+- 2026-12-03 追加3（人間「更に追加できない？」）: `kfb-chop-ah`（Zoozither／Munchkin 2 を短く）・`kfb-bell-stack`（Slowboat／Bell Square 1 に1オクターブ上を重ねた）・`kfb-square-chord`（Inigo Kennedy／Fat Detuned Squares）・
+  `kfb-rubber-bass`（Nick Moritz／Rubber Bass）・`kfb-talk-pluck`（Damon Armani／Talking）・`kfb-synth-brass`（Damon Armani／Brass Pluck 1）・`kfb-tape-box`（Plucks／Magic Music Box にテープのゆれ）・
+  `kfb-shimmer-pad`（Luna／Big Brightness Pad Release に1オクターブ上を重ねた）・`kfb-analog-keys`（Landosonic／Like Old Analog Gear 1）・
+  `kfb-transition-fx2`（Damon Armani／Reverse Crash・Databroth／Rezdrop・John Valentine／Fireworks - Launch・Giana Brotherz／Pitch Up Drop 2・Noisegeek／Slow-mo Samurai・FX／Space Cadet）。
 - 2026-11-11 `kawaii-fx.sf3`（かわいい効果音 19 種と電子ドラム 9 種。2回目に ハードなキック・インパクト・サブドロップ・レーザー・レコードのパチパチ・タンバリン・シェイカー・ウッドブロック・グリッチ を足した）: `tools/soundfont/build-kawaii-fx.py` が自分で合成する（録音は使わない。CC0 扱い・クレジット不要）。
 
 ## 動画用の文字フォント（2026-10-26 追加。YouTube 用の歌の動画『SCARLET FREQUENCY』）
