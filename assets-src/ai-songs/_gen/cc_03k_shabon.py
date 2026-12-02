@@ -2,7 +2,8 @@
 # 2026-12-02 人間「キュートコアっぽさまったくないね。kawaiifutureベースでキュートコア一から作り直して」→ 前の CC03（ジャングル × ベル）を捨てて、一から作った。
 # 芯（cc2_lib.py の道具から、この曲で使うもの）: キックで凹むスーパーソウの和音（ポンプ）／半分の速さ＋場面の終わりのブレイクコアの崩し／
 #   テトの声のチョップ（キュート1種類。「ぷ・ぷ・ぷ」）／ピロピロピロピーン（矩形波のプラック）／テープストップ／泡・きゅっ・きらめきの効果音。
-# 主役の音: ぽこぽこした丸いプラック（kfbBoops）が旋律。ベルは飾りだけ。
+# 主役の音: 矩形波のリード（kfbSquareLead・高い所を少しこもらせる）が旋律。ベルは飾りだけ。
+#   k2（2026-12-02 人間「03のリードの音を変えよう」）: 丸いプラック（kfbBoops）から矩形波のリードに替えた。
 # 形: くじ（form_dice.py --skeleton 6301 262 150 --min-chorus 2）。始まり＝歌なしのフックを全員で／終わり＝くじは「テンポを落とす」だが CC02 と同じになるので、
 #   「泡が全部はじけて、最後の1音で止まる」に変えた。リズムの取り方: くじの主は4つ打ち → サビとフックだけ4つ打ち、ほかは KFB の半分の速さ。
 # 物語: 登校中にシャボン玉を見つけて追いかけ、遅刻ぎりぎりで校門にすべりこむ。
@@ -40,7 +41,7 @@ SCL = {4, 6, 8, 9, 11, 1, 3}
 D = S.drumkit(); LY = Lyrics(S)
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 from vocalo_lib import rack_supersaw, rack_pluck, rack_bass
-BOOP = S.track("ぽこぽこの丸いプラック（旋律・主役）", "lead", patch="kfbBoops", volume=0.07, mono=True, pan=0.04, reverb=0.2, fx=[LP(6000), {"type": "delay", "beats": 0.75, "mix": 0.14, "feedback": 0.22}])
+BOOP = S.track("矩形波のリード（旋律・主役）", "lead", patch="kfbSquareLead", volume=0.062, mono=True, pan=0.04, reverb=0.22, fx=[LP(4800), {"type": "delay", "beats": 0.75, "mix": 0.14, "feedback": 0.22}])
 PIRO = S.track("ピロピロピロピーン（矩形波のプラック）", "lead", patch="kfbSquarePluck", volume=0.04, mono=True, pan=-0.22, reverb=0.18, fx=rack_pluck(0.75) + [LP(5600)])
 BELL = S.track("鉄琴（飾り）", "lead", patch="kfbGlocken", volume=0.03, mono=True, pan=0.3, reverb=0.3, fx=[LP(5400)])
 SAW = [S.track(f"ポンプするスーパーソウ{i + 1}", "lead", patch="kfbSupersaw", volume=0.022, pan=0.0, reverb=0.12, duck=0.62, fx=rack_supersaw(180, 4600)) for i in range(5)]
@@ -97,7 +98,7 @@ for b in range(S.nb):
         four_kfb(D, b, cr=i == 0); bass(b); saw(b, k=i); theme(b, i)
         CH[b] = stutter_chop("E5", "ぷ", 3, 0.25, ("G#5", 0.75, "ぷ")) + " R:2.25" if i % 2 == 0 else "R:4"
         if i == 0: FXB.add(b, 0, "impact", 2)
-    elif n in ("ストローのソロ", "ぽこぽこのソロ"):           # ソロ: ぽこぽこのプラックが細かく、ピロピロがかけ合う
+    elif n in ("ストローのソロ", "ぽこぽこのソロ"):           # ソロ: 矩形波のリードが細かく、ピロピロがかけ合う
         kfb_half(D, b, i, cr=i % 4 == 0, roll=i % 4 == 3); bass(b); saw(b, "x-------x-------")
         ts = tones(b, 69, 93); j = (i * 2) % max(1, len(ts) - 6)
         BOOP.bar(b, " ".join(f"{N(ts[j + (0, 2, 1, 3, 2, 4, 3, 5)[q]])}:0.25" for q in range(8)) + f" {N(ts[j + 4])}:2")
@@ -144,7 +145,7 @@ for b in range(S.nb):
 FXB.write()
 S.fade_out = 0
 S.desc = ("仮: インスト（テトの声のチョップだけ）。キュートコア × Kawaii future bass（150・ホ長調・約4分13秒）。登校中にシャボン玉を追いかけ、遅刻ぎりぎりで校門にすべりこむ物語。"
-          "ぽこぽこした丸いプラックの旋律、キックで凹むスーパーソウ、ピロピロのプラック、声の「ぷ・ぷ・ぷ」、テープストップ。和音が半拍止まる「泡がはじける」がこの曲だけの形。形はくじ（種 6301）")
+          "矩形波のリードの旋律、キックで凹むスーパーソウ、ピロピロのプラック、声の「ぷ・ぷ・ぷ」、テープストップ。和音が半拍止まる「泡がはじける」がこの曲だけの形。形はくじ（種 6301）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={"泡のフック": 1.5, "ストローのソロ": 1.5, "ふーっ": 1.5, "シャボン玉": 1.5, "ひと息": 3.0, "虹色": 1.5, "曲がり角": 1.5, "にせ1": 1.5, "信号": 1.5, "早口": 1.5,
