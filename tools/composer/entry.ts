@@ -165,6 +165,16 @@ import kfbBoopsUrl from "../../assets-src/soundfont/extra/kfb-boops.sf3?url";
 import kfbCharmOrganUrl from "../../assets-src/soundfont/extra/kfb-charm-organ.sf3?url";
 import kfbFluteUrl from "../../assets-src/soundfont/extra/kfb-flute.sf3?url";
 import kfbSparklePadUrl from "../../assets-src/soundfont/extra/kfb-sparkle-pad.sf3?url";
+import kfbPowanChordUrl from "../../assets-src/soundfont/extra/kfb-powan-chord.sf3?url";
+import kfbScoopChordUrl from "../../assets-src/soundfont/extra/kfb-scoop-chord.sf3?url";
+import kfb808SlideUrl from "../../assets-src/soundfont/extra/kfb-808-slide.sf3?url";
+import kfbMunchkinVoxUrl from "../../assets-src/soundfont/extra/kfb-munchkin-vox.sf3?url";
+import kfbToyPianoUrl from "../../assets-src/soundfont/extra/kfb-toy-piano.sf3?url";
+import kfbDigiMalletUrl from "../../assets-src/soundfont/extra/kfb-digi-mallet.sf3?url";
+import kfbFmBellPluckUrl from "../../assets-src/soundfont/extra/kfb-fm-bell-pluck.sf3?url";
+import kfbWarmDriveUrl from "../../assets-src/soundfont/extra/kfb-warm-drive.sf3?url";
+import kfbReverseSwellUrl from "../../assets-src/soundfont/extra/kfb-reverse-swell.sf3?url";
+import kfbTransitionFxUrl from "../../assets-src/soundfont/extra/kfb-transition-fx.sf3?url";
 import stringsTremoloUrl from "../../assets-src/soundfont/extra/strings-tremolo-vsco.sf3?url";
 // 2026-10-25 Surge XT の和音の刻み（人間「和音は全部入れよう」。バンク 1）
 import surgeChordPluckCharacterUrl from "../../assets-src/soundfont/extra/surge-chord-pluck-character.sf3?url";
@@ -575,7 +585,7 @@ const EXTRA_FONTS: Record<string, { programs: number[]; url: string }> = {
   stringsSpiccato: { programs: [189], url: stringsSpiccatoUrl }, stringsTremolo: { programs: [190], url: stringsTremoloUrl },
   // 2026-11-11 カワイイ・フューチャーベースの音（バンク 1）
   kfbSupersaw: { programs: [191], url: kfbSupersawUrl }, kfbSupersawSwell: { programs: [192], url: kfbSupersawSwellUrl }, kfbSawStab: { programs: [193], url: kfbSawStabUrl }, kfbSquarePluck: { programs: [194], url: kfbSquarePluckUrl }, kfbGlocken: { programs: [196], url: kfbGlockenUrl }, kfbMusicBox: { programs: [197], url: kfbMusicBoxUrl }, kfbBrightBells: { programs: [198], url: kfbBrightBellsUrl }, kfbSquareLead: { programs: [199], url: kfbSquareLeadUrl }, kfbSineLead: { programs: [200], url: kfbSineLeadUrl }, kfbFormantLead: { programs: [201], url: kfbFormantLeadUrl }, kfbSub: { programs: [202], url: kfbSubUrl }, kawaiiFx: { programs: [203], url: kawaiiFxUrl },
-  kfbDreamLead: { programs: [224], url: kfbDreamLeadUrl }, kfbWobbleLead: { programs: [225], url: kfbWobbleLeadUrl }, kfbFutureSax: { programs: [227], url: kfbFutureSaxUrl }, kfbSupersawWide: { programs: [228], url: kfbSupersawWideUrl },
+  kfbDreamLead: { programs: [224], url: kfbDreamLeadUrl }, kfbWobbleLead: { programs: [225], url: kfbWobbleLeadUrl }, kfbFutureSax: { programs: [227], url: kfbFutureSaxUrl }, kfbSupersawWide: { programs: [228], url: kfbSupersawWideUrl }, kfbPowanChord: { programs: [229], url: kfbPowanChordUrl }, kfbScoopChord: { programs: [230], url: kfbScoopChordUrl }, kfb808Slide: { programs: [231], url: kfb808SlideUrl }, kfbMunchkinVox: { programs: [232], url: kfbMunchkinVoxUrl }, kfbToyPiano: { programs: [233], url: kfbToyPianoUrl }, kfbDigiMallet: { programs: [234], url: kfbDigiMalletUrl }, kfbFmBellPluck: { programs: [235], url: kfbFmBellPluckUrl }, kfbWarmDrive: { programs: [236], url: kfbWarmDriveUrl }, kfbReverseSwell: { programs: [237], url: kfbReverseSwellUrl }, kfbTransitionFx: { programs: [238], url: kfbTransitionFxUrl },
   ocarina: { programs: [217], url: ocarinaVcslUrl }, harmonica: { programs: [218], url: harmonicaVcslUrl }, tubeGlock: { programs: [219], url: tubeGlockVcslUrl }, wineGlass: { programs: [220], url: wineGlassVcslUrl }, balafon: { programs: [221], url: balafonVcslUrl }, strumstick: { programs: [222], url: strumstickVcslUrl }, toysFx: { programs: [223], url: toysFxVcslUrl },
   kfbGrowlBass: { programs: [204], url: kfbGrowlBassUrl }, kfbNeuroBass: { programs: [205], url: kfbNeuroBassUrl }, kfbFmBass: { programs: [206], url: kfbFmBassUrl }, kfbHoover: { programs: [207], url: kfbHooverUrl }, kfbHardcoreLead: { programs: [208], url: kfbHardcoreLeadUrl }, kfbRaveStab: { programs: [209], url: kfbRaveStabUrl }, kfbChipLead: { programs: [210], url: kfbChipLeadUrl }, kfbTranceLead: { programs: [211], url: kfbTranceLeadUrl }, kfbGlassEp: { programs: [212], url: kfbGlassEpUrl }, kfbBoops: { programs: [213], url: kfbBoopsUrl }, kfbCharmOrgan: { programs: [214], url: kfbCharmOrganUrl }, kfbFlute: { programs: [215], url: kfbFluteUrl }, kfbSparklePad: { programs: [216], url: kfbSparklePadUrl },
   // 2026-10-25 Surge XT のプラック（バンク 1）

@@ -306,6 +306,13 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
   `kfb-dream-lead`（2026-11-11。Cybersoda／Funky Sine・Music Box Lead ＋ Inigo Kennedy／Delicate を重ねた）・`kfb-wobble-lead`（Inigo Kennedy／Wobbly）・`kfb-future-sax`（Giana Brotherz／Future Sax）・
   `kfb-charm-organ`（Giana Brotherz／Charmy Organ）・`kfb-flute`（Winds／Flute 1）・`kfb-sparkle-pad`（Pads／Sparkly）。1〜2オクターブずれて鳴るものは、鍵盤の割り当てを直した（`/tmp/kfb/sample2.py` と同じやり方: 録った音の基音を測る）。
   kfbChipLead はチップ風の音。ゲームの曲と言われていない曲では使わない（人間の決まり 2026-10-25）。
+
+- 2026-12-03 追加（人間「kawaiifutureベース用の音源もっと追加したい」。Surge XT 1.3.4 を入れ直して録った。`tools/surge/kfb_more.py`。規約は上と同じ＝鳴らした音は利用者のもの・クレジット不要）:
+  `kfb-powan-chord`（Luna／96 Osc Supersaw に、録ったあとでフィルターの「ポワン」を足した）・`kfb-scoop-chord`（Luna／JP8K Supersaw に、フィルターEGで音の高さを -3半音からしゃくる動きを足した）・
+  `kfb-808-slide`（Cybersoda／Simple 808 に、音の頭で高さが落ちる動きを足した）・`kfb-munchkin-vox`（Zoozither／Munchkin 1）・`kfb-toy-piano`（Plucks／Good Childhood）・
+  `kfb-digi-mallet`（Vospi／Flat Computer Marimba）・`kfb-fm-bell-pluck`（Damon Armani／Modern Bell）・`kfb-warm-drive`（Dan Maurer／Warm Reception に、やわらかいひずみを足した）・
+  `kfb-reverse-swell`（Plucks／Diamonds を逆再生）・`kfb-transition-fx`（Giana Brotherz／Pitch Up Drop 1・Cybersoda／Sub Drop・Vospi／White Noise Flutter・Cybersoda／Tape Stop）。
+  使わないと決めたもの: Argitoth／Music Toy（鍵盤どおりの高さで鳴らない）・Luna／Alias Supersaw（元が暗く、ポワンにならない）
 - 2026-11-11 `kawaii-fx.sf3`（かわいい効果音 19 種と電子ドラム 9 種。2回目に ハードなキック・インパクト・サブドロップ・レーザー・レコードのパチパチ・タンバリン・シェイカー・ウッドブロック・グリッチ を足した）: `tools/soundfont/build-kawaii-fx.py` が自分で合成する（録音は使わない。CC0 扱い・クレジット不要）。
 
 ## 動画用の文字フォント（2026-10-26 追加。YouTube 用の歌の動画『SCARLET FREQUENCY』）

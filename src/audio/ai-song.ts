@@ -89,6 +89,18 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbDreamLead: 224, kfbWobbleLead: 225, kfbFutureSax: 227,
   // 2026-11-15 人間「音の作り方も学んでプロ仕様に」: kfbSupersawWide＝厚いスーパーソウ（96本）に、1オクターブ上の JP8K スーパーソウ（500Hz より上だけ）を重ねて空気感を足した和音用
   kfbSupersawWide: 228,
+  // 2026-12-03 人間「kawaiifutureベース用の音源もっと追加したい」→ Surge XT のプリセットを土台に、足りない動きを足して録った（tools/surge/kfb_more.py）:
+  //   kfbPowanChord＝フィルターがポワンと開くスーパーソウの和音（ドロップの主役）
+  //   kfbScoopChord＝下から3半音しゃくって入るスーパーソウの和音
+  //   kfb808Slide＝音の頭で高さが落ちる 808 のベース（ドゥーン）
+  //   kfbMunchkinVox＝高くてかわいい声っぽいシンセ（声なしの曲のこたえる役）
+  //   kfbToyPiano＝おもちゃのピアノのような明るい音
+  //   kfbDigiMallet＝電子のマレット（木琴っぽい電子の音）
+  //   kfbFmBellPluck＝FM のキラッとしたベルのプラック（アルペジオの駆け上がり用）
+  //   kfbWarmDrive＝あたたかくひずんだ和音（やわらかい tanh・高音は少し下げてある）
+  //   kfbReverseSwell＝逆再生の和音（スーッと吸いこむ。ドロップの前に）
+  //   kfbTransitionFx＝場面転換の効果音（C4＝上がる音・D4＝下がる低い音・E4＝ノイズのスウィープ・F4＝テープが止まる音）
+  kfbPowanChord: 229, kfbScoopChord: 230, kfb808Slide: 231, kfbMunchkinVox: 232, kfbToyPiano: 233, kfbDigiMallet: 234, kfbFmBellPluck: 235, kfbWarmDrive: 236, kfbReverseSwell: 237, kfbTransitionFx: 238,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）
