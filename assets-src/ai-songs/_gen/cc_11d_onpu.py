@@ -149,5 +149,5 @@ S.desc = ("仮: インスト（声なし）。キュートコア × Kawaii futur
           "逃げた音符はビットクラッシュしたピアノで切り刻まれる。サビは丸サ進行。ピアノの1句で始まり、音階を上って主音で終わる。形はくじ（種 11109）")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"練習曲": 3.0, "逃げた！": 1.25, "前よりいい曲": 1.3, "楽譜にもどる": 1.5}, swing=0.0, feel="pushed", human=0.34)
+post(sys.argv[1], S, False, "clear", gains={"練習曲": 8.5, "楽譜にもどる": 1.5, "しーっ": 2.6, "逃げた！": 1.0, "前よりいい曲": 1.05}, swing=0.0, feel="pushed", human=0.34)
 from cc_fix import fix as _fix; _fix(sys.argv[1])
