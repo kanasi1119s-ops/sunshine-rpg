@@ -358,3 +358,10 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
 - 元ファイル: `assets-src/guitar-patterns/egset12/`・`assets-src/guitar-patterns/guitar-techs/`。
 - 使い方: GuitarSet のソロ 180本と合わせて、**単音まじりの弾き方の型 120種類**にした（`assets-src/guitar-patterns/guitar-phrases.json`。作り方 `tools/guitar/phrase_patterns.py`）。入れたのは、いつ・単音か和音か・のばし方・前の音から上がるか下がるか（となり／1つとばし／とぶ、の3段階）・強さ（Guitar-TECHS だけ）。**音の高さ・音程の数は入れていない**（元の旋律は再現できない）。
 - 候補から外したもの: ToqueFlamenco（CC BY だが、実在の奏者・既存曲の採譜なので使わない）／GAPS（非営利のみ）／IDMT-SMT-Guitar（非営利・改変不可）／配布に会員登録やメールが要るもの。
+
+
+## 空気を感じる空間系の音 40種類（BigSoundBank・2026-12-02）
+- 置き場: `assets-src/sfx/air-bsb/`（一覧は同じ場所の README.md）
+- 入手元: https://bigsoundbank.com/ （Joseph Sardin）。各ページの表記「CC0 (public domain): Free and royalty-free」を確認（例: https://bigsoundbank.com/whoosh-4-s1796.html ）
+- 規約の要点: CC0（パブリックドメイン）。商用利用・加工・ゲームや曲への組み込みとも可。クレジット表記は不要
+- 番号: 1796 1795 1801 0573 1797 1800 0128 1798 1799 0572 1802 0147 0155 0146 0152 0153 0154 1714 1715 1716 0659 0907 1633 1632 1787 1789 2135 2136 0080 2458 0107 1486 0747 0748 1939 2562 0432 1037 1469 1880
