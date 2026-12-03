@@ -3,7 +3,7 @@
 #   既存の曲や録音は使っていない（声の「あー」も、のこぎり波を口の形のフィルターに通して作った）。
 #   使い方: python3 tools/surge/vinyl_fx.py [--demo-only]   → assets-src/soundfont/extra/kfb-vinyl-fx.sf3・見本 /tmp/kfbm/demo/vinyl-fx.wav
 #   鍵盤: C4 ベイビースクラッチ（前・後ろ）／D4 チャープ（短く2回）／E4 トランスフォーマー（細かく切る）／F4 針を落とす／G4 針を上げる／A4 レコードが止まる
-#         B4 フレア（4回こする・1小節の半分＝1秒）
+#         B4 フレア（4回こする・1小節の半分＝1秒）／C5 シャッター／D5 写真が出てくる「ジーッ」（2026-12-03 追加）
 import os, sys, subprocess
 import numpy as np, soundfile as sf
 from scipy.signal import lfilter, butter, sosfilt
@@ -70,8 +70,21 @@ def brake():   # レコードが止まる（元の音がだんだん遅く低く
     d = 1.2; s = np.linspace(0, 1, int(d * SR)); speed = (1 - s) ** 1.8
     p = np.cumsum(speed) / SR * 1.0; return scratch(p * 1.0)
 
+def shutter():   # インスタントカメラのシャッター（カシャッ）
+    n = int(0.35 * SR); t = np.arange(n) / SR; nz = rng.normal(0, 1, n)
+    a = sosfilt(butter(2, [1500, 7000], "band", fs=SR, output="sos"), nz) * np.exp(-t * 90) * 0.9
+    b2 = np.roll(sosfilt(butter(2, [900, 5000], "band", fs=SR, output="sos"), nz) * np.exp(-t * 60) * 0.7, int(0.06 * SR))
+    thump = np.sin(2 * np.pi * 180 * t) * np.exp(-t * 50) * 0.4
+    return a + b2 + thump
+def eject():   # 写真が出てくる「ジーッ」（小さなモーターと歯車）
+    n = int(1.4 * SR); t = np.arange(n) / SR; f = 118 + 6 * np.sin(2 * np.pi * 3 * t)
+    ph = np.cumsum(f) / SR; buzz = np.sign(np.sin(2 * np.pi * ph)) * 0.25 + np.sin(2 * np.pi * ph * 2) * 0.2
+    gear = sosfilt(butter(2, [2000, 6000], "band", fs=SR, output="sos"), rng.normal(0, 1, n)) * (0.5 + 0.5 * np.sin(2 * np.pi * 42 * t) ** 8) * 0.25
+    env = np.minimum(1, t / 0.04) * np.minimum(1, (1.4 - t) / 0.08)
+    return sosfilt(butter(2, 5200, "low", fs=SR, output="sos"), (buzz + gear) * env)
+
 KEYS = [(60, baby, "ベイビースクラッチ"), (62, chirp, "チャープ"), (64, transformer, "トランスフォーマー"), (65, needle_drop, "針を落とす"),
-        (67, needle_lift, "針を上げる"), (69, brake, "レコードが止まる"), (71, flare, "フレア（4回こする）")]
+        (67, needle_lift, "針を上げる"), (69, brake, "レコードが止まる"), (71, flare, "フレア（4回こする）"), (72, shutter, "シャッター"), (74, eject, "写真が出てくる（ジーッ）")]
 
 def main(demo_only=False):
     lines, outs = [], []

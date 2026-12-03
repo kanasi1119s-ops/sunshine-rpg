@@ -140,7 +140,7 @@ export const SYNTH_PATCHES: Record<string, number> = {
   //   kfbOdinWobbleBass＝Odin 2 のうねるベース（Bass Wobble）
   //   kfbOdinToyPiano＝Odin 2 のトイピアノ（Toy Piano）
   kfbDxTineEp: 257, kfbDxGlassEp: 258, kfbDxBell: 259, kfbDxCrystal: 260, kfbDxFmBass: 261, kfbDxPluck: 262, kfbOdinGlassybell: 263, kfbOdinEtherealBells: 264, kfbOdinSawPluck: 265, kfbOdinSynthwavePad: 266, kfbOdinFemaleAah: 267, kfbOdinEdmLead: 268, kfbOdinSquareLead: 269, kfbOdinWobbleBass: 270, kfbOdinToyPiano: 272,
-  //   kfbVinylFx＝レコードの効果音（数式で自作・2026-12-03）。C4 ベイビースクラッチ・D4 チャープ・E4 トランスフォーマー・F4 針を落とす・G4 針を上げる・A4 レコードが止まる・B4 フレア
+  //   kfbVinylFx＝レコードの効果音（数式で自作・2026-12-03）。C4 ベイビースクラッチ・D4 チャープ・E4 トランスフォーマー・F4 針を落とす・G4 針を上げる・A4 レコードが止まる・B4 フレア・C5 シャッター・D5 写真が出てくる（ジーッ）
   kfbVinylFx: 273,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
