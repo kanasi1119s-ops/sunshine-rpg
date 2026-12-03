@@ -22,6 +22,8 @@ UP = "/mnt/user-data/uploads/"
 IMG_LINE = UP + "a0cd87d8-image.jpg"; IMG_STK = UP + "e8cc6c78-image.jpg"; IMG_SCN = UP + "7703469f-image.jpg"; IMG_PRT = UP + "bc7316d5-image.jpg"
 W, H, FPS = 1080, 1920, 30
 song = json.load(open(JS)); BPM = song["bpm"]; BEATS = song["beats"]; BP = 60 / BPM
+if C.get("vocal_main") and song.get("vocals"):                     # 歌の曲（MN01〜）: テトの歌を主旋律として読む
+    song["parts"].insert(0, {"role": "歌（重音テト）", "instrument": "vocal", "notes": " ".join(":".join(x.split(":")[:2]) for x in song["vocals"][0]["notes"].split())})
 allsec = json.load(open(JS + ".secs")); secs = [s for s in allsec if not s["name"].startswith("_")]
 SEC_T = [s["t"] for s in secs]; NM = [s["name"] for s in secs]; CHORDS = song["chords"].split()
 # 拍 → 秒: 場面の秒（secs）を手がかりにする（終わりでテンポが落ちる曲もずれない）
@@ -204,7 +206,7 @@ elif bgp == "grid":
     for xx in range(0, W, 48): d.line((xx, 0, xx, H), fill=lerp(P["page"], P["line"], 0.25))
     for yy in range(0, H, 48): d.line((0, yy, W, yy), fill=lerp(P["page"], P["line"], 0.25))
 d.text((M, 62), C["title_en"], font=f(MONOB, 42 if len(C["title_en"]) < 24 else 36), fill=P["ink"])
-d.text((M + 2, 116), f"{C['title_jp']}  ·  {CODE}  ·  インスト", font=f(JPM, 20), fill=P["hot"])
+d.text((M + 2, 116), f"{C['title_jp']}  ·  {CODE}  ·  {C.get('kind_jp', 'インスト')}", font=f(JPM, 20), fill=P["hot"])
 d.text((M + 2, 146), C["tech"], font=fXS, fill=P["sub"])
 LBL = C["labels"]
 frame_box(d, L["WIN"], LBL["WIN"], ""); frame_box(d, L["G1"], LBL["G1"], ""); frame_box(d, L["G2"], LBL["G2"], ""); frame_box(d, L["G3"], LBL["G3"], "")
@@ -568,7 +570,7 @@ def frame(n, t):
     d.text((LGb[0] + 26, LGb[1] + 34), SEC_N[si], font=fXS, fill=P["hot"])
     draw_roll(d, t, bar); draw_mix(d, n); draw_bot(im, d, t, n); d = ImageDraw.Draw(im, "RGBA")
     rr = np.random.default_rng(int(beat * 2))
-    d.text((M, 1858), f"ARK_songs   ·   {C["title_en"]}   ·   ORIGINAL", font=fS, fill=P["sub"])
+    d.text((M, 1858), f"ARK_songs   ·   {C["title_en"]}   ·   ORIGINAL" + (C.get("credit_tail", "")), font=fS, fill=P["sub"])
     d.text((W - M, 1858), " ".join(f"{v_:02X}" for v_ in rr.integers(0, 256, 10)), font=fXS, fill=P["acc"], anchor="ra")
     d.text((M, 1882), f"> SCAN {n:06d}/{N:06d}  " + ("_" if n % 16 < 8 else " "), font=fXS, fill=P["ink"])
     for k9, ((x0p, y0p, x1p, y1p), tw) in enumerate(PANELS):

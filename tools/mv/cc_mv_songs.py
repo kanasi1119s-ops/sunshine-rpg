@@ -234,3 +234,23 @@ SONGS["SC01"] = dict(
     srcw=dict(scene=2, line=2, print=2, sticker=2), seed=6101, first={"点滅": ("line", "face"), "送信ボタン": ("print", "frame"), "保存": ("scene", "all")},
     slow=("点滅", "迷い", "やめる", "保存"), tint=((25, 30, 70), (240, 225, 250)), tintname="SCREEN", wfx="dust", log="blocks", roll="roll", mix="radar", bot="waterfall", trans="fade",
     bgpat="v", box="cut", label="fill", wordfont="sans", wordpos=0.56, wclock=clock(1, 12, 3), monop=0.16, mosp=0.12, tintp=0.45, flashbg=(250, 235, 245))
+
+# 2026-12-03 人間「午前1時の冷蔵庫のインスタ動画と情報ください」→ MN01（テトのウィスパーのボカロ・ローファイハウス）。
+#   歌の曲なので、主旋律はテトの歌から読む（vocal_main）。物語の計器は新しく作った: 冷蔵庫の扉と灯り・コップの氷・冷蔵庫のうなりの波
+SONGS["MN01"] = dict(
+    mp3="/mnt/user-data/outputs/vt3/all/MN01 午前1時の冷蔵庫（歌：重音テト・仮）v3.mp3", json=VB + "mn-01-reizouko-v3vo.json", title_en="THE FRIDGE LIGHT AT 1 A.M.", title_jp="午前1時の冷蔵庫",
+    tech="LO-FI HOUSE  ·  118 BPM  ·  G MINOR (CHORUS IN B♭)  ·  GLASS E.PIANO  ·  VOCAL: KASANE TETO (WHISPER)", vocal_main=True, kind_jp="歌：重音テト",
+    main=("歌（重音テト）",), ans=("エレピのソロ",), sp=("氷の「カラン」",), mainname="TETO",
+    en={"灯り": "FRIDGE LIGHT", "A1": "TYPE & DELETE", "サビ1": "STILL AWAKE", "止まる": "THE HUM STOPS", "間奏": "ICE", "A2": "NO READ RECEIPT", "サビ2": "STILL AWAKE 2",
+        "ソロ": "E.PIANO SOLO", "Cメロ": "SEND", "サビ3": "A REPLY", "おわり": "CLOSE THE DOOR"},
+    word={"灯り": "1:00 a.m.", "A1": "typing...", "サビ1": "still\nawake", "止まる": "...", "間奏": "clink", "A2": "unread", "サビ2": "still\nawake", "ソロ": "♪",
+          "Cメロ": "@送信", "サビ3": "@おきてるよ", "おわり": "good\nnight"},
+    fxsec={"灯り": 0.25, "A1": 0.4, "サビ1": 0.7, "止まる": 0.1, "間奏": 0.3, "A2": 0.4, "サビ2": 0.75, "ソロ": 0.6, "Cメロ": 0.25, "サビ3": 0.85, "おわり": 0.2},
+    warmsec={"サビ3": 0.6, "おわり": 0.4},
+    pal=dict(page=(238, 243, 247), acc=(55, 110, 150), hot=(232, 140, 70), ans=(95, 175, 205), soft=(220, 234, 244), flash=(255, 246, 228)),
+    layout="D", mirror=False, labels=dict(WIN="WINDOW / KITCHEN, 1 A.M.", G1="FRIDGE", G2="ICE", G3="HUM", LOG="NIGHT LOG / WHOLE SONG", ROLL="TETO / E.PIANO", BOT="HUM SCOPE"),
+    gadgets=("fridge", "icecubes", "humwave"),
+    gp=dict(stop=("止まる",), close_t=240.97),
+    srcw=dict(scene=3, line=1, print=2, sticker=1), seed=7101, first={"灯り": ("scene", "all"), "止まる": ("line", "face"), "サビ3": ("print", "frame")},
+    slow=("灯り", "止まる", "Cメロ", "おわり"), tint=((20, 34, 52), (232, 244, 252)), tintname="FRIDGE", wfx="dust", log="line", roll="staff", mix="seg", bot="scope", trans="iris",
+    bgpat="grid", box="cut", label="fill", wordfont="sans", wordpos=0.6, wclock=clock(1, 0, 3), monop=0.12, mosp=0.08, tintp=0.5, flashbg=(252, 244, 230))

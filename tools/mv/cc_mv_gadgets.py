@@ -524,7 +524,50 @@ def typespeed(im, d, b, X):
     cpm = int(sum(vals[-8:]) / (span / 4) * 60)
     big(d, X, (x1 - 6, y0 + 2), f"{cpm}", 30, P["hot"], anchor="ra"); txt(d, X, (b[0] + 24, b[3] - 30), "KEYSTROKES / MIN", 14)
 
+# ======================= MN01 午前1時の冷蔵庫 =======================
+def fridge(im, d, b, X):
+    """冷蔵庫: 扉は曲の頭で開き、おわりの「パタン」で閉まる。中の灯りは曲の大きさで明るさが変わり、うなりが止まる2小節はちらつく"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; gp = X.C["gp"]
+    fw = min(x1 - x0, (y1 - y0 - 40) * 0.62); cx = (x0 + x1) / 2; fx0, fx1 = cx - fw / 2, cx + fw / 2; fy0, fy1 = y0 + 6, y1 - 44
+    close_t = gp.get("close_t", 1e9); opn = min(1, t / 1.2) * (1 if t < close_t else max(0, 1 - (t - close_t) / 0.35))
+    stop = X.nm in gp.get("stop", ())
+    lv = float(X.RSM[X.col_at(t)]); fl = 0.35 + 0.65 * lv
+    if stop: fl *= 0.35 + 0.3 * (math.sin(t * 37) > 0.6)
+    inside = X.lerp((34, 42, 58), (246, 251, 255), min(1, 0.25 + fl) * opn)
+    d.rounded_rectangle((fx0, fy0, fx1, fy1), 14, fill=inside, outline=P["line"], width=3)
+    for q in (0.38, 0.62): yy = fy0 + (fy1 - fy0) * q; d.line((fx0 + 10, yy, fx1 - 10, yy), fill=X.lerp(inside, P["line"], 0.4), width=3)
+    k = X.count(X.SPV, t)                                             # 氷の「カラン」で、灯りの中に小さな光
+    if k and t - X.SPV[k - 1] < 0.8: a = 1 - (t - X.SPV[k - 1]) / 0.8; d.ellipse((cx - 30 * a - 6, fy0 + 40 - 6, cx + 30 * a + 6, fy0 + 40 + 6 + 30 * a), outline=P["ans"], width=2)
+    dw = fw * (1 - 0.85 * opn); d.rounded_rectangle((fx0, fy0, fx0 + dw, fy1), 12, fill=P["card"], outline=P["line"], width=3)
+    d.line((fx0 + dw - 14, (fy0 + fy1) / 2 - 30, fx0 + dw - 14, (fy0 + fy1) / 2 + 30), fill=P["sub"], width=5)
+    lab = "CLOSED" if opn < 0.05 else ("HUM STOPPED" if stop else "OPEN")
+    txt(d, X, (b[0] + 24, b[3] - 30), f"DOOR {lab:<11}  LIGHT {int(fl * opn * 100):3d}%   OPEN {int(min(t, close_t)):3d}s", 13, P["hot"] if stop else P["ink"])
+def icecubes(im, d, b, X):
+    """コップの氷: 曲が進むと少しずつとける。「カラン」の音で氷がゆれて、輪が広がる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; u = t / X.DUR
+    gw = min(x1 - x0 - 40, 200); cx = (x0 + x1) / 2; gx0, gx1 = cx - gw / 2, cx + gw / 2; gy0, gy1 = y0 + 20, y1 - 46
+    wl = gy0 + (gy1 - gy0) * (0.42 - 0.12 * u)
+    d.polygon([(gx0 + 6, wl), (gx1 - 6, wl), (gx1 - 18, gy1), (gx0 + 18, gy1)], fill=X.lerp(P["card"], P["ans"], 0.28))
+    k = X.count(X.SPV, t); kick = X.env(X.KICK, t, 0.2); shake = (1 - min(1, (t - X.SPV[k - 1]) / 0.6)) if k else 0
+    for q in range(3):
+        sz = 46 * (1 - 0.55 * u) * (1 - 0.08 * q); ang = math.sin(t * 1.1 + q * 2) * 0.15 + shake * math.sin(t * 40 + q) * 0.25
+        qx = cx - 50 + q * 50; qy = wl + 8 + 16 * math.sin(t * 0.9 + q) - kick * 3
+        pts = [(qx + sz / 2 * math.cos(ang + a) * 1.41 - 0, qy + sz / 2 * math.sin(ang + a) * 1.41) for a in (math.pi / 4, 3 * math.pi / 4, 5 * math.pi / 4, 7 * math.pi / 4)]
+        d.polygon(pts, fill=(238, 248, 255), outline=X.lerp(P["ans"], P["line"], 0.4)); d.line((pts[0][0] - 6, pts[0][1] - 4, pts[1][0] + 6, pts[1][1] - 2), fill=(255, 255, 255), width=3)
+    if shake > 0:
+        for q in range(2): rr = 20 + (1 - shake) * 70 + q * 18; d.ellipse((cx - rr, wl - rr * 0.18, cx + rr, wl + rr * 0.18), outline=X.lerp(P["card"], P["ans"], shake), width=2)
+    d.line([(gx0, gy0), (gx0 + 18, gy1), (gx1 - 18, gy1), (gx1, gy0)], fill=P["line"], width=3)
+    txt(d, X, (b[0] + 24, b[3] - 30), f"ICE {3 - int(u * 2.99)}   MELT {int(u * 100):3d}%   CLINK x{k:02d}", 13)
+def humwave(im, d, b, X):
+    """冷蔵庫のうなり: 低い音の波（49Hz を目に見える速さに）。止まる場面ではまっすぐになる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; stop = X.nm in X.C["gp"].get("stop", ()); my = (y0 + y1 - 40) / 2
+    for q in range(5): yy = y0 + 8 + q * (y1 - y0 - 56) / 4; d.line((x0, yy, x1, yy), fill=P["grid"], width=1)
+    amp = 0 if stop else (y1 - y0 - 70) * 0.32 * (0.6 + 0.4 * float(X.RSM[X.col_at(t)]))
+    pts = [(x0 + (x1 - x0) * q / 140, my + amp * math.sin(q / 140 * 6 * math.pi + t * 3) * (1 + 0.12 * math.sin(q * 0.7 + t * 9))) for q in range(141)]
+    d.line(pts, fill=P["hot"] if stop else P["acc"], width=3)
+    txt(d, X, (b[0] + 24, b[3] - 30), "HUM  ---- Hz   SILENCE" if stop else f"HUM  49.0 Hz   LEVEL {int(float(X.RSM[X.col_at(t)]) * 100):3d}%", 13, P["hot"] if stop else P["ink"])
+
 GADGETS = dict(draftbox=draftbox, sendbtn=sendbtn, typespeed=typespeed, bowl=bowl, gauge=gauge, forecast=forecast, soapwand=soapwand, schoolclock=schoolclock, signal=signal, windkey=windkey, waltz6=waltz6, nightsky=nightsky,
                milk=milk, sweet=sweet, battery=battery, gear7=gear7, conveyor=conveyor, lamps=lamps, diary=diary, ecg=ecg, mailbox=mailbox, meteors=meteors, wishes=wishes,
                constellation=constellation, bell=bell, penguins=penguins, sirenwave=sirenwave, escapestaff=escapestaff, keyboard=keyboard, hideseek=hideseek,
-               sheep=sheep, moonphase=moonphase, sleepdepth=sleepdepth)
+               sheep=sheep, moonphase=moonphase, sleepdepth=sleepdepth, fridge=fridge, icecubes=icecubes, humwave=humwave)
