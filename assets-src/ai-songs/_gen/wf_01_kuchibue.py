@@ -20,7 +20,7 @@ import os as _os, random as _rnd, re as _re
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
 
 S = Song("90", "kuchibue", "全力疾走のバニラ（仮）", "Vanilla at Full Sprint", 200, 4, "A", "minor", "キュートコアロック（ボカロ・人間の録音から）")
-S.kit = "jpop"; S.flags = "--bass finger " + S.flags + " --space hall --space-wet 0.13"   # ドラムは Muldjord の生ドラム（jpop）。Naked はこの曲のサビで点数が大きく下がった（切り出し 6.72 → 7.22）
+S.kit = "crocell-punch"; S.flags = "--bass finger " + S.flags + " --space hall --space-wet 0.13"   # ドラム: 人間「バニラ、ドラムの音変えようか」（2026-12-04）→ TRiDENT の crocell-punch（7.65）と電子ドラム（7.38）をくらべて A
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.3
 NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"]
 def tp(ch, n):
