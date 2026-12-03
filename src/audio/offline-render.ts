@@ -2,7 +2,7 @@ import { BasicMIDI } from "spessasynth_core";
 import { WorkletSynthesizer } from "spessasynth_lib";
 import { AmpRack } from "./amp-rack";
 import { configureAudioRack, decodeClip, scheduleAudioTracks } from "./audio-clips";
-import { scoreToMidiInfo } from "./midi-export";
+import { channelGroups, scoreToMidiInfo } from "./midi-export";
 import type { NamHost } from "./nam/nam-host";
 import { getScoreDurationSec, type Score } from "./score";
 import { createBgmBus, createHallImpulse } from "./voices";
@@ -39,6 +39,9 @@ export async function renderScoreOffline(score: Score, options: OfflineRenderOpt
   const seconds = Math.max(getScoreDurationSec(score), clipEnd) + (options.tailSec ?? 2.5);
   const taps = options.stemChannels ?? [];
   if (taps.length > 15) throw new Error("パート別の書き出しは 15 チャンネルまでです");
+  // 2026-12-04: チャンネルが 15 をこえる曲は、トラックを組に分けて、組ごとのシンセサイザーで鳴らす（仕上げは1つ）
+  const groups = channelGroups(score);
+  if (groups && taps.length) throw new Error("パート別の書き出しは 15 チャンネルまでです（チャンネルが多い曲は、まとめた書き出しだけ）");
   const outChannels = 2 + 2 * taps.length;
   const ctx = new OfflineAudioContext(outChannels, Math.ceil(seconds * sampleRate), sampleRate);
   await ctx.audioWorklet.addModule(options.processorUrl);
@@ -75,7 +78,7 @@ export async function renderScoreOffline(score: Score, options: OfflineRenderOpt
   const bus = createBgmBus(ctx, lp, 0.1);
 
   // アンプ（NAMのモデルの読み込みを含む）を先に用意してから、シンセサイザーを作って描き出しを始める
-  const { midi, programs, amps, fx } = scoreToMidiInfo(score);
+  const { midi, programs, amps, fx } = scoreToMidiInfo(score, groups ? { only: new Set(groups[0]) } : undefined);
   // パート別のとき、取り出すチャンネルは「全体の bus」と「そのパートの出口」の両方へ送る（全体の音は普段どおりに残る）
   const tapOf = new Map<number, GainNode>();
   taps.forEach((c, i) => {
@@ -103,17 +106,30 @@ export async function renderScoreOffline(score: Score, options: OfflineRenderOpt
     await scheduleAudioTracks(ctx, score, audioRack, 0, 0);
   }
 
-  const synth = new WorkletSynthesizer(ctx);
-  for (let ch = 0; ch < 16; ch++) {
-    synth.connectChannel(rack.input(ch), ch);
+  const startSynth = async (r: AmpRack, m: Uint8Array): Promise<void> => {
+    const synth = new WorkletSynthesizer(ctx);
+    for (let ch = 0; ch < 16; ch++) {
+      synth.connectChannel(r.input(ch), ch);
+    }
+    (synth as unknown as { worklet: AudioWorkletNode }).worklet.connect(bus, 0);
+    const binary = m.buffer.slice(m.byteOffset, m.byteOffset + m.byteLength) as ArrayBuffer;
+    await synth.startOfflineRender({
+      midiSequence: BasicMIDI.fromArrayBuffer(binary, "song.mid"),
+      loopCount: 0,
+      soundBankList: [...(options.overlays ?? []).map((b) => ({ bankOffset: 0, soundBankBuffer: b.slice(0) })), { bankOffset: 0, soundBankBuffer: options.soundfont.slice(0) }],
+    });
+  };
+  await startSynth(rack, midi);
+  // 2つめ以降の組: それぞれ自分のアンプの棚とシンセサイザーを持ち、同じ bus（同じ仕上げ・残響）へ重ねる
+  for (const g of groups?.slice(1) ?? []) {
+    const gi = scoreToMidiInfo(score, { only: new Set(g) });
+    const r = new AmpRack(ctx, bus);
+    r.setNam(options.nam ?? null);
+    r.configure(gi.programs, score.tone ?? "rock", 9, gi.amps, score.namModels ?? {}, score.ampPlugins ?? {}, gi.fx);
+    await r.whenReady();
+    if (r.failures.length) throw new Error(`アンプを用意できなかったので書き出しを止めました: ${r.failures.join(" / ")}`);
+    await startSynth(r, gi.midi);
   }
-  (synth as unknown as { worklet: AudioWorkletNode }).worklet.connect(bus, 0);
-  const binary = midi.buffer.slice(midi.byteOffset, midi.byteOffset + midi.byteLength) as ArrayBuffer;
-  await synth.startOfflineRender({
-    midiSequence: BasicMIDI.fromArrayBuffer(binary, "song.mid"),
-    loopCount: 0,
-    soundBankList: [...(options.overlays ?? []).map((b) => ({ bankOffset: 0, soundBankBuffer: b.slice(0) })), { bankOffset: 0, soundBankBuffer: options.soundfont.slice(0) }],
-  });
   return ctx.startRendering();
 }
 

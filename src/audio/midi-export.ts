@@ -167,7 +167,10 @@ export function scoreToMidi(score: Score): Uint8Array {
 }
 
 /** MIDIと、チャンネルごとの楽器（GMの番号）。機材（アンプ・ドラムの仕上げ）を選ぶために使う。 */
-export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Record<number, number>; amps: Record<number, { amp: AmpSetting; pan: number }>; fx: Record<number, FxSpec[]>; stemChannels: Record<string, number[]>; trackChannels: number[] } {
+export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { midi: Uint8Array; programs: Record<number, number>; amps: Record<number, { amp: AmpSetting; pan: number }>; fx: Record<number, FxSpec[]>; stemChannels: Record<string, number[]>; trackChannels: number[]; channelKeys: string[][] } {
+  /** トラックごとの、チャンネルの見分け（楽器・左右・残響など。同じ見分けのトラックは1つのチャンネルを共有する）。channelGroups が使う */
+  const keysOf = new Map<number, string[]>();
+  let curTrack = -1;
   const fx: Record<number, FxSpec[]> = {};
   /** stemKey ごとの MIDI チャンネル（自動ミックスの解析用。stemKey のあるトラックだけ） */
   const stemChannels: Record<string, number[]> = {};
@@ -206,6 +209,7 @@ export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Rec
   const channelOf = new Map<string, number>();
   let nextChannel = 0;
   const allocate = (key: string): number => {
+    if (curTrack >= 0) keysOf.set(curTrack, [...(keysOf.get(curTrack) ?? []), key]);
     let ch = channelOf.get(key);
     if (ch === undefined) {
       if (nextChannel === DRUM_CHANNEL) nextChannel++;
@@ -277,7 +281,10 @@ export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Rec
   };
   kickTicks.sort((a, b) => a - b);
   const uniqueKicks = kickTicks.filter((t, i) => i === 0 || t - kickTicks[i - 1] > 10);
-  for (const track of score.tracks) {
+  for (const [ti, track] of score.tracks.entries()) {
+    // 2026-12-04: チャンネルが 15 をこえる曲は、トラックを組に分けて組ごとに MIDI を作る（channelGroups）。only にない組のトラックは飛ばす
+    if (opts?.only && !opts.only.has(ti)) continue;
+    curTrack = ti;
     const inst = track.instrument;
     const drumNote = inst ? GM_DRUM_NOTE[inst] : undefined;
     const isDrum = drumNote !== undefined;
@@ -664,5 +671,25 @@ export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Rec
     out.push(0x4d, 0x54, 0x72, 0x6b, ...u32(t.length));
     for (let i = 0; i < t.length; i++) out.push(t[i]);
   }
-  return { midi: Uint8Array.from(out), programs, amps, fx, stemChannels, trackChannels: score.tracks.map((t) => trackChannelOf.get(t) ?? -1) };
+  return { midi: Uint8Array.from(out), programs, amps, fx, stemChannels, trackChannels: score.tracks.map((t) => trackChannelOf.get(t) ?? -1), channelKeys: score.tracks.map((_, i) => keysOf.get(i) ?? []) };
+}
+
+/**
+ * MIDI のチャンネル（ドラム以外 15）に入りきらない曲を、トラックの組に分ける（2026-12-04 人間「ソフトのチャンネル数増やしたら？」）。
+ * 入りきる曲は null（今までどおり1つの MIDI）。入りきらない曲は、組ごとのトラック番号の並び（ドラムは最初の組）。
+ * 書き出しは組ごとにシンセサイザーとアンプの棚を作り、同じ仕上げ（bus）に重ねて鳴らす（src/audio/offline-render.ts）。
+ * キックに合わせた凹み（duck）やキックとベースのそろえは、組に分けても曲全体のキックを見て決まる（scoreToMidiInfo の only）。
+ */
+export function channelGroups(score: Score, limit = 15): number[][] | null {
+  const info = scoreToMidiInfo(score);
+  const all = new Set(info.channelKeys.flat());
+  if (all.size <= limit) return null;
+  const groups: { keys: Set<string>; idx: number[] }[] = [{ keys: new Set(), idx: [] }];
+  info.channelKeys.forEach((keys, i) => {
+    if (!keys.length) { groups[0].idx.push(i); return; }                 // ドラム（チャンネル 10）は最初の組
+    let g = groups.find((x) => new Set([...x.keys, ...keys]).size <= limit);
+    if (!g) { g = { keys: new Set(), idx: [] }; groups.push(g); }
+    keys.forEach((k) => g!.keys.add(k)); g.idx.push(i);
+  });
+  return groups.map((g) => g.idx);
 }

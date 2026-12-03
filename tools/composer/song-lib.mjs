@@ -98,11 +98,16 @@ export async function openSongKit() {
     // MIDI のチャンネルあふれの点検（2026-10-16）: 楽器・左右・残響などが違うパートは別のチャンネルになり、15 を超えると
     // 残りのパートが「同じ楽器のチャンネル」か 16番目のチャンネルへ回され、別の楽器の音で鳴ってしまう（ケルトの曲で、弦・チェロなどがアコーディオンの音になった）
     {
-      const { scoreToMidiInfo } = await load("/src/audio/midi-export.ts");
+      const { scoreToMidiInfo, channelGroups } = await load("/src/audio/midi-export.ts");
       const sc = edition === "real" ? realEdition(score) : edition === "ps2" ? ps2Edition(score) : score;
-      const info = scoreToMidiInfo(sc);
+      // 2026-12-04: 15 をこえる曲は組に分けて鳴らす（channelGroups）。組ごとに、チャンネルの取り合いが無いかを見る
+      const groups = channelGroups(sc);
+      if (groups) console.log(`  チャンネル: ${groups.length} 組に分けて鳴らします（ドラム以外 15 チャンネルをこえるため）`);
+      for (const only of groups ?? [null]) {
+      const info = scoreToMidiInfo(sc, only ? { only: new Set(only) } : undefined);
       const byCh = new Map();
       sc.tracks.forEach((t, i) => {
+        if (only && !only.includes(i)) return;
         const ch = info.trackChannels[i];
         if (ch === undefined || ch === 9) return;
         const id = `${t.program ?? ""}:${t.instrument ?? t.waveform}`;
@@ -111,6 +116,7 @@ export async function openSongKit() {
       });
       for (const [ch, ids] of byCh) {
         if (ids.size > 1) warnings.push(`MIDI のチャンネルが足りません: チャンネル${ch + 1}に、別の楽器のパートが入っています（${[...ids.values()].map((v) => v.join("・")).join(" ／ ")}）。後ろのパートが前のパートの楽器の音で鳴ります。楽器の種類を減らすか、同じ楽器のパートの pan・reverb・chorus・bright・release などをそろえて、チャンネルを共有させてください（ドラム以外で15まで）`);
+      }
       }
     }
     const out = path.resolve(outDir ?? path.join(ROOT, "dist-songs"));

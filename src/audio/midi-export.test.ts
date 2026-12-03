@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG, getTrack } from "./catalog";
 import { USED_GM_PROGRAMS } from "./gm-map";
-import { scoreToMidi } from "./midi-export";
+import { channelGroups, scoreToMidi, scoreToMidiInfo } from "./midi-export";
 
 /** 標準MIDIファイルを、最小限だけ読む（ヘッダーと各トラックの長さ・チャンネルごとの音数）。 */
 function inspect(bytes: Uint8Array): { format: number; tracks: number; ppq: number; noteOns: Map<number, number>; programs: Set<number>; ticks: number } {
@@ -75,4 +75,22 @@ describe("MIDIへの変換（録音音源で鳴らすため）", () => {
       }
     }
   });
+
+  it("チャンネルが 15 をこえる曲は、トラックを組に分ける（組ごとに 15 まで・ドラムは最初の組）", () => {
+    const base = getTrack("boss-touri");
+    expect(channelGroups(base)).toBeNull();
+    const melodic = base.tracks[scoreToMidiInfo(base).channelKeys.findIndex((k) => k.length > 0)];
+    const extra = Array.from({ length: 20 }, (_, i) => ({ ...melodic, program: i }));
+    const score = { ...base, tracks: [...base.tracks, ...extra] };
+    const groups = channelGroups(score)!;
+    expect(groups.length).toBeGreaterThanOrEqual(2);
+    expect(groups.flat().sort((a, b) => a - b)).toEqual(score.tracks.map((_, i) => i));
+    for (const g of groups) {
+      const keys = new Set(g.flatMap((i) => scoreToMidiInfo(score).channelKeys[i]));
+      expect(keys.size).toBeLessThanOrEqual(15);
+      const info = inspect(scoreToMidiInfo(score, { only: new Set(g) }).midi);
+      expect([...info.noteOns.keys()].every((ch) => ch <= 15)).toBe(true);
+    }
+  });
 });
+
