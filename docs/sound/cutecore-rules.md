@@ -35,6 +35,7 @@
 | 声 | キュート（基本）／ウィスパー（静かな曲）／クリア。チョップ・同じ字の連打・ケロケロ（階段の音程）・語尾のこだま・ひと声の合いの手 |
 | 声のチョップの加工（2026-12-03 保存。人間「使う機会少ないかもだけど保存しよう」） | テトの声のパートに `chopFx`: 1オクターブ上の高い声 `{"pitch":12,"gate":0.8}`／32分のくり返し `{"stutter":0.125}`／逆再生＋ざらざら `{"reverse":true,"crush":0.35}`／3声の「あ」の和音を切る。**声なしの曲には入れない**（使うときは人間に確かめる）。見本: kfb-new/29 |
 | 2026-12-03 に増やした音源（28種類） | 和音: kfbPowanChord・kfbScoopChord・kfbBendSaw・kfbMellowChord・kfbWarmDrive・kfbSquareChord・kfbCrushStab・kfbSynthBrass・kfbAnalogKeys／パッド: kfbShimmerPad・kfbVowelChoir・kfbFilterDive・kfbReverseSwell／プラック・ベル: kfbDropPluck・kfbSnapPluck・kfbFmBellPluck・kfbDigiMallet・kfbToyPiano・kfbBellStack・kfbTalkPluck・kfbTapeBox／声っぽい: kfbMunchkinVox・kfbChopAh／ベース: kfb808Slide・kfbRubberBass／飾り: kfbLaserBlip／効果音: kfbTransitionFx・kfbTransitionFx2（見本は kfb-new/01〜28） |
+| レコードの効果音（2026-12-03・HH01 で追加） | kfbVinylFx（273・数式で自作 tools/surge/vinyl_fx.py）: C4 ベイビースクラッチ・D4 チャープ・E4 トランスフォーマー・F4 針を落とす・G4 針を上げる・A4 レコードが止まる・B4 フレア。ヒップホップを混ぜる曲で |
 | 過激な音 | ひずませたドラム（bitcrusher・drive）／グリッチ（くり返しが細かくなる）／テープストップ／わざと音がとぶ（休みで切る）／いきなり別の曲のように切りかわる（2小節だけ） |
 | ベース | サブ（真ん中・根音だけ）＋中域のベース（FM・うなり）を重ねる／ドロップの頭のサブドロップ／Bメロではベースを抜いて、サビで戻す（見本の型） |
 | ドラム | 4・8・16小節の区切りにフィル（タムの駆け下り・スネアの連打・グリッチ）／ハイハットのロールは句の終わりだけ／指パッチン・木の音・泡などを、すき間に1つずつ |
@@ -101,3 +102,9 @@
 | CC12 | 7.94 | 「悪夢」2小節は約3.5dB 大きい |
 
 気づいたこと: 同じ土台の音を使うので、似ている曲の確かめの「音色の重なり」はこの10曲どうしで 80% 前後になる（人間が土台をそろえると決めたため）。旋律・リズム・ベースの型・和音の進み方は、すべて目安の内。
+
+## 7. KFB × ヒップホップ（2026-12-03・HH01「路地裏ねこサイファー」・仮・7.55）
+
+人間「kawaiifutureベースでヒップホップ。テンポ120、シャッフルビートを入れて、転調も入れましょう。キーボードの早弾きも欲しいかな」。
+- シャッフル: 書き出しの swing（8分の裏）0.8・swing16 0.6。番のあいだはスネア2・4拍のブーンバップ、ドロップは半分の速さ（スネア3拍め）。鍵盤の早弾きは6連（シャッフルとなじむ）。
+- 点数: 下書きのままの電子ピアノ（surgeKeysFmEPiano135・surgeKeysDxEp）と surgeBassWarmSquare にすると 7.34 → 7.55。KFB の和音をスーパーソウにすると 7.26 に下がり、重ねを減らしても 7.54 で変わらなかった。

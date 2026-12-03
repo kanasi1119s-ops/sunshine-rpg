@@ -384,3 +384,5 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
 - 入手元: https://bigsoundbank.com/ （Joseph Sardin）。各ページの表記「CC0 (public domain): Free and royalty-free」を確認（例: https://bigsoundbank.com/whoosh-4-s1796.html ）
 - 規約の要点: CC0（パブリックドメイン）。商用利用・加工・ゲームや曲への組み込みとも可。クレジット表記は不要
 - 番号: 1796 1795 1801 0573 1797 1800 0128 1798 1799 0572 1802 0147 0155 0146 0152 0153 0154 1714 1715 1716 0659 0907 1633 1632 1787 1789 2135 2136 0080 2458 0107 1486 0747 0748 1939 2562 0432 1037 1469 1880
+
+- 2026-12-03 kfbVinylFx（kfb-vinyl-fx.sf3）: スクラッチ・針・レコードが止まる音。外部の素材は使わず、数式で自作（tools/surge/vinyl_fx.py）。クレジット不要。
