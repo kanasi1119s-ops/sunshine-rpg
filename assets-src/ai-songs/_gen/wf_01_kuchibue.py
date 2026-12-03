@@ -1,4 +1,4 @@
-# WF 01「口笛は改札をすり抜けて」（仮）The Whistle Slips Through the Gate — インスト。アニメ調のキュートコアロック。200・イ短調（最後のサビは半音上）。約4分10秒。
+# WF 01「全力疾走のバニラ」（仮）Vanilla at Full Sprint — 重音テト（キュート）のボカロ。アニメ調のキュートコアロック。200・イ短調（最後のサビは半音上）。約4分10秒。（もとは口笛のインスト「口笛は改札をすり抜けて」）
 # 2026-12-03 人間「別の曲でこの録音を使って曲をアレンジしてインスト曲を作って」（録音 ec645d89-_____4.m4a・1分26秒・口笛のような澄んだ音）
 #   → 「ジャズはやめて欲しいな。アニメ調のコアキュートロックにして。」→「ギターは参考の39番を使って。」
 #   → v3 を聞いて（2026-12-04）「アクセントがないのと、もう少し聞きやすいまとまった編曲をした方がいい。録音の音はあくまで録音の音でしかないから。
@@ -17,9 +17,9 @@
 from kp10_lib import *
 import gtr2_lib as G2
 import os as _os, random as _rnd, re as _re
-VOCAL = False
+VOCAL = _os.environ.get("VB_VOCAL") == "1"
 
-S = Song("90", "kuchibue", "口笛は改札をすり抜けて（仮）", "The Whistle Slips Through the Gate", 200, 4, "A", "minor", "キュートコアロック（インスト・人間の録音から）")
+S = Song("90", "kuchibue", "全力疾走のバニラ（仮）", "Vanilla at Full Sprint", 200, 4, "A", "minor", "キュートコアロック（ボカロ・人間の録音から）")
 S.kit = "jpop"; S.flags = "--bass finger " + S.flags + " --space hall --space-wet 0.13"   # ドラムは Muldjord の生ドラム（jpop）。Naked はこの曲のサビで点数が大きく下がった（切り出し 6.72 → 7.22）
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.3
 NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"]
@@ -95,6 +95,36 @@ def mel(tr, b, two, t=0, k=1):
     for j, s in enumerate(two): tr.bar(b + j * k, " ".join(tok(x, t, k) for x in s.split()))
 
 
+# ================= 歌（重音テト・キュートで通す。口笛の旋律を歌える高さに下げ、細かい飾りは1文字にまとめた）=================
+# 物語（2026-12-04 人間「曲名を変えよう。なんか、急ぎの曲にして。あと、歌入れよう」）: 夜、コンビニでアイスを2つ買った。家で待つ「きみ」へ、とける前に走って帰る。
+#   はじめは「終電まであと四分」にしたが、「終電バイバイ」（終電の夜）・「日の出まであと2分」（〜まであと〜分）と似るので変えた。
+# 歌詞: 「っ」「ー」は使わない。曲名の言葉（全力疾走・バニラ）は歌わない。比喩: 秒針＝はねるうさぎ。
+def down(two, edit=None): return [" ".join(tok(x, -12) for x in bar_.split()) for bar_ in two]
+VMV = [down(x) for x in VM]
+BMV = [down(BM[0]), [down(BM[1])[0], "G#4:1 A4:3"], down(BM[2]), down(BM[3])]
+HKV = [["D5:0.5 E5:0.5 E5:1! R:0.5 C#5:0.5 B4:0.5 A4:0.5", "G#4:1 A4:0.5 B4:0.5 A4:2"],
+       down(HK[1]), down(HK[2]), [down(HK[3])[0], "B4:1 A4:2 R:1"]]
+KIMEV = ["E5:0.75! E5:0.75! D5:1! C5:0.5! B4:1!", "A4:0.75! C5:0.75! E5:0.5! D5:0.5 A4:1.5!"]
+LYA = {"A1": ["ふくろのなか", "ふたつぶん", "つめたいかけら", "かかえて", "はりのうさぎ", "はねていく", "いそげいそげと", "かぜ",
+              "ひとのなみを", "すりぬけて", "かたをすくめて", "ごめんね", "ほどけたくつ", "そのままで", "まだまにあうよ", "ほら"],
+       "A2": ["まどのあかり", "みえてきた", "あかいしんごう", "まばたき", "こころのおと", "うるさいよ", "ふくろをだいて", "とぶ",
+              "ちいさなほし", "ひとつだけ", "よぞらのすみに", "ひかるよ", "いきがきれて", "もうすこし", "あきらめないで", "ゆけ"]}
+LYB = {"B1": ["あかいいろ", "たちどまる", "こどうがね", "なる", "かぞえたら", "まにあうの", "はやくあおに", ""],
+       "B2": ["ふりむけば", "きょうのこと", "ためいきが", "ふる", "それでもね", "あいたいの", "あおにかわれ", ""]}
+CA = ["かどをまがり", "さかみち", "かけあがれば", "つきが", "ゆれてわらう", "まにあえ", "いまかけぬけて", "ゆけ"]
+CB = ["ひかりのせん", "とびこえ", "にじむねおん", "ながれ", "うさぎのはり", "おいこせ"]
+CC = ["とけるまえに", "とどけて", "まぶしいほど", "ひかれ", "どあのむこう", "まつひと"]
+KIMEL = ["あとすこし", "とどけいま"]
+LYC = {"サビ1": CA + CB + KIMEL, "サビ2": CA + CB + CA[6:] + CC + KIMEL, "最後のサビ": CA + CB + CA[6:] + CC + KIMEL}
+LYQ = [("とまれじかん", "このまま"), ("あまいしずく", "おちる"), ("のばしたてが", "とどくよ"), ("ほしのかずだけ", "ほら")]
+
+
+def vo(b, line, words, t=0, k=1):
+    """歌を1小節（k=2 なら2小節ぶん）置く。音の数と歌詞の拍の数をそろえる"""
+    if not words: return
+    ln = " ".join(tok(x, t, k) for x in line.split()); V.bar(b, ln); LY.bar(b, ln, words)
+
+
 # ================= 音色（14 チャンネル）=================
 WH = S.track("口笛の主題（澄んだ電子の笛の音）", "lead", patch="kfbDreamLead", volume=0.09, pan=0.0, reverb=0.2,
              fx=[LP(6200), DL(0.75, 0.12, 0.22), {"type": "plate", "mix": 0.12}])
@@ -105,12 +135,25 @@ GR = [S.track(f"Rギター{i + 1}弦め", "guitar", **C39(0.16, 0.55, fx=[{"type
 SL, SR = G2.Strummer(GL, S, 9101), G2.Strummer(GR, S, 9102)
 for _st in (SL, SR): _st.gap = 0.0
 LG = S.track("単音のギター（ソロ・39番）", "guitar", **C39(0.28, 0.12, reverb=0.15, fx=[{"type": "delay", "beats": 0.75, "mix": 0.14, "feedback": 0.25}, {"type": "plate", "mix": 0.12}]))
-SAW = [S.track(f"キラキラの和音{i + 1}", "keys", patch="kfbSupersawWide", volume=0.018, pan=0, reverb=0.3, fx=[LP(6500)]) for i in range(4)]
+SAW = [S.track(f"キラキラの和音{i + 1}", "keys", patch="kfbSupersawSwell", volume=0.018, pan=0, reverb=0.3, fx=[LP(6500)]) for i in range(4)]
 AIR = [S.track(f"うすいきらきらのパッド{i + 1}", "pad", patch="surgePadSparkly", volume=0.02, pan=0, reverb=0.5, fx=[LP(6000)]) for i in range(3)]
 BEL = S.track("鈴の分散和音", "lead", patch="kfbBrightBells", volume=0.024, pan=-0.25, reverb=0.35, fx=[DL(0.75, 0.18, 0.28)])
 PIA = [S.track(f"ピアノの和音{i + 1}", "piano", volume=0.06, pan=-0.05, reverb=0.35) for i in range(4)]
 CYM = S.track("シンバルの効果音（逆回し）", "guitar", patch="cymbalFx", volume=0.06, pan=0, modulate=False)
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.04, pan=0, reverb=0.3)
+# 2026-12-04 人間「バニラなんだけど音源4種類ぐらい追加して欲しいかも。シンセ、FXで」→ シンセ2つ・FX 2つを足した
+PIRO = S.track("ピロピロピーン（四角いプラック）", "lead", patch="kfbSquarePluck", volume=0.028, pan=0.3, reverb=0.2, fx=[LP(5800), DL(0.75, 0.24, 0.32)])
+STAB = [S.track(f"のこぎりの一打{i + 1}", "keys", patch="kfbSawStab", volume=0.024, pan=0, reverb=0.18, fx=[LP(6000)]) for i in range(3)]
+DIVE = S.track("効果音（下へもぐるフィルター）", "pad", patch="kfbFilterDive", volume=0.035, pan=0, reverb=0.3)
+SWP = S.track("効果音（場面の変わり目のシュッ）", "guitar", patch="kfbTransitionFx2", volume=0.035, pan=0, reverb=0.3, modulate=False)
+
+
+def pirorin(b, at=2.0, n=8):                                          # 和音の音を16分で駆け上がり、最後の音をのばす（やまびこで残る）
+    v = sorted(voice(S.chords[b], 76, 4)); ts = [m for m in range(64, 92) if m % 12 in {x % 12 for x in v}][:n]
+    PIRO.bar(b, f"R:{at:g} " + " ".join(f"{N(m)}:0.25" for m in ts[:-1]) + f" {N(ts[-1])}:{4 - at - 0.25 * (len(ts) - 1):g}")
+
+
+V = Voice(S, vol=0.17, delay=0.18, bright=0.0, patch="kfbSineLead", low=False)       # 歌の役（歌の版では声に置きかわる）
 
 
 def simple(ch):
@@ -237,8 +280,10 @@ for b in range(S.nb):
     elif n in ("走り出し", "つなぎ"):                    # 街が動き出す: オクターブのリフ → フック
         if (n == "走り出し" and i < 8) or n == "つなぎ":
             riff(b); SR.bar(b, ("D-------D.....D.", "D---D.......D...")[i % 2], G2.triad(simple(ch), None, top_lo=64, top_hi=72, groups=((2, 3, 4),)), feel="down")
+            chords(STAB, b, ("x.....x.........", "x..x............")[i % 2], 62)                     # のこぎりの一打で、リフの頭を強く
             bass(b, "riff", i); drum(b, "two", i, fill="kime1" if (i == 7 and n == "走り出し") else fills_for(i, 8), crash_=i % 4 == 0)
             if n == "つなぎ" and last: swell(b, 2)
+            if i == 7: pirorin(b, at=2.0)
         else:
             j = i - 8
             if j % 2 == 0: mel(WH, b, HK[j // 2])
@@ -246,7 +291,7 @@ for b in range(S.nb):
             chords(SAW, b, "x-------x-------", 66); bells(b, up=i % 2 == 0)
             bass(b, "drive", i); drum(b, "beat", i, fill="stop" if last else fills_for(j, 8), crash_=j % 4 == 0)
     elif n in ("A1", "A2"):                              # 人ごみ: 短く切る和音と「チャッ」（A2 は 16分のシンコペーション）、左はほどいた和音
-        if i % 2 == 0: mel(WH, b, VM[(i // 2) % 4])
+        vo(b, VMV[(i // 2) % 4][i % 2], LYA[n][i])
         if n == "A1":
             gtr(b, None, G_STAB[i % 2], left=False)
             if i >= 8: garp(b, ("0-1-2-1-3-2-1-2-", "0-2-1-2-3-1-2-1-")[i % 2], who="L")
@@ -257,25 +302,26 @@ for b in range(S.nb):
         bass(b, "verse", i)
         drum(b, "light" if n == "A1" else "ride", i, fill=fills_for(i, L), crash_=i in (0, 8))
     elif n in ("B1", "B2"):                              # 赤信号: のばして響かせる和音、フロアタムの刻み。最後の1拍は全員止まる
-        if i % 2 == 0: mel(WH, b, BM[i // 2])
+        vo(b, BMV[i // 2][i % 2], LYB[n][i])
         if not last: gtr(b, G_RING, "D-------D-------" if i % 2 == 0 else "D---d---D-------")
         else: gtr(b, "D-d-D-d-D-d-....", "D-d-D-d-D-d-....")
         chords(AIR, b, "x---------------", 62) if i % 2 == 0 else None
         if i >= 4: chords(SAW, b, "x-------x-------" if not last else "x-------x---....", 64)
         bass(b, "stop" if last else "half", i)
         drum(b, "floor" if i < 6 else "beat", i, fill="stop" if last else ("lin4" if i == 3 else None), crash_=i == 0)
-        if last: swell(b, 1)
+        if last: swell(b, 1); DIVE.bar(b, "R:1 C4:3")                                                     # サビの前に、下へもぐる音
         if i == L - 2: RIS.bar(b, "C4:8")
     elif n.startswith("サビ") or n == "最後のサビ":       # 改札をすり抜けて走る: 8分のダウン。終わりの2小節は全員でキメ
         t = 1 if n == "最後のサビ" else 0; j = i % 8; kime = i >= L - 2
-        if j % 2 == 0 and not kime: mel(WH, b, HK[j // 2], t=t)
-        elif kime and i == L - 2: WH.bar(b, " ".join(tok(x, t) for x in "E6:0.75! E6:0.75! D6:1! C6:0.5! B5:1!".split()))
-        elif kime: WH.bar(b, " ".join(tok(x, t) for x in "A5:0.75! C6:0.75! E6:0.5! E6:0.5 A6:1.5!".split()))
-        if (n != "サビ1" and i >= 8 and j % 2 == 0 and not kime): mel(LG, b, HK[j // 2], t=t - 12)          # 単音のギターがフックを低く重ねる
+        if not kime: vo(b, HKV[j // 2][j % 2], LYC[n][i], t=t)
+        else: vo(b, KIMEV[i - (L - 2)], LYC[n][i], t=t)                                                  # キメも歌う
         if kime: gtr(b, G_KIME[i - (L - 2)], G_KIME[i - (L - 2)], feel=16)
         elif n == "サビ2" and 8 <= i < 16: gtr(b, G_DRIVE[i % 2], G_SYNC[i % 2], fr=16)
         else: gtr(b, G_DRIVE[i % 2], G_DRIVE[(i + 1) % 2])
         chords(SAW, b, ("x-------x-------", "x-----x-----x---")[i % 2] if not kime else "x..x..x...x.x...", 66)
+        if kime: chords(STAB, b, "x..x..x...x.x...", 64)                                                 # キメはのこぎりの一打もそろえる
+        elif j in (3, 7) and i >= 8: pirorin(b, at=2.5, n=6)                                               # 歌の句の終わりのすきまで「ピロピロピーン」
+        if i == 0: SWP.bar(b, "C4:2 R:2")
         if not kime: bells(b, "x.x.x.x.x.x.x.x." if i % 2 == 0 else "x.x.x.x.x.......", up=i % 2 == 0)
         if kime: BASS.bar(b, (f"{N(broot(ch))}:0.75! {N(broot(ch))}:0.75! {N(broot(ch))}:1! {N(broot(ch) + 12)}:0.5! {N(broot(ch))}:1!",
                               f"{N(broot(ch))}:0.75! {N(broot(ch))}:0.75! {N(broot(ch))}:0.5! {N(broot(ch))}:0.5 {N(broot(ch) + 12)}:0.5! {N(broot(ch) + 7)}:1!")[i - (L - 2)])
@@ -291,9 +337,11 @@ for b in range(S.nb):
         if rnd_ == 0: gtr(b, "D-------D.....D." if j % 2 == 0 else "D...x...D...x...", "D---------------" if j % 2 == 0 else None, right=j % 2 == 0)
         else: gtr(b, G_DRIVE[i % 2], G_SYNC[i % 2], fr=16)
         if rnd_ > 0: chords(SAW, b, "x-------x-------", 64)
+        if j == 3: pirorin(b, at=2.0)
+        if i == 0: SWP.bar(b, "C4:2 R:2")
         bass(b, "push" if rnd_ > 0 else "drive", i); drum(b, "two" if rnd_ != 1 else "beat", i, fill=fills_for(i, L), crash_=i % 8 == 0)
     elif n == "静けさ":                                 # ホームでひと息: ピアノとほどいた和音、口笛はフックを半分の速さで
-        if i % 4 == 0: mel(WH, b, HK[i // 4], k=2)
+        if i % 4 == 0: vo(b, HKV[i // 4][0], LYQ[i // 4][0], k=2); vo(b + 2, HKV[i // 4][1], LYQ[i // 4][1], k=2)     # ささやくように、半分の速さ
         chords(PIA, b, ("x-------x-------", "x---x---x-------")[i % 2], 62); chords(AIR, b, "x---------------", 64) if i % 2 == 0 else None
         garp(b, ("0-1-2-3-2-1-2-3-", "0-2-1-3-2-4-3-1-")[i % 2]); bass(b, "whole", i)          # 鳴りを切らさない（場面の中で急に小さくしない）
         if i >= 8: drum(b, "rim", i, fill="lin4" if last else None)
@@ -308,15 +356,16 @@ for b in range(S.nb):
         BASS.bar(b, f"{N(broot(ch))}:4" if i < 2 else " ".join(f"{N(broot(ch))}:0.5" for _ in range(8)))
         D.set(b, "X...............", ("....X.......X...", "..X...X...X...X.", "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxXXXXX")[i], NO)
         if i == 2: RIS.bar(b, "C4:8")
-        if i == 3: swell(b, 2); chords(SAW, b, "x---------------", 64)
+        if i == 3: swell(b, 2); chords(SAW, b, "x---------------", 64); DIVE.bar(b, "C4:4")
     elif n == "終わり":                                 # ドアが閉まり、口笛だけが残る
         if i < 8:
-            if i % 2 == 0: mel(WH, b, HK[i // 2], t=1)
+            if i % 2 == 0 and i < 6: mel(WH, b, HK[i // 2], t=1)
             if i < 2: gtr(b, G_DRIVE[i % 2], "D---------------"); bass(b, "drive", i); drum(b, "beat", i, crash_=i == 0)
             elif i < 4: gtr(b, "D-------D-------", None, right=False); bass(b, "half", i); drum(b, "half", i)
             elif i < 6: garp(b, "0-1-2-3-2-1-2-3-"); chords(AIR, b, "x---------------", 64) if i == 4 else None
             elif i == 6: garp(b, "0-1-2-3---------")
-        elif i == 8: WH.bar(b, " ".join(tok(x, 1) for x in "D6:0.5 E6:0.5 E6:3".split()))
+        if i == 7: vo(b, "E5:0.5 D5:0.5 C5:1 A4:2", "ただいま", t=1)                    # 歌の最後のことば
+        if i == 8: WH.bar(b, " ".join(tok(x, 1) for x in "D6:0.5 E6:0.5 E6:3".split()))
         if i == 9: SR.end(b)
 SL.end(S.nb); SR.end(S.nb)
 
@@ -324,17 +373,27 @@ S.fade_out = 0
 S.desc = ("仮: インスト。アニメ調のキュートコアロック・200・イ短調（最後のサビは半音上）。人間の録音（口笛・1分26秒）の旋律の形を元に、聞きやすく作り直した旋律が主題。"
           "ギターは見本の39番で、オクターブのリフ・8分のダウン・短く切る和音・16分のシンコペーション・ほどいた和音・単音のソロ。"
           "サビの終わりは全員のキメ、Bメロの最後は1拍止まる。ドラムは Naked Drums、空間はディレイ・プレート・逆回しのシンバル・ホール。自作")
-V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
 
-from vt3x_lib import load, save
+from vt3x_lib import load, save, backing, remark, std_mark, vocal_polish, voice_by_scene, sing_ends
 path = sys.argv[1]
 js = load(path); print("  ギターの強さ:", SL.velocity(js) + SR.velocity(js)); save(path, js)
+if VOCAL:
+    backing(path, 0.9)                                                    # 伴奏は 0.9 倍（人間 2026-11-13）
+    remark(path, S, std_mark(("chorus",)))
+    remark(path, S, lambda x: x["mark"].replace("!", "").replace("?", ""))
+    vocal_polish(path, S, {"verse": 10, "bridge": 14, "pre": 12, "chorus": 16, "outro": 10, "break": 6, "drop": 8, "solo": 8, "intro": 8},
+                 scoop=0.14, slash=0.4, vib_min_beats=1.5, vib_start=0.4, auto=0.55, breaths=0.0)
+    voice_by_scene(path, S, {}, default="cute")                           # 1曲通してキュートの声
+    sing_ends(path, S, human=0.55)
+    js = load(path)
+    for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
+    save(path, js)
 js = load(path); drum_center(js); js["human"] = 0.38; js["guitarWobble"] = False; js["swing16"] = 0.0; js["grooveFeel"] = "tight"
 js.setdefault("drumMix", {}).setdefault("kick", {})["level"] = 0.9
 js["drumMix"].setdefault("snare", {})["reverb"] = 0.22                    # スネアにだけ響きを足して、空間の奥行き
 js["drumMix"].setdefault("tom", {})["spread"] = 0.7
 js["rit"] = {"bar": S.nb - 3, "bars": 3, "to": 0.7}
 for p_ in js["parts"]: p_["notes"] = " ".join(x for x in p_.get("notes", "").split() if not _re.match(r"^R:0(\.0*)?$", x))   # 丸めで長さ0になった休み
-js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
+js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and (not VOCAL or p_.get("patch") != "kfbSineLead")]
 save(path, js)
