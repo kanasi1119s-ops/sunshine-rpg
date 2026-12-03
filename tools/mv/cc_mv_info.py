@@ -6,6 +6,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cc_mv_songs import SONGS
 
 INFO = {
+ "SC01": dict(genre="City Pop × Funk Electro", bpm="105 BPM",
+   story=("夜、送れないメッセージを書いては消す。「元気？」と打ちはじめ、思い出があふれ、消して打ち直し、送信ボタンに指をのせて——やめる。それでも好きだった。最後は下書きに保存して、画面を閉じる。",
+          "Late at night, she writes a message she can't send. \"How are you?\" — memories pour out, she deletes, retypes, rests a finger on the send button... and stops. Still, she cared. In the end it's saved as a draft, and the screen goes dark."),
+   visual=("下の計器は、主旋律の音1つで1文字ずつ増える下書き（カーソルは曲の高い刻みの音で点滅）、指が近づくと輪が縮む送信ボタン、打つ速さ。",
+           "Below: a draft that grows one character per melody note (the cursor blinks with the high synth stabs), a send button whose rings tighten as the finger gets close, and the typing speed."),
+   tags_ig="#オリジナル曲 #instrumental #citypop #funk #MIDI",
+   tags_yt="オリジナル曲, MIDI, インスト, instrumental, City Pop, シティポップ, Funk, 下書き, saved as draft"),
  "CC03": dict(genre="Kawaii Future Bass × Cutecore", bpm="128 BPM",
    story=("登校の朝、ストローから飛んだシャボン玉を追いかけて、寄り道ばかり。信号で止まって、公園で見つけて、時計を見たら8時29分。最後は校門にすべりこむ。",
           "On the way to school, she chases soap bubbles blown from a straw — the corner, a red light, a park bench. Then the clock says 8:29, and she slides through the gate just in time."),
@@ -119,7 +126,8 @@ Original instrumental「{en}」
 """
 
 if __name__ == "__main__":
-    for code in INFO:
+    import sys as _s
+    for code in (_s.argv[1:] or INFO):
         for tg in INFO[code]["tags_ig"].split(): pass
         assert len(INFO[code]["tags_ig"].split()) <= 5, code
         p = f"/mnt/user-data/outputs/{code} {SONGS[code]['title_jp']} 動画情報.txt"

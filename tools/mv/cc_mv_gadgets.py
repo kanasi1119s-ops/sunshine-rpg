@@ -471,7 +471,60 @@ def sleepdepth(im, d, b, X):
     px, py = pts[min(119, k)]; d.ellipse((px - 6, py - 6, px + 6, py + 6), fill=P["hot"])
     v = float(X.RSM[X.col_at(X.t)]); txt(d, X, (b[0] + 24, b[3] - 30), f"DEPTH {int((1 - v) * 100):3d}%   BLINK x{X.count(X.KICK, X.t):04d}", 13)
 
-GADGETS = dict(bowl=bowl, gauge=gauge, forecast=forecast, soapwand=soapwand, schoolclock=schoolclock, signal=signal, windkey=windkey, waltz6=waltz6, nightsky=nightsky,
+# ======================= SC01 下書きのまま =======================
+DRAFT_TEXT = "元気？ひさしぶり。このまえの写真、まだ持ってるよ。あのね、ずっと言えなかったことがあって"
+def draftbox(im, d, b, X):
+    """下書き: 主旋律の1音で1文字ずつ打つ。消す場面では1文字ずつ消える。カーソルは「カーソルの点滅」の音で光る"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; gp = X.C["gp"]
+    typing = set(gp.get("type", ())); erase = set(gp.get("erase", ())); n = 0
+    for i, nm_ in enumerate(X.NM):
+        s0 = X.SEC_T[i]; s1 = X.SEC_T[i + 1] if i + 1 < len(X.SEC_T) else 1e9
+        if s0 > t: break
+        k = X.count(X.EVM, min(t, s1)) - X.count(X.EVM, s0)
+        if nm_ in typing: n += k
+        elif nm_ in erase: n -= k * 2
+        n = max(0, min(n, len(DRAFT_TEXT)))
+    saved = X.nm in gp.get("saved", ())
+    d.rounded_rectangle((x0, y0 + 6, x1, y1 - 40), 18, fill=P["card"], outline=P["line"], width=2)
+    fnt = X.f(X.JPM, 26); s = DRAFT_TEXT[:n]; lines = []; cur = ""
+    for ch in s:
+        if d.textlength(cur + ch, font=fnt) > x1 - x0 - 44: lines.append(cur); cur = ""
+        cur += ch
+    lines.append(cur); lines = lines[-3:]
+    for q, ln in enumerate(lines): d.text((x0 + 20, y0 + 22 + q * 38), ln, font=fnt, fill=P["ink"])
+    on = X.note_at(X.SPN, t) is not None or (int(t * 2) % 2 == 0 and not saved)
+    if on and not saved:
+        cx = x0 + 22 + d.textlength(lines[-1], font=fnt); cy = y0 + 22 + (len(lines) - 1) * 38
+        d.rectangle((cx, cy + 2, cx + 4, cy + 34), fill=P["hot"])
+    if n == 0 and not on: d.text((x0 + 24, y0 + 22), "メッセージを入力", font=fnt, fill=P["sub"])
+    txt(d, X, (b[0] + 24, b[3] - 30), "SAVED TO DRAFTS" if saved else f"CHARS {n:03d} / {len(DRAFT_TEXT):03d}", 14, P["hot"] if saved else P["ink"])
+def sendbtn(im, d, b, X):
+    """送信ボタン: 指が近づく場面で、ボタンのまわりの輪が縮む。押さずに離れる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; gp = X.C["gp"]; near = X.nm in gp.get("near", ()); back = X.nm in gp.get("back", ())
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2 - 16; R = min(x1 - x0, y1 - 40 - y0) / 2 - 4; r = R * 0.5
+    i = X.si; s0 = X.SEC_T[i]; s1 = X.SEC_T[i + 1] if i + 1 < len(X.SEC_T) else s0 + 10; u = (t - s0) / max(0.1, s1 - s0)
+    dist = 1 - u * 0.92 if near else (0.08 + u * 0.9 if back else 1.0)
+    pulse = X.env(X.KICK, t, 0.18)
+    for q in range(3):
+        rr = r + (R - r) * (0.25 + 0.75 * dist) * (0.45 + q * 0.275); d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=X.lerp(P["grid"], P["acc"], (1 - dist) * 0.8), width=2)
+    rr = r * (1 + pulse * 0.05); d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=P["acc"] if not near else X.lerp(P["acc"], P["hot"], 1 - dist))
+    d.polygon([(cx - r * 0.42, cy - r * 0.36), (cx + r * 0.5, cy), (cx - r * 0.42, cy + r * 0.36), (cx - r * 0.22, cy)], fill=(255, 255, 255))
+    lab = "HOVERING..." if near and dist < 0.4 else "PULLED BACK" if back else "SEND?"
+    txt(d, X, (b[0] + 24, b[3] - 30), f"{lab}   SENT 0", 15, P["hot"] if near else P["ink"])
+def typespeed(im, d, b, X):
+    """打つ速さ: 主旋律とこたえる音の数を、1秒ごとの文字の速さにして流す"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; nb = 32; span = 8.0; w = (x1 - x0) / nb; vals = []
+    cnt = lambda a: X.count(X.EVM, a) + X.count(X.EVA, a)
+    for q in range(nb):
+        a = t - span + span * q / nb; vals.append(cnt(a + span / nb) - cnt(a))
+    mx = max(4, max(vals))
+    for q, v in enumerate(vals):
+        h = (y1 - y0 - 70) * v / mx; c = X.lerp(P["soft"], P["acc"], v / mx)
+        d.rectangle((x0 + q * w + 2, y1 - 44 - h, x0 + (q + 1) * w - 2, y1 - 44), fill=c)
+    cpm = int(sum(vals[-8:]) / (span / 4) * 60)
+    big(d, X, (x1 - 6, y0 + 2), f"{cpm}", 30, P["hot"], anchor="ra"); txt(d, X, (b[0] + 24, b[3] - 30), "KEYSTROKES / MIN", 14)
+
+GADGETS = dict(draftbox=draftbox, sendbtn=sendbtn, typespeed=typespeed, bowl=bowl, gauge=gauge, forecast=forecast, soapwand=soapwand, schoolclock=schoolclock, signal=signal, windkey=windkey, waltz6=waltz6, nightsky=nightsky,
                milk=milk, sweet=sweet, battery=battery, gear7=gear7, conveyor=conveyor, lamps=lamps, diary=diary, ecg=ecg, mailbox=mailbox, meteors=meteors, wishes=wishes,
                constellation=constellation, bell=bell, penguins=penguins, sirenwave=sirenwave, escapestaff=escapestaff, keyboard=keyboard, hideseek=hideseek,
                sheep=sheep, moonphase=moonphase, sleepdepth=sleepdepth)

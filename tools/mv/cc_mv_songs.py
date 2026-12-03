@@ -213,3 +213,24 @@ SONGS["CC12"] = dict(
     slow=("しずかな部屋", "まぶたが重い", "まぶたが重い2", "おやすみ", "夢の入口"), tint=((25, 25, 55), (220, 215, 240)), tintname="DREAM", wfx="sleep", log="line", roll="scatter", mix="radar",
     bot="mirror", trans="fade", bgpat="diag", box="round", label="outline", wordfont="serif", wordpos=0.66, jpside="right", wclock=clock(22, 40, 3), monop=0.2, mosp=0.1, tintp=0.5,
     flashbg=(60, 10, 40), crf=26)
+
+# 2026-12-03 人間「下書きのままにのインスタ用動画を作成して」→ SC01（シティポップ × ファンク・エレクトロ）。
+#   物語（夜、送れないメッセージを書いては消す）に合わせて、下書き・送信ボタン・打つ速さの計器を新しく作った
+SONGS["SC01"] = dict(
+    mp3="/mnt/user-data/outputs/vt3/all/SC01 下書きのまま（BGM・仮）v1.mp3", json=VB + "sc-01-shitagaki-v1.json", title_en="SAVED AS DRAFT", title_jp="下書きのまま",
+    tech="CITY POP × FUNK ELECTRO  ·  105 BPM  ·  B MAJOR (E ⇄ G#m)  ·  FM E.PIANO / ROUND SYNTH  ·  NO VOCALS",
+    main=("まるい音のシンセ",), ans=("電子ピアノ（右手・主題）1",), sp=("カーソルの点滅",), mainname="SYNTH",
+    en={"点滅": "CURSOR BLINK", "書き出し": "FIRST WORDS", "フック": "HOOK", "書きたいこと": "WHAT I WANT TO SAY", "ドロップ1": "DROP 1", "消す1": "DELETE", "ほんとうの一行": "THE TRUE LINE",
+        "迷い": "HESITATION", "送信ボタン": "SEND BUTTON", "ドロップ2": "DROP 2", "やめる": "NEVER MIND", "それでも": "STILL", "保存": "SAVE"},
+    word={"点滅": "|", "書き出し": "hey...", "フック": "@元気？", "書きたいこと": "so much\nto say", "ドロップ1": "type\ntype", "消す1": "delete", "ほんとうの一行": "the\ntruth",
+          "迷い": "should I?", "送信ボタン": "@送信", "ドロップ2": "almost", "やめる": "never\nmind", "それでも": "still...", "保存": "@下書き"},
+    fxsec={"点滅": 0.3, "書き出し": 0.5, "フック": 0.8, "書きたいこと": 0.6, "ドロップ1": 0.9, "消す1": 0.4, "ほんとうの一行": 0.7, "迷い": 0.3, "送信ボタン": 0.8, "ドロップ2": 1.0,
+           "やめる": 0.3, "それでも": 0.7, "保存": 0.2},
+    warmsec={"それでも": 0.5, "保存": 0.4},
+    pal=dict(page=(244, 245, 250), acc=(70, 90, 180), hot=(235, 95, 130), ans=(70, 175, 190), soft=(222, 228, 248), flash=(255, 236, 245)),
+    layout="C", mirror=True, labels=dict(WIN="WINDOW / LATE NIGHT", G1="DRAFT", G2="SEND?", G3="TYPING SPEED", LOG="DRAFT LOG / WHOLE SONG", ROLL="SYNTH / E.PIANO", BOT="SPECTRUM / WATERFALL"),
+    gadgets=("draftbox", "sendbtn", "typespeed"),
+    gp=dict(type=("書き出し", "書きたいこと", "ほんとうの一行", "それでも"), erase=("消す1", "やめる"), saved=("保存",), near=("送信ボタン",), back=("やめる",)),
+    srcw=dict(scene=2, line=2, print=2, sticker=2), seed=6101, first={"点滅": ("line", "face"), "送信ボタン": ("print", "frame"), "保存": ("scene", "all")},
+    slow=("点滅", "迷い", "やめる", "保存"), tint=((25, 30, 70), (240, 225, 250)), tintname="SCREEN", wfx="dust", log="blocks", roll="roll", mix="radar", bot="waterfall", trans="fade",
+    bgpat="v", box="cut", label="fill", wordfont="sans", wordpos=0.56, wclock=clock(1, 12, 3), monop=0.16, mosp=0.12, tintp=0.45, flashbg=(250, 235, 245))
