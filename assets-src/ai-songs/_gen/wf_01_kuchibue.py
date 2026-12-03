@@ -52,6 +52,7 @@ scene("溜め", 4, "break", ["Bbmaj7", "Bbmaj7", "E7", "E7"])
 scene("最後のサビ", 24, "chorus", [tp(c, 1) for c in CH * 3])
 scene("終わり", 10, "outro", [tp(c, 1) for c in HKC] + ["Bb", "Bb"])
 
+S.plain_scenes = tuple(SC)       # キックを自動でばらさない（kick_vary・spice を止める。人間「キックがバラバラすぎて聞きにくい」2026-12-04）。手数は台本の型とフィルで出す
 D = S.drumkit(); LY = Lyrics(S); NO = "." * 16
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "pingpong", "beats": beats, "mix": mix, "feedback": fb}
@@ -209,14 +210,16 @@ def bass(b, kind, i=0):
 
 # ================= ドラム（Naked Drums。アクセント X・ふつう x・ゴースト o）=================
 LIB = Library(seed=9101); TR = _rnd.Random(9101)
-GR_ = {   # 2026-12-04 人間「Aだとドラムの手数が足りないかな」→ キックの重ね打ち・ゴーストのスネア・開くハイハット・ライドのベルを増やした
-    "two": [dict(k="X.....x.X...x.x.", s="....X..o....X..o", h="X.x.x.x.X.x.x.xO"), dict(k="X.x.....X.x...x.", s="....X..o.o..X.oo", h="X.x.x.xOX.x.x.x.")],
-    "beat": [dict(k="X.x...x.X.x..x..", s="....X..o.o..X..o", h="X.x.x.x.X.x.x.xO"), dict(k="X.....xxX.x...x.", s="....X..o..o.X.o.", h="X.x.X.x.X.x.X.x.")],
-    "ride": [dict(k="X..x..x.X.x..x..", s="....X..o.o..X..o", h=NO, c="r.r.u.r.r.r.u.r."), dict(k="X.x...x.X..x.x..", s="....X..o..o.X.o.", h=NO, c="u.r.r.r.u.r.r.r.")],
-    "light": [dict(k="X.....x...x.x...", s="....x..o.o..x..o", h="x.x.x.x.x.x.x.xO"), dict(k="X.x.....X...x...", s="....x..o....x.oo", h="x.x.x.xOx.x.x.x.")],
-    "half": [dict(k="X.........x.x...", s="........X.....o.", h="x.x.x.x.x.x.x.x."), dict(k="X.....x...x.....", s="..o.....X..o..o.", h="x.x.x.x.x.x.x.xO")],
-    "floor": [dict(k="X.......X.x.....", s="..o.....X..o....", h=NO, t="4.4.4.4.4.4.4.4."), dict(k="X.....x.X.......", s="........X.o...o.", h=NO, t="4.4.4.4.4.4.3.3.")],
-    "rim": [dict(k="X.......x.......", s=NO, h=NO, c="r.r.r.r.r.r.r.r."), dict(k="X.....x.x.......", s=NO, h=NO, c="r.r.r.r.r.r.r.r.")],
+GR_ = {   # 2026-12-04 人間「キックのパターンがもう少し良いのないかな？バラバラすぎて聞きにくい。ドコドコもあるといいな」
+    #   → キックは場面ごとに1つの型にそろえる（2小節とも同じ）。手数はスネアのゴースト・ハイハット・フィルで出す。サビの後半と最後のサビは「ドコドコ」（8分の連打）
+    "two": [dict(k="X.x.....X.x.....", s="....X..o....X..o", h="X.x.x.x.X.x.x.xO"), dict(k="X.x.....X.x.....", s="....X..o.o..X.oo", h="X.x.x.xOX.x.x.x.")],
+    "beat": [dict(k="X.....x.X.....x.", s="....X..o.o..X..o", h="X.x.x.x.X.x.x.xO"), dict(k="X.....x.X.....x.", s="....X..o..o.X.o.", h="X.x.X.x.X.x.X.x.")],
+    "doko": [dict(k="X.x.X.x.X.x.X.x.", s="....X.......X...", h=NO, c="C...r.r.u.r.r.r."), dict(k="X.x.X.x.X.x.X.x.", s="....X..o....X..o", h=NO, c="u.r.r.r.u.r.r.r.")],
+    "ride": [dict(k="X.......X.x.....", s="....X..o.o..X..o", h=NO, c="r.r.u.r.r.r.u.r."), dict(k="X.......X.x.....", s="....X..o..o.X.o.", h=NO, c="u.r.r.r.u.r.r.r.")],
+    "light": [dict(k="X.......X.x.....", s="....x..o.o..x..o", h="x.x.x.x.x.x.x.xO"), dict(k="X.......X.x.....", s="....x..o....x.oo", h="x.x.x.xOx.x.x.x.")],
+    "half": [dict(k="X.........x.....", s="........X.....o.", h="x.x.x.x.x.x.x.x."), dict(k="X.........x.....", s="..o.....X..o..o.", h="x.x.x.x.x.x.x.xO")],
+    "floor": [dict(k="X.......X.......", s="..o.....X..o....", h=NO, t="4.4.4.4.4.4.4.4."), dict(k="X.......X.......", s="........X.o...o.", h=NO, t="4.4.4.4.4.4.3.3.")],
+    "rim": [dict(k="X.......X.......", s=NO, h=NO, c="r.r.r.r.r.r.r.r."), dict(k="X.......X.......", s=NO, h=NO, c="r.r.r.r.r.r.r.r.")],
 }
 LIN8 = ["SK1KSK4K", "1K2K4KSN", "SS1K22K4", "SKS1K2K4", "1S2S4KKN"]
 LIN4 = ["SK1K", "1K4K", "SS4K", "K2K4", "S1S4"]
@@ -283,7 +286,7 @@ for b in range(S.nb):
         if (n == "走り出し" and i < 8) or n == "つなぎ":
             riff(b); SR.bar(b, ("D-------D.....D.", "D---D.......D...")[i % 2], G2.triad(simple(ch), None, top_lo=64, top_hi=72, groups=((2, 3, 4),)), feel="down")
             chords(STAB, b, ("x.....x.........", "x..x............")[i % 2], 62)                     # のこぎりの一打で、リフの頭を強く
-            bass(b, "riff", i); drum(b, "two", i, fill="kime1" if (i == 7 and n == "走り出し") else fills_for(i, 8), crash_=i % 4 == 0)
+            bass(b, "riff", i); drum(b, "two" if i < 4 else "doko", i, fill="kime1" if (i == 7 and n == "走り出し") else fills_for(i, 8), crash_=i % 4 == 0)
             if n == "つなぎ" and last: swell(b, 2)
             if i == 7: pirorin(b, at=2.0)
         else:
@@ -328,7 +331,7 @@ for b in range(S.nb):
         if kime: BASS.bar(b, (f"{N(broot(ch))}:0.75! {N(broot(ch))}:0.75! {N(broot(ch))}:1! {N(broot(ch) + 12)}:0.5! {N(broot(ch))}:1!",
                               f"{N(broot(ch))}:0.75! {N(broot(ch))}:0.75! {N(broot(ch))}:0.5! {N(broot(ch))}:0.5 {N(broot(ch) + 12)}:0.5! {N(broot(ch) + 7)}:1!")[i - (L - 2)])
         else: bass(b, "drive" if i % 4 < 2 else "push", i)
-        kind = "beat" if (n == "サビ1" or i < 8) else "ride" if i < L - 8 else "beat"
+        kind = "beat" if (i < 8 and n != "最後のサビ") else "doko"                                         # 後半は「ドコドコ」
         drum(b, kind, i, fill=("kime0", "kime1")[i - (L - 2)] if kime else fills_for(i, L - 2), crash_=(i % 4 == 0 and not kime))
         if i == L - 3 and n != "最後のサビ": swell(b, 2)
     elif n == "間奏":                                    # 口笛とギターのおいかけっこ（口笛2小節 → 単音のギター2小節）
@@ -341,7 +344,7 @@ for b in range(S.nb):
         if rnd_ > 0: chords(SAW, b, "x-------x-------", 64)
         if j == 3: pirorin(b, at=2.0)
         if i == 0: SWP.bar(b, "C4:2 R:2")
-        bass(b, "push" if rnd_ > 0 else "drive", i); drum(b, "two" if rnd_ != 1 else "beat", i, fill=fills_for(i, L), crash_=i % 8 == 0)
+        bass(b, "push" if rnd_ > 0 else "drive", i); drum(b, ("two", "beat", "doko")[rnd_], i, fill=fills_for(i, L), crash_=i % 8 == 0)
     elif n == "静けさ":                                 # ホームでひと息: ピアノとほどいた和音、口笛はフックを半分の速さで
         if i % 4 == 0: vo(b, HKV[i // 4][0], LYQ[i // 4][0], k=2); vo(b + 2, HKV[i // 4][1], LYQ[i // 4][1], k=2)     # ささやくように、半分の速さ
         chords(PIA, b, ("x-------x-------", "x---x---x-------")[i % 2], 62); chords(AIR, b, "x---------------", 64) if i % 2 == 0 else None
@@ -356,7 +359,7 @@ for b in range(S.nb):
     elif n == "溜め":                                   # 電車が来る: スネアがだんだん細かく、ギターは8分で刻み始める
         gtr(b, G_RING if i < 2 else "D-d-D-d-D-d-D-d-", left=i >= 1)
         BASS.bar(b, f"{N(broot(ch))}:4" if i < 2 else " ".join(f"{N(broot(ch))}:0.5" for _ in range(8)))
-        D.set(b, "X...............", ("....X.......X...", "..X...X...X...X.", "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxXXXXX")[i], NO)
+        D.set(b, ("X...............", "X.......X.......", "X.x.X.x.X.x.X.x.", "XxXxXxXxXxXxXxXx")[i], ("....X.......X...", "..X...X...X...X.", "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxXXXXX")[i], NO)   # キックもだんだんドコドコに
         if i == 2: RIS.bar(b, "C4:8")
         if i == 3: swell(b, 2); chords(SAW, b, "x---------------", 64); DIVE.bar(b, "C4:4")
     elif n == "終わり":                                 # ドアが閉まり、口笛だけが残る
