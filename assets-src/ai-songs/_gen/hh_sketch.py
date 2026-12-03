@@ -103,7 +103,11 @@ SK = {
          chpat=("x..x..x...x.x...", "x..x......x..x..")),
 }
 C = SK[K]
-S = Song(str(90 + K), f"sketch-{C['slug']}", f"{C['title']}（スケッチ・仮）", C["en"], 120, 4, C["sec"][0][4].rstrip("m"), "minor" if C["sec"][0][4].endswith("m") else "major",
+# 2026-12-03 2回め: 人間「全部テンポ早めの曲にして、ピアノや、キーボードの音をメインにして。手数多めでしっかり流れるようなメロディにして」
+BPM = {1: 152, 2: 140, 3: 165, 4: 145, 5: 158, 6: 170, 7: 160, 8: 174, 9: 148, 10: 162}[K]
+MAIN = {1: 'piano', 2: 'surgeKeysFmEPiano135', 3: 'kfbDxGlassEp', 4: 'surgeKeysDxEp', 5: 'kfbAnalogKeys', 6: 'kfbToyPiano', 7: 'piano', 8: 'kfbOdinToyPiano', 9: 'kfbDxTineEp', 10: 'kfbDxPluck'}[K]
+C["sec"] = [(a, max(1, round(n * BPM / 120)) if r in ("verse", "drop") else n, r, c, k) for a, n, r, c, k in C["sec"]]
+S = Song(str(90 + K), f"sketch-{C['slug']}", f"{C['title']}（スケッチ・仮）", C["en"], BPM, 4, C["sec"][0][4].rstrip("m"), "minor" if C["sec"][0][4].endswith("m") else "major",
          "Kawaii future bass × ヒップホップ（30秒のスケッチ・インスト）")
 S.no_depth = True; S.kit = "naked"; S.open_hat_vol = 0.2; S.flags = S.flags + " --space room --space-wet 0.1"
 KEYOF = {}
@@ -116,8 +120,8 @@ D = S.drumkit(); LY = Lyrics(S)
 def T(name, patch, vol, pan=0.0, rv=0.2, mono=False, fx=None, **kw):
     if patch == "piano": return S.track(name, "piano", volume=vol * 1.25, pan=pan, reverb=rv, mono=mono, sustain=0.6, **kw)
     return S.track(name, "lead" if mono else "keys", patch=patch, volume=vol, pan=pan, reverb=rv, mono=mono, fx=fx if fx is not None else [LP(6000)], **kw)
-LEAD = T("主役の旋律", C["lead"], 0.066, 0.0, 0.2, True, [LP(6000), DL(0.75, 0.12, 0.22)])
-LEAD2 = T("主役の旋律（ノリを覚えたあと）", C["lead"], 0.066, 0.0, 0.2, True, [LP(6000), DL(0.75, 0.12, 0.22)]) if K == 10 else None
+LEAD = T("主役の旋律（鍵盤・右手）", MAIN, 0.07, 0.04, 0.18, True, [LP(7000), DL(0.75, 0.08, 0.18)])
+LEAD2 = T("主役の旋律（ノリを覚えたあと）", MAIN, 0.07, 0.04, 0.18, True, [LP(7000), DL(0.75, 0.08, 0.18)]) if K == 10 else None
 if K == 10: LEAD.spec["swing"] = 0; LEAD.spec["swing16"] = 0                      # ロボット: まっすぐ（はねない）
 ANS = T("こたえる音", C["ans"], 0.045, -0.24, 0.26, True, [LP(6200), DL(0.5, 0.14, 0.22)])
 KEYS = T("鍵盤の早弾き", C["keys"], 0.058, 0.16, 0.2, True, [LP(7000)])
@@ -146,6 +150,42 @@ def line(tr, b, pat, steps, lo=67, hi=88):
     z = next(k for k, m in enumerate(L) if m >= lo and m % 12 == root) if any(m >= lo and m % 12 == root for m in L) else next(k for k, m in enumerate(L) if m >= lo)
     st = [int(x) for x in steps.split()]; it = iter(st * 4)
     tr.bar(b, grid(pat, lambda i: max(L[0], min(L[max(0, min(len(L) - 1, z + next(it)))], hi + 4))))
+def fill_path(a, c, n, top, seed):
+    """a から n 個の音（となり・1つとばし）で進み、最後は c のとなりに着く。同じ音は続けない。上がって下りる弧になるよう、ときどき目標の先まで行って戻る"""
+    rnd = random.Random(seed * 7 + a * 3 + c)
+    def go(x, k, prev):
+        if k == 0: return [] if (n == 0 or abs(c - x) in (1, 2)) else None
+        dirs = [1 if c > x else -1 if c < x else rnd.choice((1, -1))]; dirs.append(-dirs[0])
+        for d in dirs:
+            for st in (1, 2):
+                y = x + d * st
+                if y < 0 or y >= top or y == prev or (k == 1 and y == c): continue
+                if abs(c - y) - 1 > 2 * (k - 1): continue
+                r = go(y, k - 1, x)
+                if r is not None: return [y] + r
+        return None
+    return go(a, n, None) or [max(0, min(top - 1, a + (1 if i % 2 == 0 else -1))) for i in range(n)]
+def flow(tr, b, pat, steps, lo=67, hi=88, breathe=False):
+    """骨組みの音（pat の x）を拍の位置に置き、そのあいだを音階の16分でつないで流れる旋律にする（手数多め）。
+    同じ音が続くときは、上の隣の音と行き来する。breathe=True なら最後の2マスは息つぎ"""
+    L = ladder(b, lo - 14, hi + 6); root = low_root(S.chords[b], 0) % 12
+    z = next((k for k, m in enumerate(L) if m >= lo and m % 12 == root), next(k for k, m in enumerate(L) if m >= lo))
+    st = [int(x) for x in steps.split()]; ons = [i for i, c in enumerate(pat) if c in "xX"]
+    idx = [max(0, min(len(L) - 1, z + st[q % len(st)])) for q in range(len(ons))]
+    end = 14 if breathe else 16; seq = {}
+    for q, o in enumerate(ons):
+        nx = ons[q + 1] if q + 1 < len(ons) else end; a = idx[q]; c_ = idx[q + 1] if q + 1 < len(ons) else a
+        gap = max(1, nx - o); n_ = min(gap, end - o) - 1
+        seq[o] = a
+        path = fill_path(a, c_, n_, len(L), q + b) if n_ > 0 else []
+        for g, v in enumerate(path, 1): seq[o + g] = v
+    out = []; i = 0
+    while i < 16:
+        if i in seq:
+            m = min(L[seq[i]], hi + 4); out.append(f"{N(m)}:0.25" + ("!" if i in ons else ""))
+        else: out.append("R:0.25")
+        i += 1
+    tr.bar(b, merge_rests(" ".join(out)) if "merge_rests" in globals() else " ".join(out))
 LO = {1: 67, 2: 70, 3: 65, 4: 67, 5: 67, 6: 69, 7: 67, 8: 64, 9: 69, 10: 67}[K]
 VXK = {"baby": "C4", "chirp": "D4", "trans": "E4", "drop": "F4", "lift": "G4", "brake": "A4", "flare": "B4", "shutter": "C5", "eject": "D5"}
 HITS = {}
@@ -253,8 +293,7 @@ for b in range(S.nb):
     gname = C["groove"].get(role); pat_i = sec_i.get(n, 0)
     if role == "verse":
         drum(b, gname, i, crash_=i == 0, fill="short" if last else None); bass(b, i, C["bass"][0]); comp(b, COMPP[(i + K) % 4])
-        if K == 10: line(LEAD, b, *C["A"][i % len(C["A"])], lo=LO)
-        else: line(LEAD, b, *C["A"][i % len(C["A"])], lo=LO)
+        flow(LEAD, b, *C["A"][i % len(C["A"])], lo=LO, breathe=i % 2 == 1)
         if i % 2 == 1: answer(b, i)
         if i == 0: sub(b)
         if C.get("verse_fill") and i % 2 == 1 and not last: run(b, C["runs"][-1], at=2.0, beats=2.0)
@@ -264,7 +303,7 @@ for b in range(S.nb):
         bass(b, i, C["bass"][1]); sub(b, "x-------x-------")
         if CH0 and i < 2: chord_tracks(S, CH0, b, "x---------------", 60)              # 浮かび上がる前: こもった和音
         else: pump_chords(S, CH, b, C["chpat"][i % 2], 60)
-        line(LEAD2 if K == 10 else LEAD, b, *C["B"][i % len(C["B"])], lo=LO + 5)
+        flow(LEAD2 if K == 10 else LEAD, b, *C["B"][i % len(C["B"])], lo=LO + 5, breathe=i % 4 == 3)
         if i % 2 == 1 and i % 4 != 3: answer(b, i)
         ev_ = C.get("fill_every", 4)
         if i % ev_ == ev_ - 1 and not last: run(b, C["runs"][-1], at=2.5, beats=1.5)
@@ -332,9 +371,9 @@ S.fade_out = 0
 S.desc = f"仮: 30秒のスケッチ（インスト・声なし）。Kawaii future bass × ヒップホップ・120・シャッフル。{C['genre']}。鍵盤の早弾き: {'・'.join(C['runs'])}"
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="popLeadClear", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={}, swing=C["sw"][1], feel="laidback", human=0.36, kick=0.72)
+post(sys.argv[1], S, False, "clear", gains={}, swing=min(C["sw"][1], 0.35), feel="laidback", human=0.36, kick=0.72)
 import json as _j
-_js = _j.load(open(sys.argv[1])); _js["swing"] = C["sw"][0]
+_js = _j.load(open(sys.argv[1])); _js["swing"] = min(C["sw"][0], 0.7)
 dm = _js.setdefault("drumMix", {}); dm.setdefault("snare", {})["level"] = 0.8; dm.setdefault("hat", {})["level"] = 0.72; dm.setdefault("crash", {})["level"] = 0.7   # 人間「ドラムの音が少しだけ大きい」
 _j.dump(_js, open(sys.argv[1], "w"), ensure_ascii=False)
 from cc_fix import fix as _fix; _fix(sys.argv[1])
