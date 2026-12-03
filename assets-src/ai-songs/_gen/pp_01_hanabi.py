@@ -6,6 +6,7 @@
 # この曲だけの音: 楽譜の 25小節めの半音の駆け上がり＝「火花が上がる」。サビのたびに出て、最後だけ「落ちる」形（上から下へ）に変わる。
 # 学び（2026-12-03）: MIDI のチャンネルは15まで（pan がちがうと別のチャンネル）。和音のパートは pan をそろえる。こもった和音は Dメロのパッド（やわらかい和音）でかね、手びょうしは使わない。
 # 学び（2026-12-03）: keys の音域は C2〜C6 で、それより上は鳴らない。楽譜の右手は E6 まで上がるので、旋律はすべて lead（C3〜C7）で鳴らす。
+# 2026-12-03 人間「トイグロッケンやめて別のにしようか」→ トイピアノ → デジタルのマレット、グロッケン → FM のクリスタル（電子の感じの音に）。
 # 学び（2026-12-03 song_check のステムの大きさ）: 左手の電子ピアノが旋律より 10dB 大きく、サビの KFB の和音が小さかった → 左手 −6dB・トイピアノ +4dB・KFB +5dB、Aメロと Bメロのドラムを弱く。
 # 学び（2026-12-03 song_check）: 前奏を場面の音量（gains）で持ち上げると次の場面との境で段差ができる。前奏は楽器で大きさを作る。
 import sys, random, copy, os, json as _j
@@ -55,9 +56,9 @@ HATS = ["x.xxx.x.x.x.x.x.", "x.x.xxx.x.x.x.xx", "xx.xx.xxx.x.x.x.", "x.x.x.x.x.x
 
 # ---------------- 音色（HH03 とは全部変える）----------------
 LPf = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
-TOY = S.track("楽譜の右手（トイピアノ）", "lead", patch="kfbOdinToyPiano", volume=0.068, pan=0.04, reverb=0.2, fx=[LPf(6800)])
+TOY = S.track("楽譜の右手（デジタルのマレット）", "lead", patch="kfbDigiMallet", volume=0.068, pan=0.04, reverb=0.2, fx=[LPf(6800)])
 LEAD = S.track("楽譜の右手（サビ・やわらかい電子の主役）", "lead", patch="kfbSineLead", volume=0.058, pan=0.0, reverb=0.22, fx=[LPf(6400), DL(0.75, 0.12, 0.2)])
-GLO = S.track("楽譜の右手（1オクターブ上・グロッケン）", "lead", patch="kfbGlocken", volume=0.022, pan=-0.2, reverb=0.3, fx=[LPf(7000)])
+GLO = S.track("楽譜の右手（1オクターブ上・FM のクリスタル）", "lead", patch="kfbDxCrystal", volume=0.022, pan=-0.2, reverb=0.3, fx=[LPf(7000)])
 MUF = S.track("楽譜の右手（こもった音）", "lead", patch="kfbSineLead", volume=0.06, pan=0, reverb=0.3, fx=[LPf(650)])
 BOX = S.track("オルゴール（玉の光）", "lead", patch="kfbMusicBox", volume=0.05, pan=0.1, reverb=0.35, fx=[LPf(6500)])
 RUN = S.track("鍵盤の早弾き（火花）", "lead", patch="kfbDxPluck", volume=0.04, pan=0.16, reverb=0.22, fx=[LPf(6800), DL(0.75, 0.12, 0.2)])
