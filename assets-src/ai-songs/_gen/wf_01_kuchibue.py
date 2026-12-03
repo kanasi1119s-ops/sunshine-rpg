@@ -209,14 +209,14 @@ def bass(b, kind, i=0):
 
 # ================= ドラム（Naked Drums。アクセント X・ふつう x・ゴースト o）=================
 LIB = Library(seed=9101); TR = _rnd.Random(9101)
-GR_ = {
-    "two": [dict(k="X.......X.......", s="....X.......X...", h="X.x.x.x.X.x.x.x."), dict(k="X.......X...x...", s="....X..o....X..o", h="X.x.x.x.X.x.x.xO")],
-    "beat": [dict(k="X.....x.X.x.....", s="....X..o....X...", h="X.x.x.x.X.x.x.x."), dict(k="X.....x.X.....x.", s="....X..o....X.o.", h="X.x.x.x.X.x.x.xO")],
-    "ride": [dict(k="X.....x.X.x.....", s="....X..o....X...", h=NO, c="r.r.u.r.r.r.u.r."), dict(k="X.....x...x.X...", s="....X..o....X.o.", h=NO, c="r.r.u.r.r.r.u.r.")],
-    "light": [dict(k="X.......x.X.....", s="....x..o....x...", h="x.x.x.x.x.x.x.x."), dict(k="X.......X.......", s="....x.......x..o", h="x.x.x.x.x.x.xOx.")],
-    "half": [dict(k="X.........x.....", s="........X.......", h="x...x...x...x..."), dict(k="X.....x...x.....", s="........X.....o.", h="x...x...x...x.x.")],
-    "floor": [dict(k="X.......X.......", s="........X.......", h=NO, t="4.4.4.4.4.4.4.4."), dict(k="X.....x.X.......", s="........X.....o.", h=NO, t="4.4.4.4.4.4.3.3.")],
-    "rim": [dict(k="X...............", s=NO, h=NO, c="r...r...r...r..."), dict(k="X.......x.......", s=NO, h=NO, c="r...r...r...r...")],
+GR_ = {   # 2026-12-04 人間「Aだとドラムの手数が足りないかな」→ キックの重ね打ち・ゴーストのスネア・開くハイハット・ライドのベルを増やした
+    "two": [dict(k="X.....x.X...x.x.", s="....X..o....X..o", h="X.x.x.x.X.x.x.xO"), dict(k="X.x.....X.x...x.", s="....X..o.o..X.oo", h="X.x.x.xOX.x.x.x.")],
+    "beat": [dict(k="X.x...x.X.x..x..", s="....X..o.o..X..o", h="X.x.x.x.X.x.x.xO"), dict(k="X.....xxX.x...x.", s="....X..o..o.X.o.", h="X.x.X.x.X.x.X.x.")],
+    "ride": [dict(k="X..x..x.X.x..x..", s="....X..o.o..X..o", h=NO, c="r.r.u.r.r.r.u.r."), dict(k="X.x...x.X..x.x..", s="....X..o..o.X.o.", h=NO, c="u.r.r.r.u.r.r.r.")],
+    "light": [dict(k="X.....x...x.x...", s="....x..o.o..x..o", h="x.x.x.x.x.x.x.xO"), dict(k="X.x.....X...x...", s="....x..o....x.oo", h="x.x.x.xOx.x.x.x.")],
+    "half": [dict(k="X.........x.x...", s="........X.....o.", h="x.x.x.x.x.x.x.x."), dict(k="X.....x...x.....", s="..o.....X..o..o.", h="x.x.x.x.x.x.x.xO")],
+    "floor": [dict(k="X.......X.x.....", s="..o.....X..o....", h=NO, t="4.4.4.4.4.4.4.4."), dict(k="X.....x.X.......", s="........X.o...o.", h=NO, t="4.4.4.4.4.4.3.3.")],
+    "rim": [dict(k="X.......x.......", s=NO, h=NO, c="r.r.r.r.r.r.r.r."), dict(k="X.....x.x.......", s=NO, h=NO, c="r.r.r.r.r.r.r.r.")],
 }
 LIN8 = ["SK1KSK4K", "1K2K4KSN", "SS1K22K4", "SKS1K2K4", "1S2S4KKN"]
 LIN4 = ["SK1K", "1K4K", "SS4K", "K2K4", "S1S4"]
@@ -254,9 +254,11 @@ def drum(b, kind, i, fill=None, crash_=False):
 
 
 def fills_for(i, L, quiet=False):
+    """フィル: 場面の終わり・8小節ごとは大きく、4小節ごとは2拍、2小節ごとに1拍の小さなフィル（手数を増やす）"""
     if i == L - 1: return ("toms", "gmd", "lin8")[TR.randrange(3)] if not quiet else "lin4"
     if i % 8 == 7: return ("gmd", "lin8", "toms")[TR.randrange(3)] if not quiet else "lin4"
-    if i % 4 == 3 and not quiet: return ("lin4", None, "lin4")[TR.randrange(3)]
+    if i % 4 == 3 and not quiet: return ("lin8", "gmd", "lin8")[TR.randrange(3)]
+    if i % 2 == 1 and not quiet: return ("lin4", None, "lin4", "lin4")[TR.randrange(4)]
     return None
 
 
@@ -381,9 +383,32 @@ js = load(path); print("  ギターの強さ:", SL.velocity(js) + SR.velocity(js
 if VOCAL:
     backing(path, 0.9)                                                    # 伴奏は 0.9 倍（人間 2026-11-13）
     remark(path, S, std_mark(("chorus",)))
-    remark(path, S, lambda x: x["mark"].replace("!", "").replace("?", ""))
-    vocal_polish(path, S, {"verse": 10, "bridge": 14, "pre": 12, "chorus": 16, "outro": 10, "break": 6, "drop": 8, "solo": 8, "intro": 8},
-                 scoop=0.14, slash=0.4, vib_min_beats=1.5, vib_start=0.4, auto=0.55, breaths=0.0)
+    # 調声（2026-12-04 人間「歌の調声して欲しいかも」）: 場面ごとに、強く・弱く・しゃくり・ビブラート・フォールを1音ずつ決める
+    def idx_in(x): return x["bar"] - S.sc(x["scene"])[0] if x["scene"] else 0
+    def tune(x):
+        mk = x["mark"].replace("!", "").replace("?", "").replace("\\", ""); k = x["kind"]; i_ = idx_in(x); L_ = x["len"]
+        if k == "verse":                                  # A: 走って息がはずむ。句の頭を強く、裏の8分は軽く。のばす句の終わりだけ揺らす
+            if x["head"]: mk += "!"
+            elif L_ <= 0.5 and (x["pos"] % 1) >= 0.5: mk += "?"
+            if x["tail"] and L_ >= 1.5: mk += "~"
+        elif k == "pre":                                  # B: 前半はこらえて弱く、後半はだんだん強く。上へのばす音は下からすくう
+            if i_ < 4: mk += "" if x["head"] else "?"
+            else: mk += "!" if (x["head"] or L_ >= 1) else ""
+            if L_ >= 1.5: mk += "~" + ("/" if "/" not in mk and x["prev"] is not None and x["midi"] > x["prev"] else "")
+        elif k == "chorus":                               # サビ: のばす高い音を強く（しゃくって当てる）、句の終わりをビブラートで、キメは全部強く
+            if i_ >= S.sc(x["scene"])[-1] - S.sc(x["scene"])[0] - 1: mk += "!"
+            elif L_ >= 1 and x["pos"] < 2: mk += "!" + ("/" if "/" not in mk else "")
+            elif L_ <= 0.5 and not x["head"]: mk += "?"
+            if x["tail"] and L_ >= 1.5: mk += "~"
+            if x["scene"] == "最後のサビ" and x["tail"] and L_ >= 1.5 and i_ in (6, 7, 14, 15): mk = mk.replace("~", "") + "\\"   # 最後のサビの句の終わりは、ふっと落とす
+        elif k == "bridge":                               # 静けさ: ささやくように全部弱く、しゃくらない。のばす音だけ細く揺らす
+            mk = mk.replace("/", "") + "?" + ("~" if L_ >= 2 else "")
+        elif k == "outro":                                # 「ただいま」: やさしく入って、最後の「ま」をのばして揺らす
+            mk += "?" if not x["tail"] else "~"
+        return mk
+    remark(path, S, tune)
+    vocal_polish(path, S, {"verse": 8, "bridge": 10, "pre": 12, "chorus": 18, "outro": 12, "break": 6, "drop": 8, "solo": 8, "intro": 8},
+                 scoop=0.14, slash=0.5, vib_min_beats=1.5, vib_start=0.4, auto=0.55, breaths=0.0)
     voice_by_scene(path, S, {}, default="cute")                           # 1曲通してキュートの声
     sing_ends(path, S, human=0.55)
     js = load(path)
@@ -391,6 +416,7 @@ if VOCAL:
     save(path, js)
 js = load(path); drum_center(js); js["human"] = 0.38; js["guitarWobble"] = False; js["swing16"] = 0.0; js["grooveFeel"] = "tight"
 js.setdefault("drumMix", {}).setdefault("kick", {})["level"] = 0.9
+js["drumMix"].setdefault("hat", {})["level"] = 0.8; js["drumMix"].setdefault("crash", {})["level"] = 0.8   # 手数を増やした分、高い音が出すぎないように
 js["drumMix"].setdefault("snare", {})["reverb"] = 0.22                    # スネアにだけ響きを足して、空間の奥行き
 js["drumMix"].setdefault("tom", {})["spread"] = 0.7
 js["rit"] = {"bar": S.nb - 3, "bars": 3, "to": 0.7}
