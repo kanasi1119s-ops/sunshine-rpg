@@ -108,7 +108,7 @@ KFB = [S.track(f"KFB の和音{i + 1}", "pad", patch="kfbPowanChord", volume=0.0
 BASS = S.track("ベース", "bass", patch="surgeBassWarmSquare", volume=0.064, pan=0, duck=0.2, fx=[LP(1900)])
 SUB = S.track("サブベース", "bass", patch="kfbSub", volume=0.08, pan=0, duck=0.3)
 FX = S.track("効果音", "guitar", patch="kawaiiFx", volume=0.036, pan=0.05, reverb=0.3, modulate=False)
-SNAP = S.track("指パッチンと手びょうし", "guitar", patch="kawaiiFx", volume=0.04, pan=0.12, reverb=0.16, modulate=False)
+SNAP = S.track("指パッチンと手びょうし", "guitar", patch="kawaiiFx", volume=0.055, pan=0.12, reverb=0.16, modulate=False)
 VX = S.track("レコードの音", "guitar", patch="kfbVinylFx", volume=0.05, pan=0.0, reverb=0.12, modulate=False)
 
 # ---------------- 道具 ----------------
@@ -230,7 +230,10 @@ for b, x in enumerate(BARS):
     elif h == "end":
         HOOK.bar(b, f"{N(ton + (12 if K != 5 else 7))}:0.5 R:3.5"); FX.bar(b, f"{FXK['kira']}:2 R:2")
     if x.get("run"): run(b, *x["run"])
-    if mode not in ("none",) and h != "end":
+    if mode in ("snap", "none") and isinstance(h, int):                                   # ドラムなしの始まり: 和音をのばして支える（小さくなりすぎないように）
+        v_ = sorted(voice(chord_of(b), 58, 3)); [t.bar(b, grid("x---------------", lambda i, j=j: v_[j])) for j, t in enumerate(COMP)]
+        SUB.bar(b, f"{N(low_root(chord_of(b), 26))}:4"); x = dict(x, comp=None)
+    if mode not in ("none", "snap") and h != "end":
         if x.get("comp", "x") is not None and not x.get("kfb"): comp(b, COMPP[b % 4])
         elif x.get("kfb"): kfb(b, ("x-------x--x----", "x-----x---x-----")[b % 2]); comp(b, "..x.......x.....")
     if h == "end": kfb(b, "x---------------"); SUB.bar(b, f"{N(low_root(chord_of(b), 26))}:2 R:2")
