@@ -125,7 +125,7 @@ def print_style(st, index, skip):
     return bad
 
 
-SLUG = r"-(v|t|r|j)\d+[a-z]*(vo|full|solo)?\.json$|\.sunshine-song\.json$|\.json$"
+SLUG = r"-(v|t|r|j)\d+[a-z]*(vo|full|solo)?(-[abAB])?\.json$|\.sunshine-song\.json$|\.json$"   # -a・-b は分けて書き出した半分（v3_render_split.sh）
 ROOTS = ["/mnt/user-data/outputs", "assets-src/ai-songs", "src/audio/songs", "src/audio/songs-archive", "dist-songs"]
 CACHE = "/tmp/vp25/similar-index2.pkl"
 
