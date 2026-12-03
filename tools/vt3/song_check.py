@@ -156,6 +156,11 @@ def main():
         if m: kind = m.group(1); continue
         m = re.match(r"\s+([\d.]+)秒（(.*?)）", l)
         if m and kind: ev.append((kind, float(m.group(1)), m.group(2)))
+    # 作曲ソフトの点検: 楽器の出せない音・MIDI のチャンネル不足（2026-12-03 PP01 で、旋律の高い音が鳴らず、チャンネルが足りずに別の楽器で鳴っていたのを見つけた）
+    vo = subprocess.run(["node", os.path.join(ROOT, "tools", "composer", "song.mjs"), "build", jp, "--out", "/tmp/sc/val"], capture_output=True, text=True, cwd=ROOT, timeout=600).stdout
+    subprocess.run(["rm", "-rf", "/tmp/sc/val"])
+    bad = [l.replace("注意: ", "").split("。")[0] for l in vo.splitlines() if "出ない音" in l or "チャンネルが足りません" in l]
+    R.add(C, "×" if bad else "○", "楽器の出せない音・チャンネル不足: " + ("／".join(x[:70] for x in bad[:4]) if bad else "なし"))
     pk = re.search(r"ピーク ([-\d.]+)dB", head); clip = int(np.sum(np.abs(y) >= 0.999))
     R.add(C, "×" if clip > 10 else "○", f"音割れ（0.999 をこえる点）: {clip} 点・ピーク {pk.group(1) if pk else '?'}dB")
     tail = [e for e in ev if e[0] == "無音の所の雑音" and e[1] < dur - 3]
@@ -204,8 +209,8 @@ def main():
     pks, _ = signal.find_peaks(nov, height=np.percentile(nov, 70), distance=beats * 2)
     cps = [0] + list(pks) + [len(bt) - 1]; gaps = [(cps[i + 1] - cps[i]) / beats for i in range(len(cps) - 1)]; gi = int(np.argmax(gaps))
     R.add(C, "×" if gaps[gi] > TH["flat_bad"] else "△" if gaps[gi] > TH["flat_warn"] else "○", f"大きな変化のない時間: いちばん長い所 {gaps[gi]:.0f} 小節（{mmss(bt[cps[gi]])}〜・目安 {TH['flat_warn']} 小節まで）・変化の数 {len(pks)}（1分あたり {len(pks) / dur * 60:.1f}）")
-    sl = [v for v in scene_lv if v > -60]; spr = max(sl) - min(sl)
-    R.add(C, "△" if spr < TH["spread"] else "○", f"場面ごとの大きさの幅 {spr:.1f}dB（目安 {TH['spread']:.0f}dB 以上）: " + " ".join(f"{s['name']}{v:.0f}" for s, v in zip(secs, scene_lv) if v > -60))
+    sl = [v for s_, v in zip(secs, scene_lv) if v > -60 and not s_["name"].startswith("_")]; spr = max(sl) - min(sl)
+    R.add(C, "△" if spr < TH["spread"] else "○", f"場面ごとの大きさの幅 {spr:.1f}dB（目安 {TH['spread']:.0f}dB 以上）: " + " ".join(f"{s['name']}{v:.0f}" for s, v in zip(secs, scene_lv) if v > -60 and not s['name'].startswith('_')))
     fe = kw[:len(kw) // 2205 * 2205].reshape(-1, 2205); e = db(np.mean(fe ** 2, 1)); med = signal.medfilt(e, 81); low = (e < med - 8) & (med > e.max() - 35)
     stops = []; i = 0; mn = max(2, int(60 / bpm / 2 / 0.05))
     while i < len(low):
@@ -217,17 +222,21 @@ def main():
         else: i += 1
     R.add(C, "△" if not stops else "○", f"止め・間（音がふっと引く所）: {len(stops)} か所" + (f"（{'・'.join(mmss(t) for t in stops[:6])}）" if stops else "（緩急のための止めがない）"))
     mel, bass = SIM.pick(js)
-    if not mel:     # 役割名が「右手」「主題」「楽譜」などの旋律（人間の楽譜を芯にした曲）
-        for p in js["parts"]:
-            if any(w in p.get("role", "") for w in ("右手", "主題", "楽譜", "フック", "芯")) and len(p.get("notes", "")) > 300: mel = p["notes"]; break
+    MW = ("右手", "主題", "楽譜", "フック", "芯", "旋律", "メロディ", "リード", "歌の役", "主役")
+    cands = [p["notes"] for p in js["parts"] if any(w in p.get("role", "") for w in MW) and len(p.get("notes", "")) > 300]
+    if mel and mel not in cands: cands.insert(0, mel)
+    if not mel and cands: mel = cands[0]
     if mel:
-        ev = [x for x in SIM.events(mel)]; bars = collections.defaultdict(list); restb = sum(L for _, L, p in ev if p is None); totb = sum(L for _, L, _ in ev) or 1
-        for t, L, p in ev:
-            if p is not None: bars[int(t // beats + 1e-6)].append((SIM.q(t % beats), SIM.q(L), p))
-        sig = {}
-        for b in bars:
-            x = bars[b] + [(o0 + beats, l0, p0) for o0, l0, p0 in bars.get(b + 1, [])]
-            if len(x) >= 3: sig[b] = tuple((o0, l0, p0 - x[0][2]) for o0, l0, p0 in x)
+        ev = [x for x in SIM.events(mel)]; restb = sum(L for _, L, p in ev if p is None); totb = sum(L for _, L, _ in ev) or 1
+        sig = {}; bars = collections.defaultdict(list)
+        for ci, notes in enumerate(cands):          # 旋律が場面ごとに別のパート（トイピアノ・サビの主役など）にあっても、全部まとめて「同じ形」を数える
+            bb = collections.defaultdict(list)
+            for t, L, p in SIM.events(notes):
+                if p is not None: bb[int(t // beats + 1e-6)].append((SIM.q(t % beats), SIM.q(L), p))
+            for b_ in bb:
+                if ci == 0: bars[b_] = bb[b_]
+                x = bb[b_] + [(o0 + beats, l0, p0) for o0, l0, p0 in bb.get(b_ + 1, [])]
+                if len(x) >= 3 and b_ not in sig: sig[b_] = tuple((o0, l0, p0 - x[0][2]) for o0, l0, p0 in x)
         cnt = collections.Counter(sig.values())
         if cnt:
             top, nrep = cnt.most_common(1)[0]; where = sorted({secs[scene_at(b * BAR)]["name"] for b, s in sig.items() if s == top})
@@ -263,8 +272,11 @@ def main():
 
     # ===== 5. 曲の流れが自然か =====
     C = "5 曲の流れが自然か"
-    k8 = max(1, int(round(4 / 2))); sm = np.convolve(lv, np.ones(k8) / k8, "same"); pi = int(np.argmax(sm)); pos = wins[pi][0] / dur
-    R.add(C, "△" if pos < 0.35 else "○", f"いちばんの山: {mmss(wins[pi][0])}（{secs[wins[pi][2]]['name']}・曲の {pos:.0%} の所）")
+    sm = np.convolve(lv, np.ones(4) / 4, "valid"); pi = int(np.argmax(sm)); pos = wins[pi][0] / dur
+    R.add(C, "△" if pos < 0.35 else "○", f"いちばんの山（8小節）: {mmss(wins[pi][0])}（{secs[wins[pi][2]]['name']}・曲の {pos:.0%} の所）")
+    vs_ = [lv[q] for q, w in enumerate(wins) if secs[w[2]].get("kind") == "verse"]; cs_ = [lv[q] for q, w in enumerate(wins) if secs[w[2]].get("kind") == "chorus"]
+    if vs_ and cs_:
+        dvc = np.median(cs_) - np.median(vs_); R.add(C, "△" if dvc < 1.5 else "○", f"サビと Aメロの大きさの差 {dvc:+.1f}dB（目安 +1.5dB 以上。サビが盛り上がって聞こえるか）")
     chs = [(i, scene_lv[i]) for i, s in enumerate(secs) if s.get("kind") == "chorus"]
     if len(chs) >= 2:
         last = chs[-1][1]; best = max(v for _, v in chs[:-1])
