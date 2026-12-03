@@ -12,3 +12,5 @@ ffmpeg -v error -y -i /mnt/user-data/outputs/vt3/all/$f.mp3 -af "$af" -c:a libmp
 mkdir -p /tmp/vp25/raw; ffmpeg -v error -y -i /tmp/vp25/cl/$f.wav -c:a flac /tmp/vp25/raw/$f.flac   # 2026-11-12: 仕上げ前の音を残す（場面の大きさだけ直すとき、書き出し直さなくてよい → v3_refinish.sh）
 rm -f /tmp/vp25/cl/$f.wav /tmp/vp25/out/$f.wav
 echo "書き出し: $name"
+# 2026-12-03 耳の代わりのチェック（人間「作った曲を確認できるシステムを作ろうか」）。結果の全部は /mnt/user-data/outputs/vt3/checks/<名前>.txt
+timeout 1200 python3 /home/claude/wt-mix/tools/vt3/song_check.py "$f" "/mnt/user-data/outputs/vt3/all/$name.mp3" | head -2
