@@ -308,10 +308,12 @@ def main():
     for c, its in R.items.items():
         lines.append(f"\n{c}: {R.grade(c)}")
         for mk, msg in sorted(its, key=lambda x: {"×": 0, "△": 1, "○": 2}[x[0]]): lines.append(f"  {mk} {msg}")
-    txt = "\n".join(lines); print(txt)
+    txt = "\n".join(lines)
     os.makedirs(os.path.join(OUT, "checks"), exist_ok=True)
     open(os.path.join(OUT, "checks", base + ".txt"), "w").write(txt + "\n")
     json.dump({"title": title, "base": base, "grades": {c: R.grade(c) for c in R.items}, "items": {c: v for c, v in R.items.items()}}, open(os.path.join(OUT, "checks", base + ".json"), "w"), ensure_ascii=False, indent=1)
+    try: print(txt)                                   # 先にファイルへ書く（head でパイプが閉じても結果が残るように）
+    except BrokenPipeError: pass
     sys.exit(1 if any(R.grade(c) == "×" for c in R.items) else 0)
 
 
