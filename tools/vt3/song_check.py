@@ -253,7 +253,7 @@ def main():
             for tok in p["notes"].split():
                 q = tok.split(":")
                 if len(q) < 2: continue
-                m = re.match(r"[0-9.]+", q[1])
+                m = re.match(r"\d*\.?\d+", q[1])           # グリッド書き（g:X...）のドラムは数えない
                 if not m: continue
                 if not q[0].startswith("R"): dr[int(t // beats + 1e-6)].append((p["instrument"][0], SIM.q(t % beats)))
                 t += float(m.group(0))
