@@ -49,7 +49,7 @@ GBELL = S.track("グラスベル（遠くの灯）", "lead", patch="kfbOdinGlass
 EBELL = S.track("霧のベル（分散和音）", "lead", patch="kfbOdinEtherealBells", volume=0.03, pan=-0.3, reverb=0.45, fx=[LP(6500)])
 AAH = [S.track(f"女声の「あー」{i + 1}", "pad", patch="kfbOdinFemaleAah", volume=0.03, pan=0, reverb=0.5) for i in range(3)]
 CHO = [S.track(f"母音の合唱{i + 1}", "pad", patch="kfbVowelChoir", volume=0.026, pan=0, reverb=0.5) for i in range(3)]
-SAW = [S.track(f"ワイドなスーパーソウ{i + 1}", "pad", patch="kfbSupersawWide", volume=0.022, pan=0, reverb=0.25, duck=0.3, fx=[LP(5200)]) for i in range(4)]
+SAW = [S.track(f"ふくらむスーパーソウ{i + 1}", "pad", patch="kfbSupersawSwell", volume=0.022, pan=0, reverb=0.25, duck=0.3, fx=[LP(5200)]) for i in range(4)]
 SWP = [S.track(f"シンセウェーブのパッド{i + 1}", "pad", patch="kfbOdinSynthwavePad", volume=0.025, pan=0, reverb=0.4, fx=[LP(4000)]) for i in range(3)]
 SHP = [S.track(f"きらめくパッド{i + 1}", "pad", patch="kfbShimmerPad", volume=0.025, pan=0, reverb=0.5, fx=[LP(6000)]) for i in range(3)]
 BRS = [S.track(f"シンセブラス{i + 1}", "keys", patch="kfbSynthBrass", volume=0.03, pan=0, reverb=0.3, fx=[LP(4500)]) for i in range(3)]
