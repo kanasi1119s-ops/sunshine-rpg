@@ -108,7 +108,7 @@ def main():
         if v0 < lv.max() - 40: continue
         d = v1 - v0
         if s0 == s1 and d <= -TH["drop_in_scene"] and secs[s0].get("kind") != "outro": R.add(C, "×", f"{mmss(a1)} 同じ場面（{secs[s0]['name']}）の中で急に {d:+.1f}dB 小さくなる"); nd += 1
-        elif s0 != s1 and d <= -TH["drop_at_edge"] and secs[s1].get("kind") not in QUIET:
+        elif s0 != s1 and d <= -TH["drop_at_edge"] and secs[s1].get("kind") not in QUIET and not secs[s1]["name"].startswith("_"):
             R.add(C, "△", f"{mmss(a1)} {secs[s0]['name']}→{secs[s1]['name']} で {d:+.1f}dB 小さくなる（わざとなら可）"); nd += 1
     if not nd: R.add(C, "○", "途中で急に小さくなる所: なし")
     raw = f"/tmp/vp25/raw/{base}.flac"
