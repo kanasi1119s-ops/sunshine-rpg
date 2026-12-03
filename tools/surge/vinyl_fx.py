@@ -3,7 +3,7 @@
 #   既存の曲や録音は使っていない（声の「あー」も、のこぎり波を口の形のフィルターに通して作った）。
 #   使い方: python3 tools/surge/vinyl_fx.py [--demo-only]   → assets-src/soundfont/extra/kfb-vinyl-fx.sf3・見本 /tmp/kfbm/demo/vinyl-fx.wav
 #   鍵盤: C4 ベイビースクラッチ（前・後ろ）／D4 チャープ（短く2回）／E4 トランスフォーマー（細かく切る）／F4 針を落とす／G4 針を上げる／A4 レコードが止まる
-#         B4 フレア（4回こする・1小節の半分＝1秒）／C5 シャッター／D5 写真が出てくる「ジーッ」（2026-12-03 追加）
+#         B4 フレア（4回こする・1小節の半分＝1秒）／C5 シャッター／D5 写真が出てくる「ジーッ」／E5 コイン／F5 缶が落ちる（2026-12-03 追加）
 import os, sys, subprocess
 import numpy as np, soundfile as sf
 from scipy.signal import lfilter, butter, sosfilt
@@ -83,8 +83,22 @@ def eject():   # 写真が出てくる「ジーッ」（小さなモーターと
     env = np.minimum(1, t / 0.04) * np.minimum(1, (1.4 - t) / 0.08)
     return sosfilt(butter(2, 5200, "low", fs=SR, output="sos"), (buzz + gear) * env)
 
+def coin():   # コインを入れる（チャリン → 中で転がって落ちる）
+    n = int(0.9 * SR); t = np.arange(n) / SR; y = np.zeros(n)
+    for f, a, d in ((3150, 0.5, 9), (4720, 0.35, 12), (6210, 0.25, 15), (2280, 0.3, 7)): y += np.sin(2 * np.pi * f * t) * a * np.exp(-t * d)
+    for k, at in enumerate((0.22, 0.31, 0.37, 0.41)):                                       # 中で転がる小さな当たり
+        i = int(at * SR); m = min(n - i, int(0.04 * SR)); tt = np.arange(m) / SR
+        y[i:i + m] += np.sin(2 * np.pi * (2600 - k * 200) * tt) * np.exp(-tt * 120) * (0.25 - k * 0.04)
+    return sosfilt(butter(2, 9000, "low", fs=SR, output="sos"), y)
+def can():   # 缶が取り出し口に落ちる「ガコン」
+    n = int(0.8 * SR); t = np.arange(n) / SR; nz = rng.normal(0, 1, n)
+    thud = np.sin(2 * np.pi * 95 * t) * np.exp(-t * 18) * 0.9 + sosfilt(butter(2, [250, 1200], "band", fs=SR, output="sos"), nz) * np.exp(-t * 30) * 0.6
+    clank = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d in ((830, 14), (1370, 18), (2210, 25))) * 0.25
+    sec = np.roll(thud * 0.35 + clank * 0.4, int(0.09 * SR)); sec[:int(0.09 * SR)] = 0
+    return thud + clank + sec
+
 KEYS = [(60, baby, "ベイビースクラッチ"), (62, chirp, "チャープ"), (64, transformer, "トランスフォーマー"), (65, needle_drop, "針を落とす"),
-        (67, needle_lift, "針を上げる"), (69, brake, "レコードが止まる"), (71, flare, "フレア（4回こする）"), (72, shutter, "シャッター"), (74, eject, "写真が出てくる（ジーッ）")]
+        (67, needle_lift, "針を上げる"), (69, brake, "レコードが止まる"), (71, flare, "フレア（4回こする）"), (72, shutter, "シャッター"), (74, eject, "写真が出てくる（ジーッ）"), (76, coin, "コインを入れる"), (77, can, "缶が落ちる（ガコン）")]
 
 def main(demo_only=False):
     lines, outs = [], []
