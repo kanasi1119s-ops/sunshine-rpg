@@ -33,7 +33,7 @@ HK = ["Dmaj9", "F#m7", "Gmaj9", "Bbmaj7#11", "Dmaj9/A", "Bm9", "Em11", "A7sus4"]
 HKE = [tp(c, 2) for c in HK]
 SC = []
 def scene(name, n, kind, chs): assert len(chs) == n, (name, n, len(chs)); SC.append(name); S.scene(name, n, kind, chs)
-scene("鍵をにぎる", 12, "intro", ["Dmaj9", "Dmaj9", "Gmaj9", "Gmaj9", "Bbmaj7#11", "A7sus4"] + HK[:4] + HK[6:])
+scene("鍵をにぎる", 12, "intro", HK + ["Dmaj9", "Gmaj9", "Bbmaj7#11", "A7sus4"])
 scene("ためらい", 6, "verse", ["Bm9", "Gmaj9", "Dmaj9/F#", "Em11", "Gmaj9", "A7sus4"])
 scene("一歩", 8, "verse", ["Dmaj9", "A/C#", "Bm9", "F#m7", "Gmaj9", "Dmaj9/F#", "Em11", "A7sus4"])
 scene("ひらきはじめる", 12, "chorus", ["Gmaj9", "Bm7", "Dmaj9/F#", "Em9", "A7sus4", "Gmaj9", "Bm7", "Bbmaj7#11", "Cadd9", "A7sus4", "Dmaj9", "Dmaj9"])
@@ -203,21 +203,18 @@ def impact(b, off=0.0, note="C2"): IMP.bar(b, f"{note}:4", off)
 for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1; ch = S.chords[b]
     if n == "鍵をにぎる":
-        if i < 6:                                     # 下書きのままと同じ考え方: 小さな3音だけ → 電子ピアノ → ベースとキック → 全員
-            cell(b)
-            if i >= 2: chords(TINE, b, ("x-----x---------", "x-------..x-----")[i % 2], 62)
-            if i >= 4: bass(b, "hold" if i == 4 else "332"); dr(b, "doon" if i == 4 else "kick")
-            if i == 4: RIS.bar(b, "C4:8"); held(SHIM, b, 66, "R:1 ?:3<")
-            if i == 5: held(SHIM, b, 66, "?:4"); CYM.bar(b, "R:2 C4:2")
-        else:                                         # 6小節目で全員が開く: フック（1〜4小節と7〜8小節）
-            j = (0, 1, 2, 3, 6, 7)[i - 6]
-            put(DREAM, b, HOOK[j]); put(CHOIR, b, soft(HOOK[j]), oct_=-1)
-            held(SAW, b, 66, "?:4" if j not in (1, 5) else "R:0.5 ?:3.5<")
-            if j in (0, 2, 6): held(BRS, b, 64, "?:0.75! R:0.75 ?:0.5' R:2")
+        if i < 8:                                     # 2026-12-04 人間「最初からいっきに盛り上がるようにしよう」: 1拍目から全員でフック
+            put(DREAM, b, HOOK[i]); put(CHOIR, b, soft(HOOK[i]), oct_=-1); put(DROPP, b, HOOK[i], oct_=-1) if i >= 4 else None
+            held(SAW, b, 66, "?:4" if i not in (1, 5) else "R:0.5 ?:3.5<")
+            held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2])
             angel(b, up=i % 2 == 0); bass(b, "332"); cell(b, True)
-            dr(b, "big", crash=i in (6, 10), fill="last" if last else None)
-            if i == 6: impact(b)
-            if last: WSH.bar(b, "R:2 C4:2")
+            dr(b, "big16" if i >= 4 else "big", crash=i in (0, 4))
+            if i == 0: impact(b)
+        else:                                         # フックのあと: 合図の3音がドラムの上に残り、和音は4拍に3つ。最後の拍で止まる
+            cell(b); three4(SAW, b, 66, i % 2 == 0); bass(b, "drive")
+            dr(b, "big", fill="stop3" if last else None, crash=i == 8)
+            if i == 10: RIS.bar(b, "C4:4")
+            if last: REV.bar(b, "R:2 C4:2")
     elif n == "ためらい":                               # 引く: ドラムなし。弱い旋律、パッドは遅れてふくらむ、電子ピアノはまばら
         put(DREAM, b, TAME[i], oct_=0)
         held(SHIM, b, 64, ("R:0.5 ?:3.5<", "?:3 R:1", "R:1 ?:3<", "?:2 R:2", "R:0.75 ?:3.25<", "?:4")[i])
