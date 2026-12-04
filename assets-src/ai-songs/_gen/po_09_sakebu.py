@@ -8,6 +8,11 @@
 #   ヴァース: ラップのように、せまい音域で同じ音を刻み、休みで区切る。
 #   和音: Ebmaj9 → F7sus4 → Dm7 → Gm9 → Cm9 → D♭maj7#11（♭Ⅲ）→ Ebmaj9 → F7sus4。ヴァースは Gm9 → Ebmaj7#11 → Cm9 → Dm7。
 #   溜めはベースが Eb→F→G→A→B♭→C→D♭→F と登る。
+# v11: 人間「フックやめて流れる旋律でメロディを作りコアキュートっぽさも混ぜてみよう」。
+#   短いフックのくり返しをやめ、4小節・8小節で大きな弧をえがいて流れる旋律にした（8分音符でつながり、のばす所でつなぐ）。
+#   ヴァース1・ヴァース2・溜め・サビ前半・サビ後半は、それぞれちがう旋律（同じ形をくり返さない）。
+#   キュートコアを混ぜる: トイピアノとオルゴールで始まる／声の高いかけら（マンチキン）／矩形波の「ピロピロピーン」／
+#   間奏はブレイクビーツと16分の駆けまわり／小節の終わりで音がこまかく震える「グリッチ」。
 # この曲だけの音: 叫び声のシンセ（メガホン）。
 # 物語: いきなり叫ぶ → 見ているだけの毎日 → 近づく → 「好きだ」→ 声のかけら → 言えなかった日々 → もう一度 → 叫ぶ → 本音 → 届く（半音上がる）→ 叫んだあとの静けさ。
 from kp10_lib import *
@@ -25,11 +30,11 @@ VC = ["Gm9", "Ebmaj7#11", "Cm9", "Dm7"]
 PC = ["Ebmaj9", "F7sus4", "Gm9", "Am7", "Bbmaj9", "Cm9", "Dbmaj7#11", "F7sus4"]
 SC = []
 def scene(name, n, kind, chs): assert len(chs) == n, (name, n, len(chs)); SC.append(name); S.scene(name, n, kind, chs)
-scene("いきなり叫ぶ", 8, "chorus", HK)
+scene("トイピアノ", 8, "intro", HK)
 scene("見ているだけ", 16, "verse", VC * 4)
 scene("近づく", 8, "pre", PC)
 scene("好きだ", 16, "chorus", HK * 2)
-scene("声のかけら", 8, "solo", HK)
+scene("駆けまわる", 8, "solo", HK)
 scene("言えなかった日々", 16, "verse", VC * 4)
 scene("もう一度", 8, "pre", PC)
 scene("叫ぶ", 16, "chorus", HK * 2)
@@ -43,35 +48,28 @@ HP = lambda f: {"type": "filter", "kind": "highpass", "freq": f, "q": 0.7}
 DL = lambda beats, mix, fb: {"type": "pingpong", "beats": beats, "mix": mix, "feedback": fb}
 
 # ================= 旋律（新しく書いた）=================
-HOOK = ["R:0.5 F5:0.25 G5:0.25 Bb5:0.5! R:0.25 F6:0.75/ D6:0.5 C6:0.25 Bb5:0.25 R:0.5",                   # 駆け上がって跳び、すべり落ちる
-        "C6:1.5_ R:0.25 Bb5:0.25 C6:0.25' Eb6:0.5 D6:0.25' C6:0.5 R:0.5",
-        "R:0.25 A5:0.25 C6:0.25 D6:0.25' R:0.25 F6:0.5! E6:0.25 D6:0.5 C6:0.5 A5:0.5 R:0.5",
-        "A5:2_ R:0.5 G5:0.25 Bb5:0.25 D6:0.5' R:0.5",                                                       # 9度で止まる
-        "R:0.5 G5:0.25 Bb5:0.25 Eb6:0.5! R:0.25 G6:0.75/ Eb6:0.5 D6:0.25 C6:0.25 R:0.5",
-        "C6:1.5_ R:0.25 Ab5:0.25 C6:0.25' F6:0.5 Eb6:0.25' C6:0.5 R:0.5",                                   # ♭Ⅲ の上で 9度
-        "R:0.25 Bb5:0.25 D6:0.25 F6:0.25' R:0.25 G6:0.5! F6:0.25 D6:0.5 Bb5:0.5 G5:0.5 R:0.5",
-        "G5:3< R:1"]
-HOOKB = ["F5:0.25 G5:0.25 Bb5:0.5! R:0.25 F6:0.75/ D6:0.5 R:0.25 C6:0.25 Bb5:0.5 R:0.5",                 # 2回目: 前のめりにずらす
-         HOOK[1],
-         "A5:0.25 C6:0.25 R:0.25 D6:0.25' F6:0.75! E6:0.25 D6:0.25 C6:0.25 R:0.5 A5:1",
-         HOOK[3],
-         "G5:0.25 Bb5:0.25 Eb6:0.5! R:0.25 G6:0.75/ Eb6:0.5 R:0.25 D6:0.25 C6:0.5 R:0.5",
-         HOOK[5],
-         "Bb5:0.25 D6:0.25 R:0.25 F6:0.25' G6:0.75! F6:0.25 D6:0.25 Bb5:0.25 R:0.5 G5:1",
-         "G5:1.5 R:0.5 Bb5:0.25 C6:0.25 D6:0.5' F6:1"]
-VERSE = ["D5:0.25 D5:0.25 R:0.25 F5:0.25' D5:0.5 R:0.25 C5:0.25 Bb4:0.5 R:0.5 A4:0.25 Bb4:0.25 D5:0.5",        # ラップのように刻む
-         "R:0.5 G4:0.25 Bb4:0.25 D5:0.25' D5:0.25' R:0.5 A5:0.5! G5:0.25 F5:0.25 D5:0.5 R:0.5",
-         "Eb5:0.25 Eb5:0.25 R:0.25 G5:0.25' Eb5:0.5 R:0.25 D5:0.25 C5:0.5 R:0.5 Bb4:0.25 C5:0.25 D5:0.5",
-         "F5:1.5_ R:0.5 E5:0.25 F5:0.25 A5:0.5/ C6:0.5 R:0.5",
-         "R:0.25 D5:0.25 D5:0.25 F5:0.25' R:0.25 A5:0.25 G5:0.5 R:0.5 F5:0.25 D5:0.25 R:0.5 Bb4:0.5",
-         "G5:0.75 F5:0.25 D5:0.5 R:0.25 Bb4:0.25 D5:0.25' F5:0.25' A5:1_ R:0.5",
-         "R:0.5 Eb5:0.25 G5:0.25 Bb5:0.5! R:0.25 G5:0.25 D6:0.5/ C6:0.5 R:1",
-         "C6:0.5' A5:0.5' F5:0.5' R:0.5 E5:2"]
-PRE = ["R:0.5 Bb4:0.5 D5:0.5 F5:0.5 G5:2", "R:0.25 C5:0.25 Eb5:0.5 F5:0.5' G5:2.5", "R:0.5 D5:0.5 F5:0.5 G5:0.5 A5:2",
-       "R:0.25 E5:0.25 G5:0.5 A5:0.5' C6:2.5", "R:0.5 F5:0.25 A5:0.25 C6:0.5' D6:0.5 C6:2", "R:0.5 G5:0.25 Bb5:0.25 D6:0.5' Eb6:0.5 D6:2",
-       "R:0.5 Ab5:0.25 C6:0.25 Eb6:0.5' F6:0.5 Eb6:2<", "F6:2! R:2"]
-BRIDGE = ["D6:2 R:1 C6:0.5 Bb5:0.5", "A5:3 R:1", "G5:2 R:0.5 Bb5:0.5 Eb6:1", "E5:2 R:2",
-          "D6:1 F6:1 G6:2", "A6:3< R:1", "G6:1.5 F6:0.5 Eb6:1 D6:1", "E6:4<"]
+FV = ["D5:0.5 F5:0.5 G5:0.5 A5:0.5 Bb5:1_ A5:0.5 G5:0.5", "F5:0.5 G5:0.5 A5:1_ G5:0.5 F5:0.5 D5:0.5 Bb4:0.5",       # ヴァース1: 8分でつながって流れる
+      "C5:0.5 D5:0.5 Eb5:0.5 G5:0.5 Bb5:1_ G5:0.5 D6:0.5/", "C6:1.5_ A5:0.5 F5:0.5 E5:0.5 F5:1",
+      "R:0.5 Bb5:0.5 A5:0.5 G5:0.5 F5:0.5 G5:0.5 A5:0.5 Bb5:0.5", "D6:1_ C6:0.5 Bb5:0.5 A5:1_ G5:0.5 F5:0.5",
+      "G5:0.5 Bb5:0.5 D6:0.5 Eb6:0.5 F6:0.5 Eb6:0.5 D6:0.5 C6:0.5", "E6:3_ R:1"]
+FW = ["Bb5:1 A5:0.5 G5:0.5 F5:1 D5:0.5 F5:0.5", "G5:1.5_ A5:0.5 Bb5:0.5 D6:0.5 C6:1",                           # ヴァース2: 別の旋律
+      "Bb5:0.5 G5:0.5 Eb5:0.5 G5:0.5 D6:1.5_ C6:0.5", "A5:2_ F5:0.5 A5:0.5 C6:0.5 E6:0.5",
+      "D6:1 C6:0.5 Bb5:0.5 A5:0.5 Bb5:0.5 D6:1", "G6:1.5_ F6:0.5 D6:0.5 Bb5:0.5 A5:1",
+      "Bb5:0.5 C6:0.5 D6:0.5 Eb6:0.5 G6:1_ F6:0.5 Eb6:0.5", "D6:2_ C6:1 A5:1"]
+PRE = ["Eb5:0.5 F5:0.5 G5:0.5 Bb5:0.5 D6:1_ C6:0.5 Bb5:0.5", "C6:1_ Bb5:0.5 G5:0.5 F5:0.5 G5:0.5 Bb5:0.5 C6:0.5",   # 溜め: 波が少しずつ高くなる
+       "D6:1_ Bb5:0.5 A5:0.5 G5:0.5 A5:0.5 Bb5:0.5 D6:0.5", "E6:1_ C6:0.5 A5:0.5 G5:0.5 A5:0.5 C6:0.5 E6:0.5",
+       "F6:1_ D6:0.5 C6:0.5 A5:0.5 C6:0.5 D6:0.5 F6:0.5", "G6:1_ Eb6:0.5 D6:0.5 Bb5:0.5 D6:0.5 Eb6:0.5 G6:0.5",
+       "Ab6:1.5_ G6:0.5 F6:0.5 Eb6:0.5 C6:1", "Bb5:2! R:2"]
+CHO = ["Bb5:1.5_ C6:0.5 D6:0.5 F6:0.5 G6:1_", "F6:0.5 Eb6:0.5 D6:0.5 C6:0.5 Bb5:1 C6:1",                          # サビ: 大きな弧（前半）
+       "D6:1.5_ E6:0.5 F6:0.5 A6:0.5 G6:0.5 F6:0.5", "A6:2_ G6:0.5 F6:0.5 D6:1",
+       "Eb6:1.5_ D6:0.5 C6:0.5 Bb5:0.5 G5:0.5 Bb5:0.5", "C6:1.5_ Db6:0.5 Eb6:0.5 F6:0.5 G6:1",
+       "F6:1 G6:0.5 F6:0.5 Eb6:0.5 D6:0.5 Bb5:1", "C6:3_ R:1",
+       "G6:1.5_ F6:0.5 G6:0.5 Bb6:0.5 D6:1", "C6:0.5 D6:0.5 Eb6:0.5 F6:0.5 G6:1_ F6:1",                            # 後半: もっと高い弧
+       "E6:1_ D6:0.5 C6:0.5 A5:0.5 C6:0.5 D6:0.5 F6:0.5", "A6:1.5_ G6:0.5 F6:0.5 D6:0.5 Bb5:1",
+       "C6:0.5 D6:0.5 Eb6:0.5 G6:0.5 Bb6:1_ G6:1", "F6:1_ Eb6:0.5 C6:0.5 Ab5:0.5 C6:0.5 Eb6:1",
+       "D6:1_ Eb6:0.5 F6:0.5 G6:1 F6:1", "G6:3< R:1"]
+BRIDGE = ["D6:1.5_ C6:0.5 Bb5:1 A5:0.5 Bb5:0.5", "A5:2_ G5:0.5 A5:0.5 Bb5:0.5 C6:0.5", "G5:1.5_ A5:0.5 Bb5:0.5 D6:0.5 Eb6:1", "E5:3_ R:1",
+          "D6:1 F6:1 G6:1.5_ F6:0.5", "A6:3< R:1", "G6:1.5 F6:0.5 Eb6:1 D6:1", "E6:4<"]
 def beats(s): return sum(float(_re.match(r"[0-9.]+", x.split(":")[1])[0]) for x in s.split())
 def tok(x, t=0):
     if x.startswith("R"): return x
@@ -82,8 +80,11 @@ def put(tr, b, s, t=0):
 def soft(s): return " ".join(x if x.startswith("R") or "," in x else x.replace("!", "") + "," for x in s.split())
 
 # ================= 音色 =================
-HLEAD = S.track("主役（フック・夢のシンセ）", "lead", patch="kfbDreamLead", volume=0.054, pan=0.0, reverb=0.24, fx=[LP(6200), DL(0.75, 0.14, 0.24)])
-VLEAD = S.track("主役（ヴァース・しゃべるプラック）", "lead", patch="kfbTalkPluck", volume=0.06, pan=0.0, reverb=0.2, fx=[LP(5600), DL(0.5, 0.1, 0.2)])
+TOY = S.track("トイピアノ（キュートコア）", "keys", patch="kfbOdinToyPiano", volume=0.05, pan=-0.1, reverb=0.3, fx=[LP(6000), DL(0.75, 0.15, 0.25)])
+MBOX = S.track("オルゴール（キュートコア）", "keys", patch="kfbMusicBox", volume=0.04, pan=0.2, reverb=0.4, fx=[LP(6500), DL(0.75, 0.2, 0.3)])
+HLEAD = S.track("主役（サビ・夢のシンセ）", "lead", patch="kfbDreamLead", volume=0.054, pan=0.0, reverb=0.24, fx=[LP(6200), DL(0.75, 0.14, 0.24)])
+VLEAD = S.track("主役（ヴァース・声のようなシンセ）", "lead", patch="kfbFormantLead", volume=0.058, pan=0.0, reverb=0.2, fx=[LP(5600), DL(0.5, 0.1, 0.2)])
+MVOX = S.track("高い声のかけら（マンチキン）", "lead", patch="kfbMunchkinVox", volume=0.036, pan=0.25, reverb=0.25, fx=[LP(6000), DL(0.5, 0.12, 0.2)])
 SHOUT = S.track("叫び声のシンセ（メガホン）", "lead", patch="kfbVowelChoir", volume=0.045, pan=0.2, reverb=0.25, fx=[HP(800), LP(3600), DL(0.5, 0.18, 0.25)])
 POW = [S.track(f"ふくらむ和音（ポワン）{i + 1}", "pad", patch="kfbPowanChord", volume=0.027, pan=(-0.45, 0.45, 0.0)[i], reverb=0.3, duck=0.45, fx=[LP(5500)]) for i in range(3)]
 SAW = [S.track(f"広いスーパーソウ{i + 1}", "pad", patch="kfbSupersawWide", volume=0.019, pan=(-0.5, 0.5, 0.0)[i], reverb=0.32, duck=0.45, fx=[LP(5000)]) for i in range(3)]
@@ -114,6 +115,12 @@ def shout(b):
     v = sorted(voice(S.chords[b], 76, 3)); SHOUT.bar(b, f"R:3 {N(v[-1])}:0.5! {N(v[-2])}:0.5")
 def sparkle(b):
     v = sorted(voice(S.chords[b], 88, 4)); GLK.bar(b, "R:2 " + " ".join(f"{N(m)}:0.25" for m in v + v[::-1][1:3]) + " R:0.5")
+def glitch(b):                                                         # 小節の終わりで、声のかけらがこまかく震える（キュートコア）
+    v = sorted(voice(S.chords[b], 79, 3)); x = N(v[-1]); y = N(v[-2])
+    MVOX.bar(b, f"R:3 {x}:0.125 {x}:0.125 {x}:0.125 {x}:0.125 {y}:0.125 {y}:0.125 {x}:0.25")
+def piro(b):                                                           # 矩形波で和音を16分で駆け上がり、最後の音がやまびこで残る
+    v = sorted(voice(S.chords[b], 79, 4)); up = v + [m + 12 for m in v]
+    PLK.bar(b, "R:2 " + " ".join(f"{N(m)}:0.25" for m in up[:7]) + f" {N(up[7])}:0.25")
 def piano(b, kind):
     ch = S.chords[b]; r = broot(ch, 36); v = sorted(voice(ch, 64, 3))
     if kind == "lr":
@@ -136,7 +143,8 @@ DR = {"hook": ("X.........X..X..", "........X.......", "x.x.x.x.x.x.xxxx"),     
       "verse2": ("X.....X...X..X..", "........X......x", "x.xxx.x.xxx.x.x."),
       "pre": ("X...X...X...X...", "....X.......X...", "x.x.x.x.x.x.x.x."),
       "build": ("X...X...X...X...", "x.x.x.x.xxxxXXXX", NO),
-      "half": ("X...............", "........X.......", "x...x...x...x...")}
+      "half": ("X...............", "........X.......", "x...x...x...x..."),
+      "break": ("X.....X.X.......", "....X..x.x..X..x", "xxxxxxxxxxxxxxxx")}                   # キュートコアのブレイクビーツ（倍の速さ）
 def dr(b, kind, fill=None, crash=False):
     k, s, h = DR[kind]
     if fill == "roll": s = s[:8] + "x.x.xxXX"; h = h[:8] + "........"
@@ -149,60 +157,65 @@ def dr(b, kind, fill=None, crash=False):
 # ================= 場面ごと =================
 for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1; ch = S.chords[b]
-    if kd == "chorus":                                   # フック: 「好きだ」と叫ぶ
-        t = 1 if n == "届く" else 0; j = i % 8; big = n != "いきなり叫ぶ"
-        put(HLEAD, b, (HOOKB if (L >= 16 and 8 <= i < 16) else HOOK)[j], t); chords(POW, b, ("x..x..x.x..x.x..", "x.x..x..x.x..x..")[i % 2], 66)
+    if kd == "intro":                                    # トイピアノとオルゴールで、サビの旋律をかわいく。5小節めからブレイクビーツ
+        put(TOY, b, CHO[i]); put(MBOX, b, CHO[i], 12) if i >= 4 else None; held(EP, b, 64, "?:4")
+        if i % 2 == 1: glitch(b)
+        if i >= 4: dr(b, "break", crash=i == 4); SUB.bar(b, f"{N(broot(ch))}:4")
+        if i == 3: piro(b)
+        if last: REV.bar(b, "R:3 C4:1")
+    elif kd == "chorus":                                 # サビ: 流れる大きな弧。キュートコアのきらめきを混ぜる
+        t = 1 if n == "届く" else 0; j = i % 16
+        put(HLEAD, b, CHO[j], t); chords(POW, b, ("x..x..x.x..x.x..", "x.x..x..x.x..x..")[i % 2], 66)
         held(SAW, b, 66, "?:4" if j % 4 == 0 else "R:0.5 ?:3.5<"); piano(b, "lr")
-        if j in (1, 5): chop(b)
-        if j in (3, 7): shout(b)
-        if big: arp(b, "xxxxxxxxxxxxxxxx" if j % 2 == 0 else "x.x.x.x.x.x.x.x.")
-        if j == 6: sparkle(b)
-        bass(b, "hook"); dr(b, "hook2" if big else "hook", crash=j == 0, fill="roll" if j == 7 and not last else None)
+        if j % 4 == 1: chop(b)
+        if j % 4 == 3: glitch(b) if j % 8 == 3 else piro(b)
+        if j % 8 == 7: shout(b)
+        if n != "好きだ" or i >= 8: arp(b, "x.x.x.x.x.x.x.x.")
+        if j in (5, 13): sparkle(b)
+        bass(b, "hook"); dr(b, "hook2" if n != "好きだ" else "hook", crash=j % 8 == 0, fill="roll" if j % 8 == 7 and not last else None)
         if i == 0: IMP.bar(b, "C2:4"); KFX.bar(b, "D4:1 R:3")
-        if j == 3 and n != "届く":                       # 4小節めの最後の拍は全員で止める（間）
-            D.set(b, D.K[b][:12] + "....", D.S[b][:12] + "....", D.H[b][:12] + "....")
-            held(SAW, b, 66, "?:3 R:1"); chords(POW, b, "x..x..x.x..x....", 66); r_ = broot(ch)
-            B808.bar(b, f"{N(r_)}:2.5! R:1.5"); SUB.bar(b, f"{N(r_)}:3 R:1")
         if last and n != "届く": REV.bar(b, "R:3 C4:1")
-    elif kd == "verse":                                  # ヴァース: ラップのように刻む
+    elif kd == "verse":                                  # ヴァース: 流れる旋律（1と2で別の旋律）。ヒップホップのビート
         two = n == "言えなかった日々"
-        put(VLEAD, b, VERSE[i % 8] if (two or i >= 8 or i % 2 == 0) else soft(VERSE[i % 8]))
+        put(VLEAD, b, (FW if two else FV)[i % 8] if (two or i >= 8 or i % 2 == 0) else soft(FV[i % 8]))
         chords(EP, b, ("x..x....x.......", "x.....x...x..x..")[i % 2], 62); piano(b, "lh") if two else None
         if i >= 8 or two: held(SAW, b, 62, "?:4" if i % 2 == 0 else "R:0.5 ?:3.5<")
-        if i % 4 == 3: chop(b)
+        if i % 4 == 3: chop(b) if i % 8 == 3 else glitch(b)
+        if i in (5, 13): put(TOY, b, "R:2 " + " ".join(f"{N(m)}:0.25" for m in sorted(voice(ch, 84, 4))) + " R:1")
         bass(b, "verse"); dr(b, "verse2" if two else "verse", crash=i in (0, 8), fill="roll" if i in (7, 15) else ("drop" if i == 11 else None))
-    elif kd == "pre":                                    # 溜め: ベースが登る。最後の 2 拍は全員止める
+    elif kd == "pre":                                    # 溜め: 波が高くなる。最後の 2 拍は全員止める
         put(HLEAD, b, PRE[i]); held(SAW, b, 64, "?:4<" if not last else "?:2 R:2")
         chords(EP, b, "x.x.x.x.x.x.x.x." if not last else "x.x.x.x.........", 66)
         if last: SUB.bar(b, f"{N(broot(ch))}:1! {N(broot(ch))}:1 R:2")
         else: bass(b, "pre"); piano(b, "lh")
+        if i == 6: piro(b)
         dr(b, "build" if i >= 6 else "pre", fill="stop" if last else None)
         if i == 4: RIS.bar(b, "D4:16")
         if last: REV.bar(b, "R:3 C4:1")
-    elif kd == "solo":                                   # 間奏: 声のかけらがフックを切って歌う。叫びが答える
-        put(CHOP, b, " ".join(x.replace("_", "").replace("<", "") for x in HOOK[i].split()))
-        shout(b) if i % 2 == 1 else None; chords(POW, b, "x..x..x.x..x.x..", 66); arp(b, "x.x.x.x.x.x.x.x."); bass(b, "hook")
-        dr(b, "half" if i < 4 else "hook", crash=i in (0, 4), fill="roll" if last else None)
-    elif kd == "bridge":                                 # 本音: ピアノの右手で、ゆっくりした旋律。後半から和音とハーフのドラム
+    elif kd == "solo":                                   # 駆けまわる: キュートコアの間奏。ブレイクビーツ・16分の駆けまわり・トイピアノ・高い声のかけら
+        put(TOY, b, FW[i]); arp(b, "xxxxxxxxxxxxxxxx"); chords(POW, b, "x..x..x.x..x.x..", 66); bass(b, "hook")
+        glitch(b) if i % 2 == 1 else shout(b) if i == 6 else None
+        dr(b, "break", crash=i in (0, 4), fill="roll" if last else None)
+    elif kd == "bridge":                                 # 本音: ピアノの右手が流れる旋律。後半から和音とハーフのドラム
         put(PIANO[3], b, soft(BRIDGE[i % 8])); piano(b, "lh")
         if i >= 4: held(SAW, b, 62, "?:4")
         if i >= 8: SUB.bar(b, f"{N(broot(ch))}:4"); dr(b, "half", fill="roll" if last else None)
-        if i % 4 == 3: chop(b)
+        if i % 4 == 3: put(MBOX, b, "R:2 " + " ".join(f"{N(m)}:0.5" for m in sorted(voice(ch, 84, 3))) + " R:0.5")
         if i == 12: RIS.bar(b, "D4:16")
         if last: D.set(b, D.K[b][:8] + "........", D.S[b][:8] + "....XxXX", NO); REV.bar(b, "R:2 C4:2")
-    elif kd == "outro":                                  # 静けさ: ピアノだけでフックをそっと → 最後に叫びがひとつ
-        if i < 8: put(PIANO[3], b, soft(HOOK[i])); piano(b, "soft")
+    elif kd == "outro":                                  # 静けさ: オルゴールがサビの旋律をそっと → 最後に叫びと、こまかく震える声
+        if i < 8: put(MBOX, b, CHO[i]); piano(b, "soft")
         elif i < 10: piano(b, "soft"); held(SAW, b, 62, "?:4")
-        elif i == 10: piano(b, "soft"); SHOUT.bar(b, "R:2 F5:0.5! D5:1.5"); GLK.bar(b, "R:2.5 D7:0.25 F7:0.25 Bb7:1")
-        else: PIANO[0].bar(b, f"{N(broot(ch, 36))}:4")
+        elif i == 10: piano(b, "soft"); SHOUT.bar(b, "R:2 F5:0.5! D5:1.5"); glitch(b); GLK.bar(b, "R:2.5 D7:0.25 F7:0.25 Bb7:1")
+        else: piano(b, "soft"); held(SAW, b, 62, "?:3 R:1")
 
 S.fade_out = 0
 S.desc = ("仮: インスト。Kawaii future bass × ヒップホップ・145（ハーフタイム）・変ロ長調（最後のフックはロ長調）。コンセプトは「君が好きだと叫びたい」。"
-          "v9 で旋律をガラッと書きなおした（録音の旋律はやめた）。フックは駆け上がってオクターブ上へ跳び、すべり落ちる。ヴァースはラップのように刻む。"
-          "いきなりフックで始まり、最後はピアノだけでフックをそっと弾いて叫びがひとつ。自作")
+          "v11: フックのくり返しをやめ、大きな弧で流れる旋律にした（ヴァース1・2・溜め・サビ前半・後半はそれぞれ別の旋律）。キュートコアを混ぜた: "
+          "トイピアノとオルゴールで始まる・高い声のかけら・ピロピロピーン・ブレイクビーツの間奏・グリッチ。最後はオルゴールと叫び。自作")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"いきなり叫ぶ": 0.6, "見ているだけ": 0.0, "近づく": 0.4, "好きだ": 1.8, "声のかけら": 1.0, "言えなかった日々": 0.2,
+post(sys.argv[1], S, False, "clear", gains={"トイピアノ": 1.4, "見ているだけ": 0.0, "近づく": 0.4, "好きだ": 1.8, "駆けまわる": 1.2, "言えなかった日々": 0.2,
                                           "もう一度": 0.6, "叫ぶ": 2.1, "本音": 1.0, "届く": 2.5, "静けさ": 1.2},
      swing=0.0, feel="tight", human=0.25, kick=0.95)
 import json as _jj; _js = _jj.load(open(sys.argv[1]))
