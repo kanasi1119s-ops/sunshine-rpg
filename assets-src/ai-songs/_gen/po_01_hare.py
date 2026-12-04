@@ -1,8 +1,13 @@
-# PO 01「ドアがひらくまで踊ってた」（仮）Dancing Till the Doors Open — インスト。明るいエレクトロポップ。122・ト長調（最後のサビは変イ長調）。約4分20秒。
+# PO 01「ぜんぶ晴れのせい」（仮）Blame It All on the Sunshine — インスト。明るいエレクトロポップ。122・ト長調（最後のサビは変イ長調）。約4分20秒。
 # 2026-12-04 人間「20種類使って明るいポップな曲作って欲しいな。ドラムは、バスドラがドン、ドン、ドンと単純でいいかな。電子系メインでいいな。
 #   リズムを感じて、体で取りやすいリズム曲にして欲しいかな。」
-# 物語: エレベーターにひとり。だれも見ていないから最上階まで踊ってしまう。ドアがひらくたびに、何事もなかったふりでぴたりと止まる。
-# この曲だけのもの: 「止まる」場面＝ベルの「ポーン」で全員止まり、1小節ほぼ無音 → キックだけでそっと再開。最後も「ポーン」で終わる。
+# v3（2026-12-04 人間「ドア違うな。最初からサビみたいな盛り上がり方にして」）: エレベーターとドアの「止め」はやめた。
+# 物語: 朝から雲ひとつない晴れ。窓をあけたとたんに体が動き出して、そのまま1日じゅう踊ってしまう。踊ってしまうのは、ぜんぶ晴れのせい。
+# この曲だけのもの: 前奏の「合言葉」＝声のかけらとはじくプラックの2小節（ソ・ラ・シ…レ・シ／ド・ラ・ソ・ファ…レ・ド）。
+#   人間「前奏で全て持っていくような感じで」「全部持ってくって言うのは相手の興味を、耳に残らせるということよ」「曲の長さは4分以上」
+#   「長くするのが絶対じゃない。長い＝印象に残るわけじゃない」→ 前奏は8小節のまま、合言葉を少ない音ではっきり聞かせて耳に残す
+#   （1〜2小節: 合言葉とキック・手びょうしだけ／3〜4: ベースと和音の刻み／5〜8: 全員・合言葉にフックが答える・最後は全員のキメ）。
+#   合言葉はサビの終わり・間奏の頭・終わりにも戻ってくる。最後もサビの勢いのまま、全員でそろえた一打で終わる。
 # ノリ（体で取りやすく）: キックは4つ打ちで単純に（ドン・ドン・ドン・ドン）。裏のハイハット・2と4拍の手びょうし・ベースの裏打ちのオクターブで揺らす。
 #   指パッチン（A）・和音の裏の刻み（サビ）・声のかけら（間奏）で、場面ごとに体の揺れる所を変える。
 # 似た曲との区別: 4つ打ちの SC09「コインランドリー・ディスコ」（128・ニューディスコ・イ長調）とは、テンポ・調・ノリ・音色（ギターなし）を変える。
@@ -13,7 +18,7 @@ from kp10_lib import *
 import os as _os, random, re as _re
 VOCAL = False
 
-S = Song("93", "elevator", "ドアがひらくまで踊ってた（仮）", "Dancing Till the Doors Open", 122, 4, "G", "major", "明るいエレクトロポップ（インスト）")
+S = Song("93", "hare", "ぜんぶ晴れのせい（仮）", "Blame It All on the Sunshine", 122, 4, "G", "major", "明るいエレクトロポップ（インスト）")
 S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.1"
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.35
 NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"]
@@ -27,39 +32,38 @@ VB = ["Am9", "Bm7", "Cmaj9", "Bbmaj7", "Am9", "Bm7", "Cmaj9", "D7sus4"]         
 CH = ["Gmaj9", "F6", "Cmaj9", "Cm6", "Em9", "D6", "Cmaj9", "D7sus4"]                    # サビ（Ⅰ → ♭Ⅶ の明るさ）
 SC = []
 def scene(name, n, kind, chs): assert len(chs) == n, (name, n, len(chs)); SC.append(name); S.scene(name, n, kind, chs)
-scene("始まり", 8, "intro", VA * 2)
+scene("前奏", 8, "intro", CH)
 scene("A1", 16, "verse", VA * 4)
 scene("B1", 8, "pre", VB)
 scene("サビ1", 16, "chorus", CH * 2)
-scene("止まる1", 2, "break", ["Gmaj9", "Gmaj9"])
 scene("A2", 16, "verse", VA * 4)
 scene("B2", 8, "pre", VB)
 scene("サビ2", 16, "chorus", CH * 2)
 scene("間奏", 16, "solo", CH * 2)
-scene("止まる2", 2, "break", ["D7sus4", "D7sus4"])
-scene("最後のサビ", 16, "chorus", [tp(c, 1) for c in CH * 2])
-scene("終わり", 8, "outro", [tp(c, 1) for c in VA * 2])
+scene("最後のサビ", 16, "chorus", [tp(c, 1) for c in CH * 2][:14] + ["Emaj7", "Ab"])     # 頂上で1回だけ、思いがけないホ長調の和音へ飛ぶ
+scene("終わり", 8, "outro", [tp(c, 1) for c in CH])
 D = S.drumkit(); LY = Lyrics(S); NO = "." * 16
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 DL = lambda beats, mix, fb: {"type": "pingpong", "beats": beats, "mix": mix, "feedback": fb}
 
 # ================= 旋律（自作）=================
-HOOK = [["D5:0.5 B4:0.5 R:0.5 D5:0.5 E5:0.75! D5:0.75 R:0.5", "C5:0.5 A4:0.5 R:0.5 C5:0.5 D5:1.5! R:0.5"],          # 跳ねる2小節のフック
-        ["G5:0.5 E5:0.5 R:0.5 G5:0.5 A5:0.75! G5:0.75 R:0.5", "Eb5:0.5 C5:0.5 R:0.5 Eb5:0.5 D5:1.5! R:0.5"],
-        ["B5:0.5 G5:0.5 R:0.5 B5:0.5 A5:0.75! F#5:0.75 R:0.5", "E5:0.5 D5:0.5 R:0.5 F#5:0.5 A5:1.5! R:0.5"],
-        ["G5:0.5 E5:0.5 G5:0.5 A5:0.5 B5:1! A5:0.5 G5:0.5", "A5:2! R:2"]]
-HOOK4B = ["G5:0.5 E5:0.5 G5:0.5 A5:0.5 C6:1! B5:0.5 A5:0.5", "G5:2! R:2"]                                         # 2回目の答え（主音に着く）
-HOOKB = [["D5:0.75 B4:0.25 D5:0.5 E5:1! D5:0.5 R:1", "C5:0.75 A4:0.25 C5:0.5 D5:2! R:0.5"],                         # サビの後半: 同じ形を付点で食うリズムに
-         ["G5:0.75 E5:0.25 G5:0.5 A5:1! G5:0.5 R:1", "Eb5:0.75 C5:0.25 Eb5:0.5 D5:2! R:0.5"],
-         ["B5:0.75 G5:0.25 B5:0.5 A5:1! F#5:0.5 R:1", "E5:0.75 D5:0.25 F#5:0.5 A5:2! R:0.5"], HOOK4B]
+# フック（2026-12-04 人間「印象に残るメロディを」「型に囚われすぎて、基本に忠実なメロディばかり」「型にハマらないけどまとまったメロディが欲しい」）
+#   まとまり: 1つの芯「同じ音を付点で3回打って、1オクターブ下へ落ちる」（タン・タン・タン・トン）を、句のはじめに何度も戻す。
+#   型を外す所: 句の長さを 3・3・2 小節にする（2・2・2・2 にしない）／裏から入って4度をのばす（ヘの和音の上のシ♭）／6度の大きな跳び上がり
+#     ／分散和音で一気にかけ上がる／しゃっくりのような休みの入った2音／最後は長調の中のファ♮を強い拍に置いて、半音ずつソへすべりこむ。
+HOOK = [["D6:0.75! D6:0.75 D6:0.75 D5:0.75! G5:0.5 A5:0.5", "R:0.25 C6:0.5 A5:0.25 R:0.5 Bb5:1.5! A5:0.5 F5:0.5"],      # 句1（3小節）: 芯 → 裏から入って4度をのばす →
+        ["G5:0.5 R:0.5 E6:2! D6:0.5 B5:0.5", "Eb6:0.75! Eb6:0.75 Eb6:0.75 Eb5:0.75! G5:0.5 A5:0.5"],                    #   6度跳んでのばす ／ 句2（3小節）: 芯をくもらせて（ミ♭）→
+        ["G5:0.25 B5:0.25 E6:0.25 G6:0.25 R:0.5 F#6:1.5! E6:0.5 D6:0.5", "R:1 A6:0.25 F#6:0.25 R:0.5 A6:0.25 F#6:0.25 R:0.5 D6:1"],   # 一気にかけ上がる → しゃっくり
+        ["E6:0.75! D6:0.75 B5:0.75 A5:0.75! G5:0.5 E5:0.5", "F5:1! F#5:0.5 G5:2.5"]]                                   # 句3（2小節）: 芯のリズムで下りて、ファ♮からソへすべる
+HOOKB = HOOK                                                                                    # サビの後半も同じ旋律（覚えてもらう）。厚みだけ足す
 VM2 = ["B4:0.75 D5:0.25 R:0.5 G5:0.5 F#5:0.5 D5:0.5 B4:1", "R:0.25 D5:0.25 F#5:0.5 A5:0.5 R:0.5 F#5:0.75 D5:0.25 B4:1",
        "E5:0.5 G5:0.25 E5:0.25 R:0.5 B5:0.5 A5:0.5 G5:0.5 E5:1", "G5:1 Eb5:0.5 D5:0.5 C5:1 R:1"]                    # A2: リズムを変えた答え
-VM = ["R:0.5 B4:0.25 B4:0.25 D5:0.5 R:0.5 B4:0.5 A4:0.5 G4:1", "R:0.5 D5:0.25 D5:0.25 F#5:0.5 R:0.5 D5:0.5 B4:0.5 A4:1",
-      "R:0.5 E5:0.25 E5:0.25 G5:0.5 R:0.5 E5:0.5 D5:0.5 B4:1", "Eb5:0.75 D5:0.75 C5:0.5 R:0.5 A4:0.5 G4:1"]          # A: 短く切って、はずむ
-BM = ["C5:0.5 E5:0.5 G5:0.5 R:0.5 E5:0.5 G5:0.5 B5:1", "D5:0.5 F#5:0.5 A5:0.5 R:0.5 F#5:0.5 A5:0.5 D6:1",
-      "E5:0.5 G5:0.5 B5:0.5 R:0.5 G5:0.5 B5:0.5 D6:1", "F5:0.5 A5:0.5 D6:1 C6:1 R:1",
-      "C5:0.5 E5:0.5 G5:0.5 R:0.5 E5:0.5 G5:0.5 C6:1", "D5:0.5 F#5:0.5 A5:0.5 R:0.5 B5:0.5 A5:0.5 F#5:1",
-      "E5:0.5 G5:0.5 B5:0.5 R:0.5 C6:0.5 B5:0.5 G5:1", "D6:0.5 C6:0.5 A5:0.5 G5:0.5 R:2"]                         # B: 上へのぼる
+VM = ["B4:0.75 B4:0.75 R:0.5 D5:0.25 E5:0.25 G5:1 R:0.5", "F#5:0.75 F#5:0.75 R:0.5 A5:0.25 B5:0.25 D6:1! R:0.5",
+      "G5:0.5 E5:0.25 R:0.25 B4:1.5 R:0.5 C5:0.25 D5:0.25 E5:0.5", "Eb5:1.5! D5:0.25 C5:0.25 R:0.5 A4:0.5 G4:1"]          # A: 芯の「同じ音を付点で」を低く小さく
+BM = ["G5:0.75 G5:0.75 G5:0.5 R:0.5 G5:0.25 A5:0.25 G5:1", "G5:0.75 G5:0.75 F#5:0.5 R:0.5 F#5:0.25 G5:0.25 A5:1",
+      "G5:0.75 G5:0.75 G5:0.5 R:0.5 B5:0.25 C6:0.25 D6:1", "F6:1.5! D6:0.5 R:0.5 Bb5:0.5 A5:1",
+      "G5:0.75 G5:0.75 G5:0.5 R:0.5 E6:0.25 D6:0.25 C6:1", "B5:0.75 A5:0.75 F#5:0.5 R:0.5 D6:0.25 E6:0.25 F#6:1",
+      "G6:2! E6:0.5 D6:0.5 B5:1", "R:4"]                                                                                # B: 旋律はソに居すわり、下の和音だけが動いてためる → 最後に一気に上へ
 SOLO = ["G5:0.25 A5:0.25 B5:0.5 D6:0.5 R:0.5 B5:0.5 A5:0.5 G5:1", "A5:0.5 C6:0.5 R:0.5 A5:0.25 G5:0.25 F5:1 R:1",
         "E5:0.25 G5:0.25 B5:0.5 E6:1 D6:0.5 B5:0.5 G5:1", "Eb6:0.5 D6:0.5 C6:0.5 A5:0.5 G5:2",
         "B5:0.5 G5:0.25 E5:0.25 F#5:0.5 G5:0.5 B5:1 R:1", "A5:0.25 B5:0.25 A5:0.5 F#5:0.5 D5:0.5 E5:0.5 F#5:0.5 A5:1",
@@ -78,6 +82,7 @@ def put(tr, b, s, t=0):
 
 
 # ================= 音色（20 の音源）=================
+HVOX = S.track("フックを歌う声のシンセ（主役に重ねる）", "lead", patch="kfbFormantLead", volume=0.045, pan=0.0, reverb=0.22, fx=[LP(6000), DL(0.75, 0.1, 0.2)])   # この曲だけの音: 声のようなシンセがフックを歌う
 HOOKL = S.track("フックのトランスリード", "lead", patch="kfbTranceLead", volume=0.07, pan=0.0, reverb=0.2, fx=[LP(6500), DL(0.75, 0.12, 0.22)])
 VERS = S.track("はずむ A の音（DNA シーケンス）", "lead", patch="surgeDnaSeq", volume=0.07, pan=0.05, reverb=0.18, fx=[LP(6500), DL(0.5, 0.1, 0.18)])
 SOLOL = S.track("ソロのリード", "lead", patch="kfbOdinEdmLead", volume=0.065, pan=0.1, reverb=0.22, fx=[LP(6500), DL(0.75, 0.15, 0.25)])
@@ -85,7 +90,7 @@ SQC = [S.track(f"矩形波の和音の刻み{i + 1}", "keys", patch="kfbSquareCh
 POP = S.track("ポップコーンのプラック", "lead", patch="surgePopcorn", volume=0.03, pan=-0.3, reverb=0.2, fx=[LP(6500), DL(0.75, 0.15, 0.22)])
 MEL = [S.track(f"やわらかい和音{i + 1}", "pad", patch="kfbMellowChord", volume=0.02, pan=0, reverb=0.4, duck=0.3, fx=[LP(5000)]) for i in range(3)]
 EP = [S.track(f"FM の電子ピアノ{i + 1}", "keys", patch="surgeKeysDxEp", volume=0.03, pan=-0.1, reverb=0.25, fx=[LP(5000)]) for i in range(4)]
-DING = S.track("ベルの「ポーン」（エレベーター）", "lead", patch="popBell", volume=0.05, pan=0.0, reverb=0.35, fx=[{"type": "plate", "mix": 0.15}])
+SNP = S.track("はじくプラック（裏の合いの手）", "lead", patch="kfbSnapPluck", volume=0.03, pan=0.35, reverb=0.18, fx=[LP(6500)])
 VOX = S.track("ちいさな声のかけら", "lead", patch="kfbMunchkinVox", volume=0.04, pan=0.2, reverb=0.2, fx=[DL(0.5, 0.12, 0.2)])
 SUB = S.track("サブベース（低い正弦波）", "bass", patch="kfbSub", volume=0.065, pan=0, duck=0.3)
 POPB = S.track("はずむベース（裏打ちのオクターブ）", "bass", patch="surgeBassPop", volume=0.05, pan=0, duck=0.2, fx=[LP(2500)])
@@ -111,7 +116,6 @@ def arp(tr, b, pat, center=79, up=True):
 
 
 def swell(b, beats=2): CYM.bar(b, f"R:{4 - beats:g} C4:{beats:g}")
-def ding(b, at=0.0): DING.bar(b, (f"R:{at:g} " if at else "") + f"B5:0.5 G5:{3.5 - at:g}")                    # エレベーターの「ポーン」（2音）
 
 
 def bass(b, kind, i=0):
@@ -141,57 +145,75 @@ def dr(b, kind, fill=None, crash=False, clap=True):
 # ================= 場面ごと =================
 for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1; ch = S.chords[b]
-    if n == "始まり":                                     # ひとりで乗ってボタンを押す: キックだけ → 裏のハイハット → 和音
-        if i == 0: ding(b)
-        dr(b, "kick" if i < 2 else "off" if i < 4 else "pop", clap=i >= 4)
-        chords(MEL, b, "x---------------", 62) if i < 4 else None                                       # 最初から和音で空気を作る（前奏が小さすぎないように）
-        bass(b, "sub") if i < 2 else bass(b, "off")
-        if i >= 4: chords(SQC, b, "..x...x...x...x.", 66); chords(MEL, b, "x---------------", 62)
-        if i >= 6: arp(POP, b, "x.x.x.x.x.x.x.x.", up=i % 2 == 0)
-        if i == 6: RIS.bar(b, "C4:8")
-        if last: swell(b, 2)
+    if n == "前奏":                                     # 前奏でフックそのものを聞かせる（少ない音から始めて、のぼる所で全員）
+        if i % 2 == 0: (lambda two: [put(HOOKL, b + q, two[q]) for q in (0, 1)])(HOOK[i // 2])
+        if i % 2 == 0: (lambda two: [put(HVOX, b + q, two[q]) for q in (0, 1)])(HOOK[i // 2])
+        if i == 0: chords(MEL, b, "x---------------", 62)                                                    # 最初の1小節はフックだけ（ドラムなし）
+        elif i < 4:
+            dr(b, "pop", crash=i == 1); bass(b, "walk", i); chords(SQC, b, "..x...x...x...x.", 66); chords(MEL, b, "x---------------", 62) if i % 2 == 1 else None
+            if i == 1: CLAP.bar(b, "G5:1 B4:1 R:1 B4:1")                                                       # 2小節目で全員が一気に入る
+        elif not last:
+            chords(SQC, b, ("..x...x...x...x.", "..x...x...x.x.x.")[i % 2], 66); arp(BELL, b, "x.x.x.x.x.x.x.x.", up=i % 2 == 0); arp(POP, b, "..x...x...x...x.")
+            if i == 4: chords(MEL, b, "x---------------", 62); CLAP.bar(b, "G5:1 B4:1 R:1 B4:1")
+            bass(b, "walk", i); dr(b, "pop16", crash=i == 4)
+        else:                                              # 最後の小節: フックのソをのばしたまま、全員でキメ
+            chords(SQC, b, "x..x..x...x.x...", 66); D.set(b, "X..X..X...X.X...", "X..X..X...X.XXXX", NO); D.cym(b, "C2:0.75! C2:0.75! C2:2.5!")
+            SUB.bar(b, f"{N(broot(ch))}:0.75! {N(broot(ch))}:0.75! {N(broot(ch))}:1! R:0.5 {N(broot(ch))}:1!"); swell(b, 1)
+        if i == 2: RIS.bar(b, "C4:8")
+        if i == 3: swell(b, 2)
     elif n in ("A1", "A2"):                               # つま先でリズム: はずむ旋律、指パッチン、ベースの裏打ち
         put(VERS, b, VM[i % 4] if (n == "A1" or i % 8 < 4) else VM2[i % 4])
-        chords(EP, b, ("x.....x.........", "..x.....x.....x.")[i % 2], 62)
-        SNAP.bar(b, "R:1 C#5:1 R:1 C#5:1") if n == "A1" else None
-        if n == "A2": MAL.bar(b, (f"R:2.5 {N(sorted(voice(ch, 79, 3))[2])}:0.5 {N(sorted(voice(ch, 79, 3))[1])}:0.5 R:0.5", "R:4")[i % 2])
-        if n == "A2" and i >= 8: arp(BELL, b, "x...x...x...x...", up=i % 2 == 0)
-        bass(b, "off" if n == "A1" else "walk", i); dr(b, "pop" if n == "A1" else "pop2", crash=i == 0)
+        # Aは引く（サビとの差で印象を作る）: キック・ベース・裏のハイハット・指パッチン・まばらな電子ピアノだけ
+        chords(EP, b, ("x...............", "........x.......")[i % 2], 60)
+        SNAP.bar(b, "R:1 C#5:1 R:1 C#5:1")
+        if n == "A2" and i >= 8: MAL.bar(b, (f"R:2.5 {N(sorted(voice(ch, 79, 3))[2])}:0.5 {N(sorted(voice(ch, 79, 3))[1])}:0.5 R:0.5", "R:4")[i % 2])
+        bass(b, "off", i); dr(b, "off", clap=False, crash=i == 0)
     elif n in ("B1", "B2"):                               # 肩が勝手にゆれる: 上へのぼる。手びょうしが増える
         put(VERS, b, BM[i])
         chords(MEL, b, "x---------------", 62); chords(EP, b, "x---x---x---x---" if i >= 4 else "x-------x-------", 62)
         bass(b, "off"); dr(b, "pop", fill="roll" if last else None)
         if i == 6: RIS.bar(b, "C4:8")
         if last: swell(b, 2)
-    elif n in ("サビ1", "サビ2", "最後のサビ"):            # だれもいないから全力で踊る
+    elif n in ("サビ1", "サビ2", "最後のサビ"):            # 晴れて体が勝手に動く
         t = 1 if n == "最後のサビ" else 0; j = i % 8
-        if j % 2 == 0: (lambda two: [put(HOOKL, b + q, two[q], t) for q in (0, 1)])((HOOK if i < 8 else HOOKB)[j // 2])
+        top = n == "最後のサビ" and i >= 14
+        if j % 2 == 0 and not top: (lambda two: [(put(HOOKL, b + q, two[q], t), put(HVOX, b + q, two[q], t)) for q in (0, 1)])((HOOK if i < 8 else HOOKB)[j // 2])
+        if top:                                            # 頂上: 芯の形のままホ長調の和音へ飛び、高いドで変イ長調に戻る
+            for tr in (HOOKL, HVOX): put(tr, b, ("G#5:0.75! G#5:0.75 G#5:0.75 G#4:0.75! B4:0.5 D#5:0.5", "C6:4!")[i - 14])
         chords(SQC, b, ("..x...x...x...x.", "..x...x...x.x.x.")[i % 2], 66)                              # 裏の和音の刻み
-        if i % 4 == 0: chords(MEL, b, "x---------------", 62)
+        chords(MEL, b, "x---------------", 62)
         arp(BELL, b, "x.x.x.x.x.x.x.x.", up=i % 2 == 0)
         arp(POP, b, "..x...x...x...x.", up=i % 2 == 1)
-        if i % 4 == 2: chords(MEL, b, "x---------------", 62)
         if j in (1, 5): VOX.bar(b, " ".join(tok(x, t) for x in "R:3 D6:0.25 D6:0.25 B5:0.5".split()))   # 句の終わりの合いの手
         bass(b, "walk", i); dr(b, "pop2" if i < 8 else "pop16", crash=j == 0)
-        if i == 0: WSH.bar(b, "C4:2 R:2")
-    elif n.startswith("止まる"):                          # ドアがひらく: 「ポーン」で全員止まり、何事もなかったふり → キックだけでそっと再開
-        if i == 0: ding(b); D.set(b, NO, NO, NO)
-        else: dr(b, "kick", clap=False); bass(b, "sub"); REV.bar(b, "R:1 C5:3")
+        if i == 0 and n != "最後のサビ": WSH.bar(b, "C4:2 R:2")
+        if i == 0 and n == "最後のサビ": CLAP.bar(b, "G5:1 B4:1 R:1 B4:1")                                  # 無音のあと、衝撃音と一緒に半音上で入る
+        if i >= 8 and j % 2 == 0: [put(SNP, b + q, (HOOK)[j // 2][q], t - 12) for q in (0, 1)]                 # 後半は、はじくプラックが1オクターブ下で重なる
+    elif n == "間奏" and last:                           # 最後のサビの前: 1小節まるごと無音（息をのむ）
+        D.set(b, NO, NO, NO)
     elif n == "間奏":                                    # 鏡の前でキメポーズ: ソロのリードと声のかけらの掛け合い
         put(SOLOL, b, SOLO[i % 8])
+        if i in (0, 1): put(SNP, b, HOOK[0][i], -12)                                                                # 間奏の頭にもフックの頭
         if i % 2 == 1: VOX.bar(b, "R:3 G6:0.25 E6:0.25 D6:0.5")
         chords(SQC, b, "..x...x...x...x.", 66); arp(POP, b, "x.x.x.x.x.x.x.x.", up=i % 2 == 0)
         if i % 4 == 0: chords(MEL, b, "x---------------", 62)
         bass(b, "walk", i); dr(b, "pop16" if i >= 8 else "pop2", crash=i % 8 == 0, fill="roll" if last else None)
-    elif n == "終わり":                                  # 最上階: 楽器が抜けて、キックが残り、「ポーン」で終わる
-        if i < 4: put(VERS, b, VM[i % 4], 1); chords(EP, b, "x.....x.........", 63); bass(b, "off"); dr(b, "pop", crash=i == 0)
-        elif i < 6: chords(MEL, b, "x---------------", 63); bass(b, "sub"); dr(b, "off", clap=False)
-        elif i == 6: dr(b, "kick", clap=False); bass(b, "sub")
-        else: ding(b, 0); D.set(b, "X...............", NO, NO)
+    elif n == "終わり":                                  # サビの勢いのまま、全員でそろえた一打で終わる
+        if i < 6:
+            if i % 2 == 0: (lambda two: [put(HOOKL, b + q, two[q], 1) for q in (0, 1)])(HOOK[i // 2])
+            chords(SQC, b, "..x...x...x...x.", 67); arp(BELL, b, "x.x.x.x.x.x.x.x.", up=i % 2 == 0); arp(POP, b, "..x...x...x...x.")
+            bass(b, "walk", i); dr(b, "pop16", crash=i == 0)
+        elif i == 6:                                       # キメ: 和音とキックとベースをそろえる
+            chords(SQC, b, "x..x..x...x.x...", 67); D.set(b, "X..X..X...X.X...", "X..X..X...X.X...", NO); D.cym(b, "C2:0.75! C2:0.75! C2:2.5!")
+            SUB.bar(b, f"{N(broot(ch))}:0.75! {N(broot(ch))}:0.75! {N(broot(ch))}:1! R:0.5 {N(broot(ch))}:0.5! R:0.5")
+            put(HOOKL, b, "D6:0.75! D6:0.75! D6:0.75! D5:0.75! G5:1!", 1)       # 最後のキメも芯の形
+        else:                                              # 最後の一打をのばして終わる
+            chords(MEL, b, "x---------------", 63); chords(SQC, b, "x...............", 67); D.set(b, "X...............", "X...............", NO); D.cym(b, "C2:4")
+            SUB.bar(b, f"{N(broot(ch))}:4"); put(HOOKL, b, "G6:4!", 1)
 
 S.fade_out = 0
-S.desc = ("仮: インスト。明るいエレクトロポップ・122・ト長調（最後のサビは変イ長調）・20 の音源（電子の音が中心）。エレベーターにひとりで踊る。"
-          "キックは4つ打ちで単純に、裏のハイハット・2と4拍の手びょうし・ベースの裏打ちで揺らす。ベルの「ポーン」でドアがひらくと、全員ぴたりと止まり、キックだけで再開。自作")
+S.desc = ("仮: インスト。明るいエレクトロポップ・122・ト長調（最後のサビは変イ長調）・20 の音源（電子の音が中心）。晴れて1日じゅう踊ってしまう。"
+          "1小節目からサビで始まり、キックは4つ打ちで単純に、裏のハイハット・2と4拍の手びょうし・ベースの裏打ちで揺らす。最後もサビの勢いのまま、全員でそろえた一打で終わる。自作")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={}, swing=0.0, feel="tight", human=0.2, kick=0.9)
