@@ -24,20 +24,19 @@ S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.3
 TH = ["Eb", "Db/Eb", "Badd9", "Bb7sus4", "Ab", "Ebmaj7/G", "Fm9", "Bb7sus4"]          # 主題の和音（♭Ⅶ・♭Ⅵ を混ぜて勇ましく）
 SC = []
 def scene(name, n, kind, chs): assert len(chs) == n, (name, n, len(chs)); SC.append(name); S.scene(name, n, kind, chs)
-scene("ファンファーレと主題", 12, "intro", ["Eb", "Badd9", "Bb7sus4"] + TH + ["Bb7sus4"])
-scene("門の前", 12, "verse", ["Cm9", "Abmaj7", "Eb/G", "Fm9", "Cm9", "Abmaj7", "Db", "Bb7sus4", "Cm9", "Abmaj7", "B", "Bb7sus4"])
-scene("夜明けの道", 12, "verse", ["Abmaj9", "Eb/G", "Fm9", "Abmaj9", "Eb/G", "Bmaj7", "Abmaj9", "Bbm7", "Ebmaj7", "Abmaj9", "Bmaj7", "Bb7sus4"])
-scene("歩き出す", 12, "verse", ["Eb", "Gm7", "Abmaj7", "Bb7sus4"] * 3)
-scene("立ち止まる", 1, "break", ["Bb7sus4"])
-scene("風が吹く", 6, "drop", TH[:4] + ["Eb", "Bb7sus4"])
-scene("森をぬける", 12, "verse", ["Cm9", "Abmaj7", "Fm9", "Gm7", "Cm9", "Abmaj7", "Db", "Bb7sus4", "Cm9", "Abmaj7", "B", "Bb7sus4"])
-scene("峠", 8, "chorus", ["Ab", "Bb", "Gm7", "Cm9", "Ab", "Bb", "B", "Bb7sus4"])
-scene("夕方の野営", 8, "bridge", ["Abmaj9", "Gm7", "Fm9", "Ebmaj7", "Abmaj9", "Bmaj7", "Bbm7", "Bb7sus4"])
-scene("嵐", 8, "drop", ["Cm9", "B", "Db", "Bb7sus4"] * 2)
-scene("走る", 16, "verse", ["Eb", "Bb/D", "Cm7", "Ab", "Eb/G", "Ab", "Bb7sus4", "Bb"] * 2)
-scene("声がする", 6, "pre", ["Abmaj7", "Gm7", "Fm9", "Eb/G", "Abmaj7", "Bb7sus4"])
+scene("出発", 10, "intro", ["Eb", "B", "Bb7sus4"] + TH[:5] + ["Bb7sus4", "Bb7sus4"])
+scene("地図をひらく", 12, "verse", ["Cm9", "Abmaj7", "Eb/G", "Fm9", "Cm9", "Abmaj7", "Db", "Bb7sus4", "Cm9", "Abmaj7", "B", "Bb7sus4"])
+scene("フック", 4, "drop", ["Ebmaj7/G", "Fm9", "Bb7sus4", "Eb"])
+scene("知らない道", 16, "verse", ["Eb", "Gm7", "Abmaj7", "Bb7sus4"] * 4)
+scene("風が吹く", 8, "drop", TH)
+scene("迷う", 8, "verse", ["Cm9", "Cm9", "Abmaj7", "Abmaj7", "Fm9", "Fm9", "G7", "G7"])
+scene("峠の上", 8, "chorus", ["Ab", "Bb", "Gm7", "Cm9", "Ab", "Bb", "B", "Bb7sus4"])
+scene("夜", 12, "bridge", ["Abmaj9", "Gm7", "Fm9", "Ebmaj7", "Abmaj9", "Bmaj7", "Bbm7", "Bb7sus4", "Cm9", "Abmaj7", "Fm9", "Bb7sus4"])
+scene("夜明け", 8, "pre", ["Abmaj9", "Eb/G", "Fm9", "Abmaj9", "Eb/G", "Bmaj7", "Abmaj9", "Bb7sus4"])
+scene("嵐をこえる", 8, "drop", ["Cm9", "B", "Db", "Bb7sus4"] * 2)
+scene("走る", 12, "verse", ["Eb", "Bb/D", "Cm7", "Ab", "Eb/G", "Ab", "Bb7sus4", "Bb", "Eb", "Bb/D", "Cm7", "Bb"])
 scene("白いところへ", 12, "chorus", TH + ["Abmaj7", "Bb", "Cm9", "Bb7sus4"])
-scene("地図に描く", 8, "outro", ["Abmaj7", "Bb", "Gm7", "Abmaj7", "Bb", "Bb7sus4", "Eb", "Eb"])
+scene("地図に描く", 6, "outro", ["Abmaj7", "Bb", "Gm7", "Bb7sus4", "Eb", "Eb"])
 S.plain_scenes = tuple(SC)                                                                    # キックは書いたとおり
 D = S.drumkit(); LY = Lyrics(S); NO = "." * 16
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
@@ -86,6 +85,8 @@ RUSH = ["Bb4:0.25' Bb4:0.25' Bb4:0.25' Eb5:0.25 G5:0.5 R:0.5 Bb4:0.25' Bb4:0.25'
         "F5:0.25' F5:0.25' F5:0.25' Bb5:0.75! R:0.5 Eb6:1 C6:1", "Bb5:2! R:2"]
 VOICE_ = ["R:3 Eb5:0.5 Ab5:0.5", "Bb5:1.5 G5:0.5 R:1 D5:0.5 F5:0.5", "Ab5:1.5 F5:0.5 R:1 Eb5:0.5 G5:0.5", "Bb5:2 R:1 C6:0.5 Eb6:0.5",
           "Eb6:3< C6:1", "Bb5:2 R:2"]
+MAYOI = ["R:1 G5:0.5 Ab5:0.5 G5:0.5 R:1.5", "R:2 Eb5:0.5 D5:0.5 R:1", "R:1 C6:0.5 Bb5:0.5 Ab5:0.5 R:1.5", "R:2 F5:0.5 Eb5:0.5 R:1",
+         "R:1 Ab5:0.5 G5:0.5 F5:0.5 R:1.5", "R:2 C5:0.5 D5:0.5 R:1", "R:1 B4:0.5 D5:0.5 F5:0.5 G5:1.5_", "R:4"]          # 迷う: 旋律が途中で途切れる
 TOP = ["R:0.5 C6:0.5' Eb6:3!<", "D6:2 F6:2!", "G6:4!<", "F6:2 Eb6:2_"]                       # 白いところへ の頂上（ソ6 は曲の中でここだけ）
 ENDP = ["Eb6:2! D6:1 C6:1", "D6:2 Bb5:2", "G5:1 Bb5:1 D6:2_", "C6:2! Bb5:1 Ab5:1", "D6:2 F6:2", "Eb6:3 R:1"]
 
@@ -120,6 +121,7 @@ IMP = S.track("インパクト（ドン）", "impactHit", volume=0.044, pan=0.0,
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.032, pan=0, reverb=0.3)
 REV = S.track("効果音（逆回しのふくらみ・吸いこむ）", "guitar", patch="kfbReverseSwell", volume=0.04, pan=0, reverb=0.3, modulate=False)
 CYM = S.track("シンバルの効果音（逆回し）", "guitar", patch="cymbalFx", volume=0.045, pan=0, modulate=False)
+NEED = S.track("コンパスの針（この曲だけの音）", "keys", patch="kfbDxCrystal", volume=0.05, pan=0.2, reverb=0.35, fx=[LP(6500), DL(0.75, 0.2, 0.28)])
 WSH = S.track("効果音（場面の変わり目のシュッ）", "guitar", patch="kfbTransitionFx2", volume=0.03, pan=0, reverb=0.3, modulate=False)
 
 
@@ -181,12 +183,23 @@ def wave(b, deep=True):
 
 
 # ================= 場面ごと =================
-WAVE_IN = {"風が吹く", "峠", "嵐", "白いところへ"}
+WAVE_IN = {"フック", "風が吹く", "嵐をこえる", "白いところへ"}
+def needle(b, mode, soft_=True):
+    """コンパスの針（この曲だけの音）: 2つの音でゆれて、5度上へ跳んで向きを指す（旋律の芯と同じ形）"""
+    v = sorted(voice(S.chords[b], 82, 4)); x, y = v[-2], v[-1]; m = "," if soft_ else ""
+    P = {"sway": f"{N(x)}:0.25{m} R:0.25 {N(y)}:0.25' R:0.75 {N(x)}:0.25{m} R:0.25 {N(y)}:0.25' R:1.75",
+         "point": f"{N(x)}:0.25{m} {N(y)}:0.25' {N(x)}:0.25{m} {N(y)}:0.25' {N(x + 7)}:1.5! R:1.5",
+         "spin": " ".join(f"{N(x if k % 2 == 0 else y)}:0.25{',' if k % 4 else ''}" for k in range(16)),
+         "slow": f"{N(x)}:0.5{m} R:1.5 {N(y)}:0.5{m} R:1.5",
+         "last": f"{N(x)}:0.25 {N(y)}:0.25' {N(x)}:0.25 {N(y)}:0.25' {N(x + 7)}:3!"}
+    NEED.bar(b, P[mode])
+
+
 for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1; ch = S.chords[b]
     nxt = S.scene_of(b + 1)[0] if b + 1 < S.nb else ""
     pre_wave = last and nxt in WAVE_IN
-    if n == "ファンファーレと主題":
+    if n == "出発":
         if i < 2:                                     # ファンファーレ: 1拍目から全員が同じ旋律を1オクターブずつ重ねる
             f = FANF[i]
             put(LEAD, b, f); put(FANB, b, f, oct_=-1); put(TALKP, b, f); put(CNT, b, f, oct_=-1); put(BELLP, b, f, oct_=1) if i == 0 else None
@@ -199,108 +212,110 @@ for b in range(S.nb):
             held(SAW, b, 66, "?:4<"); held(BRS, b, 64, "?:4<"); held(AAH, b, 64, "?:4"); SUB.bar(b, f"{N(broot(ch))}:4"); tap(TALKP, b, "xxxxxxxxxxxxXXXX")
             D.set(b, "X...............", "x.x.x.x.xxxxXXXX", NO); D.tom(b, "D3:0.25 D3:0.25 F3:0.25 F3:0.25 A3:0.25! A3:0.25 C4:0.25! C4:0.25", 2.0)
             CYM.bar(b, "R:2 C4:2"); RIS.bar(b, "C4:4")
-        elif i < 11:                                  # 大きな主題: 主旋律（リード＋ブラス）・対旋律・行進のベース・刻み
+        elif i < 8:                                   # 主題の前半（5小節の句）: 主旋律・対旋律・行進のベース
             j = i - 3
             put(LEAD, b, THEME[j]); put(FANB, b, THEME[j], oct_=-1); put(CNT, b, COUNTER[j])
-            if j % 4 < 2: held(SAW, b, 66, "?:4")
-            else: chop(SAW, b, j)
-            if j % 4 == 3: dadada(BRS, b)
-            else: held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[j % 2])
-            held(AAH, b, 62, "?:4"); arp(GLK, b, up=j % 2 == 0)
-            bass(b, "march"); dr(b, "march", crash=j in (0, 4))
+            (held(SAW, b, 66, "?:4") if j % 4 < 2 else chop(SAW, b, j))
+            (dadada(BRS, b) if j == 3 else held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[j % 2]))
+            held(AAH, b, 62, "?:4"); arp(GLK, b, up=j % 2 == 0); bass(b, "march"); dr(b, "march", crash=j == 0)
             if j == 0: wave(b)
-        else:                                         # 主題のあと: ひと息。ベルだけが残る
-            arp(GLK, b, "x...x...x...x..."); held(SHIM, b, 64, "?:3 R:1"); SUB.bar(b, f"{N(broot(ch))}:2 R:2"); D.set(b, "X.......X.......", NO, NO)
-    elif n == "門の前":                                 # 門の前: 小節のまん中から入る旋律。行進は軽く
+        else:                                         # 全員が引いて、コンパスの針だけがゆれる → 向きを指す
+            needle(b, "sway" if i == 8 else "point", soft_=False); held(SHIM, b, 64, "?:4" if i == 8 else "?:3 R:1")
+            if i == 8:                                # 急に消さない: 和音とクワイアは鳴りを残して小さくなり、キックだけが少し歩く
+                held(SAW, b, 66, "?:4>"); held(AAH, b, 62, "?:4>"); SUB.bar(b, f"{N(broot(ch))}:4"); dr(b, "half")
+    elif n == "地図をひらく":                           # 地図をひらく: 小節のまん中から入る旋律。針が小さくゆれて、ときどき向きを指す
         put(FORM, b, GATE[i]); chords(AKY, b, ("x.....x.........", "x.......x.......")[i % 2], 60)
-        bass(b, "march" if i >= 4 else "hold"); dr(b, "march2" if i >= 4 else "half", fill="roll" if last else None, crash=i == 0)
+        needle(b, "point" if i % 4 == 3 else "sway")
+        bass(b, "march" if i >= 4 else "hold"); dr(b, "march2" if i >= 4 else "half", crash=i == 4, fill="pull" if pre_wave else None)
         if i % 4 == 0: held(SHIM, b, 66, "R:0.5 ?:3.5<")
         if i >= 8: put(CNT, b, ("R:2.5 G4:0.5 Bb4:0.5 C5:0.5", "R:4", "R:2.5 Bb4:0.5 Db5:0.5 Eb5:0.5", "R:4")[i - 8])
-    elif n == "夜明けの道":                             # 夜明けの道: 右手の旋律と左手の和音。後半から小さな太鼓
-        put(GEP, b, DAWN[i]); chords(AKY, b, ("x.....x...x.....", "x.......x...x...")[i % 2], 56)
-        held(SHIM, b, 66, ("R:1 ?:3<", "?:4", "?:3 R:1")[i % 3]); SUB.bar(b, f"{N(broot(ch))}:3 R:1")
-        if i >= 6: dr(b, "camp")
         if i == 10: RIS.bar(b, "C4:8")
-    elif n == "歩き出す":                               # 歩き出す: 1拍早く食って入る、はねる16分
-        put(BELLP, b, WALK[i]); chords(AKY, b, ("x..x..x.........", "x.....x..x......")[i % 2], 60); bass(b, "bounce")
-        dr(b, "bounce", crash=i == 0, fill="roll" if i in (3, 7) else None)
-        if i >= 8: put(CNT, b, ("R:2 Bb4:0.5 C5:0.5 Eb5:1", "R:2.5 Eb5:0.5 D5:0.5 C5:0.5", "R:2 C5:0.5 Eb5:0.5 F5:1", "R:4")[i - 8])
-        if i == 10: RIS.bar(b, "C4:8")
-    elif n == "立ち止まる":                             # 全員が止まって、息をのむ（逆回しだけが吸いこむ）
-        REV.bar(b, "C4:4"); CYM.bar(b, "R:1 C4:3")
-    elif n == "風が吹く":                               # ドロップ: 和音の16分の刻み、同じ音の連打、ブラスの「ダダダダン」
-        s = (THEME[:4] + [THEME[0], THEME[7]])[i]
-        put(LEAD, b, s); put(FANB, b, s, oct_=-1); chop(SAW, b, i); tap(TALKP, b, ("x.xxx.xxx.xxx.xx", "xxx.xxx.xxx.x.x.")[i % 2])
-        if i in (1, 3, 5): dadada(BRS, b)
-        else: held(BRS, b, 64, "?:0.75! R:0.75 ?:0.5' R:2")
-        bass(b, "drive"); dr(b, "big16", crash=i == 3, fill="pull" if last else None)
-        if i == 0: wave(b)
-        if last: REV.bar(b, "R:2 C4:2")
-    elif n == "森をぬける":                             # 森をぬける: 休みから入って、最後をのばす
-        put(TALKP, b, FOREST[i]); chords(AKY, b, ("x.......x.......", "x.....x.........")[i % 2], 60)
-        if i % 4 == 0: held(SHIM, b, 66, "R:0.5 ?:3.5<")
-        bass(b, "march" if i >= 4 else "half"); dr(b, "march2" if i >= 4 else "half", crash=i in (0, 8), fill="pull" if pre_wave else None)
-        if i >= 8: put(CNT, b, ("R:1 Eb5:0.5 D5:0.5 C5:1 R:1", "R:1 C5:0.5 Bb4:0.5 Ab4:1 R:1", "R:1 Gb5:0.5 F5:0.5 Eb5:1 R:1", "R:4")[i - 8])
-        if i == 9: RIS.bar(b, "C4:12")
         if pre_wave: pull(b)
-    elif n == "峠":                                     # 峠: 半分の速さに感じるサビ。高い所から下りる。主旋律をブラスとクワイアで重ねる
+    elif n == "フック":                                 # 早めに短く1回だけ: 主題の後半
+        s = (THEME[5], THEME[6], THEME[7], THEME[0])[i]
+        put(LEAD, b, s); put(FANB, b, s, oct_=-1); put(CNT, b, COUNTER[(5, 6, 7, 0)[i]]); chop(SAW, b, i); held(AAH, b, 62, "?:4")
+        (dadada(BRS, b) if i == 2 else held(BRS, b, 64, "?:0.75! R:0.75 ?:0.5' R:2")); tap(TALKP, b)
+        bass(b, "march"); dr(b, "big16", fill="pull" if last else None)
+        if i == 0: wave(b); needle(b, "point", soft_=False)
+        if last: pull(b)
+    elif n == "知らない道":                             # 知らない道: 1拍早く食って入る、はねる16分
+        put(BELLP, b, (WALK + WALK[4:8])[i]); chords(AKY, b, ("x..x..x.........", "x.....x..x......")[i % 2], 60); bass(b, "bounce")
+        dr(b, "bounce", crash=i in (0, 8), fill="roll" if i in (7, 15) else None)
+        if i % 2 == 0: needle(b, "sway")
+        if i >= 8: put(CNT, b, ("R:2 Bb4:0.5 C5:0.5 Eb5:1", "R:2.5 Eb5:0.5 D5:0.5 C5:0.5", "R:2 C5:0.5 Eb5:0.5 F5:1", "R:4")[i % 4])
+        if i == 14: RIS.bar(b, "C4:8")
+        if pre_wave: pull(b); dr(b, "bounce", fill="pull")
+    elif n == "風が吹く":                               # ドロップ1: 主題を全部。刻み・連打・ダダダダン
+        s = THEME[i]
+        put(LEAD, b, s); put(FANB, b, s, oct_=-1); put(CNT, b, COUNTER[i]); chop(SAW, b, i); tap(TALKP, b, ("x.xxx.xxx.xxx.xx", "xxx.xxx.xxx.x.x.")[i % 2])
+        (dadada(BRS, b) if i % 4 == 3 else held(BRS, b, 64, "?:0.75! R:0.75 ?:0.5' R:2")); held(AAH, b, 62, "?:4")
+        bass(b, "drive"); dr(b, "big16", crash=i == 4, fill="toms" if last else None)
+        if i == 0: wave(b)
+    elif n == "迷う":                                   # 迷う（ハ短調）: 旋律が途中で途切れ、針がくるくる回る
+        put(FORM, b, MAYOI[i]); needle(b, "spin" if i % 2 == 0 else "sway")
+        held(SHIM, b, 62, "?:4" if not last else "?:2 R:2"); chords(AKY, b, "x.......x.......", 56) if not last else None
+        if not last: bass(b, "half"); dr(b, "half")
+        else: SUB.bar(b, f"{N(broot(ch))}:2 R:2"); dr(b, "half", fill="pull"); REV.bar(b, "R:3 C4:1")   # 間: 後半は全員が止まる
+    elif n == "峠の上":                                 # 峠の上: 別の和音のサビ。高い所から下りる。主旋律をブラスで重ねる
         put(LEAD, b, PASS[i]); put(FANB, b, PASS[i], oct_=-1); held(SAW, b, 66, "?:4"); held(AAH, b, 62, "?:4")
         if i % 4 == 3: dadada(BRS, b)
         arp(GLK, b, "x.x.x.x.xxxxxxxx" if i % 2 else "x...x...x.x.x.x.", up=i % 2 == 0)
-        bass(b, "half"); dr(b, "half", crash=i in (0, 4), fill="roll" if last else None)
-        if i == 0: wave(b)
-    elif n == "夕方の野営":                             # 夕方の野営: グロッケンとプラックだけ。3小節の句
-        put(GLK, b, CAMP[i]); chords(AKY, b, "x.......x.......", 58); held(SHIM, b, 66, "?:4" if i % 3 else "R:1 ?:3<")
-        SUB.bar(b, f"{N(broot(ch))}:4"); dr(b, "camp") if i >= 4 else None
-        if i == 6: RIS.bar(b, "C4:8")
+        bass(b, "half"); dr(b, "half", crash=i in (0, 4), fill="pull" if last else None)
+        if i == 0: needle(b, "point", soft_=False); IMP.bar(b, "E2:4")
+        if last: REV.bar(b, "R:2 C4:2")
+    elif n == "夜":                                     # 夜: 引き返しかける。針は止まり、グロッケンとパッドだけ
+        put(GLK, b, (CAMP + ["R:4", "R:2 C5:0.5 Eb5:0.5 G5:1", "Ab5:2 R:2", "R:4"])[i])
+        chords(AKY, b, "x.......x.......", 56)
+        held(SHIM, b, 64, "?:4"); SUB.bar(b, f"{N(broot(ch))}:4")
+    elif n == "夜明け":                                 # 夜明け: 針がゆっくり戻ってくる。最後に向きを指す
+        put(GEP, b, DAWN[i] if i < 7 else "Ab5:2 F5:2_"); chords(AKY, b, ("x.....x...x.....", "x.......x...x...")[i % 2], 56)
+        held(SHIM, b, 66, ("R:1 ?:3<", "?:4", "?:3 R:1")[i % 3]); SUB.bar(b, f"{N(broot(ch))}:3 R:1")
+        if i >= 2: needle(b, "point" if last else "slow" if i < 5 else "sway")
+        if i >= 4: dr(b, "camp" if i < 6 else "half", fill="pull" if last else None)
+        if i == 5: RIS.bar(b, "C4:12")
         if last: pull(b)
-    elif n == "嵐":                                     # 嵐（ハ短調）: ゆらして跳ぶ芯を短調で。ブラスの「ダダダダン」と刻み
+    elif n == "嵐をこえる":                             # ドロップ2（ハ短調）
         s = STORM[i % 4]
         put(LEAD, b, s); put(FANB, b, s, oct_=-1); chop(SAW, b, i); tap(TALKP, b, ("x.xxx.xxx.xxx.xx", "xxx.xxx.xxx.x.x.")[i % 2])
-        if i % 4 == 3: dadada(BRS, b)
-        else: held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2])
+        (dadada(BRS, b) if i % 4 == 3 else held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2]))
         bass(b, "drive"); dr(b, "big16", crash=i in (0, 4), fill="toms" if last else None)
         if i == 0: wave(b)
     elif n == "走る":                                   # 走る: 倍の速さに感じるドラム。同じ音を連打してから跳ぶ
-        s = RUSH[i % 8] if not (i == 15) else "D6:2! R:2"
+        s = (RUSH + RUSH[:3] + ["D6:2! R:2"])[i]
         put(BELLP, b, s); chords(AKY, b, "x..x..x...x..x..", 62)
-        if i >= 8: put(CNT, b, COUNTER[(i - 8) % 8]) if i % 2 == 0 else None
-        bass(b, "drive"); dr(b, "run", crash=i in (0, 8), fill="roll" if i == 7 else None)
+        if i >= 8: put(CNT, b, COUNTER[i - 8])
+        bass(b, "drive"); dr(b, "run", crash=i in (0, 8), fill="pull" if pre_wave else "roll" if i == 7 else None)
         if i >= 8 and i % 2 == 1: held(SAW, b, 66, "?:4")
-        if i == 13: RIS.bar(b, "C4:8")
-    elif n == "声がする":                               # 声がする: 1拍早く食って入る。引いて、波を待つ
-        put(FORM, b, VOICE_[i]); held(SHIM, b, 66, "?:4" if not last else "?:2 R:2"); chords(AKY, b, "x.......x.......", 58)
-        bass(b, "half") if not last else SUB.bar(b, f"{N(broot(ch))}:2 R:2")
-        dr(b, "half", fill="pull" if last else None)
+        if i == 9: RIS.bar(b, "C4:8")
         if pre_wave: pull(b)
-    elif n == "白いところへ":                           # いちばん大きいサビ: 主題＋頂上。主旋律・対旋律・ブラス・クワイア・刻み・連打を全部重ねる
+    elif n == "白いところへ":                           # いちばん大きいサビ: 主題＋頂上。全部の音を重ねる
         s = THEME[i] if i < 8 else TOP[i - 8]
         put(LEAD, b, s); put(FANB, b, s, oct_=-1); put(FORM, b, soft(s), oct_=-1)
         if i < 8: put(CNT, b, COUNTER[i])
-        if i % 4 == 1 or i >= 8: chop(SAW, b, i)
-        else: held(SAW, b, 66, "?:4")
-        if i % 4 == 3: dadada(BRS, b)
-        else: held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2])
+        (chop(SAW, b, i) if i % 4 == 1 or i >= 8 else held(SAW, b, 66, "?:4"))
+        (dadada(BRS, b) if i % 4 == 3 else held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2]))
         tap(TALKP, b, ("x.xxx.xxx.xxx.xx", "xxx.xxx.xxx.x.x.")[i % 2]); held(AAH, b, 62, "?:4"); arp(GLK, b, up=i % 2 == 0)
         bass(b, "march" if i < 8 else "drive"); dr(b, "march" if i < 8 else "big16", crash=i in (0, 4, 8, 10), fill="roll" if last else None)
         if i == 0: wave(b)
-        if i == 10: IMP.bar(b, "E2:4")
-    elif n == "地図に描く":                             # 半分の速さのサビ → ファンファーレの頭に戻って、全員の一打で止まる
-        if i < 6:
-            put(LEAD, b, ENDP[i]); put(FANB, b, ENDP[i], oct_=-1); held(SAW, b, 66, "?:4"); held(AAH, b, 62, "?:4")
+        if i == 10: IMP.bar(b, "E2:4"); needle(b, "point", soft_=False)
+    elif n == "地図に描く":                             # ファンファーレの頭に戻って全員の一打。針が最後に向きを指して鳴り残る
+        if i < 4:
+            s = (ENDP[0], ENDP[1], ENDP[2], "Eb6:3 R:1")[i]
+            put(LEAD, b, s); put(FANB, b, s, oct_=-1); held(SAW, b, 66, "?:4"); held(AAH, b, 62, "?:4")
             arp(GLK, b, "x...x...x.x.x.x." if i % 2 else "x.x.x.x.x.x.x.x.", up=i % 2 == 0); bass(b, "half")
-            dr(b, "half", crash=i in (0, 3), fill="roll" if i == 5 else None)
-            if i == 4: RIS.bar(b, "C4:8")
-        elif i == 6:                                  # ファンファーレの頭（全員が重ねる）
+            dr(b, "half", crash=i == 0, fill="roll" if i == 3 else None)
+            if i == 2: RIS.bar(b, "C4:8")
+        elif i == 4:
             f = FANF[0]; put(LEAD, b, f); put(FANB, b, f, oct_=-1); put(TALKP, b, f); put(CNT, b, f, oct_=-1)
             held(SAW, b, 64, "?:0.5! R:0.5 ?:3!"); held(AAH, b, 62, "?:4"); held(SHIM, b, 70, "?:4"); SUB.bar(b, f"{N(broot(ch))}:4!")
             D.set(b, "X.......X.......", "X.......X..xXXXX", NO); D.cym(b, "C2:4"); IMP.bar(b, "C2:4")
-        else:                                         # 全員の一打で止まる（残りは響き）
+        else:
             v = sorted(voice(ch, 72, 4))
             for tr_ in (LEAD, TALKP, CNT, BELLP, GLK): tr_.bar(b, f"{N(v[-1] + 12 if tr_ in (LEAD, GLK) else v[-1])}:1!")
             put(FANB, b, "Eb5:1! R:3"); held(SAW, b, 64, "?:1.5! R:2.5"); held(BRS, b, 64, "?:1! R:3"); held(AAH, b, 62, "?:2 R:2")
             SUB.bar(b, f"{N(broot(ch))}:1.5! R:2.5"); RUB.bar(b, f"{N(broot(ch) + 12)}:0.5! R:3.5")
             D.set(b, "X...............", "X...............", NO); D.cym(b, "C2:4"); IMP.bar(b, "C2:4")
+            needle(b, "last", soft_=False)
 
 S.fade_out = 0
 S.desc = ("仮: インスト。壮大な行進のエレクトロポップ・118・変ホ長調（嵐はハ短調）・電子の音だけ。長い旅に出る朝、地図の白いところへ。"
@@ -308,7 +323,7 @@ S.desc = ("仮: インスト。壮大な行進のエレクトロポップ・118�
           "大きな場面の頭は、引いて吸いこんでから全員がいっせいに押し寄せる。最後はファンファーレの頭に戻って全員の一打。自作")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"歩き出す": -1.0, "走る": -1.0, "風が吹く": 0.3, "峠": 0.7, "白いところへ": 0.6}, swing=0.08, feel="tight", human=0.25, kick=0.95)
+post(sys.argv[1], S, False, "clear", gains={"知らない道": -0.8, "迷う": -0.5, "走る": -1.0, "峠の上": 0.9, "白いところへ": 0.6}, swing=0.08, feel="tight", human=0.25, kick=0.95)
 import json as _jj; _js = _jj.load(open(sys.argv[1]))
 _js["parts"] = [p_ for p_ in _js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
 for p_ in _js["parts"]:
