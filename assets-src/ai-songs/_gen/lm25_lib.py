@@ -41,7 +41,7 @@ def up(n, octs):
 def tok_beats(t):
     """「音名:拍」の拍（奏法の記号を除く）"""
     v = t.split(":", 1)[1]
-    v = re.split(r"[!,'^/\\_~u(@>]", v)[0]
+    v = re.split(r"[!,'^/\\_~u(@><*%]", v)[0]
     return float(v)
 
 
