@@ -131,7 +131,8 @@ def bass(b, kind, i=0):
 
 # ================= ドラム（キックは4つ打ちで単純に。裏のハイハットと手びょうしで揺らす）=================
 KICK = "X...X...X...X..."
-DR = {"kick": (KICK, NO, NO), "off": (KICK, NO, "..x...x...x...x."), "pop": (KICK, "....X.......X...", "..x...x...x...x."),
+DR = {"breath": (KICK, "........X.......", "x.......x......."),         # サビの中の息つぎ（キックは4つのまま、ほかは半分に）
+      "kick": (KICK, NO, NO), "off": (KICK, NO, "..x...x...x...x."), "pop": (KICK, "....X.......X...", "..x...x...x...x."),
       "pop2": (KICK, "....X.......X...", "x.O.x.O.x.O.x.O."), "pop16": (KICK, "....X.......X..o", "x.Oxx.Oxx.Oxx.Ox")}
 def dr(b, kind, fill=None, crash=False, clap=True):
     k, s, h = DR[kind]
@@ -185,7 +186,7 @@ for b in range(S.nb):
         arp(BELL, b, "x.x.x.x.x.x.x.x.", up=i % 2 == 0)
         arp(POP, b, "..x...x...x...x.", up=i % 2 == 1)
         if j in (1, 5): VOX.bar(b, " ".join(tok(x, t) for x in "R:3 D6:0.25 D6:0.25 B5:0.5".split()))   # 句の終わりの合いの手
-        bass(b, "walk", i); dr(b, "pop2" if i < 8 else "pop16", crash=j == 0)
+        bass(b, "walk", i); dr(b, "breath" if j in (4, 5) else "pop2" if i < 8 else "pop16", crash=j in (0, 6), clap=j not in (4, 5))   # 5〜6小節目は息つぎ（緩急）
         if i == 0 and n != "最後のサビ": WSH.bar(b, "C4:2 R:2")
         if i == 0 and n == "最後のサビ": CLAP.bar(b, "G5:1 B4:1 R:1 B4:1")                                  # 無音のあと、衝撃音と一緒に半音上で入る
         if i >= 8 and j % 2 == 0: [put(SNP, b + q, (HOOK)[j // 2][q], t - 12) for q in (0, 1)]                 # 後半は、はじくプラックが1オクターブ下で重なる
@@ -219,4 +220,98 @@ finish(S, LY, V, 0, flat=True)
 post(sys.argv[1], S, False, "clear", gains={}, swing=0.0, feel="tight", human=0.2, kick=0.9)
 import json as _jj; _js = _jj.load(open(sys.argv[1]))
 _js["parts"] = [p_ for p_ in _js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
+
+# ================= 鳴り方・のばし方・間（2026-12-04 人間「音のなり方伸ばし方が一定なんだよね。ドラム以外が。だから単調に聞こえる。音の流れの緩急もないし間もない」）=================
+import re as _re2
+def _ev(notes):
+    out, t = [], 0.0
+    for tk in notes.split():
+        m = _re2.match(r"^([^:]+):([0-9.]+)(.*)$", tk); d = float(m[2])
+        out.append([t, d, m[1], m[3]]); t += d
+    return out
+def _str(ev):
+    out, t = [], 0.0
+    for s0, d, nm, mk in sorted(ev, key=lambda e: e[0]):
+        if nm == "R" or d <= 1e-6: continue
+        d = max(0.125, round(d * 8) / 8)                                   # 32分の目にそろえる
+        if s0 > t + 1e-6:
+            gap = round(s0 - t, 4)
+            while gap > 4 + 1e-6: out.append("R:4"); gap = round(gap - 4, 4)
+            out.append(f"R:{gap:g}")
+        out.append(f"{nm}:{d:g}{mk}"); t = s0 + d
+    return " ".join(out) if out else "R:4"
+B_ = 4.0
+def scene_at(t): return S.scene_of(min(int(t // B_), S.nb - 1))
+def phrase_melody(ev):
+    """旋律: 跳ねる短い音は短く切り、のばす音・句の終わりはそのまま。同じ音の連打は「タッ・タッ・ターン」"""
+    notes = [e for e in ev if e[2] != "R"]
+    for k, e in enumerate(notes):
+        nxt = notes[k + 1] if k + 1 < len(notes) else None
+        gap_after = (nxt[0] - (e[0] + e[1])) if nxt else 9
+        if e[1] >= 1 or gap_after > 0.01: continue                      # のばす音・休みの前は、のばしきる
+        same_next = nxt and nxt[2] == e[2]
+        off = (e[0] % 1) > 0.01
+        f = 0.45 if same_next else (0.55 if off else 0.85)
+        e[1] = round(e[1] * f, 4)
+        if off and "!" not in e[3] and "," not in e[3]: e[3] += ","
+    return ev
+def phrase_stab(ev):
+    """和音の刻み: 4小節ひと回りで、短い刻み → 短い刻み → のばしてつなぐ → 1つだけ長くのばして残りは休む（間）"""
+    out, seen = [], set()
+    for e in ev:
+        if e[2] == "R": continue
+        bar = int(e[0] // B_); mode = bar % 4
+        if mode == 2: e[1] = 0.6
+        elif mode == 3:
+            if bar in seen: continue
+            seen.add(bar); e[1] = 2.5
+        out.append(e)
+    return out
+def phrase_pad(ev):
+    for e in ev:
+        if e[2] != "R" and int(e[0] // B_) % 4 == 3 and e[1] >= 4: e[1] = 2.5         # 4小節ごとに息つぎ
+    return ev
+def phrase_ep(ev):
+    for e in ev:
+        if e[2] != "R" and (e[0] % 1) < 0.01 and e[1] <= 0.25: e[1] = 1.5                # 拍の頭の和音は響かせる
+    return ev
+def holes(ev, keep_melody):
+    """間: サビの各8小節の最後の小節は、2拍目の裏から主役以外を止める（主役のすべりこみだけが聞こえる）。Aの8小節ごとの最後の拍も止める"""
+    out = []
+    for e in ev:
+        if e[2] == "R": continue
+        try: n_, i_, L_, k_ = scene_at(e[0])
+        except Exception: out.append(e); continue
+        bar0 = S.bar_beat(int(e[0] // B_)) if hasattr(S, "bar_beat") else int(e[0] // B_) * B_
+        pos = e[0] - int(e[0] // B_) * B_
+        if n_ in ("サビ1", "サビ2", "最後のサビ") and i_ % 8 == 7 and not keep_melody:
+            if pos >= 1.5: continue
+            e[1] = min(e[1], 1.5 - pos)
+        if n_ in ("A1", "A2") and i_ % 8 == 7 and not keep_melody:
+            if pos >= 3: continue
+            e[1] = min(e[1], 3 - pos)
+        out.append(e)
+    return out
+MELO = ("フック", "はずむ A", "ソロ")
+for p_ in _js["parts"]:
+    nt = p_.get("notes", ""); role = p_.get("role", "")
+    if nt.startswith("g:") or p_.get("instrument") in ("crash",): continue
+    ev = _ev(nt); mel_ = any(k in role for k in MELO)
+    if mel_: ev = phrase_melody(ev)
+    elif "和音の刻み" in role: ev = phrase_stab(ev)
+    elif "やわらかい和音" in role: ev = phrase_pad(ev)
+    elif "電子ピアノ" in role: ev = phrase_ep(ev)
+    if "効果音" not in role: ev = holes(ev, mel_)
+    p_["notes"] = _str(ev)
+# ドラムも、サビの各8小節の最後の小節の4拍目は止める（キックも）
+for p_ in _js["parts"]:
+    nt = p_.get("notes", "")
+    if not nt.startswith("g:"): continue
+    g = list(nt[2:])
+    for b_ in range(S.nb):
+        n_, i_, L_, k_ = S.scene_of(b_)
+        if n_ in ("サビ1", "サビ2", "最後のサビ") and i_ % 8 == 7:
+            for c in range(b_ * 16 + 12, b_ * 16 + 16):
+                if c < len(g): g[c] = "."
+    p_["notes"] = "g:" + "".join(g)
 _jj.dump(_js, open(sys.argv[1], "w"), ensure_ascii=False)
