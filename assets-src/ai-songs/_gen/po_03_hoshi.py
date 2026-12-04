@@ -20,7 +20,7 @@ S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.2
 F, E = "Fmaj9", "Ebmaj7#11"
 SC = []
 def scene(name, n, kind, chs): assert len(chs) == n, (name, n, len(chs)); SC.append(name); S.scene(name, n, kind, chs)
-scene("雨あがり", 12, "intro", [F, E] * 5 + ["Dbmaj7", "C7sus4"])
+scene("雨あがり", 10, "intro", [F, E] * 4 + ["Dbmaj7", "C7sus4"])
 scene("窓をあける", 8, "verse", [F, E, "Dm9", "Dbmaj7", F, E, "Bbmaj9", "C7sus4"])
 scene("街の灯り", 12, "drop", [F, E] * 2 + ["Dm9", "Dbmaj7", "Bbmaj9", "C7sus4"] + [F, E] * 2)
 scene("雲が切れる", 8, "chorus", ["Bbmaj9", "Am7", "Gm9", "Fmaj9/A", "Bbmaj9", "Am7", "Dbmaj7", "C7sus4"])
@@ -41,10 +41,22 @@ DL = lambda beats, mix, fb: {"type": "pingpong", "beats": beats, "mix": mix, "fe
 # 主題（電子ピアノの右手の上の音。芯「裏・裏・表で同じ高さ」→ 下りる／さかさまで上る）
 MOT = ["R:0.25 C6:0.25' R:0.25 C6:0.25' C6:0.5! A5:0.25 G5:0.25 F5:0.5 R:0.5 E5:0.25 F5:0.25 A5:0.5",
        "R:0.25 Bb5:0.25' R:0.25 Bb5:0.25' Bb5:0.5! D6:0.25 F6:0.25 G6:0.5 R:0.5 A5:0.25 G5:0.25 F5:0.5"]
-WIN = ["R:0.5 A5:0.5 C6:0.5 A5:0.5 G5:1 R:1", "R:0.5 G5:0.5 Bb5:0.5 G5:0.5 F5:1.5 R:0.5", "R:0.5 F5:0.5 A5:0.5 C6:0.5 E6:1.5 D6:0.5", "C6:2 R:2",
-       "R:0.5 A5:0.5 C6:0.5 A5:0.5 G5:1 R:1", "R:0.5 G5:0.5 Bb5:0.5 D6:0.5 F6:1 D6:0.5 R:0.5", "C6:1 A5:0.5 F5:0.5 D5:1 R:1", "E5:0.5 F5:0.5 G5:3_"]
-CH = ["F6:1.5! E6:0.5 D6:1 C6:1", "C6:1.5 A5:0.5 G5:1 E5:1", "D6:1.5! C6:0.5 Bb5:1 F5:1", "A5:3 R:1",
-      "G6:1.5! F6:0.5 D6:1 C6:1", "E6:1.5 C6:0.5 A5:1 G5:1", "F6:1.5! Eb6:0.5 C6:1 Ab5:1", "G5:3_ R:1"]
+WIN = ["R:0.75 G5:0.25 A5:0.25 C6:0.5' A5:0.25 G5:0.5 R:0.5 E6:0.5/ D6:0.5",
+       "C6:0.75 Bb5:0.25 R:0.5 A5:0.25 G5:0.25 A5:1.5_ R:0.5",
+       "R:0.75 E5:0.25 F5:0.25 A5:0.5' E6:0.75 R:0.5 C6:0.25 D6:0.25 A5:0.5",
+       "C6:0.5 Bb5:0.25 Ab5:0.25 R:0.25 Eb6:1.75_ R:1",
+       "R:0.75 G5:0.25 A5:0.25 C6:0.5' A5:0.25 G5:0.5 R:0.5 G6:0.5/ E6:0.5",
+       "D6:0.75 C6:0.25 R:0.5 Bb5:0.25 A5:0.25 G5:0.5 F5:0.25 G5:0.25 R:1",
+       "R:0.25 C6:0.25 D6:0.25 F6:0.5' C6:0.75 R:0.5 A5:0.5 D6:0.5 C6:0.5",
+       "Bb5:0.75 G5:0.25 F5:0.5 G5:2.5_"]
+CH = ["R:0.5 C6:0.25 D6:0.25 F6:0.75! E6:0.25 D6:0.5 C6:0.5 A5:0.5 C6:0.5",
+       "R:0.25 B5:0.25/ C6:0.5' G5:0.75 E5:0.25 G5:0.5 R:1.5",
+       "R:0.5 Bb5:0.25 C6:0.25 F6:0.75! E6:0.25 D6:0.5 A5:0.5 Bb5:0.5 A5:0.5",
+       "G5:0.75 F5:0.25 E5:0.5 C5:0.5 R:0.5 G5:0.25/ A5:0.25 C6:1_",
+       "R:0.5 D6:0.25 F6:0.25 A6:0.75! G6:0.25 F6:0.5 D6:0.5 C6:0.5 D6:0.5",
+       "R:0.25 E6:0.25/ G6:0.5' E6:0.75 C6:0.25 B5:0.5 R:1.5",
+       "R:0.5 Ab5:0.25 Bb5:0.25 Eb6:0.75! C6:0.25 Bb5:0.5 Ab5:0.5 F5:0.5 Eb5:0.5",
+       "F5:0.75 G5:0.25 Bb5:0.5 G5:0.5 F5:0.25 D5:0.25 C5:1.5_"]
 SOLO = ["R:0.25 C6:0.25' R:0.25 C6:0.25' C6:0.5! F6:0.5 E6:0.5 C6:0.5 A5:1", "R:0.25 Bb5:0.25' R:0.25 Bb5:0.25' Bb5:0.5! G5:0.5 A5:0.5 D6:0.5 F6:1",
         "R:0.25 A5:0.25' R:0.25 A5:0.25' A5:0.5! E6:0.5 D6:0.5 A5:0.5 F5:1", "G5:0.5 Bb5:0.5 D6:0.5 F6:0.5 G6:2_"]
 FALL = "F6:1! Eb6:0.25 C6:0.25 Ab5:0.25 F5:0.25 Db5:2"                                        # 流れ星: 一気にすべり落ちる
@@ -57,19 +69,24 @@ WALK = ["A4:0.25' A4:0.25' A4:0.25' D5:0.25 F5:0.5 R:0.5 A4:0.25' A4:0.25' A4:0.
         "C5:0.25' C5:0.25' C5:0.25' F5:0.25 A5:0.5 R:0.5 C5:0.25' C5:0.25' C5:0.25' G5:0.25 A5:1",
         "G5:0.25' G5:0.25' G5:0.25' D6:0.75! R:0.5 C6:0.5 Bb5:0.5 G5:1",
         "Ab5:0.25' Ab5:0.25' Ab5:0.25' F6:0.75! R:0.5 Eb6:0.5 C6:0.5 Ab5:1", "G5:2 R:2"]
-HUM = ["R:0.25 C6:0.25' R:0.25 C6:0.25' C6:1! A5:0.5 G5:0.5 F5:1_",                         # 句1（3小節）→ 最後が次の句に食いこむ
-       "F5:0.5 G5:0.5 Bb5:0.5 D6:1.5! C6:0.5 A5:0.5",
-       "R:0.25 D6:0.25' R:0.25 D6:0.25' D6:1 E6:0.5 F6:0.5 G6:1_",
-       "G6:1 F6:0.5 Eb6:0.5 C6:1 Ab5:1",                                                       # 句2（3小節）: 芯をさかさまに
-       "R:0.25 A5:0.25' R:0.25 A5:0.25' A5:1! C6:0.5 E6:0.5 F6:1",
-       "D6:0.75 C6:0.25 Bb5:0.5 G5:0.5 A5:2_",
-       "A5:0.5 R:0.5 R:0.25 F5:0.25' R:0.25 F5:0.25' F5:0.5! E5:0.5 D5:1",                      # 句3（2小節）
-       "C5:2 Eb5:1 F5:1_",
-       "R:0.25 C6:0.25' R:0.25 C6:0.25' C6:1! A5:0.5 G5:0.5 F5:1_",
-       "F5:0.5 G5:0.5 Bb5:0.5 D6:1.5! C6:0.5 A5:0.5",
-       "R:0.25 F6:0.25' R:0.25 F6:0.25' F6:1! E6:0.5 D6:0.5 A5:1",
-       "Ab5:1.5 F5:0.5 Eb5:2_"]
-OMOI = ["F6:1 D6:0.5 Bb5:0.5 A5:2", "G6:1 E6:0.5 C6:0.5 A5:2", "F6:1 D6:0.5 A5:0.5 C6:2", "Eb6:1 C6:0.5 Ab5:0.5 F5:2", "D6:1 Bb5:0.5 F5:0.5 A5:2", "G5:3 R:1"]
+HUM = ["R:0.25 C6:0.25' R:0.25 C6:0.25' C6:0.5! A5:0.25 G5:0.25 E6:0.5/ D6:0.25 C6:0.25 R:0.5 G5:0.25 A5:0.25",
+       "Bb5:0.75 G5:0.25 R:0.5 F5:0.25 G5:0.25 A5:1.5_ R:0.25 C6:0.25",
+       "R:0.25 D6:0.25' R:0.25 D6:0.25' D6:0.5! F6:0.25 E6:0.25 A6:0.5/ G6:0.25 E6:0.25 R:0.5 D6:0.25 E6:0.25",
+       "F6:0.75 Eb6:0.25 R:0.5 C6:0.25 Ab5:0.25 Bb5:1.5_ R:0.5",
+       "R:0.25 A5:0.25' R:0.25 A5:0.25' A5:0.5! C6:0.25 E6:0.25 F6:0.5' E6:0.25 C6:0.25 R:0.5 A5:0.25 G5:0.25",
+       "G5:0.5 F5:0.25 G5:0.25 R:0.5 D6:0.75/ C6:0.25 A5:1_ R:0.5",
+       "R:0.25 F5:0.25' R:0.25 F5:0.25' F5:0.5! E5:0.25 F5:0.25 A5:0.5 C6:0.5 E6:1_",
+       "Eb6:0.75 C6:0.25 Ab5:0.5 F5:0.5 R:0.5 Eb5:0.25 F5:0.25 Ab5:1",
+       "R:0.25 C6:0.25' R:0.25 C6:0.25' C6:0.5! A5:0.25 G5:0.25 E6:0.5/ D6:0.25 C6:0.25 R:0.5 G5:0.25 A5:0.25",
+       "Bb5:0.75 G5:0.25 R:0.5 F5:0.25 G5:0.25 A5:1.5_ R:0.25 C6:0.25",
+       "R:0.25 F6:0.25' R:0.25 F6:0.25' F6:0.5! E6:0.25 D6:0.25 A5:0.5' C6:0.25 D6:0.25 R:0.5 E6:0.5",
+       "Eb6:0.5 C6:0.25 Bb5:0.25 Ab5:0.5 F5:0.5 Eb5:2_"]
+OMOI = ["R:0.25 D6:0.25 F6:0.5' A5:0.75 Bb5:0.25 R:0.5 G5:0.25 A5:0.25 D6:1",
+       "R:0.25 E6:0.25 G6:0.5' B5:0.75 C6:0.25 R:0.5 A5:0.25 B5:0.25 E6:1",
+       "R:0.25 F6:0.25 A6:0.5' C6:0.75 D6:0.25 R:0.5 Bb5:0.25 C6:0.25 F6:1",
+       "R:0.25 Eb6:0.25 F6:0.5' C6:0.75 Bb5:0.25 R:0.5 Ab5:0.25 Bb5:0.25 Eb6:1",
+       "R:0.25 D6:0.25 F6:0.5' A5:0.75 Bb5:0.25 R:0.5 F5:0.5 G5:1",
+       "F5:0.5 G5:0.25 Bb5:0.25 C6:3_"]
 CLOUD = ["R:1 A5:1 F5:1 E5:1", "D5:3 R:1", "R:1 G5:1 F5:1 D5:1", "E5:2 C5:2", "R:1 A5:1 C6:1 D6:1", "Bb5:3 R:1",
          "R:1 D6:1 C6:1 A5:1", "C6:3 R:1", "R:1 Ab5:1 F5:1 Eb5:1", "D5:3 R:1", "R:1 Bb4:1 C5:1 D5:1", "C5:3 R:1",
          "R:1 A5:1 F5:1 D5:1", "D5:2 F5:2", "Eb5:2 F5:2", "G5:3 R:1"]
@@ -87,13 +104,14 @@ def soft(s): return " ".join(x if x.startswith("R") or "," in x else x.replace("
 
 
 # ================= 音色 =================
-STAR = S.track("星のまたたき（この曲だけの音）", "keys", patch="kfbFmBellPluck", volume=0.045, pan=0.28, reverb=0.4, fx=[LP(6000), DL(0.75, 0.25, 0.32)])
+STAR = S.track("星のまたたき（この曲だけの音・矩形波のプラック）", "lead", patch="kfbSquarePluck", volume=0.048, pan=0.3, reverb=0.25, fx=[LP(6000), DL(0.75, 0.22, 0.3)])
 EPR = [S.track(f"電子ピアノ（右手・主題）{i + 1}", "keys", patch="surgeKeysFmEPiano135", volume=0.06, pan=(0.12, 0.22, 0.3)[i], reverb=0.24, fx=[LP(6200)]) for i in range(3)]
 EPE = [S.track(f"電子ピアノ（右手・こだま）{i + 1}", "keys", patch="kfbDxGlassEp", volume=0.04, pan=(-0.3, -0.22, -0.14)[i], reverb=0.28, fx=[LP(6000), {"type": "delay", "beats": 0.75, "mix": 0.12, "feedback": 0.25}]) for i in range(3)]
 EPL = [S.track(f"電子ピアノ（左手）{i + 1}", "keys", patch="surgeKeysFmEPiano135", volume=0.06, pan=(-0.12, -0.05)[i], reverb=0.2, fx=[LP(3200)]) for i in range(2)]
 LEAD = S.track("まるい音のシンセ（主役）", "lead", patch="kfbDreamLead", volume=0.07, pan=0.0, reverb=0.28, fx=[LP(5600), DL(0.75, 0.14, 0.25)])
 PAD = [S.track(f"夜のパッド{i + 1}", "pad", patch="kfbSparklePad", volume=0.026, pan=(-0.35, 0.35, 0)[i], reverb=0.45, fx=[LP(5000)]) for i in range(3)]
 CUT = [S.track(f"16分で切る和音{i + 1}", "keys", patch="surgeKeysDxEp", volume=0.04, pan=(-0.2, 0.2, 0)[i], reverb=0.15, duck=0.25, fx=[LP(5800)]) for i in range(3)]
+CHOP = S.track("声のかけら（チョップ・フックに答える）", "lead", patch="kfbChopAh", volume=0.04, pan=-0.15, reverb=0.3, fx=[LP(6000), DL(0.5, 0.12, 0.2)])
 BASS = S.track("シンセベース", "bass", patch="surgeBassWarmSquare", volume=0.058, pan=0, fx=[LP(1800)])
 SUB = S.track("サブベース", "bass", patch="kfbSub", volume=0.09, pan=0)
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "guitar", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
@@ -131,6 +149,18 @@ def star(b, n, soft_=True):
     STAR.bar(b, slots[min(n, 4)])
 
 
+BLINK = ["R:2.25 X:0.25' R:0.25 X:0.25' X:0.25 X:0.25 X:0.5", "R:0.25 X:0.25' R:0.25 X:0.25' Y:1 R:2",
+         "R:0.25 X:0.25' R:0.25 X:0.25' X:0.5 R:0.5 X:0.25 X:0.25 X:0.25 X:0.25 R:1", "X:0.25 R:0.5 X:0.25 R:0.75 X:0.25' R:0.25 X:0.25' X:0.5 R:1"]
+def blink(b, k):
+    """前奏の星（下書きのままのカーソルの点滅と同じ置き方）: 1小節ごとにちがう刻み。X＝和音のいちばん上、Y＝その上の音"""
+    top = sorted(voice(S.chords[b], 82, 4))[-1]; up = next(m for m in range(top + 1, top + 4) if m % 12 in SCL)
+    STAR.bar(b, " ".join(x.replace("X:", f"{N(top)}:").replace("Y:", f"{N(up)}:") for x in BLINK[k % 4].split()))
+def sbass(b, k):
+    r = low_root(S.chords[b], 29); BASS.bar(b, (f"{N(r)}:4", f"{N(r)}:2.5 {N(r)}:0.5 {N(r - 5)}:1", f"{N(r)}:2 {N(r + 7)}:0.25 {N(r + 7)}:0.25 {N(r + 7)}:0.5 R:0.75 {N(r - 1)}:0.25")[k % 3])
+def chop_ans(b):
+    """声のかけら: 芯（裏・裏・表）を和音の上の音で答える（今の曲の声ネタのチョップのように）"""
+    v = sorted(voice(S.chords[b], 76, 4)); a, c = v[-1], v[-2]
+    CHOP.bar(b, f"R:2 R:0.25 {N(a)}:0.25' R:0.25 {N(a)}:0.25' {N(c)}:0.5 R:0.25 {N(a + 12 if a + 12 < 88 else a)}:0.25' R:0.5")
 def lead(b, s, t=0, o=0): put(LEAD, b, s, t, o)
 def cut(b, pat, center=70): chord_tracks(S, CUT, b, pat, center)
 def pad(b, center=64, s="x---------------"): chord_tracks(S, PAD, b, s, center)
@@ -159,15 +189,13 @@ def dr(b, kind, i, crash_=False, fill=None):
 # ================= 場面ごと =================
 for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1
-    if n == "雨あがり":                                   # 星ひとつ → 右手の主題 → 左手とベース → ドラム
-        star(b, 1 if i < 2 else 2 if i < 6 else 3, soft_=i >= 2)
-        if i >= 2: motif(b, i, thin=i < 4)
-        if i >= 4: lh(b, i); sub(b, "x-------x-------" if i % 2 else "x---------------")
-        if i >= 6: bass(b, *BF[i % 4]); pad(b, 63)
-        if i >= 8: dr(b, "night", i, crash_=i == 8, fill="cresc" if last else None)
-        if i == 7: FXB.add(b, 0, "riser", 4)
-        if i == 10: lead(b, "R:2 C6:0.5 A5:0.5 G5:1")
-        if i == 11: lead(b, "A5:2 G5:2_"); FXB.add(b, 2, "rev", 2)
+    if n == "雨あがり":                                   # 下書きのままと同じ置き方: 星の刻みだけ → 右手の主題と左手（3小節め）→ ベース（5小節め）→ ドラム（7小節め）
+        blink(b, i)
+        if i >= 2: motif(b, i - 2); lh(b, i)
+        if i >= 4: sbass(b, i)
+        if i >= 6: dr(b, "night", i, crash_=i == 6, fill="short" if last else None); pad(b, 63)
+        if i == 5: FXB.add(b, 0, "riser", 4)
+        if last: FXB.add(b, 2, "rev", 2)
     elif n == "窓をあける":                               # 窓をあける: 2小節の句。主題は間引いて合間に
         lead(b, WIN[i]); lh(b, i); sub(b, "x-------x-------" if i % 2 else "x---------------"); bass(b, *BF[(i + 1) % 4])
         if i % 2 == 1: motif(b, i, thin=True)
@@ -181,6 +209,7 @@ for b in range(S.nb):
         dr(b, "funk", i, crash_=i in (0, 4, 8), fill="cresc" if last else "short" if i % 4 == 3 else None)
         star(b, (min(4, 1 + i // 3) if two else 2), soft_=not two)
         if two and i >= 4: lead(b, HUM[i - 4] if i < 10 else (HUM[0], HUM[1])[i - 10], o=0)
+        if two and i % 2 == 1: chop_ans(b)
         if i == 0: FXB.add(b, 0, "impact", 2); FXB.add(b, 0, "subdrop", 2)
         if two and i in (2, 6, 10): FXB.add(b, 0, "kira", 1)
         if last: FXB.add(b, 2, "rev", 2)
@@ -204,7 +233,7 @@ for b in range(S.nb):
         if i % 2 == 1: star(b, 1)
         if i == 8: FXB.add(b, 0, "riser", 8)
     elif n == "口ずさむ":                                 # 歌のないフック: 句は 3・3・2、句の最後が次の句に食いこむ
-        lead(b, HUM[i]); motif(b, i, tr=EPE, shift=12, thin=True); lh(b, i); pad(b, 64); bass(b, *BF[i % 4]); sub(b, "x-------x-------")
+        lead(b, HUM[i]); chop_ans(b) if i % 2 == 1 else None; motif(b, i, tr=EPE, shift=12, thin=True); lh(b, i); pad(b, 64); bass(b, *BF[i % 4]); sub(b, "x-------x-------")
         cut(b, "x-----x---x-----" if i % 2 else "x.......x.......", 70)
         dr(b, "bounce", i, crash_=i in (0, 8), fill="cresc" if last else "short" if i in (2, 5) else None)
         star(b, 2)
