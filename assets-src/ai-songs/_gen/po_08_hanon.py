@@ -8,13 +8,18 @@
 # 録音の流れ: はじめはドのまわり（ハ長調）でシ⇄ドとゆれる → 半音ずつ登る → 中ほどはミのまわり（ホ長調）でレ♯⇄ミとゆれる → 最後はドのまわりに戻る。
 #   → 曲も同じ: 静かな始まり・A はハ長調、サビはホ長調（長3度上）、落ちと終わりはハ長調に戻る。最後のサビはヘ長調（半音上）。
 # この曲だけの音: 迷いのベル（ハ長調ではミ⇄ミ♭、ホ長調ではミ⇄レ♯＝録音にいちばん多い2音）。
+# v5: 人間「録音のメロディをなるべく崩さず修正して、曲を作って。」
+#   録音を最初から最後まで、順番どおりに全部使う（省かない・並べかえない・くり返さない）。録音の 1 秒＝曲の 2 拍（録音より 1.25 倍だけ速く）で、約4分54秒。
+#   直したのは「明らかなまちがい」だけ: 音を起こしたときの一瞬のとび（オクターブの誤り・高すぎる一瞬の音）を消す／オクターブを戻す、
+#   調から外れた一瞬の音で、となりの音と半音のゆれになっていないものだけを、近い調の音に寄せる、リズムを 16 分の升目にそろえる。
+#   録音のシ⇄ド・レ♯⇄ミの半音のゆれ、跳ぶ所、のばす所はそのまま。サビも録音の場所そのまま（ミのまわり＝ホ長調）。
 # 物語: ひとりで想う → 言えない → 近づく → 「好き」があふれる → 高く跳ぶ → すれちがい → もう一度 → 伝わる → 迷い → 本当の気持ち → 愛になる → ふたりの静けさ。
 from kp10_lib import *
 import os as _os, re as _re, json as _json
 VOCAL = False
 HERE = _os.path.dirname(_os.path.abspath(__file__))
 REC = _json.load(open(_os.path.join(HERE, "rec", "po08_rec8_notes.json")))         # [midi（-1 は鳴っていない）, 秒, 長さ]
-SPB = 60 / 150                                                                         # 1拍の秒
+SPB = 0.5                                                                              # 録音の 0.5 秒 → 曲の 1 拍（150 BPM なので録音の 1.25 倍の速さ）
 
 S = Song("99", "hanon", "半音だけの迷い（仮）", "A Semitone of Doubt", 150, 4, "C", "major", "Kawaii future bass（インスト・人間の録音の流れから・愛）")
 S.kit = "jpop"; S.flags = S.flags + " --space room --space-wet 0.12"
@@ -24,14 +29,35 @@ def tp(ch, n):
     m = _re.match(r"([A-G][#b]?)(.*)", ch); return NAMES[(PCX[m[1]] + n) % 12] + m[2]
 
 # ================= 録音 → 小節ごとの旋律 =================
-def rec_bars(rs, nb, shift):
-    """録音の rs 秒から nb 小節ぶん。16分の升目にそろえ、同じ所に重なった音は1つに。すきまが16分以下ならつなぐ。"""
-    ev = []
-    for p, s, d in REC:
-        if p < 0 or s < rs - 0.05 or s >= rs + nb * 4 * SPB: continue
+SCALE = {"C": {0, 2, 4, 5, 7, 9, 11}, "E": {4, 6, 8, 9, 11, 1, 3}}
+SCALE["CE"] = SCALE["C"] | SCALE["E"]; SCALE["UP"] = SCALE["CE"]
+FIX = {"とび": 0, "オクターブ": 0, "寄せた": 0}
+def clean(rec):
+    """音を起こしたときの明らかなまちがいだけを直す（一瞬のとび・オクターブの誤り）"""
+    v = [list(x) for x in rec if x[0] >= 0]; out = []
+    for k, x in enumerate(v):
+        p, s, d = x; pr = out[-1][0] if out else None; nx = v[k + 1][0] if k + 1 < len(v) else None
+        if p >= 95 and d < 0.25:                                                       # 高すぎる一瞬の音（口笛の「ピッ」というかすれ）
+            FIX["とび"] += 1; (out[-1].__setitem__(2, out[-1][2] + d) if out else None); continue
+        if d < 0.2 and pr is not None and nx is not None and abs(p - pr) >= 7 and abs(p - nx) >= 7:
+            if abs(p - 12 - pr) <= 2 or abs(p - 12 - nx) <= 2: x = [p - 12, s, d]; FIX["オクターブ"] += 1
+            elif abs(p + 12 - pr) <= 2 or abs(p + 12 - nx) <= 2: x = [p + 12, s, d]; FIX["オクターブ"] += 1
+            else: FIX["とび"] += 1; out[-1][2] += d; continue
+        out.append(x)
+    return out
+CREC = clean(REC)
+def rec_bars(rs, nb, shift, pal):
+    """録音の rs 秒から nb 小節ぶん。16分の升目にそろえ、同じ所に重なった音は1つに。すきまが16分以下ならつなぐ。
+    調から外れた一瞬の音（録音で 0.25 秒未満）で、前後の音と半音のゆれになっていないものだけ、近い調の音に寄せる。"""
+    sc = SCALE[pal]; ev = []; src = [x for x in CREC if rs - 0.05 <= x[1] < rs + nb * 4 * SPB]
+    for k, (p, s, d) in enumerate(src):
+        pr = src[k - 1][0] if k else None; nx = src[k + 1][0] if k + 1 < len(src) else None
+        if p % 12 not in sc and d < 0.25 and not (pr is not None and abs(p - pr) == 1) and not (nx is not None and abs(p - nx) == 1):
+            up, dn = p + 1, p - 1; p = up if (nx is not None and nx > p and up % 12 in sc) or dn % 12 not in sc else dn; FIX["寄せた"] += 1
         a = round((s - rs) / SPB * 4) / 4; e = round((s + d - rs) / SPB * 4) / 4
         if a < 0: a = 0.0
         if ev and a <= ev[-1][0]: continue
+        if ev and ev[-1][2] == p + shift and a - ev[-1][1] <= 0.25: ev[-1][1] = max(ev[-1][1], e); continue   # 同じ高さが続くなら1音に
         ev.append([a, max(e, a + 0.25), p + shift])
     for k, x in enumerate(ev):
         nx = ev[k + 1][0] if k + 1 < len(ev) else nb * 4
@@ -77,6 +103,7 @@ def choose(bars, pal, force, climb=False):
                 bonus = (0.9 if mv in (1, 2) else -0.3) if climb else (0.25 if mv in (5, 7, 2, 10) else 0.0)
                 pen = 0.35 if j == k else 0.0
                 if j == k and i >= 2 and back[i - 1][k] == k: pen = 2.0
+                if j != k and i >= 2 and back[i - 1][k] == j: pen += 0.6          # A・B・A・B と行き来するだけになるのを避ける
                 v = best[i - 1][k] + bonus - pen
                 if v > best[i][j]: best[i][j] = v; back[i][j] = k
             best[i][j] += fit(bars[i][1], c)
@@ -86,31 +113,29 @@ def choose(bars, pal, force, climb=False):
     return seq
 
 # 場面: 名前, 種類, 録音の始まり（秒）, 小節, 和音の組, 最後の小節の和音, 旋律の上げ下げ
-PLAN = [("ひとりで想う", "intro", 0.5, 12, "C", "G7sus4", 0),
-        ("言えない", "verse", 19.7, 16, "C", None, -12),
-        ("近づく", "pre", 83.7, 8, "UP", "B7sus4", -12),              # 録音の「半音ずつ登る」所
-        ("好き", "chorus", 109.3, 16, "E", None, -12),                 # サビ: 録音の中ほど（ミのまわり）の8小節を2回（耳に残るように、くり返す）
-        ("高く跳ぶ", "solo", 58.1, 16, "CE", "B7sus4", -12),           # 録音の「上のソ・ラへ跳ぶ」所
-        ("すれちがい", "verse", 173.3, 16, "E", None, -12),
-        ("もう一度", "pre", 96.5, 8, "UP", "B7sus4", -12),
-        ("伝わる", "chorus", 109.3, 16, "E", None, -12),
-        ("迷い", "solo", 122.1, 16, "E", None, -12),
-        ("ふたりの時間", "solo", 211.7, 16, "E", "G7sus4", -12),
-        ("本当の気持ち", "bridge", 288.5, 8, "C", "C7sus4", -12),       # 録音の終わり近くの「半音で下りるため息」
-        ("愛になる", "chorus", 109.3, 24, "E", "G7sus4", -11),         # 半音上（ヘ長調）
-        ("ふたりの静けさ", "outro", 348.8, 12, "C", "Cmaj9", 0)]
-HOOKN = 8                                                              # サビは録音の 8 小節をくり返す
+# 場面: 名前, 種類, 録音の始まり（秒）, 小節（1小節＝録音の 2 秒）, 和音の組, 最後の小節の和音, 旋律の上げ下げ。録音の順番どおり、すき間なく
+PLAN = [("ひとりで想う", "intro", 0, 10, "C", "G7sus4", 0),             # 録音 0〜20 秒: ドのまわりのゆれ
+        ("言えない", "verse", 20, 18, "C", None, -12),                  # 20〜56 秒
+        ("高く跳ぶ", "solo", 56, 14, "CE", None, -12),                  # 56〜84 秒: 上のソ・ラへ跳ぶ
+        ("近づく", "pre", 84, 13, "UP", "B7sus4", -12),                 # 84〜110 秒: 半音ずつ登る
+        ("好き", "chorus", 110, 20, "E", None, -12),                    # 110〜150 秒: ミのまわり（ホ長調）
+        ("ふたりで歩く", "verse", 150, 20, "E", None, -12),             # 150〜190 秒
+        ("もう一度", "pre", 190, 11, "UP", "B7sus4", -12),              # 190〜212 秒: また登る
+        ("伝わる", "chorus", 212, 19, "E", None, -12),                  # 212〜250 秒
+        ("迷い", "solo", 250, 19, "E", "G7sus4", -12),                  # 250〜288 秒: ミ⇄レ♯のゆれ
+        ("本当の気持ち", "bridge", 288, 6, "C", "B7sus4", -12),          # 288〜300 秒: 半音で下りるため息
+        ("愛になる", "chorus", 300, 18, "E", "G7sus4", -12),            # 300〜336 秒
+        ("ふたりの静けさ", "outro", 336, 16, "C", "Cmaj9", 0)]          # 336〜368 秒: ドに戻る
 MEL = {}; SC = []
 for name, kind, rs, nb, pal, last, sh in PLAN:
-    bars = rec_bars(rs, HOOKN, sh) * (nb // HOOKN) if kind == "chorus" else rec_bars(rs, nb, sh)
+    bars = rec_bars(rs, nb, sh, pal)
     force = {-1: last} if last else {}
-    if kind == "chorus": force[0] = "Amaj9"; force[8 % nb] = "Amaj9"           # サビの頭は ⅳ（ふわっと開く）
+    if kind == "chorus": force[0] = "Amaj9"
     if kind == "verse": force[0] = "Cmaj9" if pal == "C" else "Emaj9"
-    cb = rec_bars(rs, HOOKN, -12) * (nb // HOOKN) if name == "愛になる" else bars     # 半音上げる前の音で和音を選び、あとで和音も半音上げる
-    chs = choose(cb, pal, force, climb=pal == "UP")
-    if name == "愛になる": chs = [tp(c, 1) if i < nb - 1 else c for i, c in enumerate(chs)]
+    chs = choose(bars, pal, force, climb=pal == "UP")
     MEL[name] = [x[0] for x in bars]; SC.append(name); S.scene(name, nb, kind, chs)
     print(f"  {name}: {' '.join(chs)}")
+print("  直した音:", FIX)
 S.plain_scenes = tuple(SC)
 D = S.drumkit(); LY = Lyrics(S); NO = "." * 16
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
@@ -199,8 +224,8 @@ def dr(b, kind, fill=None, crash=False):
     elif fill == "stop": k, s, h = k[:8] + "........", s[:8] + "........", h[:8] + "........"
     D.set(b, k, s, h)
     if crash: D.cym(b, "C2:4")
-KEY = {"ひとりで想う": "C", "言えない": "C", "近づく": "C", "好き": "E", "高く跳ぶ": "C", "すれちがい": "E", "もう一度": "E", "伝わる": "E", "迷い": "E", "ふたりの時間": "E",
-       "本当の気持ち": "C", "愛になる": "F", "ふたりの静けさ": "C"}
+KEY = {"ひとりで想う": "C", "言えない": "C", "高く跳ぶ": "C", "近づく": "C", "好き": "E", "ふたりで歩く": "E", "もう一度": "E", "伝わる": "E", "迷い": "E",
+       "本当の気持ち": "C", "愛になる": "E", "ふたりの静けさ": "C"}
 
 
 # ================= 場面ごと =================
@@ -214,7 +239,7 @@ for b in range(S.nb):
         if i in (6, 7) or (end and i in (8, 10)): role(b, "C")
         if not end and last: RIS.bar(b, "C4:4"); REV.bar(b, "R:2 C4:2")
     elif kd == "verse":                                  # A: 録音のゆれ
-        two = n == "すれちがい"
+        two = n == "ふたりで歩く"
         LEAD.bar(b, m if (i >= 4 or i % 2 == 0) else soft(m))
         chords(EP, b, ("x..x....x.......", "x.....x...x..x..")[i % 2], 64)
         piano(b, "lh" if two else "sparse")
@@ -222,7 +247,7 @@ for b in range(S.nb):
         if i >= 8: held(POW, b, 62, "?:4" if i % 2 == 0 else "R:0.5 ?:3.5<")
         if i % 4 == 3: sparkle(b)
     elif kd == "pre":                                    # B: 録音の「半音ずつ登る」。最後の 2 拍は全員止める
-        LEAD.bar(b, cut(m, 2) if last else m); held(SAW, b, 64, "?:4<" if i % 2 == 0 else ("?:2 R:2" if last else "?:4"))
+        LEAD.bar(b, m); held(SAW, b, 64, "?:4<" if i % 2 == 0 else ("?:2 R:2" if last else "?:4"))
         chords(EP, b, "x.x.x.x.x.x.x.x." if not last else "x.x.x.x.........", 66)
         if last: SUB.bar(b, f"{N(broot(ch))}:1! {N(broot(ch))}:1 R:2"); PIANO[0].bar(b, f"{N(broot(ch, 36))}:2! R:2")
         else: bass(b, "pre"); piano(b, "drive" if i >= 4 else "lh")
@@ -231,13 +256,13 @@ for b in range(S.nb):
         if last: REV.bar(b, "R:3 C4:1")
     elif kd == "chorus":                                 # サビ: 録音の中ほど（ミのまわり）。全員で
         j = i % 8; big = n != "好き"
-        LEAD.bar(b, cut(m, 3) if (j == 3 and n != "愛になる") else m); held(SAW, b, 66, "?:4" if j % 4 == 0 else "R:0.5 ?:3.5<")
+        LEAD.bar(b, m); held(SAW, b, 66, "?:4" if j % 4 == 0 else "R:0.5 ?:3.5<")
         chords(POW, b, ("x..x..x.x..x.x..", "x.x..x..x.x..x..")[i % 2], 66); piano(b, "drive")
         if big or i >= 8: arp(b, pat="xxxxxxxxxxxxxxxx" if (big and j % 2 == 0) else "x.x.x.x.x.x.x.x.")
         if j % 2 == 1: aah(b)
         if j in (3, 7): sparkle(b, 90)
         if j == 5: role(b, KEY[n])
-        mid = n == "愛になる" and 8 <= i < 12
+        mid = n == "伝わる" and 8 <= i < 12
         bass(b, "walk" if mid else "chorus"); dr(b, ("walk" if mid else "chorus2") if big else "chorus", crash=j == 0,
                                                  fill=("stop" if last else "roll") if j == 7 else ("trap" if j == 2 else None))
         if i == 0: IMP.bar(b, "C2:4"); KFX.bar(b, "D4:1 R:3")
@@ -248,7 +273,7 @@ for b in range(S.nb):
             PIANO[0].bar(b, f"{N(broot(ch, 36))}:1 {N(broot(ch, 36) + 12)}:0.5 {N(broot(ch, 36) + 7)}:1 R:1.5")
             if big or i >= 8: arp(b, pat="x.x.x.x.x.x.....")
     elif kd == "solo":                                   # 高く跳ぶ: 録音の跳ぶ所をリードで。迷い: リードは休み、グロッケンが録音をたどり、迷いのベルが前に出る
-        if n in ("高く跳ぶ", "ふたりの時間"):
+        if n == "高く跳ぶ":
             LEAD.bar(b, m); aah(b) if i % 2 == 1 else None
             arp(b, pat="x.x.x.x.xxx.x.x."); chords(EP, b, "x..x....x..x....", 64); held(POW, b, 64, "?:4" if i % 2 == 0 else "R:0.5 ?:3.5<")
             bass(b, "walk"); dr(b, "walk", crash=i in (0, 8), fill="roll" if last else ("trap" if i % 4 == 3 else None))
@@ -272,8 +297,8 @@ S.desc = ("仮: インスト。Kawaii future bass・150。コンセプトは愛�
           "旋律だけの静かな始まりと終わり。迷いのベル（ミ⇄ミ♭・ミ⇄レ♯）がこの曲だけの音。自作")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"ひとりで想う": 0.6, "言えない": 0.0, "近づく": 0.3, "好き": 1.6, "高く跳ぶ": 0.6, "すれちがい": 0.2,
-                                          "もう一度": 0.5, "伝わる": 1.9, "迷い": 1.0, "ふたりの時間": 1.0, "本当の気持ち": 0.6, "愛になる": 2.3, "ふたりの静けさ": 0.9},
+post(sys.argv[1], S, False, "clear", gains={"ひとりで想う": 0.6, "言えない": 0.0, "高く跳ぶ": 0.4, "近づく": 0.0, "好き": 2.2,
+                                          "ふたりで歩く": 1.0, "もう一度": 0.4, "伝わる": 2.4, "迷い": 1.5, "本当の気持ち": 0.6, "愛になる": 2.7, "ふたりの静けさ": 0.9},
      swing=0.0, feel="tight", human=0.2, kick=0.9)
 import json as _jj; _js = _jj.load(open(sys.argv[1]))
 _js["parts"] = [p_ for p_ in _js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
