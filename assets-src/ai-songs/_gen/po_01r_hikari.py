@@ -210,6 +210,17 @@ for b in range(S.nb):
             angel(b, up=i % 2 == 0); bass(b, "332"); cell(b, True)
             dr(b, "big16" if i >= 4 else "big", crash=i in (0, 4))
             if i == 0: impact(b)
+            # 2026-12-04 人間「音の数で最初インパクト作って」: 最初の4小節は、使える音を全部重ねる
+            if i < 4:
+                held(AAH, b, 64, "?:4"); held(SHIM, b, 70, "?:4")
+                chords(TINE, b, ("X.....x...x.....", "x.....x...x...x.")[i % 2], 60)
+                if i == 0:                             # 1拍目の一撃: 和音の音を全部の楽器でいっせいに（主役は半拍あとから入る）
+                    v = sorted(voice(S.chords[b], 72, 4))
+                    for tr_, m_ in ((SAWP, v[-1] + 12), (TALKP, v[-1]), (GLASS, v[-1] + 12), (DROPP, v[0] + 12)):
+                        tr_.bar(b, f"{N(m_)}:0.5!")
+                    WSH.bar(b, "C4:1 R:3")
+                else:
+                    put(SAWP, b, HOOK[i], oct_=-1) if i % 2 == 1 else None    # 答えるように1オクターブ下で重なる
         else:                                         # フックのあと: 合図の3音がドラムの上に残り、和音は4拍に3つ。最後の拍で止まる
             cell(b); three4(SAW, b, 66, i % 2 == 0); bass(b, "drive")
             dr(b, "big", fill="stop3" if last else None, crash=i == 8)
