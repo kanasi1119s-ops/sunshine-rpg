@@ -38,15 +38,17 @@ _strip = lambda p: {k: v for k, v in p.items() if k not in ("role", "instrument"
 
 # ================= 3本のギター（R・L・リード）＋ベース（スラップの旋律と指弾きの低い支え）=================
 _rf = L9.riff_parts("R:4", vol=0.1)[0]; _rh = L9.rhythm_parts("R:4", "R:4")
-RG = S.track("Rギター（右のリズム）", "distGuitar", **{**_strip(_rf), "pan": 0.75})
-LG = S.track("Lギター（左のリズム）", "distGuitar", **{**_strip(_rh[1]), "pan": -0.75, "gainDb": -6})
-LEADG = S.track("リードギター", "distGuitar", **_strip(L9.lead_part("R:4", vol=0.12, pan=0.0)))
-CLEANG = S.track("クリーンのギター（停電）", "distGuitar", **_strip(L9.clean_part("R:4", vol=0.09, pan=0.2)))
-SLAP = S.track("スラップベース（旋律）", "slap", volume=0.15, pan=0.0, fx=[{"type": "eq", "low": 1, "mid": 2, "midHz": 1800, "high": -1}, {"type": "filter", "kind": "lowpass", "freq": 6000, "q": 0.6},
+_rgs = {k: v for k, v in _strip(_rf).items() if k != "powerChord"}                                  # ラウドの壁: パワーコード（根音・5度・オクターブ）で
+_rgs["fx"] = list(_rgs.get("fx", [])) + [{"type": "filter", "kind": "lowpass", "freq": 7000, "q": 0.6}]                 # 高い所のざらつきを切る
+RG = S.track("Rギター（右のリズム）", "distGuitar", **{**_rgs, "pan": 0.8, "volume": 0.085})
+LG = S.track("Lギター（左のリズム）", "distGuitar", **{**_rgs, "pan": -0.8, "volume": 0.085, "guitarTone": "loud-mid-hs"})
+LEADG = S.track("リードギター", "distGuitar", **_strip(L9.lead_part("R:4", vol=0.17, pan=0.0)))
+CLEANG = S.track("クリーンのギター（停電）", "distGuitar", **_strip(L9.clean_part("R:4", vol=0.13, pan=0.2)))
+SLAP = S.track("スラップベース（旋律）", "slap", volume=0.26, gainDb=4, pan=0.0, fx=[{"type": "eq", "low": 1, "mid": 2, "midHz": 1800, "high": -1}, {"type": "filter", "kind": "lowpass", "freq": 6000, "q": 0.6},
                {"type": "compressor", "threshold": -18, "ratio": 4, "attack": 0.003, "release": 0.08}])
-BASS = S.track("ベース（指弾きの低い支え）", "bass", volume=0.11, pan=0, amp="bassSplit", ampDrive=0.6, duck=0.2, fx=[{"type": "eq", "low": 0, "mid": 2, "midHz": 2200, "high": 1}])
-PAD = [S.track(f"暗いパッド{i + 1}", "pad", patch="surgePadNewtonWasEvil", volume=0.03, pan=(-0.3, 0.3)[i], reverb=0.35, fx=[LP(4000)]) for i in range(2)]
-IMP = S.track("落雷（インパクト）", "impactHit", volume=0.09, pan=0.0, reverb=0.4)
+BASS = S.track("ベース（指弾きの低い支え）", "bass", volume=0.1, pan=0, amp="bassSplit", ampDrive=0.6, duck=0.2, fx=[{"type": "eq", "low": 0, "mid": 2, "midHz": 2200, "high": 1}])
+PAD = [S.track(f"暗いパッド{i + 1}", "pad", patch="surgePadNewtonWasEvil", volume=0.05, pan=(-0.3, 0.3)[i], reverb=0.35, fx=[LP(4000)]) for i in range(2)]
+IMP = S.track("落雷（インパクト）", "impactHit", volume=0.12, pan=0.0, reverb=0.4)
 CYMFX = S.track("シンバルの効果音（逆回し・チャイナの逆回し）", "guitar", patch="cymbalFx", volume=0.06, pan=0, modulate=False)
 GFX = S.track("ギターの効果音（ピックスクレイプ）", "distGuitar", **_strip(L9.gfx_part("R:4", vol=0.06)))
 FX = lambda name, v, pn=0.0, rv=0.2: S.track(name, "guitar", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
@@ -87,16 +89,16 @@ def riff_notes(s, pitch, kick=False):
     return (" ".join(out), "".join(kk)) if kick else " ".join(out)
 
 # リフ（自作。0〜9＝根音から上へ何段目、p＝半音上（フリジアン）、f＝増4度、a/b＝下へ）
-RIFFS = {
-    "hit":    ["0---------..0-0-", "0-------....3-2-"],                                         # 落雷: のばす一撃と、間
-    "tower":  ["........0-.0-.p-", "0-.0-.p-....3-2-"],                                         # 鉄塔: 小節のまん中から入る
-    "wire":   ["0000..0000..7-..", "0000..0000..6-5-", "0000..p-..0000..", "0000..0000..8-7-"],  # 電線: 同じ音を連打してから跳ぶ
-    "groove": ["0-.0..p-.0..3-2-", "0-.0..p-.0..0.b."],                                         # グルーブ（はねる16分）
-    "chug":   ["0.0.0p0.0.3-2-0p", "0.0.0p0.0.6-5-4-"],                                         # テクニカルな刻み
-    "bd":     ["0-----..0-..0-..", "0-----..0-..p-.."],                                         # 重いサビ（ブレイクダウン）
-    "gal":    ["0.00p.007.006.00", "0.004.005.006.77"],                                         # 早口: ギャロップ
+RIFFS = {                                                                                      # ラウドの刻み（16分の連打・シンコペーション・低い開放弦のペダル）
+    "hit":    ["0-----0.0.000p0.", "0-----0.0.003.2."],                                         # 落雷: のばして、刻んで返す
+    "tower":  ["0.00.00.0p.00.3.", "0.00.00.0p.0p03."],                                         # 鉄塔
+    "wire":   ["00000000p.0.7.6.", "00000000p.0.3.2.", "0000p0000p00p.7.", "00000000p.0.8.7."],  # 電線: 同じ音を連打してから跳ぶ
+    "groove": ["0..0.0..0p..0.3.", "0..0.0..0p..00b."],                                         # グルーブ（djent のシンコペーション）
+    "chug":   ["0000p0000p00p0p0", "0000p0000p0030p0"],                                         # 刻み
+    "bd":     ["0.....0.0...0.0.", "0.....0.0..p0.0."],                                         # 重いサビ（ブレイクダウン）
+    "gal":    ["0.00p.007.006.00", "0.004.005.006.77"],
     "long":   ["0---------------", "0-------3-------"],
-    "stab":   ["0-.....0-.....4-", "0-.....0-.....p-"],
+    "stab":   ["0.0.....0.0...4.", "0.0.....0.0...p."],
     "run":    ["0123456776543210"],
 }
 GR = {}
@@ -105,9 +107,13 @@ def guitar(b, kind, double=True):
     if i == Lsc - 1 and kind in ("wire", "chug", "gal", "groove") and n not in ("最後の一撃",): s = RIFFS["run"][0]   # 場面の最後: 16分で駆け上がって下りる
     GR[b] = s; L, z = ladder(b, 36); r = L[z]
     RG.bar(b, riff_notes(s, lambda c: tone(L, z, c, r)))
-    if double: LG.bar(b, riff_notes(s, lambda c: tone(L, z, c, r) + 7))                        # Lギター: 同じリフを5度上で（3本の重ね）
+    if double: LG.bar(b, riff_notes(s, lambda c: tone(L, z, c, r)))                            # Lギター: 同じリフを左で（左右の2本の壁＋リードの3本）
 
 
+def slap_fill(b):
+    """4小節ごとの最後: スラップのはじく音で16分の駆け上がり（スラップが前に出る所）"""
+    ch = S.chords[b]; r = low_root(ch, 28); ok = [m for m in range(r, r + 25) if m % 12 in SCALE]
+    up_ = ok[:8]; SLAP.bar(b, "R:2 " + " ".join(f"{N(m)}:0.25" + ("'" if k % 2 else "!") for k, m in enumerate(up_)))
 def slap_riff(b):
     """リフの場面: スラップの親指がリフと同じ所を根音のオクターブで（はじく音とゴーストを足す）"""
     s = GR.get(b, "0---------------"); L, z = ladder(b, 28); r = L[z]
@@ -292,7 +298,7 @@ def unison():
 for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1
     if n == "落雷":                                       # いきなり全員でフック。1拍目に落雷
-        guitar(b, "hit"); put(LEADG, b, HOOK[i]); slap_riff(b); low(b, "X-----------x-x-"); drums(b, crash=i in (0, 2))
+        guitar(b, "hit"); put(LEADG, b, HOOK[i]); (slap_fill(b) if i % 4 == 3 and not last else slap_riff(b)); low(b, "X-----------x-x-"); drums(b, crash=i in (0, 2))
         if i == 0: thunder(b)
         if last: fxh(b, 2, "rev", 2)
     elif n == "鉄塔":                                     # 小節のまん中から入るリフ。スラップが答える
@@ -330,11 +336,11 @@ for b in range(S.nb):
         if i == 0: fxh(b, 0, "impact", 2); fxh(b, 0, "subdrop", 2)
         if last: fxh(b, 2, "rev", 2)
     elif n == "早口":                                     # ギターとスラップのユニゾン。連打から跳ぶ。テクニカルなフィル
-        guitar(b, "gal" if i % 4 < 2 else "chug"); slap_riff(b); low(b, "X-.xX-.xX-.xX-.x"); drums(b, crash=i in (0, 8))
+        guitar(b, "gal" if i % 4 < 2 else "chug"); (slap_fill(b) if i % 4 == 3 and not last else slap_riff(b)); low(b, "X-.xX-.xX-.xX-.x"); drums(b, crash=i in (0, 8))
         if i in (7, 15): GFX.bar(b, "R:3 D2:1")
         if last: CYMFX.bar(b, "R:2 D4:2")
     elif n == "二度目の落雷":                             # 歌なしのフック。2度目の落雷
-        guitar(b, "hit"); put(LEADG, b, HOOK[i % 4], 12 if i >= 4 else 0); slap_riff(b); low(b, "X-----------x-x-"); drums(b, crash=i in (0, 4))
+        guitar(b, "hit"); put(LEADG, b, HOOK[i % 4], 12 if i >= 4 else 0); (slap_fill(b) if i % 4 == 3 and not last else slap_riff(b)); low(b, "X-----------x-x-"); drums(b, crash=i in (0, 4))
         if i == 0: thunder(b)
         if last: fxh(b, 0, "riser", 4)
     elif n == "嵐":                                       # 4小節のばす長い句。ドラムがいちばん忙しい
@@ -348,7 +354,7 @@ for b in range(S.nb):
     elif n == "最後の一撃":                               # 小節のまん中から入る。旋律の最後の音で、後奏なしに一撃
         if i < 8:
             guitar(b, "hit"); put(LEADG, b, ("R:2 C5:0.5' Eb5:0.5 G5:1", HOOK[1], HOOK[2], HOOK[3], "R:2 C5:0.5' Eb5:0.5 G5:1", HOOK[1], HOOK[2], HOOK[3])[i], 12 if i >= 4 else 0)
-            slap_riff(b); low(b, "X-----------x-x-"); drums(b, crash=i in (0, 4))
+            (slap_fill(b) if i % 4 == 3 and not last else slap_riff(b)); low(b, "X-----------x-x-"); drums(b, crash=i in (0, 4))
         elif i == 8:
             guitar(b, "chug"); put(LEADG, b, "Ab5:2! G5:1 F5:1"); slap(b, "drive"); low(b, "X-------x-------"); drums(b, crash=True)
         elif i == 9:
