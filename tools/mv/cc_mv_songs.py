@@ -254,3 +254,24 @@ SONGS["MN01"] = dict(
     srcw=dict(scene=3, line=1, print=2, sticker=1), seed=7101, first={"灯り": ("scene", "all"), "止まる": ("line", "face"), "サビ3": ("print", "frame")},
     slow=("灯り", "止まる", "Cメロ", "おわり"), tint=((20, 34, 52), (232, 244, 252)), tintname="FRIDGE", wfx="dust", log="line", roll="staff", mix="seg", bot="scope", trans="iris",
     bgpat="grid", box="cut", label="fill", wordfont="sans", wordpos=0.6, wclock=clock(1, 0, 3), monop=0.12, mosp=0.08, tintp=0.5, flashbg=(252, 244, 230))
+
+# 2026-12-05 人間「（ソドムのリンゴの）映像も作って」→ PO04（近未来的な Kawaii future bass・インスト）。
+#   物語（ネオンの街で完璧に光るリンゴ → かじると灰と煙）に合わせて、リンゴ・ネオンの看板・甘い匂いの計器を新しく作った
+SONGS["PO04"] = dict(
+    mp3="/mnt/user-data/outputs/vt3/all/PO04 ソドムのリンゴ（仮）v2.mp3", json=VB + "po-04-ringo-v2.json", title_en="APPLE OF SODOM", title_jp="ソドムのリンゴ",
+    tech="FUTURISTIC KAWAII FUTURE BASS  ·  144 BPM  ·  G# MINOR (i ⇄ ♭II)  ·  BELL STACK / BENDING SAW  ·  NO VOCALS",
+    main=("主役（曲がるのこぎり波）",), ans=("電子ピアノ（右手・主題）1",), sp=("リンゴの艶1",), mainname="SAW",
+    en={"爆発": "EXPLOSION", "艶": "THE SHINE", "見つける": "FOUND IT", "フック": "HOOK", "甘い匂い": "SWEET SCENT", "ドロップ1": "DROP 1", "かじる": "THE BITE",
+        "ほんとうの味": "TRUE TASTE", "迷い": "DOUBT", "もう一口": "ONE MORE BITE", "ドロップ2": "DROP 2", "手放す": "LET GO", "それでも美しい": "STILL BEAUTIFUL", "煙": "SMOKE"},
+    word={"爆発": "BANG", "艶": "shine", "見つける": "@みつけた", "フック": "@きれい", "甘い匂い": "sweet", "ドロップ1": "glow", "かじる": "@ひと口", "ほんとうの味": "ash",
+          "迷い": "...", "もう一口": "one\nmore", "ドロップ2": "smoke", "手放す": "let go", "それでも美しい": "@それでも", "煙": "fade"},
+    fxsec={"爆発": 1.0, "艶": 0.4, "見つける": 0.5, "フック": 0.8, "甘い匂い": 0.6, "ドロップ1": 0.9, "かじる": 0.5, "ほんとうの味": 0.8, "迷い": 0.3, "もう一口": 0.6,
+           "ドロップ2": 1.0, "手放す": 0.4, "それでも美しい": 0.7, "煙": 0.2},
+    warmsec={"それでも美しい": 0.5},
+    pal=dict(page=(246, 242, 248), acc=(200, 40, 120), hot=(225, 40, 70), ans=(60, 170, 200), soft=(244, 222, 236), flash=(255, 232, 244)),
+    layout="A", mirror=False, labels=dict(WIN="WINDOW / NEON CITY", G1="THE APPLE", G2="NEON SIGN", G3="SWEET SCENT", LOG="NIGHT LOG / WHOLE SONG", ROLL="SAW / E.PIANO", BOT="SPECTRUM / MIRROR"),
+    gadgets=("sodom_apple", "sodom_neon", "sodom_scent"),
+    gp=dict(bite="かじる"),
+    srcw=dict(scene=3, line=1, print=2, sticker=2), seed=4401, first={"爆発": ("scene", "all"), "かじる": ("print", "frame"), "煙": ("line", "face")},
+    slow=("艶", "迷い", "手放す", "煙"), tint=((40, 10, 40), (250, 220, 240)), tintname="NEON", wfx="stars", log="bars", roll="scatter", mix="cols", bot="mirror", trans="slice",
+    bgpat="diag", box="cut", label="fill", wordfont="sans", wordpos=0.58, wclock=clock(23, 47, 2), monop=0.12, mosp=0.1, tintp=0.5, flashbg=(255, 232, 244))

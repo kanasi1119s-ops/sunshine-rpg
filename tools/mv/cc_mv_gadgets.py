@@ -567,7 +567,58 @@ def humwave(im, d, b, X):
     d.line(pts, fill=P["hot"] if stop else P["acc"], width=3)
     txt(d, X, (b[0] + 24, b[3] - 30), "HUM  ---- Hz   SILENCE" if stop else f"HUM  49.0 Hz   LEVEL {int(float(X.RSM[X.col_at(t)]) * 100):3d}%", 13, P["hot"] if stop else P["ink"])
 
+# ======================= PO04 ソドムのリンゴ =======================
+def sodom_apple(im, d, b, X):
+    """リンゴ: 「艶」のベルが鳴るたびに光が走る。かじる場面からは歯のあとがつき、つぶれた音（灰）のたびに灰色が広がる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; gp = X.C["gp"]; bitten = after(X, gp.get("bite", "かじる"))
+    cx, cy = (x0 + x1) / 2, (y0 + y1 - 40) / 2 + 6; R = min(x1 - x0, y1 - y0 - 60) * 0.36
+    ash = min(1.0, X.count(X.CR, t) / 60.0) if bitten else 0.0; lv = float(X.RSM[X.col_at(t)])
+    body = X.lerp((225, 40, 70), (120, 118, 124), ash)
+    d.ellipse((cx - R, cy - R * 0.92, cx + R, cy + R), fill=body, outline=P["ink"], width=3)
+    d.line((cx, cy - R * 0.9, cx + 6, cy - R * 1.25), fill=P["ink"], width=5)
+    d.polygon([(cx + 6, cy - R * 1.1), (cx + R * 0.55, cy - R * 1.32), (cx + R * 0.25, cy - R * 0.98)], fill=X.lerp((90, 190, 120), (130, 130, 130), ash), outline=P["ink"])
+    sh = X.env(X.SPV, t, 0.5)                                            # 艶のベル
+    if sh > 0: d.ellipse((cx - R * 0.62, cy - R * 0.62, cx - R * 0.62 + R * 0.5 * (0.6 + sh), cy - R * 0.62 + R * 0.28 * (0.6 + sh)), fill=X.lerp(body, (255, 255, 255), 0.4 + 0.5 * sh))
+    if bitten:
+        for q in range(5):
+            a = -0.3 + q * 0.18; bx = cx + R * math.cos(a) * 0.98; by = cy + R * math.sin(a) * 0.98
+            d.ellipse((bx - R * 0.16, by - R * 0.16, bx + R * 0.16, by + R * 0.16), fill=P["card"])
+        rng = X.np.random.default_rng(int(t * 8))
+        for q in range(int(10 + 50 * ash)):                             # 灰が煙になって上へ
+            u = (q * 0.137 + t * 0.21) % 1; px = cx + R * 0.9 + rng.normal(0, 10) + 30 * math.sin(q + t); py = cy - u * (R * 2.2)
+            c = X.lerp((120, 118, 124), P["card"], u); d.ellipse((px - 3, py - 3, px + 3, py + 3), fill=c)
+    txt(d, X, (b[0] + 24, b[3] - 30), f"SHINE {int((1 - ash) * (60 + 40 * lv)):3d}%   ASH {int(ash * 100):3d}%", 13, P["hot"] if bitten else P["ink"])
+def sodom_neon(im, d, b, X):
+    """ネオンの看板: 文字が拍で光る。かじったあとは、つぶれた音のたびにちらついて、1文字ずつ消えていく"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; gp = X.C["gp"]; bitten = after(X, gp.get("bite", "かじる"))
+    d.rounded_rectangle((x0, y0 + 6, x1, y1 - 44), 14, fill=(22, 18, 34))
+    word = "APPLE"; fnt = X.f(X.MONOB, 46); kick = X.env(X.KICK, t, 0.25); gone = min(len(word), X.count(X.CR, t) // 18) if bitten else 0
+    tw = d.textlength(word, font=fnt); sx = (x0 + x1 - tw) / 2; sy = (y0 + y1 - 44) / 2 - 26
+    flick = X.env(X.CR, t, 0.12) if bitten else 0
+    for q, ch in enumerate(word):
+        on = q < len(word) - gone and not (flick > 0.5 and q % 2 == int(t * 20) % 2)
+        col = X.lerp((255, 70, 150), (255, 220, 240), kick * 0.6) if on else (60, 50, 70)
+        x = sx + d.textlength(word[:q], font=fnt)
+        if on: d.text((x, sy), ch, font=fnt, fill=col, stroke_width=4, stroke_fill=X.lerp((22, 18, 34), (255, 70, 150), 0.35))
+        else: d.text((x, sy), ch, font=fnt, fill=col)
+    txt(d, X, (b[0] + 24, b[3] - 30), f"NEON {len(word) - gone}/{len(word)}   {'FLICKER' if flick > 0.3 else 'ON'}", 13, P["hot"] if flick > 0.3 else P["ink"])
+def sodom_scent(im, d, b, X):
+    """甘い匂い: 主旋律と主題の音が、甘さの波になって流れる。かじったあとは波が苦く（灰色に）なる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; gp = X.C["gp"]; bitten = after(X, gp.get("bite", "かじる"))
+    nb = 36; span = 6.0; w = (x1 - x0) / nb; vals = []
+    cnt = lambda a: X.count(X.EVM, a) + X.count(X.EVA, a)
+    for q in range(nb):
+        a = t - span + span * q / nb; vals.append(cnt(a + span / nb) - cnt(a))
+    mx = max(3, max(vals)); my = (y0 + y1 - 44) / 2
+    pts = [(x0 + q * w + w / 2, my - (y1 - y0 - 90) * 0.45 * (v / mx) * math.sin(q * 0.7 + t * 3)) for q, v in enumerate(vals)]
+    col = (150, 148, 156) if bitten else P["hot"]
+    d.line(pts, fill=col, width=4); d.line([(x, 2 * my - y) for x, y in pts], fill=X.lerp(col, P["card"], 0.5), width=2)
+    sweet = int(100 * sum(vals[-6:]) / (mx * 6))
+    big(d, X, (x1 - 6, y0 + 2), f"{0 if bitten else sweet}", 30, col, anchor="ra")
+    txt(d, X, (b[0] + 24, b[3] - 30), "BITTER" if bitten else "SWEETNESS", 14, col)
+
 GADGETS = dict(draftbox=draftbox, sendbtn=sendbtn, typespeed=typespeed, bowl=bowl, gauge=gauge, forecast=forecast, soapwand=soapwand, schoolclock=schoolclock, signal=signal, windkey=windkey, waltz6=waltz6, nightsky=nightsky,
                milk=milk, sweet=sweet, battery=battery, gear7=gear7, conveyor=conveyor, lamps=lamps, diary=diary, ecg=ecg, mailbox=mailbox, meteors=meteors, wishes=wishes,
                constellation=constellation, bell=bell, penguins=penguins, sirenwave=sirenwave, escapestaff=escapestaff, keyboard=keyboard, hideseek=hideseek,
-               sheep=sheep, moonphase=moonphase, sleepdepth=sleepdepth, fridge=fridge, icecubes=icecubes, humwave=humwave)
+               sheep=sheep, moonphase=moonphase, sleepdepth=sleepdepth, fridge=fridge, icecubes=icecubes, humwave=humwave,
+               sodom_apple=sodom_apple, sodom_neon=sodom_neon, sodom_scent=sodom_scent)
