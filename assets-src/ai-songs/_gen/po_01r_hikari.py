@@ -149,6 +149,11 @@ def held(trs, b, c, s):
 def three4(trs, b, c, acc=True):
     """4拍に3つ（ドラムと別の割り方）"""
     held(trs, b, c, "?:1.25! R:0.0833 ?:1.25 R:0.0833 ?:1.3334" if acc else "?:1.25, R:0.0833 ?:1.25, R:0.0833 ?:1.3334,")
+CHOP = ("X.xx.x.xX.xx.x.x", "X.x.xx.xX.x.xx.x")                                   # 2026-12-04 人間「音の連打とか刻みも欲しいな」
+def chop(trs, b, k=0, c=66): chords(trs, b, CHOP[k % 2], c)                                   # 和音の16分の刻み
+def tap(tr, b, pat="x.xxx.xxx.xxx.xx", c=79):                                                 # 同じ音の連打（和音のいちばん上の音）
+    top = sorted(voice(S.chords[b], c, 4))[-1]; tr.bar(b, grid(pat, lambda i: top))
+def dadada(trs, b, c=64): held(trs, b, c, "R:2 ?:0.25! ?:0.25' ?:0.25' ?:0.25' ?:1!")          # ブラスの連打「ダダダダン」
 def broot(ch, lo=26):
     if "/" in ch: pc = PCX[ch.split("/")[1]]; return lo + ((pc - lo) % 12)
     return low_root(ch, lo)
@@ -205,8 +210,11 @@ for b in range(S.nb):
     if n == "鍵をにぎる":
         if i < 8:                                     # 2026-12-04 人間「最初からいっきに盛り上がるようにしよう」: 1拍目から全員でフック
             put(DREAM, b, HOOK[i]); put(CHOIR, b, soft(HOOK[i]), oct_=-1); put(DROPP, b, HOOK[i], oct_=-1) if i >= 4 else None
-            held(SAW, b, 66, "?:4" if i not in (1, 5) else "R:0.5 ?:3.5<")
-            held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2])
+            if i % 4 < 2: held(SAW, b, 66, "?:4" if i not in (1, 5) else "R:0.5 ?:3.5<")
+            else: chop(SAW, b, i)                                                                   # 3・4小節目は和音を16分で刻む
+            if i % 4 == 3: dadada(BRS, b)
+            else: held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2])
+            if i >= 4: tap(TALKP, b, ("x.xxx.xxx.xxx.xx", "xxx.xxx.xxx.x.x.")[i % 2])             # 後半は同じ音の連打がフックの下で走る
             angel(b, up=i % 2 == 0); bass(b, "332"); cell(b, True)
             dr(b, "big16" if i >= 4 else "big", crash=i in (0, 4))
             if i == 0: impact(b)
@@ -275,8 +283,12 @@ for b in range(S.nb):
         j = i % 8
         if i < 8: put(DREAM, b, HOOK[j]); put(CHOIR, b, soft(HOOK[j]), oct_=-1)
         else: put(DREAM, b, (HOOK[2], HOOK[3], "R:0.5 A5:1.5! B4:0.5' C#5:0.5' D5:1_", "R:0.5 E6:2!< C#6:0.5 A5:1")[i - 8]); put(CHOIR, b, soft(HOOK[(2, 3, 0, 7)[i - 8]]), oct_=-1)
-        held(SAW, b, 66, "?:4" if j not in (1, 5) else "R:0.5 ?:3.5<"); angel(b, up=i % 2 == 0)
+        if i >= 8 or j % 4 == 2: chop(SAW, b, i)
+        else: held(SAW, b, 66, "?:4" if j not in (1, 5) else "R:0.5 ?:3.5<")
+        angel(b, up=i % 2 == 0)
         if j in (0, 2, 4, 6): held(BRS, b, 64, "?:0.75! R:0.75 ?:0.5' R:2")
+        if j in (3, 7): dadada(BRS, b)
+        if i >= 8: tap(TALKP, b)
         if i >= 4: put(DROPP, b, HOOK[j] if i < 8 else HOOK[(2, 3, 0, 7)[i - 8]], oct_=-1)
         bass(b, "332" if i < 8 else "drive"); dr(b, "big" if i < 8 else "big16", crash=i in (0, 8), fill="roll" if last else None)
         if i == 0: impact(b)
@@ -291,8 +303,11 @@ for b in range(S.nb):
         s = HOOK[j] if j != 7 else HOOK_END
         put(DREAM, b, s, 2); put(CHOIR, b, soft(s), 2, oct_=-1)
         if second: put(DROPP, b, s, 2, oct_=-1)
-        held(SAW, b, 66, "?:4" if j not in (1, 5) else "R:0.5 ?:3.5<")
-        if j in (0, 2, 4, 6) or second: held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2])
+        if second and j % 2 == 1: chop(SAW, b, i)
+        else: held(SAW, b, 66, "?:4" if j not in (1, 5) else "R:0.5 ?:3.5<")
+        if second and j not in (5, 7): tap(TALKP, b, ("x.xxx.xxx.xxx.xx", "xxx.xxx.xxx.x.x.")[i % 2])
+        if j == 3 and not (j in (4, 5) and not second): dadada(BRS, b)
+        elif j in (0, 2, 4, 6) or second: held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2])
         if second: held(AAH, b, 64, "?:4")
         angel(b, up=i % 2 == 0)
         if j in (4, 5) and not second: bass(b, "half"); dr(b, "doon")                              # 5〜6小節目は息つぎ（キックだけ）
@@ -311,8 +326,10 @@ for b in range(S.nb):
     elif n == "もう一度、光":                           # もう一度、光の中へ。いちばん大きい
         s = HOOK[i] if i < 8 else AGAIN_END[i - 8]; t = 2 if i < 8 else 0
         put(DREAM, b, s, t); put(CHOIR, b, soft(s), t, oct_=-1); put(DROPP, b, s, t, oct_=-1)
-        held(SAW, b, 66, "?:4"); held(AAH, b, 64, "?:4")
-        held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2] if i < 8 else "?:4!")
+        (chop(SAW, b, i) if i % 2 == 1 and i < 8 else held(SAW, b, 66, "?:4")); held(AAH, b, 64, "?:4")
+        if i < 8: tap(TALKP, b, ("x.xxx.xxx.xxx.xx", "xxx.xxx.xxx.x.x.")[i % 2])
+        if i in (3, 7): dadada(BRS, b)
+        else: held(BRS, b, 64, ("?:0.75! R:0.75 ?:0.5' R:2", "R:1.5 ?:0.5' R:0.5 ?:1.5!")[i % 2] if i < 8 else "?:4!")
         angel(b, up=i % 2 == 0, pat="xxxxxxxxxxxxxxxx" if i >= 8 else "x.x.x.x.x.x.x.x.")
         bass(b, "drive"); dr(b, "big16", crash=i in (0, 4, 8), fill="roll" if last else None)
         if i == 0: impact(b, note="D2"); WSH.bar(b, "C4:2 R:2")
