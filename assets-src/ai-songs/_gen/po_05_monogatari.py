@@ -77,10 +77,10 @@ def soft(s): return " ".join(x if x.startswith("R") or "," in x else x.replace("
 
 
 # ================= 音色（キュートコア × Kawaii future bass）=================
-LEAD = S.track("主役（四角い音のリード・録音の口笛の形）", "lead", patch="kfbSquareLead", volume=0.065, pan=0.0, reverb=0.22, fx=[LP(6000), DL(0.75, 0.12, 0.22)])
+LEAD = S.track("主役（夢のシンセ・録音の口笛の形）", "lead", patch="kfbDreamLead", volume=0.068, pan=0.0, reverb=0.22, fx=[LP(6000), DL(0.75, 0.12, 0.22)])
 BOX = S.track("オルゴール（答え・白いページ）", "keys", patch="kfbMusicBox", volume=0.05, pan=0.25, reverb=0.35, fx=[LP(6500), DL(0.75, 0.15, 0.25)])
 TOY = [S.track(f"トイピアノの和音{i + 1}", "keys", patch="kfbToyPiano", volume=0.03, pan=(-0.2, 0.2, 0.0)[i], reverb=0.25, fx=[LP(6000)]) for i in range(3)]
-SCOOP = [S.track(f"すくい上げる和音{i + 1}", "pad", patch="kfbScoopChord", volume=0.026, pan=(-0.35, 0.35, 0.0)[i], reverb=0.3, duck=0.4, fx=[LP(6000)]) for i in range(3)]
+SCOOP = [S.track(f"すくい上げる和音{i + 1}", "pad", patch="kfbMellowChord", volume=0.026, pan=(-0.35, 0.35, 0.0)[i], reverb=0.3, duck=0.4, fx=[LP(6000)]) for i in range(3)]
 SAW = [S.track(f"ふくらむスーパーソウ{i + 1}", "pad", patch="kfbSupersawSwell", volume=0.024, pan=(-0.45, 0.45, 0.0)[i], reverb=0.32, duck=0.4, fx=[LP(5500)]) for i in range(3)]
 VOX = S.track("ちいさな声のかけら", "lead", patch="kfbMunchkinVox", volume=0.04, pan=-0.2, reverb=0.25, fx=[DL(0.5, 0.12, 0.2)])
 PLK = S.track("矩形波のプラック（かけ上がり）", "lead", patch="kfbSquarePluck", volume=0.042, pan=0.3, reverb=0.22, fx=[LP(6000), DL(0.75, 0.22, 0.3)])
@@ -197,7 +197,7 @@ S.desc = ("仮: インスト。キュートコア × Kawaii future bass × ポ�
           "ピッと跳ねて駆け下りる・主音をのばす——から作り直した旋律。ページをめくる音と1音の呼び込みで始まり、解決しない和音で「続く」と切れる。自作")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"白いページ": 1.5}, swing=0.0, feel="tight", human=0.25, kick=0.9)
+post(sys.argv[1], S, False, "clear", gains={"サビ": 0.6, "サビ2": 0.6, "白いページ": 1.0, "最後のサビ": 0.9}, swing=0.0, feel="tight", human=0.25, kick=0.9)
 import json as _jj; _js = _jj.load(open(sys.argv[1]))
 _js["parts"] = [p_ for p_ in _js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
 _jj.dump(_js, open(sys.argv[1], "w"), ensure_ascii=False)
