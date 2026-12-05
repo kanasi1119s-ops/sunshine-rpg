@@ -69,7 +69,7 @@ def plan(res, gains=None):
     g = dict(gains or {}); out = []
     def lv(k, b="全体"): return active_db(res[k][b] + 20 * np.log10(10 ** (g.get(k, 0) / 20)))
     star = "vocal" if "vocal" in res else ("lead" if "lead" in res else None)
-    acc = [k for k in ("keys", "pad", "guitar") if k in res]
+    acc = [k for k in res if k not in (star, "bass", "drums", "vocal", "backing")]
     out.append("パートごとの大きさ（鳴っている所だけ・dB）: " + "  ".join(f"{k} {lv(k):.1f}" for k in res))
     if star and acc:
         accm = active_db(sum_db([res[k]["中"] + g.get(k, 0) for k in acc]))
@@ -88,7 +88,7 @@ def plan(res, gains=None):
         if lm > 3:
             for k in acc:
                 if k != star: g[k] = g.get(k, 0) - min(2, round((lm - 3) / 2, 1))
-    hi = {k: lv(k, "高") for k in res if k != "drums"}
+    hi = {k: lv(k, "高") for k in res if k != "drums" and lv(k, "高") > -80}          # 高域がほとんど無いパートは比べない
     if len(hi) >= 3:
         med = float(np.median(list(hi.values())))
         for k, v in hi.items():
@@ -108,6 +108,88 @@ def per_section(res, g, star, acc, bpm, beats=4):
         dd = active_db(ss[on]) - active_db(aa[on])
         if dd < -1: bad.append(f"{int(i * fr // bar) + 1}小節目から: 主役が伴奏より {dd:+.1f}dB")
     return bad
+
+# ---- ステムを書き出せない曲（チャンネルが 15 をこえる）: グループごとに一部分を書き出して測る ----
+DRUMS = ("kick", "snare", "hihat", "tom", "crash", "ride", "openhat", "clap", "perc")
+def group_of(p, star_words):
+    r, i = p["role"], p["instrument"]
+    if i in DRUMS or p["notes"].startswith("g:"): return "drums"
+    if i in ("bass", "slap", "sub808"): return "bass"
+    if any(w in r for w in star_words): return "lead"
+    for k, ws in (("leadguitar", ("リードギター",)), ("guitar_wall", ("壁", "Lギター", "Rギター")), ("piano", ("ピアノ",)), ("bell", ("鈴", "オルゴール", "ベル"))):
+        if any(w in r for w in ws):
+            return "guitar_clean" if k == "guitar_wall" and "クリーン" in r else k
+    return "pad_fx"
+
+def cut(notes, b0, nb, beats):
+    import re
+    if notes.startswith("g:"): return "g:" + notes[2:][b0 * 16:(b0 + nb) * 16]
+    t0, t1 = b0 * beats, (b0 + nb) * beats; o = []; t = 0.0
+    for tok in notes.split():
+        m = re.match(r"^(.+?):([0-9.]+)(.*)$", tok)
+        if not m: continue
+        L = float(m[2]); a, b = max(t, t0), min(t + L, t1)
+        if b - a > 1e-6: o.append(f"R:{b - a:g}" if (t < t0 and not m[1].startswith("R")) else f"{m[1]}:{b - a:g}{m[3]}")
+        t += L
+        if t >= t1: break
+    return " ".join(o) or f"R:{nb * beats}"
+
+def render_groups(src, b0, nb, work, star_words=("主役",)):
+    """一部分（b0 から nb 小節）を、グループごとに書き出す。最後に目印の A4 を1小節鳴らし、その大きさで割って「本当の大きさ」にそろえる"""
+    import os, copy
+    os.makedirs(work, exist_ok=True)
+    js = json.load(open(src)); beats = js.get("beats", 4); flags = open(src + ".flags").read().split() if os.path.exists(src + ".flags") else []
+    # 測るときは、仕上げ（音圧の圧縮・リミッター）を外す。外さないと、グループごとに大きい音ほど押しつぶされて、つり合いが読めない（2026-12-05 に確かめた）
+    fl = []; it = iter(flags)
+    for f in it:
+        if f in ("--master", "--master-preset", "--widen"): next(it, None); continue
+        if f != "--wav": fl.append(f)
+    flags = fl
+    bar = 60 / js["bpm"] * beats; js["vocals"] = []; js.pop("lyrics", None)
+    ch = js["chords"].split(); js["chords"] = " ".join(ch[b0:b0 + nb] + [ch[b0 + nb - 1]] * max(4, nb))
+    js.pop("sections", None); js["fadeOut"] = 0
+    for p in js["parts"]:
+        p["_g"] = group_of(p, star_words); p["notes"] = cut(p["notes"], b0, nb, beats)
+        p["notes"] += "." * 16 * max(4, nb) if p["notes"].startswith("g:") else f" R:{beats * max(4, nb)}"
+        if "barGain" in p: p["barGain"] = list(p["barGain"])[b0:b0 + nb] + [1] * max(4, nb)
+        p.pop("phrase", None)
+    # 目印は大きく長く鳴らす: 書き出しの「大きさ合わせ」（全体を -16LUFS へ上げ下げし、0.78 をこえる山はやわらかく押さえる）が、
+    # 目印で決まるようにして、測るパートの山が押さえられないようにする（小さいパートほど持ち上げられて山がつぶれ、上げ下げが数字に出なかった。2026-12-05）
+    PL = max(4, nb)
+    pilot = {"role": "目印", "instrument": "lead", "patch": "squareLead", "volume": 0.22, "gainDb": 12, "pan": 0, "notes": f"R:{nb * beats} " + " ".join([f"A4:{beats}"] * PL)}
+    out = {}
+    for g in sorted({p["_g"] for p in js["parts"]}):
+        j = copy.deepcopy(js); j["parts"] = [{k: v for k, v in p.items() if k != "_g"} for p in j["parts"] if p["_g"] == g] + [pilot]; j["title"] = "mixd"
+        if not any(p["notes"].replace("R:", "").replace(".", "").replace("g:", "").strip(" 0123456789.") for p in j["parts"][:-1]):
+            print("  （この範囲では弾いていない）:", g); continue
+        f = os.path.join(work, "mixd.json"); json.dump(j, open(f, "w"), ensure_ascii=False)
+        if os.path.exists(os.path.join(work, "mixd.wav")): os.remove(os.path.join(work, "mixd.wav"))
+        subprocess.run(["node", "tools/composer/song.mjs", "build", f, "--wav", *flags, "--out", work], stdout=open(os.path.join(work, "mixd.log"), "w"), stderr=subprocess.STDOUT)
+        if not os.path.exists(os.path.join(work, "mixd.wav")): print("  × 書き出せなかった:", g, open(os.path.join(work, "mixd.log")).read()[-300:]); continue
+        y, sr = sf.read(os.path.join(work, "mixd.wav"), dtype="float32"); m = y.mean(1) if y.ndim > 1 else y
+        pl = m[int((nb + 1) * bar * sr):int((nb + max(4, nb) - 1) * bar * sr)]; ref = np.sqrt(np.mean(pl ** 2)) + 1e-9
+        if np.abs(m[:int(nb * bar * sr)]).max() > 0.7: print("  △ 山が大きい（大きさ合わせで押さえられたかも）:", g)
+        sf.write(os.path.join(work, f"{g}.wav"), m[:int(nb * bar * sr)] / ref * 0.1, sr); out[g] = os.path.join(work, f"{g}.wav")
+        print("  書き出した:", g, flush=True)
+    return out
+
+def measure_wavs(wavs):
+    res = {}
+    for k, w in wavs.items():
+        x, sr = sf.read(w, dtype="float32")
+        r = {"全体": frames_db(kw(x, sr), sr)}
+        for b, (lo, hi) in BANDS.items(): r[b] = frames_db(band(x, sr, lo, hi), sr)
+        res[k] = r
+    return res
+
+if __name__ == "__main__" and "--json" in sys.argv:
+    a = sys.argv[1:]; src = a[a.index("--json") + 1]; b0, nb = map(int, a[a.index("--bars") + 1].split("+")); bpm = float(a[a.index("--bpm") + 1]) if "--bpm" in a else 120
+    work = a[a.index("--work") + 1] if "--work" in a else "/tmp/mixd"
+    res = measure_wavs(render_groups(src, b0, nb, work))
+    g, lines, star, acc = plan(res); print("\n".join(lines)); g = {k: round(v, 1) for k, v in g.items() if abs(v) >= 0.3}
+    print("決めた上げ下げ(dB):", g or "なし（目安の中）")
+    for x in per_section(res, g, star, acc, bpm): print("  埋もれ:", x)
+    sys.exit(0)
 
 if __name__ == "__main__":
     a = sys.argv[1:]; sj = a[0]; bpm = 120.0; app = None
