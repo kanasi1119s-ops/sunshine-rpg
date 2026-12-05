@@ -17,8 +17,8 @@ import os as _os, sys as _sys, random as _rnd, re as _re
 VOCAL = False
 
 S = Song("99", "u15-0417c", "0417（仮）", "0417", 104, 4, "B", "minor", "歌ものロック（インスト・人間の打ち込みの形から作り直し）")
-S.kit = "crocell-punch"; S.flags = "--bass finger --ref-tone glossy-jrock " + S.flags + " --space room --space-wet 0.08"
-S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.3
+S.kit = "crocell-punch"; S.flags = "--bass finger --ref-tone glossy-jrock " + S.flags   # c7: ドラムは TRiDENT の音（crocell-punch・部屋の響きなし）
+S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.55
 
 VA = ["Bm9", "Gmaj7", "Dmaj7/F#", "Em9", "Bm", "Gmaj7", "A7", "F#7"]
 VB = ["Bm9", "Gmaj7", "Dmaj7/F#", "Em9", "Bm", "Gmaj7", "A6", "A7sus4"]
@@ -87,14 +87,20 @@ MEL = {"前奏": ["R:4"] * 4 + M_CHO[4:8], "A1": M_V1 + M_V2, "B1": M_PRE, "サ�
 LEAD = S.track("主役（モダンな音）", "lead", patch="modernLead", volume=0.085, pan=0.0, reverb=0.22,
                fx=[{"type": "filter", "kind": "lowpass", "freq": 4800, "q": 0.6}, {"type": "pingpong", "beats": 0.75, "mix": 0.12, "feedback": 0.22}])
 BASS = S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.3})
-GSP = lambda v, pn: {**{k: v_ for k, v_ in rock_gtr_spec(v, pn).items() if k != "guitarTone"}, "sustain": 3.0, "release": 0.9}
+# c7（人間「ギターの音参考のに変えよう」「参考の11のやつに変えよう」）: ギターの見本の11番（kfb_05_dusk と同じ。guitarTone electro-rock・ampGate 0.5・コーラスなし）
+GSP = lambda v, pn: {"volume": v, "pan": pn, "guitarTone": "electro-rock", "ampGate": 0.5, "chorus": 0, "humanPitch": 0, "noScoop": True, "powerChord": False, "sustain": 3.0, "release": 0.9, "gainDb": -13}   # 11番は大きく鳴るので -13dB から（c7 は -10 で音割れ 12 点）
 GL = [S.track(f"Lギター{i + 1}弦め", "distGuitar", **GSP(0.1, -0.62)) for i in range(6)]
 GR = [S.track(f"Rギター{i + 1}弦め", "distGuitar", **GSP(0.095, 0.62)) for i in range(6)]
 SL, SR = G2.Strummer(GL, S, 4170), G2.Strummer(GR, S, 4180)
+# c8: 静かな場面の分散和音は、同じ11番で歪みを浅く（見本の曲 kfb_05 と同じ。むき出しの深い歪みで点が下がる）
+GQ = [S.track(f"Rギター（静か）{i + 1}弦め", "distGuitar", **{**GSP(0.015, 0.55), "ampDrive": 0.2, "release": 0.3, "gainDb": 0}) for i in range(6)]
+SQ = G2.Strummer(GQ, S, 4190)
 for _st in (SL, SR): _st.gap = 0.0
 # c3（人間「刻みを入れてもっとシンセに緩急とかメロディを強く」）: ブリッジミュートの刻み（ミュートはやわらかめ light）を左右に
-GML = [S.track(f"Lギター（刻み）{i + 1}", "distGuitar", **{**GSP(0.12, -0.7), "palmMute": "light"}) for i in range(3)]
-GMR = [S.track(f"Rギター（刻み）{i + 1}", "distGuitar", **{**GSP(0.115, 0.7), "palmMute": "light"}) for i in range(3)]
+# c9: 刻みだけは c5 までの音のまま（11番で刻むと、A メロの点が 7.68 → 7.34 に下がった。刻みを戻すと 7.63）
+GSP_OLD = lambda v, pn: {**{k: v_ for k, v_ in rock_gtr_spec(v, pn).items() if k != "guitarTone"}, "sustain": 3.0, "release": 0.9}
+GML = [S.track(f"Lギター（刻み）{i + 1}", "distGuitar", **{**GSP_OLD(0.12, -0.7), "palmMute": "light"}) for i in range(3)]
+GMR = [S.track(f"Rギター（刻み）{i + 1}", "distGuitar", **{**GSP_OLD(0.115, 0.7), "palmMute": "light"}) for i in range(3)]
 LEAD2 = S.track("主役の下支え（1オクターブ下）", "lead", patch="modernLead", volume=0.07, pan=0.0, reverb=0.16,
                 fx=[{"type": "filter", "kind": "lowpass", "freq": 3200, "q": 0.6}])
 # c4（人間「0417にkawaii Future bassの要素を入れましょう」）: ロックの骨組みはそのまま、KFB の音を4つ重ねる
@@ -126,8 +132,8 @@ def gtr(b, pl, pr=None, left=True, right=True):
     lo, hi = shapes(b)
     if left: SL.bar(b, pl, lo)
     if right: SR.bar(b, pr or pl, hi)
-def garp(b, pat):
-    c = simple(S.chords[b]); sh = G2.open_shape(c) or G2.low_shape(c, with_third=True); SR.arp(b, pat, sh)
+def garp(b, pat, quiet=False):
+    c = simple(S.chords[b]); sh = G2.open_shape(c) or G2.low_shape(c, with_third=True); (SQ if quiet else SR).arp(b, pat, sh)
 RNG = _rnd.Random(4171)
 def chug(b, pat_l, pat_r=None):
     """刻み: 低い2〜3本だけ。左右で少しずらした型にして、壁にならないようにする"""
@@ -253,7 +259,7 @@ for b in range(S.nb):
         if i >= 4: held(PAD, b, 64, "?:4")
     elif kd == "verse":                                  # A: 右はほどいた和音、左は頭だけ。後半から8分
         drum(b, "laid" if (n == "A1" and i < 8) else "half", fill=fill_at(i, L) if i % 4 == 3 else None, i=i)
-        garp(b, ("0-1-2-3-2-1-2-3-", "0-2-1-3-2-4-3-1-")[i % 2])
+        garp(b, ("0-1-2-3-2-1-2-3-", "0-2-1-3-2-4-3-1-")[i % 2], quiet=(n == "A1" and i < 8))
         SL.bar(b, "D-------D-------" if (i >= 8 or n == "A2") else "D---------------", G2.low_shape(simple(S.chords[b]), with_third=True))
         bline(b, *BV[i % 4]) if (n == "A1" and i < 8) else bline(b, *BC[i % 4])
         if n == "A2": PNL.bar(b, f"{N(low_root(S.chords[b], 40))}:4,")
@@ -286,7 +292,7 @@ for b in range(S.nb):
             gtr(b, HALF[i % 2], HALF[(i + 1) % 2]); drum(b, "ride", fill=fill_at(i, L), crash_=i == 4, i=i); bline(b, *BV[i % 4]); chug(b, CH_S[i % 2]); fbchop(b, FBP[i % 4])
     elif n == "落ち":                                    # 落ち: ピアノと分散和音と16分の線。後半からライドとベース
         held(PIANO, b, 62, "R:0.5 ?:3.5,"); PNL.bar(b, f"{N(low_root(S.chords[b], 38))}:4,")
-        garp(b, "0---2-1-3---4-2-" if i < 4 else "0-1-2-3-4-3-2-1-"); held(PAD, b, 62, "?:4")
+        garp(b, "0---2-1-3---4-2-" if i < 4 else "0-1-2-3-4-3-2-1-", quiet=True); held(PAD, b, 62, "?:4")
         if i >= 4: drum(b, "rim", fill="lin4" if last else None, i=i); bline(b, *(("x-------x-------", "0 4"), ("x-----------x---", "0 2"))[i % 2])
     elif n == "登る":                                    # 登る: フロアタム → スネアの連打で押し上げる
         gtr(b, G8[i % 4], G8R[i % 4]); held(PAD, b, 64, "?:4"); bline(b, *B8)
@@ -303,7 +309,7 @@ for b in range(S.nb):
             lo, hi = shapes(b); SL.bar(b, "D---------------", lo); SR.bar(b, "D---------------", hi)
             put_bar(D, b, dict(k="X...............", s="X...............", h=NO, t=NO, c="C..............."))
             BASS.bar(b, f"{N(low_root(S.chords[b], 28))}:4!"); held(PAD, b, 64, "?:4")
-for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
+for _st in (SL, SR, SQ): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.fade_out = 0
 S.desc = ("仮: 人間の打ち込み（4/17）の形を土台に作り直した歌ものロック（インスト）。104・ロ短調。楽器は元と同じ（主役のシンセ・歪みギター・ベース・ドラム）＋目立たないピアノと広がり。"
           "サビの「G-F#-F#-E → C# のばし → A へ跳ぶ」、B の「A#→A の跳び」、落ちの16分の線など、元の特徴を残した。")
@@ -311,12 +317,13 @@ V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
 from vt3x_lib import load, save, final_gain
 path = _sys.argv[1]
-js = load(path); SL.velocity(js); SR.velocity(js); save(path, js)
+js = load(path); SL.velocity(js); SR.velocity(js); SQ.velocity(js); save(path, js)
 final_gain(path, {"前奏": 1.2, "A1": 0.4, "B1": 0.8, "サビ1": 1.6, "間奏": 1.2, "A2": 0.6, "B2": 0.9, "サビ2": 1.9, "落ち": 1.5, "登る": 1.2, "サビ3": 2.3, "終わり": 2.0})
 from vt3x_lib import scene_gain
 scene_gain(path, S, {"前奏": 1.15, "A1": 0.85, "B1": 1.0, "サビ1": 1.2, "間奏": 1.15, "A2": 0.9, "B2": 1.05, "サビ2": 1.25, "落ち": 0.8, "登る": 1.1, "サビ3": 1.35, "終わり": 0.9},
            only=lambda p: "主役" in p["role"])                                     # シンセの緩急: 場面ごとの強さ
-js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["diGuitar"] = "emily"; js["swing16"] = 0.0; js["grooveFeel"] = "tight"
+js = load(path)                     # c7: ドラムは TRiDENT の音に（真ん中に寄せる処理 drum_center をやめる）
+js["human"] = 0.35; js["guitarWobble"] = False; js["diGuitar"] = "emily"; js["swing16"] = 0.0; js["grooveFeel"] = "tight"
 js.setdefault("drumMix", {}).setdefault("kick", {})["level"] = 0.85
 # ミックスダウン（dB）: c1 のサビ2・A1 を mixdown.py --json で測った。
 #   ベースがドラムより -7.7dB（サビ）／-4.6dB（A）で小さい → +5（アンプを通るので効きは半分ほど）。
