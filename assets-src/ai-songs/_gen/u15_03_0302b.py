@@ -18,13 +18,13 @@ S = Song("99", "u15-0302b", "始発より先に（仮）", "Before the First Tra
 S.kit = _os.environ.get("KIT", "crocell-punch"); S.flags = "--bass finger --ref-tone glossy-jrock " + S.flags   # 2026-12-06 人間「ドラムの音変えようか」→ KIT=crocell-punch-heavy
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.55
 
-VA = ["Bm7", "Gmaj7", "Dmaj7", "A", "Bm7", "Gmaj7", "Em7", "F#7"]
+VA = ["Bm7", "Gmaj7", "Dmaj7", "A", "Bm7", "Gmaj7", "Em7", "F#7sus4" if _os.environ.get("FLOW") == "1" else "F#7"]
 VA2 = ["Bm7", "Gmaj7", "Dmaj7", "A", "Bm7", "Gmaj7", "Em7", "A"]
 PRE = ["D", "Dmaj7", "G", "Asus4", "Bm7", "G", "Asus4", "A"]
 CHO = ["Bm7", "Asus4", "Bm7", "Gmaj7", "Bm7", "Em7", "Asus4", "A", "Bm7", "Asus4", "Bm7", "Gmaj7", "Bm7", "Em7", "Gmaj7", "Bm"]
 CH = {"前奏": CHO[:8], "A1": VA + VA2, "B1": PRE, "サビ1": CHO, "間奏": ["Bm7", "G", "Asus4", "A"] * 2, "A2": VA2, "B2": PRE, "サビ2": CHO,
       "間": ["Em7", "Em7", "F#7", "Dmaj7", "Gmaj7", "Gmaj7", "A", "Asus4", "Em7", "F#7", "F#m", "Bm7", "Em7", "Bm7", "A", "Dmaj7"],
-      "落ち": ["Gmaj7", "A", "Em7", "Bm7"], "サビ3": CHO + ["Gmaj7", "A", "Bm7", "Bm7"], "終わり": ["G", "Gmaj7", "Gmaj7", "G"]}
+      "落ち": ["Gmaj7", "Asus4" if _os.environ.get("FLOW") == "1" else "A", "Em7", "Bm7"], "サビ3": CHO + ["Gmaj7", "A", "Bm7", "Bm7"], "終わり": ["G", "Gmaj7", "Gmaj7", "G"]}
 KIND = {"前奏": "intro", "A1": "verse", "B1": "pre", "サビ1": "chorus", "間奏": "solo", "A2": "verse", "B2": "pre", "サビ2": "chorus",
         "間": "bridge", "落ち": "break", "サビ3": "chorus", "終わり": "outro"}
 SC = list(CH)
@@ -217,24 +217,40 @@ def fill_at(i, L):
 
 SMOOTH = _os.environ.get("SMOOTH") == "1"   # 2026-12-06 人間「歌の旋律も少し滑らかに変えようか。あとリードの旋律も合わせて変えよう」
 _PREV = [None]
-def smooth(line):
+def smooth(line, ch=None):
     """滑らかにする: 前の音から 7 半音（5度）より大きく跳ぶ音は、同じ音名のまま 1オクターブ近い方へ寄せる。
     歌の楽な音域（歌の高さで B3〜E5）からはみ出たら、はみ出ない方のオクターブに。リードはこれの1オクターブ上（歌と同じ形）"""
     out = []
     for x in line.split():
         m = _re.match(r"^([A-G][#b]?\d):(.*)$", x)
         if not m: out.append(x); continue
-        o = midi(m[1]); cands = [c for c in (o - 12, o, o + 12) if 59 <= c - 12 <= 76] or [o]
+        o = midi(m[1])
+        if ch and FLOW and False and o - 12 < 59:      # （人間「オクターブ上がるのは良い」→ 置きかえはやめ、1オクターブ上げたままにする）                # 歌の音域より下の音は、1オクターブ上げずに、その和音のいちばん近い音（B3 以上）に置きかえる（音域が飛ばない）
+            cp = {x % 12 for x in voice(ch, 60, 4)}; o = 12 + min(q for q in range(59, 72) if q % 12 in cp)
+        cands = [c for c in (o - 12, o, o + 12) if 59 <= c - 12 <= 76] or [o]
         # 元の高さから離れすぎず（もとの音域のまま）、前の音からの跳びが小さい方を選ぶ
         v = min(cands, key=lambda c: (abs(c - _PREV[0]) if _PREV[0] is not None else 0) * (1.0 if abs(c - (_PREV[0] or c)) > 7 else 0.2) + abs(c - o) * 0.6)
         _PREV[0] = v; out.append(f"{N(v)}:{m[2]}")
     return " ".join(out)
+
+FLOW = _os.environ.get("FLOW") == "1"   # 2026-12-06 人間「歌もうちょい滑らかな流れにした方がいいな。変に聞こえる部分が多々あり」
+# 歌のリズムを作り直す: 元の旋律は 16分（0.25拍＝0.12秒）が多く、130 では1音1かなには速すぎて言葉がつぶれていた。
+# 音の高さはそのまま（滑らかにした形）で、1小節のかなの数ごとに、8分より短くならないリズムに並べ直す。行の終わりはのばす
+RHY = {1: [4], 2: [2, 2], 3: [1, 1, 2], 4: [1, 0.5, 0.5, 2], 5: [0.5, 0.5, 1, 0.5, 1.5], 6: [0.5, 0.5, 0.5, 0.5, 1, 1],
+       7: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1], 8: [0.5] * 8}
+RHY_C = {4: [1, 1, 0.5, 1.5], 5: [0.5, 0.5, 0.5, 0.5, 2], 6: [1, 0.5, 0.5, 0.5, 0.5, 1], 7: [0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5]}   # サビは少し変える
+def reflow(line, kd):
+    ps = [x.split(":")[0] for x in line.split() if not x.startswith("R")]
+    if not ps: return line
+    rh = (RHY_C if kd in ("chorus", "break") else {}).get(len(ps)) or RHY[len(ps)]
+    return " ".join(f"{p_}:{r_:g}" for p_, r_ in zip(ps, rh))
 
 # ================= 場面ごと =================
 for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1
     mline = MEL[n][i]
     if SMOOTH and VOCAL and kd == "chorus" and n in LYR and i < len(LYR[n]): mline = smooth(mline)   # 人間「滑らかに変えるのはサビの部分ね」→ サビだけ。歌もリードも同じ形
+    if FLOW and VOCAL and n in LYR and i < len(LYR[n]): mline = reflow(smooth(MEL[n][i], S.chords[b]), kd)   # 歌う所はぜんぶ: 跳びを小さく＋言葉が聞こえるリズム（リードも同じ）
     elif SMOOTH: _PREV[0] = None
     LEAD.bar(b, phrase(mline, MODE[kd], i)); LEAD2.bar(b, phrase(mline, MODE[kd], i))     # 歌入り版でもリードはそのまま（人間の指示）
     if VOCAL and n in LYR and i < len(LYR[n]):                                         # テトは1オクターブ下（元の打ち込みの歌と同じ高さ）
@@ -331,9 +347,11 @@ if VOCAL:                                                                       
     save(path, js)
     def tune(x):
         mk = x["mark"].replace("!", "").replace("?", "").replace("~", "").replace("\\", ""); k = x["kind"]; L_ = x["len"]; up = x["prev"] is not None and x["midi"] > x["prev"]
+        if FLOW and x["prev"] is not None and abs(x["midi"] - x["prev"]) >= 5:     # 大きく動く所は、すべるようにつなぐ（上はしゃくり、下は落とす）
+            mk += "/" if x["midi"] > x["prev"] else "\\"
         if k == "verse":                                     # A: 走りながら。拍の頭は押し、裏の短い音は弱く。のばす音はゆらさず前へ
             if x["pos"] % 1 == 0 and L_ <= 1: mk += "!"
-            elif x["pos"] % 1: mk += "?"
+            elif x["pos"] % 1 and not FLOW: mk += "?"
         elif k == "pre":                                     # B: 長い音（E をのばす所）はしゃくって、ゆらす
             if L_ >= 1.5 and up: mk += "/"
             if L_ >= 2: mk += "~"
@@ -343,6 +361,7 @@ if VOCAL:                                                                       
             elif L_ <= 0.25: mk += "?"
             if x["tail"] and L_ >= 1.5: mk += "~"
             elif x["prev"] is not None and x["midi"] <= x["prev"] - 5: mk += "\\"
+        if FLOW: mk = mk.replace("//", "/").replace("\\\\", "\\")
         return mk
     remark(path, S, tune)
     # 音源を増やした版（MORE）: 音が厚いぶん、サビのしゃくりとビブラートを少し深くして、歌を前に出す
@@ -360,7 +379,9 @@ if VOCAL:                                                                       
     harmony(path, S, [("サビ3", 0, 32, Key("B", "minor", 4))], steps=2, vol=0.3)
     sing_ends(path, S, human=0.4)
     js = load(path)
-    for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
+    for v in js.get("vocals", []):
+        v["debreath"] = 0.5; v["softCons"] = 0.0
+        if FLOW: v["legato"] = 0.35; v["glide"] = 1.1                 # 音と音をなめらかにつなぐ
     save(path, js)
 js = load(path)
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
