@@ -77,9 +77,10 @@ MODE = {"verse": "verse", "pre": "pre", "chorus": "chorus", "intro": "soft", "so
 # ================= 楽器（元と同じ: ナイロンギター・808・電子ドラム。ストリングスは弦のようなシンセ。旋律のシンセを足す）=================
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 LEAD = S.track("主役（明るく抜けるシンセ）", "lead", patch="surgeTropics", volume=0.08, pan=0.0, reverb=0.26, fx=[LP(5000), {"type": "pingpong", "beats": 0.75, "mix": 0.16, "feedback": 0.28}])
-NSP = lambda v, pn: {"volume": v, "pan": pn, "patch": "nylonGuitar", "amp": "crystal", "chorus": 0, "reverb": 0.25, "humanPitch": 0, "sustain": 1.8, "release": 0.5,
+# v2（人間「ナイロンを39に変えよう」）: ギターの見本の39番（instrument guitar・amp crystal・コーラスなし。diGuitar は書かない）
+NSP = lambda v, pn: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "reverb": 0.25, "humanPitch": 0, "sustain": 1.8, "release": 0.5,
                      "fx": [{"type": "filter", "kind": "highpass", "freq": 110, "q": 0.7}]}      # 元と同じ: ナイロン弦・crystal・コーラスなし
-GN = [S.track(f"ナイロンギター{i + 1}弦め", "guitar", **NSP(0.08, 0.3)) for i in range(6)]
+GN = [S.track(f"クリーンギター（39番）{i + 1}弦め", "guitar", **NSP(0.08, 0.3)) for i in range(6)]
 SN = G2.Strummer(GN, S, 1025)
 STR = [S.track(f"弦のようなシンセ{i + 1}", "pad", patch="surgePadStringPad", volume=0.022, pan=0.0, reverb=0.4, fx=[LP(4800)]) for i in range(4)]
 BASS = S.track("808", "sub808", volume=0.085, pan=0.0)
@@ -156,7 +157,8 @@ js = load(path); SN.velocity(js); save(path, js)
 final_gain(path, {"前奏": 3.0, "A1": 1.8, "B1": 1.4, "サビ1": 1.8, "間奏": 1.8, "A2": 1.4, "B2": 1.5, "サビ2": 2.0, "ドロップ": 2.0, "落ち": 2.6, "サビ3": 2.3, "終わり": 2.0})
 scene_gain(path, S, {"A1": 0.85, "B1": 1.0, "サビ1": 1.2, "A2": 0.9, "B2": 1.05, "サビ2": 1.25, "サビ3": 1.35, "終わり": 0.8}, only=lambda p: "主役" in p["role"])
 js = load(path); js["human"] = 0.3; js["guitarWobble"] = False; js["swing16"] = 0.08; js["grooveFeel"] = "laid"
-MIXDB = {}                                                                         # ミックスダウン（dB）: 測ってから入れる
+# ミックスダウン（dB）: v1 を mixdown.py --json で測った。808 がドラムより -14dB で小さい → +6。弦のシンセなどの低中域が 808 より +12dB でこもる → -2
+MIXDB = {"808": 9, "弦のような": -4, "うしろの広がり": -4}   # v3: 測り直すと 808 はまだドラムより -5.6dB → さらに +3。弦などは -2 ずつ
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():
         if k_ in p_["role"]: p_["gainDb"] = round(p_.get("gainDb", 0) + v_, 2)

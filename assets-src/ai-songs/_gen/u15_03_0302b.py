@@ -215,13 +215,31 @@ def fill_at(i, L):
     if i == L - 1: return TR.choice(("gmd", "lin8"))
     return "lin4" if i % 4 == 3 else None
 
+SMOOTH = _os.environ.get("SMOOTH") == "1"   # 2026-12-06 人間「歌の旋律も少し滑らかに変えようか。あとリードの旋律も合わせて変えよう」
+_PREV = [None]
+def smooth(line):
+    """滑らかにする: 前の音から 7 半音（5度）より大きく跳ぶ音は、同じ音名のまま 1オクターブ近い方へ寄せる。
+    歌の楽な音域（歌の高さで B3〜E5）からはみ出たら、はみ出ない方のオクターブに。リードはこれの1オクターブ上（歌と同じ形）"""
+    out = []
+    for x in line.split():
+        m = _re.match(r"^([A-G][#b]?\d):(.*)$", x)
+        if not m: out.append(x); continue
+        o = midi(m[1]); cands = [c for c in (o - 12, o, o + 12) if 59 <= c - 12 <= 76] or [o]
+        # 元の高さから離れすぎず（もとの音域のまま）、前の音からの跳びが小さい方を選ぶ
+        v = min(cands, key=lambda c: (abs(c - _PREV[0]) if _PREV[0] is not None else 0) * (1.0 if abs(c - (_PREV[0] or c)) > 7 else 0.2) + abs(c - o) * 0.6)
+        _PREV[0] = v; out.append(f"{N(v)}:{m[2]}")
+    return " ".join(out)
+
 # ================= 場面ごと =================
 for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1
-    LEAD.bar(b, phrase(MEL[n][i], MODE[kd], i)); LEAD2.bar(b, phrase(MEL[n][i], MODE[kd], i))     # 歌入り版でもリードはそのまま（人間の指示）
+    mline = MEL[n][i]
+    if SMOOTH and VOCAL and kd == "chorus" and n in LYR and i < len(LYR[n]): mline = smooth(mline)   # 人間「滑らかに変えるのはサビの部分ね」→ サビだけ。歌もリードも同じ形
+    elif SMOOTH: _PREV[0] = None
+    LEAD.bar(b, phrase(mline, MODE[kd], i)); LEAD2.bar(b, phrase(mline, MODE[kd], i))     # 歌入り版でもリードはそのまま（人間の指示）
     if VOCAL and n in LYR and i < len(LYR[n]):                                         # テトは1オクターブ下（元の打ち込みの歌と同じ高さ）
         # v3vo（人間「テトの声が聞きにくい」）: 歌の楽な音域は B3〜E5。B3 より下（A3）は声が弱くなるので、その音だけ1オクターブ上で歌う
-        ln = " ".join(x if x.startswith("R") else f"{N((lambda m: m + 12 if m < 59 else m)(midi(x.split(':')[0]) - 12))}:{x.split(':', 1)[1]}" for x in MEL[n][i].split())
+        ln = " ".join(x if x.startswith("R") else f"{N((lambda m: m + 12 if m < 59 else m)(midi(x.split(':')[0]) - 12))}:{x.split(':', 1)[1]}" for x in mline.split())
         V.bar(b, ln); LY.bar(b, ln, LYR[n][i])
     if n == "前奏":                                       # ドラムだけ2小節（スネアで押し上げる）→ 全員が頭で入る
         if i == 0: put_bar(D, b, dict(k="X.......X.......", s="....x.......x.x.", h="x.x.x.x.x.x.x.x.", t=NO, c=NO))
@@ -309,7 +327,7 @@ if VOCAL:                                                                       
             g_ = -2.5; p_["fx"] = p_.get("fx", []) + [{"type": "eq", "low": 0, "mid": -3, "midHz": 2200, "high": 0}]   # 声の帯域を空ける
         elif r_[:1] in "①②③④": g_ = -3
         p_["gainDb"] = round(p_.get("gainDb", 0) + g_, 2)
-    js["vocalLevel"] = round(js.get("vocalLevel", 0.6) * 1.4, 2)        # 0.6 → 0.84（+3dB ほど。声を大きくしすぎない）
+    js["vocalLevel"] = round(js.get("vocalLevel", 0.6) * (1.15 if SMOOTH else 1.4), 2)   # v6（人間「テトの声でかいかも」）: 0.84 → 0.69        # 0.6 → 0.84（+3dB ほど。声を大きくしすぎない）
     save(path, js)
     def tune(x):
         mk = x["mark"].replace("!", "").replace("?", "").replace("~", "").replace("\\", ""); k = x["kind"]; L_ = x["len"]; up = x["prev"] is not None and x["midi"] > x["prev"]
