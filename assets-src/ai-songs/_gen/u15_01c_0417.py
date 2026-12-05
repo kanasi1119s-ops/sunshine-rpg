@@ -92,6 +92,11 @@ GL = [S.track(f"Lギター{i + 1}弦め", "distGuitar", **GSP(0.1, -0.62)) for i
 GR = [S.track(f"Rギター{i + 1}弦め", "distGuitar", **GSP(0.095, 0.62)) for i in range(6)]
 SL, SR = G2.Strummer(GL, S, 4170), G2.Strummer(GR, S, 4180)
 for _st in (SL, SR): _st.gap = 0.0
+# c3（人間「刻みを入れてもっとシンセに緩急とかメロディを強く」）: ブリッジミュートの刻み（ミュートはやわらかめ light）を左右に
+GML = [S.track(f"Lギター（刻み）{i + 1}", "distGuitar", **{**GSP(0.12, -0.7), "palmMute": "light"}) for i in range(3)]
+GMR = [S.track(f"Rギター（刻み）{i + 1}", "distGuitar", **{**GSP(0.115, 0.7), "palmMute": "light"}) for i in range(3)]
+LEAD2 = S.track("主役の下支え（1オクターブ下）", "lead", patch="modernLead", volume=0.07, pan=0.0, reverb=0.16,
+                fx=[{"type": "filter", "kind": "lowpass", "freq": 3200, "q": 0.6}])
 PIANO = [S.track(f"ピアノ{i + 1}", "piano", volume=0.045, pan=0.0, reverb=0.35) for i in range(3)]
 PNL = S.track("ピアノ（左手）", "piano", volume=0.045, pan=0.0, reverb=0.35)
 PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="kfbShimmerPad", volume=0.014, pan=0.0, reverb=0.4, fx=[{"type": "filter", "kind": "lowpass", "freq": 4500, "q": 0.6}]) for i in range(3)]
@@ -112,6 +117,40 @@ def gtr(b, pl, pr=None, left=True, right=True):
     if right: SR.bar(b, pr or pl, hi)
 def garp(b, pat):
     c = simple(S.chords[b]); sh = G2.open_shape(c) or G2.low_shape(c, with_third=True); SR.arp(b, pat, sh)
+RNG = _rnd.Random(4171)
+def chug(b, pat_l, pat_r=None):
+    """刻み: 低い2〜3本だけ。左右で少しずらした型にして、壁にならないようにする"""
+    sh = G2.low_shape(simple(S.chords[b]), with_third=False)
+    G2.palm(GML, S, b, pat_l, sh, RNG); G2.palm(GMR, S, b, pat_r or pat_l, sh, RNG)
+CH_A = ("M-m-m-mmM-m-m-m-", "M-m-mm-mM-m-M---")
+CH_B = ("M-mmM-mmM-mmM-mm", "M-mmM-mmMmmmMMMM")
+CH_S = ("M--mM--mM-m-M---", "M--mM--mMmm-M-m-")
+CH_C = ("M-m-M-m-M-m-M-m-", "M-m-M-m-M-mmM-m-")
+
+def phrase(s, mode, i):
+    """シンセの緩急: A は短く切って弱く（語るように）、B は後半ほど強く、サビは頭とのばす音を強く、落ちはそっと。
+    音の長さ（切る・のばす）と強さ（! 強く・, 弱く）で、同じ旋律でも息づかいを変える"""
+    out = []; pos = 0.0; first = True
+    for x in s.split():
+        m = _re.match(r"^([A-G][#b]?\d|R):([0-9.]+)([!,_]?)$", x)
+        if not m: out.append(x); continue
+        n, L, mk = m[1], float(m[2]), m[3]
+        if n == "R": out.append(x); pos += L; continue
+        on = abs(pos - round(pos)) < 1e-6
+        if mode == "verse":
+            if not on and L in (0.5, 0.75): out += [f"{n}:{L - 0.25:g},", "R:0.25"]; pos += L; first = False; continue
+            mk = mk or ("," if not on else "")
+        elif mode == "pre":
+            mk = mk or ("!" if (on and i >= 4) else ("," if (not on and i < 4) else ""))
+        elif mode == "chorus":
+            if first or L >= 1.5: mk = "!"
+            elif not on and L <= 0.5: mk = mk or ","
+        elif mode == "soft":
+            mk = "," if mk != "!" else ""
+            if L <= 0.25 and not on: out += [f"{n}:0.25,"]; pos += L; first = False; continue
+        out.append(f"{n}:{L:g}{mk}"); pos += L; first = False
+    return " ".join(out)
+MODE = {"verse": "verse", "pre": "pre", "chorus": "chorus", "intro": "chorus", "solo": "chorus", "bridge": "soft", "build": "pre", "outro": "verse"}
 G8 = ("D-u-D-u-D-U-d-u-", "D-u-d-U-D-u-d-U-", "D---D-U---U-D-u-", "D-u-D-U---U-D-U-")
 G8R = ("D-U-d-u-D-U-d-u-", "D---d-U-D-u-d-U-", "D-u-D-u-d-U-D-U-", "D-U---U-D-U-d-u-")
 RIFF = ("D---D-u-D---D-u-", "D---D-u---u-D-U-")                                     # 前奏: 頭をそろえて打つ
@@ -168,12 +207,15 @@ def fill_at(i, L):
 # ================= 場面ごと =================
 for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1
-    LEAD.bar(b, MEL[n][i])
+    LEAD.bar(b, phrase(MEL[n][i], MODE[kd], i))
+    if kd in ("chorus", "intro", "solo") and MEL[n][i] != "R:4":                     # サビ: 1オクターブ下を重ねて、旋律を太く強く
+        LEAD2.bar(b, " ".join(x if x.startswith("R") else tr(x.split(":")[0], -12) + ":" + x.split(":")[1] for x in MEL[n][i].split()))
     if n == "前奏":                                       # ギターとベースだけで頭をそろえて打つ → 3小節めで全員
         gtr(b, RIFF[i % 2] if i < 4 else G8[i % 4], RIFF[i % 2] if i < 4 else G8R[i % 4])
         bline(b, *B8) if i < 2 else bline(b, *BC[i % 4])
         if i == 1: put_bar(D, b, dict(k=NO, s="............xXxX", h=NO, t=NO, c=NO))
         if i >= 2: drum(b, "rock", fill=fill_at(i, L) if i != 2 else None, crash_=i in (2, 4), i=i)
+        if i in (2, 3): chug(b, *CH_C)                                                # 全員が入る所で刻みが加わる（曲の頭は刻みにしない）
         if i >= 4: held(PAD, b, 64, "?:4")
     elif kd == "verse":                                  # A: 右はほどいた和音、左は頭だけ。後半から8分
         drum(b, "laid" if (n == "A1" and i < 8) else "half", fill=fill_at(i, L) if i % 4 == 3 else None, i=i)
@@ -181,19 +223,22 @@ for b in range(S.nb):
         SL.bar(b, "D-------D-------" if (i >= 8 or n == "A2") else "D---------------", G2.low_shape(simple(S.chords[b]), with_third=True))
         bline(b, *BV[i % 4]) if (n == "A1" and i < 8) else bline(b, *BC[i % 4])
         if n == "A2": PNL.bar(b, f"{N(low_root(S.chords[b], 40))}:4,")
+        if (n == "A1" and i >= 4) or n == "A2": chug(b, CH_A[i % 2], CH_A[(i + 1) % 2])     # A: 4小節めから刻み
     elif kd == "pre":                                    # B: 8分で押し上げる。最後の2拍は全員止めて、A#→A の跳びを聞かせる
         gtr(b, G8[i % 4], G8R[i % 4] if not last else "D---D---........")
         drum(b, "push" if i >= L - 3 else "rock", fill="stop" if last else fill_at(i, L), crash_=i == 0, i=i)
         if last: BASS.bar(b, f"{N(low_root(S.chords[b], 28))}:1! {N(low_root(S.chords[b], 28))}:1 R:2")
         else: bline(b, *B8) if i >= L - 3 else bline(b, *BC[i % 4])
         if i == L - 3: RIS.bar(b, "D4:12")
+        if not last: chug(b, CH_B[0] if i < L - 3 else CH_B[1])                          # B: 16分の刻みで押し上げる
     elif kd == "chorus":                                 # サビ: 全員。左右で違うかき鳴らし。うすい広がり
         big = n == "サビ3"
         gtr(b, G8[i % 4], G8R[(i + 1) % 4]); held(PAD, b, 64, "?:4")
         drum(b, "push" if (big and i % 4 == 3) else "rock", fill=fill_at(i, L), crash_=i % 4 == 0, i=i)
         bline(b, *BC[(i + 2) % 4])
+        if i >= 8 or big: chug(b, CH_C[i % 2])                                           # サビ後半（サビ3は全部）は8分の刻みを足す
     elif kd == "solo":                                   # 間奏: ライド。左右は半分の刻み
-        gtr(b, HALF[i % 2], HALF[(i + 1) % 2]); drum(b, "ride", fill=fill_at(i, L), crash_=i == 0, i=i); bline(b, *BV[i % 4])
+        gtr(b, HALF[i % 2], HALF[(i + 1) % 2]); drum(b, "ride", fill=fill_at(i, L), crash_=i == 0, i=i); bline(b, *BV[i % 4]); chug(b, CH_S[i % 2])   # 間奏: 裏で引っかける刻み
     elif n == "落ち":                                    # 落ち: ピアノと分散和音と16分の線。後半からライドとベース
         held(PIANO, b, 62, "R:0.5 ?:3.5,"); PNL.bar(b, f"{N(low_root(S.chords[b], 38))}:4,")
         garp(b, "0---2-1-3---4-2-" if i < 4 else "0-1-2-3-4-3-2-1-"); held(PAD, b, 62, "?:4")
@@ -204,6 +249,7 @@ for b in range(S.nb):
         elif i == 2: put_bar(D, b, dict(k="X...X...X...X...", s="..x...x.x.x.xxxx", h=NO, t=NO, c=NO))
         else: put_bar(D, b, dict(k="X...X...X.X.X...", s="xxxxxxxxXxXxXXXX", h=NO, t=NO, c=NO))
         if i == 0: RIS.bar(b, "D4:16")
+        chug(b, CH_B[1] if i >= 2 else CH_B[0])
     elif n == "終わり":                                  # 終わり: 最初の動機に戻る。最後は全員で1拍めを打って鳴らしきる
         if not last:
             gtr(b, HALF[i % 2], HALF[(i + 1) % 2]); drum(b, "half", fill="lin4" if i == L - 2 else None, crash_=i == 0, i=i); bline(b, *BV[i % 4]); held(PAD, b, 64, "?:4")
@@ -221,12 +267,15 @@ from vt3x_lib import load, save, final_gain
 path = _sys.argv[1]
 js = load(path); SL.velocity(js); SR.velocity(js); save(path, js)
 final_gain(path, {"前奏": 1.2, "A1": 0.4, "B1": 0.8, "サビ1": 1.6, "間奏": 1.2, "A2": 0.6, "B2": 0.9, "サビ2": 1.9, "落ち": 1.5, "登る": 1.2, "サビ3": 2.3, "終わり": 2.0})
+from vt3x_lib import scene_gain
+scene_gain(path, S, {"前奏": 1.15, "A1": 0.85, "B1": 1.0, "サビ1": 1.2, "間奏": 1.15, "A2": 0.9, "B2": 1.05, "サビ2": 1.25, "落ち": 0.8, "登る": 1.1, "サビ3": 1.35, "終わり": 0.9},
+           only=lambda p: "主役" in p["role"])                                     # シンセの緩急: 場面ごとの強さ
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["diGuitar"] = "emily"; js["swing16"] = 0.0; js["grooveFeel"] = "tight"
 js.setdefault("drumMix", {}).setdefault("kick", {})["level"] = 0.85
 # ミックスダウン（dB）: c1 のサビ2・A1 を mixdown.py --json で測った。
 #   ベースがドラムより -7.7dB（サビ）／-4.6dB（A）で小さい → +5（アンプを通るので効きは半分ほど）。
 #   ギターの低中域がベースより +10dB 以上でこもる → 左右とも -3。広がり -2。主役はサビで伴奏の中域より +3.5dB なのでそのまま
-MIXDB = {"指弾き": 5, "Lギター": -3, "Rギター": -3, "うしろの広がり": -2}
+MIXDB = {"指弾き": 5, "Lギター": -3, "Rギター": -3, "うしろの広がり": -2, "主役（": 3, "下支え": -7, "（刻み）": 1}   # c3: 主役 +3（旋律を強く）
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():
         if k_ in p_["role"]: p_["gainDb"] = round(p_.get("gainDb", 0) + v_, 2)
