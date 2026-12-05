@@ -15,7 +15,7 @@ VOCAL = _os.environ.get("VB_VOCAL") == "1"   # 2026-12-06 人間「後半の曲�
 MORE = _os.environ.get("MORE") == "1"   # 2026-12-06 人間「さらに別で、音源7種類ぐらい増やしてみよう」→ MORE=1 で音源を増やした版
 
 S = Song("99", "u15-0302b", "始発より先に（仮）", "Before the First Train", 130, 4, "B", "minor", "疾走ロック（インスト・人間の打ち込みの形から作り直し）")
-S.kit = "crocell-punch"; S.flags = "--bass finger --ref-tone glossy-jrock " + S.flags
+S.kit = _os.environ.get("KIT", "crocell-punch"); S.flags = "--bass finger --ref-tone glossy-jrock " + S.flags   # 2026-12-06 人間「ドラムの音変えようか」→ KIT=crocell-punch-heavy
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.55
 
 VA = ["Bm7", "Gmaj7", "Dmaj7", "A", "Bm7", "Gmaj7", "Em7", "F#7"]
@@ -220,7 +220,8 @@ for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1
     LEAD.bar(b, phrase(MEL[n][i], MODE[kd], i)); LEAD2.bar(b, phrase(MEL[n][i], MODE[kd], i))     # 歌入り版でもリードはそのまま（人間の指示）
     if VOCAL and n in LYR and i < len(LYR[n]):                                         # テトは1オクターブ下（元の打ち込みの歌と同じ高さ）
-        ln = " ".join(x if x.startswith("R") else f"{N(midi(x.split(':')[0]) - 12)}:{x.split(':', 1)[1]}" for x in MEL[n][i].split())
+        # v3vo（人間「テトの声が聞きにくい」）: 歌の楽な音域は B3〜E5。B3 より下（A3）は声が弱くなるので、その音だけ1オクターブ上で歌う
+        ln = " ".join(x if x.startswith("R") else f"{N((lambda m: m + 12 if m < 59 else m)(midi(x.split(':')[0]) - 12))}:{x.split(':', 1)[1]}" for x in MEL[n][i].split())
         V.bar(b, ln); LY.bar(b, ln, LYR[n][i])
     if n == "前奏":                                       # ドラムだけ2小節（スネアで押し上げる）→ 全員が頭で入る
         if i == 0: put_bar(D, b, dict(k="X.......X.......", s="....x.......x.x.", h="x.x.x.x.x.x.x.x.", t=NO, c=NO))
@@ -298,6 +299,18 @@ save(path, js)
 if VOCAL:                                                                          # 調声（この曲用。疾走感: 前に出る・短く切る）
     from vt3x_lib import backing, remark, vocal_polish, voice_by_scene, sing_ends, harmony
     backing(path, 0.9)
+    # v3vo（人間「テトの声が聞きにくい」）: 伴奏の volume は強さ（ベロシティ）でシンセにはほとんど効かないので、gainDb で下げる。
+    #   声と同じ高さ帯（1〜3kHz）を占めるリードとギターを、歌の場面だけでなく曲全体で引く。歌の大きさ vocalLevel も上げる
+    js = load(path)
+    for p_ in js["parts"]:
+        r_ = p_["role"]; g_ = -1.5
+        if "主役" in r_: g_ = -6                                   # リードは歌の1オクターブ上で一緒に鳴る → 6dB 下げて、歌の後ろに
+        elif "ギター" in r_:
+            g_ = -2.5; p_["fx"] = p_.get("fx", []) + [{"type": "eq", "low": 0, "mid": -3, "midHz": 2200, "high": 0}]   # 声の帯域を空ける
+        elif r_[:1] in "①②③④": g_ = -3
+        p_["gainDb"] = round(p_.get("gainDb", 0) + g_, 2)
+    js["vocalLevel"] = round(js.get("vocalLevel", 0.6) * 1.4, 2)        # 0.6 → 0.84（+3dB ほど。声を大きくしすぎない）
+    save(path, js)
     def tune(x):
         mk = x["mark"].replace("!", "").replace("?", "").replace("~", "").replace("\\", ""); k = x["kind"]; L_ = x["len"]; up = x["prev"] is not None and x["midi"] > x["prev"]
         if k == "verse":                                     # A: 走りながら。拍の頭は押し、裏の短い音は弱く。のばす音はゆらさず前へ
