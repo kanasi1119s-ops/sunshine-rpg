@@ -11,7 +11,8 @@
 from kp10_lib import *
 import gtr2_lib as G2
 import os as _os, sys as _sys, random as _rnd, re as _re
-VOCAL = False
+VOCAL = _os.environ.get("VB_VOCAL") == "1"   # 2026-12-06 人間「後半の曲にもテトの歌入れよう。リードのシンセもそのまま入れよう」（キュートの声）
+MORE = _os.environ.get("MORE") == "1"   # 2026-12-06 人間「さらに別で、音源7種類ぐらい増やしてみよう」→ MORE=1 で音源を増やした版
 
 S = Song("99", "u15-0302b", "0302後半（仮）", "0302b", 130, 4, "B", "minor", "疾走ロック（インスト・人間の打ち込みの形から作り直し）")
 S.kit = "crocell-punch"; S.flags = "--bass finger --ref-tone glossy-jrock " + S.flags
@@ -85,6 +86,20 @@ MEL = {"前奏": ["R:4"] * 6 + M_C[6:8], "A1": M_V + M_V2, "B1": M_P, "サビ1":
        "サビ2": M_C + M_C2, "間": M_M, "落ち": M_D, "サビ3": M_C + M_C2[:6] + ["D5:0.5 A5:1 D6:1! A5:0.5 F#5:1", "D5:0.5 C#5:0.5 B4:3"] + ["D5:0.5 A5:1 D6:1.5! A5:1", "A5:0.5 G5:0.5 E5:1 C#5:2", "D5:0.5 C#5:0.5 B4:3", "R:4"],
        "終わり": ["D5:0.25 R:3.75", "R:0.5 B4:0.5 R:3", "R:0.5 D5:0.5 R:3", "D5:3! R:1"]}
 
+# 歌詞（歌入り版）: 前半の続き。夜明けの坂をかけぬけて、ねぼけたきみに「おはよ」を届けに行く。1小節の音の数＝かなの数（「っ」「ー」なし）
+LYR = {"A1": ["あさやけを", "けりあげ", "かけだした", "くつひも", "ほどけても", "いいの", "てのなかに", "おはよ", "しんごうの", "あかさえ", "まちきれず", "ふみだす", "ねむるまちぬけて", "きみへと", "あせのかわりに", "こぼれた"],
+       "B1": ["よるの", "すそ", "ひるがえして", "あ", "まにあうの", "きみがまだ", "ねている", "うちに"],
+       "A2": ["ほそいみち", "ぬけたら", "さかのうえ", "あかりが", "まどにともるのは", "きみかな", "まどのそとまで", "もうすぐ"],
+       "B2": ["あさひ", "より", "さきにとどけ", "て", "いちばんに", "きみのこえ", "ききたい", "からね"],
+       "サビ1": ["かけぬけ", "よあけのさか", "いきがきれ", "てもいいよ", "まちのはしまで", "ひかりがせなか", "おしてくる", "からいける", "ひとこと", "むねにかかえ", "とびらまで", "あとすこし", "ねぼけたきみに", "いちばんさきの", "あさをあげ", "たいの"],
+       "サビ2": ["まちかど", "まがるたびに", "ちかづいた", "こどうのね", "よるにたたんだ", "ちいさなてがみ", "ひらいたら", "わらうかな", "かけぬけ", "よあけのさか", "いきがきれ", "てもいいよ", "ねぼけたきみに", "いちばんさきの", "あさをあげ", "たいの"],
+       "落ち": ["ほらきこえ", "るでしょう", "まどをたたく", "わたしのおと"]}
+LYR["サビ3"] = LYR["サビ1"] + ["おはよう", "とどいた", "おはよ"]
+for _k, _v in LYR.items():
+    for _j, _w in enumerate(_v):
+        assert len(morae(_w)) == sum(1 for x in MEL[_k][_j].split() if not x.startswith("R")), (_k, _j, _w)
+V = Voice(S, vol=0.17, delay=0.14, bright=0.0, patch="kfbSineLead", low=False)
+
 def phrase(s, mode, i=0):
     """シンセの緩急: A は短く切って弱く、B は後半ほど強く、サビは頭とのばす音を強く、間はそっと"""
     out = []; pos = 0.0; first = True
@@ -105,6 +120,9 @@ MODE = {"verse": "verse", "pre": "pre", "chorus": "chorus", "intro": "chorus", "
 # ================= 楽器（元と同じ: シンセ・歪みギター loudrock・ベース bassSplit・ドラム）=================
 LEAD = S.track("主役（モダンな音）", "lead", patch="modernLead", volume=0.085, pan=0.0, reverb=0.2,
                fx=[{"type": "filter", "kind": "lowpass", "freq": 4800, "q": 0.6}, {"type": "pingpong", "beats": 0.75, "mix": 0.12, "feedback": 0.22}])
+# v3（人間「主役のシンセの音を変えてみよう。もしくは重ねがけとかもしよう」）: modernLead に、厚いノコギリ波（surgeHappySaws）を同じ高さで重ねがけ
+LEAD2 = S.track("主役の重ね（厚いノコギリ波）", "lead", patch="surgeHappySaws", volume=0.06, pan=0.0, reverb=0.18,
+                fx=[{"type": "filter", "kind": "lowpass", "freq": 4200, "q": 0.6}, {"type": "eq", "low": -3, "mid": 1, "midHz": 1200, "high": -2}])
 BASS = S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "amp": "bassSplit", "ampDrive": 0.3})
 GSP = lambda v, pn: {**{k: v_ for k, v_ in rock_gtr_spec(v, pn).items() if k not in ("guitarTone", "fx")}, "amp": "loudrock", "chorus": 0, "sustain": 3.0, "release": 0.9,
                      "fx": [{"type": "filter", "kind": "highpass", "freq": 90, "q": 0.7}]}      # 元と同じ loudrock・コーラスなし
@@ -118,6 +136,14 @@ PNL = S.track("ピアノ（左手）", "piano", volume=0.04, pan=0.0, reverb=0.3
 PIANO = [S.track(f"ピアノ{i + 1}", "piano", volume=0.04, pan=0.0, reverb=0.35) for i in range(3)]
 PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="kfbShimmerPad", volume=0.012, pan=0.0, reverb=0.4, fx=[{"type": "filter", "kind": "lowpass", "freq": 4400, "q": 0.6}]) for i in range(3)]
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.024, pan=0, reverb=0.3)
+if MORE:   # 音源を増やした版: 7種類
+    ARPS = S.track("① 矩形波のプラック（16分のアルペジオ）", "lead", patch="kfbSquarePluck", volume=0.04, pan=0.3, reverb=0.2, fx=[{"type": "filter", "kind": "lowpass", "freq": 5600, "q": 0.6}, {"type": "pingpong", "beats": 0.75, "mix": 0.2, "feedback": 0.28}])
+    SAW = [S.track(f"② スーパーソウの壁{i + 1}", "lead", patch="kfbSupersawWide", volume=0.014, pan=0.0, reverb=0.2, duck=0.3, fx=[{"type": "filter", "kind": "lowpass", "freq": 4500, "q": 0.6}]) for i in range(3)]
+    BRS = [S.track(f"③ シンセのブラス（短い打ち）{i + 1}", "lead", patch="kfbSynthBrass", volume=0.03, pan=0.0, reverb=0.15, fx=[{"type": "filter", "kind": "lowpass", "freq": 5000, "q": 0.6}]) for i in range(3)]
+    BEL = S.track("④ 明るいベル", "lead", patch="kfbBrightBells", volume=0.03, pan=-0.3, reverb=0.35, fx=[{"type": "filter", "kind": "lowpass", "freq": 5800, "q": 0.6}, {"type": "pingpong", "beats": 0.75, "mix": 0.22, "feedback": 0.3}])
+    SUB = S.track("⑤ サブベース", "bass", patch="kfbSub", volume=0.07, pan=0.0, duck=0.25)
+    CYM = S.track("⑥ 本物のシンバルの逆回し", "pad", patch="cymbalFx", volume=0.06, pan=0.0)
+    CLP = S.track("⑦ 手拍子", "pad", patch="seasonFx", volume=0.05, pan=0.0, reverb=0.25)
 
 def held(trs, b, c, s):
     v = sorted(voice(S.chords[b], c, len(trs)))
@@ -156,6 +182,10 @@ BC = (("x-xxx-xxx-xxx-xx", "0 0 0 4 4 0 0 7 4 4 2"), ("x-xx-xx-x-xx-xx-", "0 0 4
 LIB = Library(seed=3030); TR = _rnd.Random(3030)
 GR_ = {"drive": [dict(k="X.....x.X.x.....", s="....X.......X...", h="x.x.x.x.x.x.x.x."), dict(k="X.....x.X.....x.", s="....X..o....X...", h="x.x.x.x.x.x.x.xO")],
        "two": [dict(k="X...X...X...X...", s="..x...x...x...x.", h="x.x.x.x.x.x.x.x."), dict(k="X...X...X...X.X.", s="..x...x...x...X.", h="x.x.x.x.x.x.x.x.")],
+       # v3（人間「後半のサビのバスドラ、シングルとダブルを混ぜて欲しい」）: 1打と16分の2連打（xx）を小節ごとに混ぜる
+       "twomix": [dict(k="X...XX..X...X...", s="..x...x...x...x.", h="x.x.x.x.x.x.x.x."), dict(k="X...X...XX..X.X.", s="..x...x...x...X.", h="x.x.x.x.x.x.x.x."),
+                  dict(k="XX..X...X...XX..", s="..x...x...x...x.", h="x.x.x.x.x.x.x.x."), dict(k="X...X..XX...X...", s="..x...x...x...x.", h="x.x.x.x.x.x.x.xO")],
+       "drivemix": [dict(k="X.....xxX.x.....", s="....X.......X...", h="x.x.x.x.x.x.x.x."), dict(k="XX....x.X.....xx", s="....X..o....X...", h="x.x.x.x.x.x.x.xO")],
        "half": [dict(k="X.........x.....", s="........X.......", h="x.x.x.x.x.x.x.x."), dict(k="X.....x...x.....", s="........X.....o.", h="x.x.x.x.x.x.x.x.")],
        "ride": [dict(k="X.....x.X.x.....", s="....X..o....X...", h=NO, c="r.r.u.r.r.r.u.r."), dict(k="X.....x...x.X...", s="....X.......X.o.", h=NO, c="r.r.u.r.r.r.u.r.")],
        "push": [dict(k="X...X...X...X...", s="....X.......X...", h="x.x.x.x.x.x.x.x."), dict(k="X...X...X.X.X...", s="....X..o....X...", h="x.x.x.x.x.x.x.xO")]}
@@ -171,7 +201,7 @@ def put_lin(bar, seq):
         else: L["t"][p] = ch
     for k in "kshtc": bar[k] = "".join(L[k])
 def drum(b, kind, fill=None, crash_=False, i=0):
-    g = GR_[kind][i % 2]; bar = {"k": g["k"], "s": g["s"], "h": g["h"], "t": g.get("t", NO), "c": g.get("c", NO)}
+    g = GR_[kind][i % len(GR_[kind])]; bar = {"k": g["k"], "s": g["s"], "h": g["h"], "t": g.get("t", NO), "c": g.get("c", NO)}
     if fill == "lin4": put_lin(bar, TR.choice(LIN4))
     elif fill == "lin8": put_lin(bar, TR.choice(LIN8))
     elif fill == "gmd":
@@ -188,7 +218,10 @@ def fill_at(i, L):
 # ================= 場面ごと =================
 for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1
-    LEAD.bar(b, phrase(MEL[n][i], MODE[kd], i))
+    LEAD.bar(b, phrase(MEL[n][i], MODE[kd], i)); LEAD2.bar(b, phrase(MEL[n][i], MODE[kd], i))     # 歌入り版でもリードはそのまま（人間の指示）
+    if VOCAL and n in LYR and i < len(LYR[n]):                                         # テトは1オクターブ下（元の打ち込みの歌と同じ高さ）
+        ln = " ".join(x if x.startswith("R") else f"{N(midi(x.split(':')[0]) - 12)}:{x.split(':', 1)[1]}" for x in MEL[n][i].split())
+        V.bar(b, ln); LY.bar(b, ln, LYR[n][i])
     if n == "前奏":                                       # ドラムだけ2小節（スネアで押し上げる）→ 全員が頭で入る
         if i == 0: put_bar(D, b, dict(k="X.......X.......", s="....x.......x.x.", h="x.x.x.x.x.x.x.x.", t=NO, c=NO))
         elif i == 1: put_bar(D, b, dict(k="X...X...X...X...", s="x.x.x.x.xxxxXXXX", h=NO, t=NO, c=NO))
@@ -210,7 +243,7 @@ for b in range(S.nb):
         big = n == "サビ3"
         gtr(b, G8[i % 4], G8R[(i + 1) % 4]); held(PAD, b, 64, "?:4")
         if i >= 8 or big: chug(b, CH_C[i % 2])
-        drum(b, "two" if (i % 8 < 6) else "drive", fill=fill_at(i, L), crash_=i % 4 == 0, i=i)
+        drum(b, "twomix" if (i % 8 < 6) else "drivemix", fill=fill_at(i, L), crash_=i % 4 == 0, i=i)
         bline(b, *BC[(i + 2) % 4])
     elif kd == "solo":                                   # 間奏: ライドと、裏で引っかける刻み
         gtr(b, HALF[i % 2], HALF[(i + 1) % 2]); chug(b, CH_S[i % 2]); drum(b, "ride", fill=fill_at(i, L), crash_=i == 0, i=i); bline(b, *BV[i % 4])
@@ -229,10 +262,21 @@ for b in range(S.nb):
         SL.bar(b, pat, lo, feel=16); SR.bar(b, pat, hi, feel=16)
         put_bar(D, b, dict(k=pat.replace("U", "X").replace("D", "X").replace("-", "."), s=pat.replace("U", "X").replace("D", "X").replace("-", "."), h=NO, t=NO, c=("C" + "." * 15) if i in (0, 3) else NO))
         BASS.bar(b, " ".join((f"G1:{0.25 * (len(x) + 1):g}" if True else "") for x in _re.split("[DU]", pat[1:])) if i < 3 else "G1:4!")
+    if MORE:
+        cp = sorted(voice(S.chords[b], 72, 4))
+        if kd in ("chorus", "pre") or (n == "前奏" and i >= 2):                         # ① 16分で和音を上下する
+            seq = (cp + cp[::-1][1:-1]) * 4; ARPS.bar(b, " ".join(f"{N(m)}:0.25" for m in seq[:16]))
+        if kd == "chorus": held(SAW, b, 64, "?:4")                                    # ② サビの壁
+        if kd == "chorus" and i % 4 == 3 or (kd == "pre" and i >= L - 3 and not last):  # ③ ブラスの打ち（裏で2回）
+            held(BRS, b, 67, "R:2.5 ?:0.25 R:0.25 ?:0.5 R:0.5")
+        if kd == "chorus" and i % 4 == 0 or n == "落ち" and i == 0:                      # ④ ベルの合図
+            BEL.bar(b, f"{N(cp[-1] + 12 if cp[-1] < 80 else cp[-1])}:1 {N(cp[-2] + 12 if cp[-2] < 80 else cp[-2])}:1 R:2")
+        if kd == "chorus" or n == "前奏" and i >= 2: SUB.bar(b, f"{N(low_root(S.chords[b], 24))}:4")   # ⑤ サビの下を支える
+        if (kd == "pre" and i == L - 2) or (n == "間" and i == L - 1) or (n == "前奏" and i == 1): CYM.bar(b, "R:2 C4:2")   # ⑥ 次の場面の頭に山
+        if kd == "chorus" and i >= 8 or n == "落ち" and i >= 2: CLP.bar(b, "R:1 B4:1 R:1 B4:1")   # ⑦ 2拍・4拍の手拍子
 for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.fade_out = 0
 S.desc = ("仮: 人間の打ち込み（10/11 3:02 後半）の形を土台に作り直した疾走ロック（インスト）。130・ロ短調。楽器は元と同じ（主役のシンセ・歪みギター loudrock・ベース bassSplit・ドラム）＋目立たないピアノと広がり。")
-V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
 from vt3x_lib import load, save, final_gain, scene_gain
 path = _sys.argv[1]
@@ -244,10 +288,48 @@ js = load(path); js["human"] = 0.35; js["guitarWobble"] = False; js["diGuitar"] 
 js.setdefault("drumMix", {}).setdefault("kick", {})["level"] = 0.85
 # ミックスダウン（dB）: v1 のサビ2 を mixdown.py --json で測った。主役が伴奏より中域で +11.4dB と強すぎ → -3。
 #   ベースがドラムより -5.3dB で小さい → +4（アンプを通るので効きは半分ほど）。v1 は音割れ 26 点 → ギターもさらに -1
-MIXDB = {"Lギター": -4, "Rギター": -4, "主役（": -3, "指弾き": 4}
+MIXDB = {"Lギター": -4, "Rギター": -4, "主役（": -3, "指弾き": 4, "主役の重ね": -6,
+         "①": -2, "②": -2, "④": -2, "（刻み）": -1}   # v5: 音源を増やした版は高音が +3.3dB・音割れ 20 点 → 足した高い音を -2dB、刻みを -1dB
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():
         if k_ in p_["role"]: p_["gainDb"] = round(p_.get("gainDb", 0) + v_, 2)
 for p_ in js["parts"]: p_["notes"] = " ".join(x for x in p_.get("notes", "").split() if not _re.match(r"^R:0(\.0*)?$", x))
+save(path, js)
+if VOCAL:                                                                          # 調声（この曲用。疾走感: 前に出る・短く切る）
+    from vt3x_lib import backing, remark, vocal_polish, voice_by_scene, sing_ends, harmony
+    backing(path, 0.9)
+    def tune(x):
+        mk = x["mark"].replace("!", "").replace("?", "").replace("~", "").replace("\\", ""); k = x["kind"]; L_ = x["len"]; up = x["prev"] is not None and x["midi"] > x["prev"]
+        if k == "verse":                                     # A: 走りながら。拍の頭は押し、裏の短い音は弱く。のばす音はゆらさず前へ
+            if x["pos"] % 1 == 0 and L_ <= 1: mk += "!"
+            elif x["pos"] % 1: mk += "?"
+        elif k == "pre":                                     # B: 長い音（E をのばす所）はしゃくって、ゆらす
+            if L_ >= 1.5 and up: mk += "/"
+            if L_ >= 2: mk += "~"
+        elif k in ("chorus", "break"):                       # サビ: A から D へ落ちる所は強く入って落とす、跳ぶ音はしゃくる、終わりののばしはゆらす
+            if L_ >= 0.75 and x["prev"] is not None and x["midi"] >= x["prev"] + 3: mk += "!/"
+            elif x["head"]: mk += "!"
+            elif L_ <= 0.25: mk += "?"
+            if x["tail"] and L_ >= 1.5: mk += "~"
+            elif x["prev"] is not None and x["midi"] <= x["prev"] - 5: mk += "\\"
+        return mk
+    remark(path, S, tune)
+    vocal_polish(path, S, {"verse": 6, "pre": 12, "chorus": 18, "break": 14, "bridge": 10, "outro": 10, "intro": 8, "solo": 8},
+                 scoop=0.1, slash=0.35, vib_min_beats=1.5, vib_start=0.45, auto=0.5, breaths=0.0, head_fade=0.04)
+    base = {"verse": -0.06, "pre": 0.02, "chorus": 0.14, "break": 0.08}
+    dyn = []
+    for n_, b0, L_, k_ in S.scenes:
+        if k_ not in base: continue
+        for q in range(0, L_, 2):
+            st = (b0 + q) * S.beats; lift = (q / max(1, L_ - 1)) * (0.2 if k_ == "pre" else 0.06)
+            dyn += [[st, base[k_] + lift - 0.05], [st + 3, base[k_] + lift + 0.06], [st + 7.5, base[k_] + lift]]
+    js = load(path); js["vocals"][0]["dynamics"] = dyn; save(path, js)
+    voice_by_scene(path, S, {}, default="cute")
+    harmony(path, S, [("サビ3", 0, 32, Key("B", "minor", 4))], steps=2, vol=0.3)
+    sing_ends(path, S, human=0.4)
+    js = load(path)
+    for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
+    save(path, js)
+js = load(path)
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
 save(path, js)
