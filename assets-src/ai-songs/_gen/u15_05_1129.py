@@ -140,7 +140,8 @@ path = _sys.argv[1]
 final_gain(path, {"前奏": 3.0, "A1": 1.8, "B1": 1.4, "サビ1": 1.8, "間奏": 1.8, "A2": 1.4, "B2": 1.5, "サビ2": 2.0, "落ち": 2.6, "サビ3": 2.3, "終わり": 2.4})
 scene_gain(path, S, {"A1": 0.85, "B1": 1.0, "サビ1": 1.2, "A2": 0.9, "B2": 1.05, "サビ2": 1.25, "サビ3": 1.35}, only=lambda p: "主役" in p["role"])
 js = load(path); js["human"] = 0.3; js["swing16"] = 0.1; js["grooveFeel"] = "laid"
-MIXDB = {}                                                                         # ミックスダウン（dB）: 測ってから入れる
+# ミックスダウン（dB）: v1 のサビ1 を測った。主役が伴奏より中域で +13dB と強すぎ → -4。ベースがドラムより -5dB → +4。鍵盤などの低中域がこもる → -2
+MIXDB = {"主役": -4, "うなるベース": 4, "鍵盤": -2, "うしろの広がり": -2}
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():
         if k_ in p_["role"]: p_["gainDb"] = round(p_.get("gainDb", 0) + v_, 2)
