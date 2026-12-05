@@ -13,7 +13,7 @@ import gtr2_lib as G2
 import os as _os, sys as _sys, random as _rnd, re as _re
 VOCAL = _os.environ.get("VB_VOCAL") == "1"   # 2026-12-06 人間「前半にテトの歌入れたい」（キュートの声・奥行き版がもと）
 
-S = Song("99", "u15-0302a", "0302前半（仮）", "0302a", 100, 4, "Eb", "major", "歌もののポップロック（インスト・人間の打ち込みの形から作り直し）")
+S = Song("99", "u15-0302a", "眠れない辞書（仮）", "Sleepless Dictionary", 100, 4, "Eb", "major", "歌もののポップロック（インスト・人間の打ち込みの形から作り直し）")
 # 2026-12-06 人間「前半すごく良いね。あと空間系の音入れて、奥行感じるバージョンも欲しいな」→ SPACE=1 で「奥行き版」を書き出す
 SPACE = _os.environ.get("SPACE") == "1"
 INTRO = _os.environ.get("INTRO") == "1"

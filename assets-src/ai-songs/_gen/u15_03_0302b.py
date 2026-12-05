@@ -14,7 +14,7 @@ import os as _os, sys as _sys, random as _rnd, re as _re
 VOCAL = _os.environ.get("VB_VOCAL") == "1"   # 2026-12-06 人間「後半の曲にもテトの歌入れよう。リードのシンセもそのまま入れよう」（キュートの声）
 MORE = _os.environ.get("MORE") == "1"   # 2026-12-06 人間「さらに別で、音源7種類ぐらい増やしてみよう」→ MORE=1 で音源を増やした版
 
-S = Song("99", "u15-0302b", "0302後半（仮）", "0302b", 130, 4, "B", "minor", "疾走ロック（インスト・人間の打ち込みの形から作り直し）")
+S = Song("99", "u15-0302b", "始発より先に（仮）", "Before the First Train", 130, 4, "B", "minor", "疾走ロック（インスト・人間の打ち込みの形から作り直し）")
 S.kit = "crocell-punch"; S.flags = "--bass finger --ref-tone glossy-jrock " + S.flags
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.55
 
@@ -314,9 +314,10 @@ if VOCAL:                                                                       
             elif x["prev"] is not None and x["midi"] <= x["prev"] - 5: mk += "\\"
         return mk
     remark(path, S, tune)
-    vocal_polish(path, S, {"verse": 6, "pre": 12, "chorus": 18, "break": 14, "bridge": 10, "outro": 10, "intro": 8, "solo": 8},
-                 scoop=0.1, slash=0.35, vib_min_beats=1.5, vib_start=0.45, auto=0.5, breaths=0.0, head_fade=0.04)
-    base = {"verse": -0.06, "pre": 0.02, "chorus": 0.14, "break": 0.08}
+    # 音源を増やした版（MORE）: 音が厚いぶん、サビのしゃくりとビブラートを少し深くして、歌を前に出す
+    vocal_polish(path, S, {"verse": 6, "pre": 12, "chorus": 22 if MORE else 18, "break": 14, "bridge": 10, "outro": 10, "intro": 8, "solo": 8},
+                 scoop=0.13 if MORE else 0.1, slash=0.4 if MORE else 0.35, vib_min_beats=1.5, vib_start=0.42 if MORE else 0.45, auto=0.5, breaths=0.0, head_fade=0.04)
+    base = {"verse": -0.06, "pre": 0.02, "chorus": 0.18 if MORE else 0.14, "break": 0.08}
     dyn = []
     for n_, b0, L_, k_ in S.scenes:
         if k_ not in base: continue
