@@ -14,7 +14,9 @@ import os as _os, sys as _sys, random as _rnd, re as _re
 VOCAL = False
 
 S = Song("99", "u15-0302a", "0302前半（仮）", "0302a", 100, 4, "Eb", "major", "歌もののポップロック（インスト・人間の打ち込みの形から作り直し）")
-S.kit = "naked"; S.flags = "--bass finger " + S.flags + " --space room --space-wet 0.1"
+# 2026-12-06 人間「前半すごく良いね。あと空間系の音入れて、奥行感じるバージョンも欲しいな」→ SPACE=1 で「奥行き版」を書き出す
+SPACE = _os.environ.get("SPACE") == "1"
+S.kit = "naked"; S.flags = "--bass finger " + S.flags + (" --space hall --space-wet 0.2" if SPACE else " --space room --space-wet 0.1")
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.4
 
 INTRO = ["Bb", "Ebmaj9", "Bbsus4", "Gm7"] * 2
@@ -98,11 +100,12 @@ def phrase(s, mode):
 MODE = {"verse": "verse", "pre": "pre", "chorus": "chorus", "intro": "chorus", "solo": "chorus", "bridge": "soft", "build": "pre", "outro": "soft"}
 
 # ================= 楽器（元と同じ: シンセ・クリーンギター・ベース・ドラム。目立たないピアノと広がり）=================
-LEAD = S.track("主役（モダンな音）", "lead", patch="modernLead", volume=0.085, pan=0.0, reverb=0.24,
-               fx=[{"type": "filter", "kind": "lowpass", "freq": 4800, "q": 0.6}, {"type": "pingpong", "beats": 0.75, "mix": 0.14, "feedback": 0.25}])
+LEAD = S.track("主役（モダンな音）", "lead", patch="modernLead", volume=0.085, pan=0.0, reverb=0.34 if SPACE else 0.24,
+               fx=[{"type": "filter", "kind": "lowpass", "freq": 4800, "q": 0.6}, {"type": "pingpong", "beats": 0.75, "mix": 0.22 if SPACE else 0.14, "feedback": 0.32 if SPACE else 0.25}])
 BASS = S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.15})
-CSP = lambda v, pn: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "reverb": 0.22, "humanPitch": 0, "sustain": 2.2, "release": 0.6,
-                     "fx": [{"type": "filter", "kind": "highpass", "freq": 140, "q": 0.7}]}     # 元と同じ crystal・コーラスなし
+CSP = lambda v, pn: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "reverb": 0.38 if SPACE else 0.22, "humanPitch": 0, "sustain": 2.2, "release": 0.6,
+                     "fx": [{"type": "filter", "kind": "highpass", "freq": 140, "q": 0.7}] +
+                           ([{"type": "pingpong", "beats": 0.75, "mix": 0.26, "feedback": 0.38}] if SPACE else [])}   # 奥行き版: 付点8分のやまびこ（コーラスはなし）     # 元と同じ crystal・コーラスなし
 GL = [S.track(f"Lギター（クリーン）{i + 1}弦め", "guitar", **CSP(0.075, -0.55)) for i in range(6)]
 GR = [S.track(f"Rギター（クリーン）{i + 1}弦め", "guitar", **CSP(0.075, 0.55)) for i in range(6)]
 SL, SR = G2.Strummer(GL, S, 3021), G2.Strummer(GR, S, 3022)
@@ -110,6 +113,10 @@ PIANO = [S.track(f"ピアノ{i + 1}", "piano", volume=0.04, pan=0.0, reverb=0.35
 PNL = S.track("ピアノ（左手）", "piano", volume=0.04, pan=0.0, reverb=0.35)
 PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="surgePadNeverending", volume=0.012, pan=0.0, reverb=0.4, fx=[{"type": "filter", "kind": "lowpass", "freq": 4200, "q": 0.6}]) for i in range(3)]
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.022, pan=0, reverb=0.3)
+if SPACE:   # 奥行き版の空間の音: きらめく広がり（遠くで鳴る）・逆回しのふくらみ（場面の入りの前）・ピアノの遠い響き
+    SHIM = [S.track(f"遠くのきらめき{i + 1}", "pad", patch="kfbShimmerPad", volume=0.014, pan=0.0, reverb=0.6, fx=[{"type": "filter", "kind": "lowpass", "freq": 5200, "q": 0.6}, {"type": "pingpong", "beats": 1.5, "mix": 0.3, "feedback": 0.4}]) for i in range(3)]
+    SWL = S.track("逆回しのふくらみ", "pad", patch="kfbReverseSwell", volume=0.03, pan=0.0, reverb=0.5)
+    BELLS = S.track("遠い鐘（夜明けの合図）", "lead", patch="kfbOdinEtherealBells", volume=0.035, pan=0.3, reverb=0.6, fx=[{"type": "filter", "kind": "lowpass", "freq": 5000, "q": 0.6}, {"type": "pingpong", "beats": 1.5, "mix": 0.35, "feedback": 0.45}])
 
 def held(trs, b, c, s):
     v = sorted(voice(S.chords[b], c, len(trs)))
@@ -209,6 +216,11 @@ for b in range(S.nb):
     elif n == "終わり":                                  # 終わり: 前奏の分散和音に戻って、フェードアウト
         SR.arp(b, ARP_I[i % 2], sh_open(b)); held(PAD, b, 62, "?:4")
         if i < 4: bline(b, *BV[i % 4]); drum(b, "rimv", i=i)
+    if SPACE:
+        if kd in ("chorus", "bridge") or n == "終わり" or (n == "前奏" and i >= 2): held(SHIM, b, 72, "?:4")
+        if i == L - 1 and n in ("前奏", "B1", "B2", "登る", "落ち", "間奏"): SWL.bar(b, "C4:4")
+        if n in ("前奏", "落ち", "終わり") and i % 4 == 0:
+            cp = sorted(voice(S.chords[b], 76, 3)); BELLS.bar(b, f"R:2 {N(cp[2])}:1 {N(cp[1])}:1,")
 for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.fade_out = 12.0
 S.desc = ("仮: 人間の打ち込み（10/11 3:02 前半）の形を土台に作り直した歌もののポップロック（インスト）。100・変ホ長調。楽器は元と同じ（主役のシンセ・クリーンギター crystal・ベース・ドラム）＋目立たないピアノと広がり。")
