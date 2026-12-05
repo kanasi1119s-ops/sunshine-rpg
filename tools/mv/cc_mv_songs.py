@@ -275,3 +275,72 @@ SONGS["PO04"] = dict(
     srcw=dict(scene=3, line=1, print=2, sticker=2), seed=4401, first={"爆発": ("scene", "all"), "かじる": ("print", "frame"), "煙": ("line", "face")},
     slow=("艶", "迷い", "手放す", "煙"), tint=((40, 10, 40), (250, 220, 240)), tintname="NEON", wfx="stars", log="bars", roll="scatter", mix="cols", bot="mirror", trans="slice",
     bgpat="diag", box="cut", label="fill", wordfont="sans", wordpos=0.58, wclock=clock(23, 47, 2), monop=0.12, mosp=0.1, tintp=0.5, flashbg=(255, 232, 244))
+
+# ===== 2026-12-05 人間「0.5秒の一目惚れをインスタ動画で作って」「叫んでしまえばもインスタ動画」「半分だけ（＝半音だけの迷い）のインスタ動画」 =====
+SONGS["PO10"] = dict(
+    mp3="/mnt/user-data/outputs/0.5秒の一目ぼれ（仮）30秒.mp3", json=VB + "po-10-hitomebore-v2.json", title_en="LOVE AT 0.5 SEC", title_jp="0.5秒の一目ぼれ",
+    tech="KAWAII FUTURE BASS  ·  160 BPM  ·  F# MINOR (m9 · maj9 · maj7#11)  ·  HARDCORE LEAD / TAPE STOP  ·  NO VOCALS",
+    main=("主役（ハードコアのシンセ）",), ans=("矩形波のプラック（16分の連打）",), sp=("テープが止まる和音1",), mainname="LEAD",
+    en={"目が合う": "EYES MEET", "はねる": "HEART JUMPS", "止まる": "TIME STOPS", "落ちる": "FALLING", "息をのむ": "BREATHLESS", "もう一度": "ONE MORE LOOK"},
+    word={"目が合う": "@あ", "はねる": "jump", "止まる": "stop", "落ちる": "@すき", "息をのむ": "...", "もう一度": "@もう一回"},
+    fxsec={"目が合う": 0.9, "はねる": 0.8, "止まる": 0.3, "落ちる": 1.0, "息をのむ": 0.4, "もう一度": 0.9},
+    warmsec={"落ちる": 0.5},
+    pal=dict(page=(250, 244, 246), acc=(235, 90, 150), hot=(250, 60, 110), ans=(90, 150, 240), soft=(252, 226, 236), flash=(255, 236, 244)),
+    layout="C", mirror=False, labels=dict(WIN="WINDOW / 0.5 SEC", G1="THE EYE", G2="STOPWATCH", G3="HEARTBEAT", LOG="LOOK LOG / 30 SEC", ROLL="LEAD / PLUCK", BOT="SCOPE / HEART"),
+    gadgets=("hito_eye", "hito_watch", "hito_heart"),
+    gp={}, srcw=dict(scene=2, line=2, print=2, sticker=2), seed=1001, first={"目が合う": ("scene", "face"), "止まる": ("line", "face"), "落ちる": ("print", "all")},
+    slow=("止まる", "息をのむ"), tint=((60, 20, 50), (255, 225, 235)), tintname="BLUSH", wfx="halftone", log="dots", roll="staff", mix="radar", bot="scope", trans="iris",
+    bgpat="dots", box="square", label="outline", wordfont="mono", wordpos=0.55, wclock=clock(16, 5, 1), monop=0.12, mosp=0.1, tintp=0.5, flashbg=(255, 236, 244))
+
+SONGS["PO09"] = dict(
+    mp3="/mnt/user-data/outputs/叫んでしまえば（仮）v12・流れる旋律×キュートコア.mp3", json=VB + "po-09-sakebu-v12.json", title_en="IF I JUST SHOUT IT", title_jp="叫んでしまえば",
+    tech="KAWAII FUTURE BASS × CUTECORE  ·  145 BPM (HALF-TIME)  ·  B♭ MAJOR  ·  TOY PIANO / MUSIC BOX / MEGAPHONE SYNTH  ·  NO VOCALS",
+    main=("主役（ヴァース・声のようなシンセ）", "主役（サビ・夢のシンセ）"), ans=("トイピアノ（キュートコア）",), sp=("叫び声のシンセ（メガホン）",), mainname="VOICE",
+    en={"トイピアノ": "TOY PIANO", "見ているだけ": "JUST WATCHING", "近づく": "CLOSER", "好きだ": "I LIKE YOU", "駆けまわる": "RUNNING", "言えなかった日々": "UNSAID DAYS",
+        "もう一度": "ONCE MORE", "叫ぶ": "SHOUT", "本音": "TRUE FEELINGS", "届く": "IT REACHES", "静けさ": "QUIET"},
+    word={"トイピアノ": "toy", "見ているだけ": "@みてるだけ", "近づく": "closer", "好きだ": "@すきだ", "駆けまわる": "run", "言えなかった日々": "...",
+          "もう一度": "again", "叫ぶ": "@さけぶ", "本音": "true", "届く": "@とどいた", "静けさ": "shh"},
+    fxsec={"トイピアノ": 0.5, "見ているだけ": 0.4, "近づく": 0.6, "好きだ": 1.0, "駆けまわる": 0.8, "言えなかった日々": 0.3, "もう一度": 0.6, "叫ぶ": 1.0, "本音": 0.7, "届く": 0.9, "静けさ": 0.2},
+    warmsec={"届く": 0.5},
+    pal=dict(page=(246, 246, 252), acc=(120, 90, 230), hot=(255, 90, 160), ans=(255, 190, 60), soft=(232, 228, 252), flash=(250, 240, 255)),
+    layout="E", mirror=True, labels=dict(WIN="WINDOW / SCHOOL ROOF", G1="MEGAPHONE", G2="VOICE LEVEL", G3="THE WORDS", LOG="SHOUT LOG / WHOLE SONG", ROLL="VOICE / TOY PIANO", BOT="LEVEL BARS"),
+    gadgets=("sakebu_mega", "sakebu_meter", "sakebu_type"),
+    gp={}, srcw=dict(scene=2, line=2, print=1, sticker=3), seed=909, first={"トイピアノ": ("sticker", "all"), "見ているだけ": ("line", "face"), "好きだ": ("scene", "all")},
+    slow=("トイピアノ", "言えなかった日々", "静けさ"), tint=((30, 20, 60), (240, 232, 255)), tintname="MEGAPHONE", wfx="siren", log="line", roll="roll", mix="seg", bot="bars", trans="wipe",
+    bgpat="grid", box="round", label="fill", wordfont="sans", wordpos=0.6, wclock=clock(15, 40, 2), monop=0.1, mosp=0.1, tintp=0.45, flashbg=(250, 240, 255))
+
+SONGS["PO08"] = dict(
+    mp3="/mnt/user-data/outputs/半音だけの迷い（仮）v7.mp3", json=VB + "po-08-hanon-v7.json", title_en="JUST A SEMITONE OF DOUBT", title_jp="半音だけの迷い",
+    tech="KAWAII FUTURE BASS  ·  150 BPM  ·  E ⇄ E♭ (ONE SEMITONE)  ·  WHISTLE-BORN MELODY / DOUBT BELL  ·  NO VOCALS",
+    main=("主役（口笛の録音から・声のようなシンセ）",), ans=("DX のプラック（連打）",), sp=("迷いのベル（ミ⇄ミ♭・ミ⇄レ♯）",), mainname="WHISTLE",
+    en={"ひとりで想う": "ALONE, THINKING", "言えない": "CAN'T SAY IT", "高く跳ぶ": "JUMP HIGH", "近づく": "CLOSER", "好き": "I LIKE YOU", "ふたりで歩く": "WALKING AS TWO",
+        "もう一度": "ONCE MORE", "伝わる": "IT GETS THROUGH", "迷い": "DOUBT", "本当の気持ち": "TRUE FEELINGS", "愛になる": "IT BECOMES LOVE", "ふたりの静けさ": "QUIET FOR TWO"},
+    word={"ひとりで想う": "@ひとり", "言えない": "...", "高く跳ぶ": "jump", "近づく": "closer", "好き": "@すき", "ふたりで歩く": "@ふたり", "もう一度": "again",
+          "伝わる": "@つたわる", "迷い": "E / E♭", "本当の気持ち": "true", "愛になる": "@あい", "ふたりの静けさ": "hush"},
+    fxsec={"ひとりで想う": 0.3, "言えない": 0.5, "高く跳ぶ": 0.9, "近づく": 0.6, "好き": 1.0, "ふたりで歩く": 0.7, "もう一度": 0.6, "伝わる": 0.9, "迷い": 0.4, "本当の気持ち": 0.6,
+           "愛になる": 1.0, "ふたりの静けさ": 0.2},
+    warmsec={"愛になる": 0.5, "ふたりで歩く": 0.3},
+    pal=dict(page=(248, 246, 240), acc=(70, 150, 140), hot=(230, 100, 80), ans=(200, 160, 60), soft=(232, 242, 238), flash=(250, 248, 236)),
+    layout="D", mirror=True, labels=dict(WIN="WINDOW / CROSSWALK", G1="E OR E♭", G2="THE SCALE", G3="FOOTSTEPS", LOG="DOUBT LOG / WHOLE SONG", ROLL="WHISTLE / DX PLUCK", BOT="PUDDLE"),
+    gadgets=("hanon_keys", "hanon_scale", "hanon_steps"),
+    gp={}, srcw=dict(scene=3, line=1, print=2, sticker=1), seed=808, first={"ひとりで想う": ("line", "face"), "高く跳ぶ": ("scene", "all"), "迷い": ("print", "frame")},
+    slow=("ひとりで想う", "迷い", "ふたりの静けさ"), tint=((20, 50, 50), (236, 248, 242)), tintname="SEMITONE", wfx="paper", log="blocks", roll="scatter", mix="cols", bot="puddle", trans="fade",
+    bgpat="h", box="cut", label="outline", wordfont="serif", wordpos=0.57, wclock=clock(7, 50, 2), monop=0.1, mosp=0.1, tintp=0.45, flashbg=(250, 248, 236))
+
+# ===== 2026-12-05 人間「海図にない大陸もインスタ動画」 =====
+SONGS["PO11"] = dict(
+    mp3="/mnt/user-data/outputs/海図にない大陸へ（仮）v1.mp3", json=VB + "po-11-atlantis-v1.json", title_en="TO A CONTINENT NOT ON ANY MAP", title_jp="海図にない大陸へ",
+    tech="KAWAII FUTURE BASS  ·  140 BPM  ·  D MINOR → F MAJOR  ·  22 SOUNDS / SONAR PING / GLASS BELL  ·  NO VOCALS",
+    main=("主役（夢のシンセ）",), ans=("ガラスのベル（石板）",), sp=("ソナーの「ピン」（この曲だけの音）",), mainname="DREAM",
+    en={"海の底": "SEA FLOOR", "光る石板": "GLOWING TABLET", "出航": "SET SAIL", "渦": "WHIRLPOOL", "大陸が浮かぶ": "THE LAND RISES", "遺跡の回廊": "RUIN CORRIDOR",
+        "守り神": "GUARDIAN", "大陸が浮かぶ2": "THE LAND RISES II", "沈んだ王国": "SUNKEN KINGDOM", "冒険が始まる": "THE ADVENTURE BEGINS", "水平線": "HORIZON"},
+    word={"海の底": "deep", "光る石板": "@ひかる", "出航": "@しゅっこう", "渦": "spin", "大陸が浮かぶ": "@あらわれた", "遺跡の回廊": "ruins", "守り神": "guard",
+          "大陸が浮かぶ2": "land", "沈んだ王国": "...", "冒険が始まる": "@ぼうけん", "水平線": "far"},
+    fxsec={"海の底": 0.3, "光る石板": 0.5, "出航": 0.8, "渦": 0.7, "大陸が浮かぶ": 1.0, "遺跡の回廊": 0.5, "守り神": 0.8, "大陸が浮かぶ2": 1.0, "沈んだ王国": 0.3, "冒険が始まる": 1.0, "水平線": 0.3},
+    warmsec={"大陸が浮かぶ": 0.5, "冒険が始まる": 0.5},
+    pal=dict(page=(240, 246, 248), acc=(30, 140, 150), hot=(230, 150, 40), ans=(90, 200, 220), soft=(222, 238, 242), flash=(236, 250, 252)),
+    layout="B" if False else "C", mirror=True, labels=dict(WIN="WINDOW / DEEP SEA", G1="SONAR", G2="DEPTH", G3="THE TABLET", LOG="VOYAGE LOG / WHOLE SONG", ROLL="DREAM / GLASS BELL", BOT="WAVE / RADAR"),
+    gadgets=("atl_sonar", "atl_depth", "atl_tablet"),
+    gp={}, srcw=dict(scene=3, line=1, print=2, sticker=1), seed=1111, first={"海の底": ("scene", "all"), "光る石板": ("print", "frame"), "出航": ("line", "face")},
+    slow=("海の底", "沈んだ王国", "水平線"), tint=((10, 40, 50), (225, 245, 248)), tintname="DEEP SEA", wfx="bubbles", log="blocks", roll="roll", mix="radar", bot="waterfall", trans="fade",
+    bgpat="v", box="round", label="fill", wordfont="sans", wordpos=0.56, wclock=clock(4, 30, 3), monop=0.1, mosp=0.1, tintp=0.5, flashbg=(236, 250, 252))

@@ -617,8 +617,149 @@ def sodom_scent(im, d, b, X):
     big(d, X, (x1 - 6, y0 + 2), f"{0 if bitten else sweet}", 30, col, anchor="ra")
     txt(d, X, (b[0] + 24, b[3] - 30), "BITTER" if bitten else "SWEETNESS", 14, col)
 
+
+# ======================= PO10 0.5秒の一目ぼれ =======================
+def hito_eye(im, d, b, X):
+    """目: キックのたびに瞳がひらく（一目ぼれの0.5秒）。「止まる」で目を閉じ、「落ちる」からハートの光が瞳に入る"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cx, cy = (x0 + x1) / 2, (y0 + y1 - 40) / 2 + 4; R = min(x1 - x0, y1 - y0 - 60) * 0.46
+    shut = X.nm == "止まる"; open_ = 0.08 if shut else 1.0
+    d.ellipse((cx - R, cy - R * 0.55 * open_, cx + R, cy + R * 0.55 * open_), fill=P["card"], outline=P["ink"], width=4)
+    if not shut:
+        k = X.env(X.KICK, t, 0.5); ir = R * 0.42; pr = ir * (0.35 + 0.4 * k)
+        d.ellipse((cx - ir, cy - ir, cx + ir, cy + ir), fill=P["acc"], outline=P["ink"], width=3)
+        d.ellipse((cx - pr, cy - pr, cx + pr, cy + pr), fill=(30, 20, 40))
+        if after(X, "落ちる"):
+            hs = pr * 0.55; hx, hy = cx - pr * 0.25, cy - pr * 0.3
+            d.ellipse((hx - hs, hy - hs * 0.6, hx, hy + hs * 0.2), fill=P["flash"]); d.ellipse((hx - hs * 0.1, hy - hs * 0.6, hx + hs * 0.9, hy + hs * 0.2), fill=P["flash"])
+            d.polygon([(hx - hs * 0.95, hy - hs * 0.05), (hx + hs * 0.85, hy - hs * 0.05), (hx - hs * 0.05, hy + hs)], fill=P["flash"])
+        else: d.ellipse((cx - pr * 0.7, cy - pr * 0.7, cx - pr * 0.25, cy - pr * 0.25), fill=(255, 255, 255))
+    txt(d, X, (b[0] + 24, b[3] - 30), "BLINK" if shut else f"PUPIL {int(40 + 60 * X.env(X.KICK, t, 0.5)):3d}%", 13, P["hot"] if shut else P["ink"])
+def hito_watch(im, d, b, X):
+    """ストップウォッチ: 0.5秒を何度もはかる。主旋律が鳴るたびに針が止まり、「息をのむ」では 0.500 のまま止まる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cx, cy = (x0 + x1) / 2, (y0 + y1 - 40) / 2 + 8; R = min(x1 - x0, y1 - y0 - 70) * 0.44
+    d.ellipse((cx - R, cy - R, cx + R, cy + R), fill=P["card"], outline=P["ink"], width=4); d.rectangle((cx - 10, cy - R - 18, cx + 10, cy - R), fill=P["ink"])
+    for q in range(10):
+        a = -math.pi / 2 + q * 2 * math.pi / 10; d.line((cx + R * 0.82 * math.cos(a), cy + R * 0.82 * math.sin(a), cx + R * 0.95 * math.cos(a), cy + R * 0.95 * math.sin(a)), fill=P["ink"], width=3)
+    hold = X.nm == "息をのむ"; v = 0.5 if hold else (t % 0.5)
+    a = -math.pi / 2 + v / 0.5 * 2 * math.pi
+    d.line((cx, cy, cx + R * 0.8 * math.cos(a), cy + R * 0.8 * math.sin(a)), fill=P["hot"], width=5); d.ellipse((cx - 7, cy - 7, cx + 7, cy + 7), fill=P["hot"])
+    big(d, X, (cx, b[3] - 70), f"{v:0.3f}s", 30, P["hot"] if hold else P["acc"], anchor="ma")
+    txt(d, X, (b[0] + 24, b[3] - 30), f"LOOKS {X.count(X.EVM, t):4d}", 13)
+def hito_heart(im, d, b, X):
+    """心拍: 主旋律の音が鳴るたびに波が跳ねる。「落ちる」からは心拍の数が上がる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; mid = (y0 + y1 - 40) / 2; span = 2.5; pts = []
+    for q in range(120):
+        a = t - span + span * q / 120; e = X.env(X.EVM, a, 0.12) + 0.6 * X.env(X.KICK, a, 0.08)
+        pts.append((x0 + (x1 - x0) * q / 120, mid - (y1 - y0) * 0.32 * min(1.2, e) * (1 if q % 2 else -0.5)))
+    d.line(pts, fill=P["hot"], width=3)
+    bpm = 160 if after(X, "落ちる") else 92
+    txt(d, X, (b[0] + 24, b[3] - 30), f"HEART {bpm + int(10 * X.env(X.KICK, t, 0.3)):3d} BPM", 13, P["hot"] if bpm > 100 else P["ink"])
+
+# ======================= PO09 叫んでしまえば =======================
+def sakebu_mega(im, d, b, X):
+    """メガホン: 主旋律が鳴るたびに声の輪が飛ぶ。「叫ぶ」までは輪が小さい（まだ言えない）"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cy = (y0 + y1 - 40) / 2; mx = x0 + 40
+    d.polygon([(mx, cy - 18), (mx + 70, cy - 52), (mx + 70, cy + 52), (mx, cy + 18)], fill=P["acc"], outline=P["ink"])
+    d.rectangle((mx - 22, cy - 16, mx, cy + 16), fill=P["ink"])
+    loud = 1.0 if after(X, "叫ぶ") else 0.45
+    for j in range(max(0, X.count(X.EVM, t) - 8), X.count(X.EVM, t)):
+        age = t - X.EVM[j]
+        if age > 1.2: continue
+        r = 30 + age * 260 * loud; a = 1 - age / 1.2
+        d.arc((mx + 70 - r, cy - r, mx + 70 + r, cy + r), -40, 40, fill=X.lerp(P["card"], P["hot"], a), width=4)
+    txt(d, X, (b[0] + 24, b[3] - 30), "VOICE: LOUD" if loud > 0.9 else "VOICE: whisper", 13, P["hot"] if loud > 0.9 else P["ink"])
+def sakebu_meter(im, d, b, X):
+    """声の大きさの針: 曲の大きさで針がふれる。いちばん大きい所で MAX が光る"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cx, cy = (x0 + x1) / 2, y1 - 60; R = min((x1 - x0) / 2, y1 - y0 - 80) * 0.95
+    d.pieslice((cx - R, cy - R, cx + R, cy + R), 180, 360, fill=P["card"], outline=P["ink"], width=3)
+    d.pieslice((cx - R, cy - R, cx + R, cy + R), 330, 360, fill=P["hot"])
+    lv = min(1.0, float(X.RSM[X.col_at(t)]) * 1.1 + 0.15 * X.env(X.KICK, t, 0.2)); a = math.pi + lv * math.pi
+    d.line((cx, cy, cx + R * 0.9 * math.cos(a), cy + R * 0.9 * math.sin(a)), fill=P["ink"], width=5)
+    txt(d, X, (b[0] + 24, b[3] - 30), "MAX!" if lv > 0.92 else f"LEVEL {int(lv * 100):3d}", 13, P["hot"] if lv > 0.92 else P["ink"])
+def sakebu_type(im, d, b, X):
+    """言葉: 主旋律の音のたびに1文字ずつ打たれて、消される。「好きだ」から消されなくなる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; word = "きみがすき"; k = X.count(X.EVM, t)
+    keep = after(X, "好きだ"); n = len(word) if keep else (k % (len(word) + 3))
+    shown = word[:min(n, len(word))]
+    if not keep and n > len(word): shown = "…"
+    d.text(((x0 + x1) / 2, (y0 + y1 - 40) / 2), shown or "_", font=X.f(X.JPB, 46), fill=P["hot"] if keep else P["ink"], anchor="mm")
+    txt(d, X, (b[0] + 24, b[3] - 30), "SEND" if keep else "DELETE", 13, P["hot"] if keep else P["ink"])
+
+# ======================= PO08 半音だけの迷い =======================
+def hanon_keys(im, d, b, X):
+    """鍵盤: 迷いのベルが鳴るたびに、E と E♭（D#）が交互に光る。どちらにも決められない半音"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; nw = 8; w = (x1 - x0) / nw; top, bot = y0 + 10, y1 - 50
+    k = X.count(X.SPV, t); e = X.env(X.SPV, t, 0.5); lit = "E" if k % 2 else "Eb"
+    for q in range(nw):
+        on = (q == 2 and lit == "E")
+        d.rectangle((x0 + q * w, top, x0 + (q + 1) * w - 2, bot), fill=X.lerp(P["card"], P["acc"], e) if on else P["card"], outline=P["ink"])
+    for q in (0, 1, 3, 4, 5):
+        on = (q == 1 and lit == "Eb"); bx = x0 + (q + 1) * w - w * 0.3
+        d.rectangle((bx, top, bx + w * 0.6, top + (bot - top) * 0.6), fill=X.lerp((30, 26, 40), P["hot"], e) if on else (30, 26, 40))
+    txt(d, X, (b[0] + 24, b[3] - 30), f"{'E ' if lit == 'E' else 'E♭'}  ?  {k:3d}", 13, P["hot"] if e > 0.3 else P["ink"])
+def hanon_scale(im, d, b, X):
+    """天秤: 片方に「E」、もう片方に「E♭」。迷いのベルのたびに、かたむきがゆれる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cx, cy = (x0 + x1) / 2, y0 + 50; L = (x1 - x0) * 0.38
+    k = X.count(X.SPV, t); tilt = 0.25 * math.sin(k * 1.7) * (0.4 + X.env(X.SPV, t, 0.8))
+    d.line((cx, cy, cx, y1 - 60), fill=P["ink"], width=5); d.polygon([(cx - 40, y1 - 50), (cx + 40, y1 - 50), (cx, y1 - 80)], fill=P["ink"])
+    ax, ay = cx - L * math.cos(tilt), cy - L * math.sin(tilt); bx, by = cx + L * math.cos(tilt), cy + L * math.sin(tilt)
+    d.line((ax, ay, bx, by), fill=P["ink"], width=5)
+    for (px, py, s, col) in ((ax, ay, "E", P["acc"]), (bx, by, "E♭", P["hot"])):
+        d.line((px, py, px, py + 50), fill=P["ink"], width=2); d.ellipse((px - 34, py + 50, px + 34, py + 92), fill=col, outline=P["ink"])
+        d.text((px, py + 71), s, font=X.f(X.MONOB, 22), fill=(255, 255, 255), anchor="mm")
+    txt(d, X, (b[0] + 24, b[3] - 30), f"TILT {tilt * 100:+5.0f}", 13)
+def hanon_steps(im, d, b, X):
+    """足あと: 主旋律の音が1歩。「ふたりで歩く」までは足あとが1列、そこから2列になる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; k = X.count(X.EVM, t); two = after(X, "ふたりで歩く"); n = 14
+    for q in range(n):
+        j = k - n + q
+        if j < 0: continue
+        a = (q + 1) / n; px = x0 + 20 + (x1 - x0 - 40) * q / n
+        for lane in ((0,) if not two else (0, 1)):
+            py = (y0 + y1 - 40) / 2 + (-28 if lane == 0 else 28) * (1 if two else 0) + (10 if j % 2 else -10)
+            d.ellipse((px - 9, py - 13, px + 9, py + 13), fill=X.lerp(P["card"], P["acc"] if lane == 0 else P["hot"], a))
+    txt(d, X, (b[0] + 24, b[3] - 30), f"{'TWO' if two else 'ONE'}  STEPS {k:4d}", 13)
+
+
+# ======================= PO11 海図にない大陸へ =======================
+def atl_sonar(im, d, b, X):
+    """ソナー: 「ピン」が鳴るたびに輪が広がる。「大陸が浮かぶ」からは、画面のはしに大陸の影が映る"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cx, cy = (x0 + x1) / 2, (y0 + y1 - 40) / 2 + 4; R = min(x1 - x0, y1 - y0 - 60) * 0.47
+    d.ellipse((cx - R, cy - R, cx + R, cy + R), fill=(14, 40, 52), outline=P["ink"], width=3)
+    for q in (0.33, 0.66): d.ellipse((cx - R * q, cy - R * q, cx + R * q, cy + R * q), outline=(40, 110, 120), width=1)
+    a = (t * 1.6) % (2 * math.pi); d.line((cx, cy, cx + R * math.cos(a), cy + R * math.sin(a)), fill=(90, 230, 200), width=3)
+    for j in range(max(0, X.count(X.SPV, t) - 4), X.count(X.SPV, t)):
+        age = t - X.SPV[j]
+        if age < 2.0: r = R * age / 2.0; d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=X.lerp((90, 230, 200), (14, 40, 52), age / 2.0), width=3)
+    if after(X, "大陸が浮かぶ"):
+        d.polygon([(cx + R * 0.3, cy - R * 0.5), (cx + R * 0.7, cy - R * 0.3), (cx + R * 0.6, cy + R * 0.1), (cx + R * 0.35, cy - R * 0.05)], fill=(240, 200, 90))
+    txt(d, X, (b[0] + 24, b[3] - 30), f"PING {X.count(X.SPV, t):3d}" + ("   LAND!" if after(X, "大陸が浮かぶ") else ""), 13, P["hot"] if after(X, "大陸が浮かぶ") else P["ink"])
+def atl_depth(im, d, b, X):
+    """水深計: 曲が進むほど浅くなる（海の底 → 水面 → 大陸）。泡は主旋律の音で上がる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; frac = min(1.0, t / max(1.0, X.DUR * 0.45)); depth = int(3000 * (1 - frac))
+    top, bot = y0 + 6, y1 - 50; d.rectangle((x0 + 30, top, x0 + 70, bot), fill=(14, 40, 52), outline=P["ink"], width=2)
+    yy = top + (bot - top) * (1 - frac); d.rectangle((x0 + 30, yy, x0 + 70, bot), fill=(40, 150, 170))
+    for q in range(5): ty = top + (bot - top) * q / 4; d.line((x0 + 70, ty, x0 + 82, ty), fill=P["ink"], width=2); txt(d, X, (x0 + 88, ty - 7), f"{3000 - 750 * q}m", 12)
+    for j in range(max(0, X.count(X.EVM, t) - 10), X.count(X.EVM, t)):
+        age = t - X.EVM[j]
+        if age < 1.5: bx = x1 - 60 + 14 * math.sin(j); by = bot - (bot - top) * age / 1.5; d.ellipse((bx - 6, by - 6, bx + 6, by + 6), outline=(90, 200, 220), width=2)
+    txt(d, X, (b[0] + 24, b[3] - 30), f"DEPTH {depth:4d} m", 13, P["hot"] if depth < 300 else P["ink"])
+def atl_tablet(im, d, b, X):
+    """光る石板: ガラスのベルが鳴るたびに、古い文字が1つずつ光る"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; d.rounded_rectangle((x0 + 10, y0 + 6, x1 - 10, y1 - 48), 10, fill=(70, 72, 80), outline=P["ink"], width=3)
+    glyph = "ΔΨΩΦΞΣΛΘΠΓ◇△"; k = X.count(X.EVA, t); e = X.env(X.EVA, t, 0.6); cols, rows = 4, 3
+    gw, gh = (x1 - x0 - 40) / cols, (y1 - y0 - 70) / rows
+    for q in range(cols * rows):
+        on = q < k % (cols * rows + 1); last = q == (k - 1) % (cols * rows)
+        c = X.lerp((110, 112, 120), (120, 240, 220), (0.6 + 0.4 * e) if last else 0.6) if on else (110, 112, 120)
+        d.text((x0 + 20 + gw * (q % cols) + gw / 2, y0 + 16 + gh * (q // cols) + gh / 2), glyph[q], font=X.f("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 30), fill=c, anchor="mm")
+    txt(d, X, (b[0] + 24, b[3] - 30), f"GLYPHS {min(k, cols * rows):2d}/{cols * rows}", 13)
+
 GADGETS = dict(draftbox=draftbox, sendbtn=sendbtn, typespeed=typespeed, bowl=bowl, gauge=gauge, forecast=forecast, soapwand=soapwand, schoolclock=schoolclock, signal=signal, windkey=windkey, waltz6=waltz6, nightsky=nightsky,
                milk=milk, sweet=sweet, battery=battery, gear7=gear7, conveyor=conveyor, lamps=lamps, diary=diary, ecg=ecg, mailbox=mailbox, meteors=meteors, wishes=wishes,
                constellation=constellation, bell=bell, penguins=penguins, sirenwave=sirenwave, escapestaff=escapestaff, keyboard=keyboard, hideseek=hideseek,
                sheep=sheep, moonphase=moonphase, sleepdepth=sleepdepth, fridge=fridge, icecubes=icecubes, humwave=humwave,
-               sodom_apple=sodom_apple, sodom_neon=sodom_neon, sodom_scent=sodom_scent)
+               sodom_apple=sodom_apple, sodom_neon=sodom_neon, sodom_scent=sodom_scent,
+               hito_eye=hito_eye, hito_watch=hito_watch, hito_heart=hito_heart, sakebu_mega=sakebu_mega, sakebu_meter=sakebu_meter, sakebu_type=sakebu_type,
+               hanon_keys=hanon_keys, hanon_scale=hanon_scale, hanon_steps=hanon_steps,
+               atl_sonar=atl_sonar, atl_depth=atl_depth, atl_tablet=atl_tablet)
