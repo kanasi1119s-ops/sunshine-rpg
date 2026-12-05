@@ -8,7 +8,7 @@
 #   サビ… 元の「G-F#-F#-E ／ C# のばし → A へ跳ぶ」を頭に、B5・C#6 まで上げる。7小節めだけ Cmaj7 で色を変える
 #   落ち… 元の 73〜78小節の「16分で刻む言葉のような線」を残す
 #   サビ3の終わり… 元の 67〜68小節の「いちばん高い所」を C#6 で
-# 形: 前奏（ギターとベースだけ→3小節めで全員、5小節めから主役がサビの後半）→ A1 → B1 → サビ1 → 間奏（ライド）→ A2 → B2 → サビ2
+# 形: 前奏（ギターとベースだけ→3小節めで全員、5小節めから主役がサビの後半）→ A1 → B1 → サビ1 → 間奏（c4: 前半は KFB のドロップ）→ A2 → B2 → サビ2
 #     → 落ち（ピアノ・分散和音・16分の線）→ 登る → サビ3 → 終わり（最初の動機に戻り、全員で鳴らしきる）
 # ミックスダウン: mixdown.py --json で測って gainDb で上げ下げ（2026-12-05 の決まり）
 from kp10_lib import *
@@ -97,6 +97,17 @@ GML = [S.track(f"Lギター（刻み）{i + 1}", "distGuitar", **{**GSP(0.12, -0
 GMR = [S.track(f"Rギター（刻み）{i + 1}", "distGuitar", **{**GSP(0.115, 0.7), "palmMute": "light"}) for i in range(3)]
 LEAD2 = S.track("主役の下支え（1オクターブ下）", "lead", patch="modernLead", volume=0.07, pan=0.0, reverb=0.16,
                 fx=[{"type": "filter", "kind": "lowpass", "freq": 3200, "q": 0.6}])
+# c4（人間「0417にkawaii Future bassの要素を入れましょう」）: ロックの骨組みはそのまま、KFB の音を4つ重ねる
+#   ① KFB の和音（スーパーソウ・キックでうねる duck）を、サビで16分の切り刻み（KFB のお決まりのリズム）に
+#   ② 矩形波のプラックが和音を16分で駆け上がる「ピロピロピーン」（前奏・Bの最後の止まる所・サビの切れ目・終わり）
+#   ③ 声のようなチョップ（kfbChopAh）が主役に答える
+#   ④ 間奏を KFB のドロップに: ギターが抜けて、和音のうねりとチョップとハーフタイムのドラム
+from cc4_lib import rack_supersaw, DUCK
+FBC = [S.track(f"KFB の和音（切り刻み）{i + 1}", "lead", patch="kfbSupersaw", volume=0.02, pan=0.0, reverb=0.16, duck=DUCK, fx=rack_supersaw(200, 4300)) for i in range(3)]
+PLK = S.track("矩形波のプラック（ピロピロピーン）", "lead", patch="kfbSquarePluck", volume=0.05, pan=0.25, reverb=0.2,
+              fx=[{"type": "filter", "kind": "lowpass", "freq": 5600, "q": 0.6}, {"type": "pingpong", "beats": 0.75, "mix": 0.3, "feedback": 0.38}])
+CHOP = S.track("声のようなチョップ", "lead", patch="kfbChopAh", volume=0.05, pan=-0.2, reverb=0.3, fx=[{"type": "filter", "kind": "lowpass", "freq": 5200, "q": 0.6}, {"type": "pingpong", "beats": 0.5, "mix": 0.2, "feedback": 0.25}])
+TFX = S.track("つなぎの効果音（KFB）", "pad", patch="kfbTransitionFx", volume=0.03, pan=0.0, reverb=0.3)
 PIANO = [S.track(f"ピアノ{i + 1}", "piano", volume=0.045, pan=0.0, reverb=0.35) for i in range(3)]
 PNL = S.track("ピアノ（左手）", "piano", volume=0.045, pan=0.0, reverb=0.35)
 PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="kfbShimmerPad", volume=0.014, pan=0.0, reverb=0.4, fx=[{"type": "filter", "kind": "lowpass", "freq": 4500, "q": 0.6}]) for i in range(3)]
@@ -151,6 +162,27 @@ def phrase(s, mode, i):
         out.append(f"{n}:{L:g}{mk}"); pos += L; first = False
     return " ".join(out)
 MODE = {"verse": "verse", "pre": "pre", "chorus": "chorus", "intro": "chorus", "solo": "chorus", "bridge": "soft", "build": "pre", "outro": "verse"}
+def fbchop(b, pat, lo=62):
+    """KFB の和音を pat の x の所で切り刻む。次の x までのばす（最大 0.5拍）。X は強く"""
+    v = sorted(voice(S.chords[b], lo, 3)); hits = [q for q, c in enumerate(pat) if c in "xX"]; outs = [[] for _ in FBC]; pos = 0
+    for k, o in enumerate(hits):
+        nx = hits[k + 1] if k + 1 < len(hits) else 16; L = min(nx - o, 2)
+        for j in range(3):
+            if o > pos: outs[j].append(f"R:{(o - pos) / 4:g}")
+            outs[j].append(f"{N(v[j])}:{L / 4:g}{'!' if pat[o] == 'X' else ''}")
+        pos = o + L
+    for j in range(3):
+        if pos < 16: outs[j].append(f"R:{(16 - pos) / 4:g}")
+        FBC[j].bar(b, " ".join(outs[j]))
+def piro(b, start=8, n=8, lo=72):
+    """ピロピロピーン: 和音の音を16分で駆け上がり、最後の音をのばす（やまびこで残る）"""
+    cp = {x % 12 for x in voice(S.chords[b], 60, 4)}; ts = [m for m in range(lo, lo + 24) if m % 12 in cp][:n]
+    out = [f"R:{start / 4:g}"] if start else []
+    for k, m in enumerate(ts): out.append(f"{N(m)}:{(0.25 if k < len(ts) - 1 else (16 - start - 0.25 * 4 * (len(ts) - 1) / 1) / 4):g}")
+    tot = sum(float(x.split(":")[1]) for x in out)
+    if abs(tot - 4) > 1e-6: out[-1] = out[-1].split(":")[0] + f":{float(out[-1].split(':')[1]) + 4 - tot:g}"
+    PLK.bar(b, " ".join(out))
+FBP = ("X--x--x---x--x--", "X--x--x---x-x-x-", "X--x--x-x---x---", "X-xx--x---x--xx-")
 G8 = ("D-u-D-u-D-U-d-u-", "D-u-d-U-D-u-d-U-", "D---D-U---U-D-u-", "D-u-D-U---U-D-U-")
 G8R = ("D-U-d-u-D-U-d-u-", "D---d-U-D-u-d-U-", "D-u-D-u-d-U-D-U-", "D-U---U-D-U-d-u-")
 RIFF = ("D---D-u-D---D-u-", "D---D-u---u-D-U-")                                     # 前奏: 頭をそろえて打つ
@@ -216,6 +248,8 @@ for b in range(S.nb):
         if i == 1: put_bar(D, b, dict(k=NO, s="............xXxX", h=NO, t=NO, c=NO))
         if i >= 2: drum(b, "rock", fill=fill_at(i, L) if i != 2 else None, crash_=i in (2, 4), i=i)
         if i in (2, 3): chug(b, *CH_C)                                                # 全員が入る所で刻みが加わる（曲の頭は刻みにしない）
+        if i == 3: piro(b, 8)                                                             # 主役が入る前にピロピロピーン
+        if i >= 4: fbchop(b, FBP[i % 4])
         if i >= 4: held(PAD, b, 64, "?:4")
     elif kd == "verse":                                  # A: 右はほどいた和音、左は頭だけ。後半から8分
         drum(b, "laid" if (n == "A1" and i < 8) else "half", fill=fill_at(i, L) if i % 4 == 3 else None, i=i)
@@ -231,14 +265,25 @@ for b in range(S.nb):
         else: bline(b, *B8) if i >= L - 3 else bline(b, *BC[i % 4])
         if i == L - 3: RIS.bar(b, "D4:12")
         if not last: chug(b, CH_B[0] if i < L - 3 else CH_B[1])                          # B: 16分の刻みで押し上げる
+        if last: piro(b, 8, 8, 74)                                                        # 全員が止まった2拍で、ピロピロピーンだけが駆け上がる
     elif kd == "chorus":                                 # サビ: 全員。左右で違うかき鳴らし。うすい広がり
         big = n == "サビ3"
         gtr(b, G8[i % 4], G8R[(i + 1) % 4]); held(PAD, b, 64, "?:4")
         drum(b, "push" if (big and i % 4 == 3) else "rock", fill=fill_at(i, L), crash_=i % 4 == 0, i=i)
         bline(b, *BC[(i + 2) % 4])
         if i >= 8 or big: chug(b, CH_C[i % 2])                                           # サビ後半（サビ3は全部）は8分の刻みを足す
+        fbchop(b, FBP[i % 4])                                                                # KFB の和音の切り刻み
+        if i in (7, 15) and not (big and i == 15): piro(b, 8)                                 # 切れ目でピロピロピーン
+        if i % 4 == 1: CHOP.bar(b, f"R:3 {N(max(v_ for v_ in voice(S.chords[b], 72, 3)))}:0.5 {N(min(v_ for v_ in voice(S.chords[b], 72, 3)))}:0.5,")
+        if i == 0: TFX.bar(b, "C4:4")
     elif kd == "solo":                                   # 間奏: ライド。左右は半分の刻み
-        gtr(b, HALF[i % 2], HALF[(i + 1) % 2]); drum(b, "ride", fill=fill_at(i, L), crash_=i == 0, i=i); bline(b, *BV[i % 4]); chug(b, CH_S[i % 2])   # 間奏: 裏で引っかける刻み
+        # 間奏 = KFB のドロップ: 前半はギターが抜けて、和音のうねり（16分の切り刻み）・チョップ・ハーフタイム。後半はギターが戻る
+        if i < 4:
+            fbchop(b, ("X-xx-x-xX-x-xx-x", "X-x-xx-xX-xx-x-x")[i % 2]); drum(b, "half", fill="lin4" if i == 3 else None, crash_=i == 0, i=i); bline(b, *B8)
+            CHOP.bar(b, ["R:0.5 F#5:0.25 E5:0.25 R:1 D5:0.5 C#5:0.5 R:1", "R:0.5 A5:0.25 F#5:0.25 R:1 E5:0.25 D5:0.25 R:1.5", "R:0.5 G5:0.25 E5:0.25 R:1 D5:0.5 B4:0.5 R:1", "R:2 F#5:0.25 F#5:0.25 A5:0.5 C#6:1"][i])
+            if i == 3: piro(b, 8)
+        else:
+            gtr(b, HALF[i % 2], HALF[(i + 1) % 2]); drum(b, "ride", fill=fill_at(i, L), crash_=i == 4, i=i); bline(b, *BV[i % 4]); chug(b, CH_S[i % 2]); fbchop(b, FBP[i % 4])
     elif n == "落ち":                                    # 落ち: ピアノと分散和音と16分の線。後半からライドとベース
         held(PIANO, b, 62, "R:0.5 ?:3.5,"); PNL.bar(b, f"{N(low_root(S.chords[b], 38))}:4,")
         garp(b, "0---2-1-3---4-2-" if i < 4 else "0-1-2-3-4-3-2-1-"); held(PAD, b, 62, "?:4")
@@ -251,6 +296,7 @@ for b in range(S.nb):
         if i == 0: RIS.bar(b, "D4:16")
         chug(b, CH_B[1] if i >= 2 else CH_B[0])
     elif n == "終わり":                                  # 終わり: 最初の動機に戻る。最後は全員で1拍めを打って鳴らしきる
+        if i == 4: piro(b, 8)
         if not last:
             gtr(b, HALF[i % 2], HALF[(i + 1) % 2]); drum(b, "half", fill="lin4" if i == L - 2 else None, crash_=i == 0, i=i); bline(b, *BV[i % 4]); held(PAD, b, 64, "?:4")
         else:
@@ -275,7 +321,8 @@ js.setdefault("drumMix", {}).setdefault("kick", {})["level"] = 0.85
 # ミックスダウン（dB）: c1 のサビ2・A1 を mixdown.py --json で測った。
 #   ベースがドラムより -7.7dB（サビ）／-4.6dB（A）で小さい → +5（アンプを通るので効きは半分ほど）。
 #   ギターの低中域がベースより +10dB 以上でこもる → 左右とも -3。広がり -2。主役はサビで伴奏の中域より +3.5dB なのでそのまま
-MIXDB = {"指弾き": 5, "Lギター": -3, "Rギター": -3, "うしろの広がり": -2, "主役（": 3, "下支え": -7, "（刻み）": 1}   # c3: 主役 +3（旋律を強く）
+MIXDB = {"指弾き": 5, "Lギター": -3, "Rギター": -3, "うしろの広がり": -2, "主役（": 0, "下支え": -7, "（刻み）": 1,
+         "KFB の和音": 6, "プラック": 6, "チョップ": 6}   # c5: KFB の音が主役より 12dB 小さく聞こえにくかった → +6。主役は伴奏より +13dB と強すぎたので +3 をやめる   # c3: 主役 +3（旋律を強く）
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():
         if k_ in p_["role"]: p_["gainDb"] = round(p_.get("gainDb", 0) + v_, 2)

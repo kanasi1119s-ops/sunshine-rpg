@@ -116,7 +116,7 @@ def group_of(p, star_words):
     if i in DRUMS or p["notes"].startswith("g:"): return "drums"
     if i in ("bass", "slap", "sub808"): return "bass"
     if any(w in r for w in star_words): return "lead"
-    for k, ws in (("leadguitar", ("リードギター",)), ("guitar_wall", ("壁", "Lギター", "Rギター")), ("piano", ("ピアノ",)), ("bell", ("鈴", "オルゴール", "ベル"))):
+    for k, ws in (("leadguitar", ("リードギター",)), ("kfb", ("KFB", "チョップ", "プラック")), ("guitar_wall", ("壁", "Lギター", "Rギター")), ("piano", ("ピアノ",)), ("bell", ("鈴", "オルゴール", "ベル"))):
         if any(w in r for w in ws):
             return "guitar_clean" if k == "guitar_wall" and "クリーン" in r else k
     return "pad_fx"
