@@ -256,6 +256,8 @@ for b in range(S.nb):
     if VOCAL and n in LYR and i < len(LYR[n]):                                         # テトは1オクターブ下（元の打ち込みの歌と同じ高さ）
         # v3vo（人間「テトの声が聞きにくい」）: 歌の楽な音域は B3〜E5。B3 より下（A3）は声が弱くなるので、その音だけ1オクターブ上で歌う
         ln = " ".join(x if x.startswith("R") else f"{N((lambda m: m + 12 if m < 59 else m)(midi(x.split(':')[0]) - 12))}:{x.split(':', 1)[1]}" for x in mline.split())
+        if _os.environ.get("VOCT") == "-12":            # 2026-12-06 人間「テトさん1オクターブ下げよう」→ 歌だけ1オクターブ下（リードはそのまま）
+            ln = " ".join(x if x.startswith("R") else f"{N(midi(x.split(':')[0]) - 12)}:{x.split(':', 1)[1]}" for x in ln.split())
         V.bar(b, ln); LY.bar(b, ln, LYR[n][i])
     if n == "前奏":                                       # ドラムだけ2小節（スネアで押し上げる）→ 全員が頭で入る
         if i == 0: put_bar(D, b, dict(k="X.......X.......", s="....x.......x.x.", h="x.x.x.x.x.x.x.x.", t=NO, c=NO))
