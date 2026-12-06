@@ -118,6 +118,15 @@ def score(j):
     sc += 2.0 if wordok[j] else -4.0
     return sc
 lines = []; k = 0
+# 2026-12-06: 歌詞の行を台本どおりに切る（MV_TEXTLINES に1行1句のかなを書いたファイル）。音の数＝かなの数（拗音は1つ）で順に切る。
+#   自動の切り方だと、旋律の休みが句の途中にある曲（眠れない辞書）で「あおいま／どべ」のように言葉の途中で切れるため
+if os.environ.get("MV_TEXTLINES"):
+    _SM = set("ゃゅょぁぃぅぇぉャュョァィゥェォ")
+    for _t in open(os.environ["MV_TEXTLINES"], encoding="utf-8").read().split():
+        _n = sum(1 for c in _t if c not in _SM)
+        if k < len(notes): lines.append(notes[k:k + _n]); k += _n
+    if k < len(notes): print("注意: 台本の行より音が多い", len(notes) - k); lines.append(notes[k:])
+    k = len(notes)
 while k < len(notes):
     chars = 0; j = k; best = None
     while j < len(notes):
