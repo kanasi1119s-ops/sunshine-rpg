@@ -94,8 +94,18 @@ GLK = S.track("グロッケン（8分のアルペジオ）", "lead", patch="kfbG
 SAW = [S.track(f"しゃくって開くスーパーソウ{i + 1}", "pad", patch="kfbSupersawWide", volume=0.02, pan=(-0.5, 0.5, 0.0, -0.25)[i], reverb=0.2, duck=DUCK, fx=rack_supersaw(200, 4400)) for i in range(4)]
 CHOP = S.track("声のチョップ（ドロップの旋律）", "lead", patch="kfbChopAh", volume=0.045, pan=0.1, reverb=0.25, fx=[LP(5400), DL(0.5, 0.14, 0.22)])
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.024, pan=0, reverb=0.3)
+# v5（人間「1025にシンセの追加、盛り上がるようなFX追加しましょう」）: シンセ2種と、盛り上げる FX 5種を足した
+BRS = [S.track(f"シンセのブラス（裏の短い打ち）{i + 1}", "lead", patch="kfbSynthBrass", volume=0.028, pan=(-0.35, 0.35, 0.0)[i], reverb=0.15, fx=[HP(200), LP(4800)]) for i in range(3)]
+CTR = S.track("対旋律のシンセ（幻想的なベル）", "lead", patch="kfbOdinEtherealBells", volume=0.026, pan=-0.2, reverb=0.4, fx=[LP(5200), DL(0.75, 0.2, 0.3)])
+REV = S.track("FX: 逆回しのふくらみ（サビへ吸いこむ）", "guitar", patch="kfbReverseSwell", volume=0.035, pan=0, reverb=0.3, modulate=False)
+CYR = S.track("FX: シンバルの逆回し", "pad", patch="cymbalFx", volume=0.05, pan=0.0)
+DIVE = S.track("FX: 下がっていく音（サビのあと）", "pad", patch="kfbFilterDive", volume=0.03, pan=0.0, reverb=0.35)
+SPK = S.track("FX: きらきら", "lead", patch="kawaiiFx", volume=0.022, pan=0.2, reverb=0.3, modulate=False)
 IMP = S.track("インパクト", "impactHit", volume=0.045, pan=0.0, reverb=0.4)
 
+def held(trs, b, c, s):
+    v = sorted(voice(S.chords[b], c, len(trs)))
+    for j, t in enumerate(trs): t.bar(b, s.replace("?", N(v[j])))
 def simple(ch):
     m = _re.match(r"([A-G][#b]?)(.*)", ch.split("/")[0]); r, rest = m[1], m[2]
     return r + ("sus4" if "sus4" in rest else "m" if (rest.startswith("m") and not rest.startswith("maj")) else "")
@@ -165,23 +175,36 @@ for b in range(S.nb):
     elif kd == "pre":                                    # B: 左右の歪みギターが入る。グロッケンのアルペジオも加わる
         gtr(b, G8[i % 4], G8R[i % 4]); bass(b, "8"); glk(b); plk(b)
         drum(b, "push", fill="lin8" if last else None, crash_=i == 0, i=i)
+        if i >= 4: held(BRS, b, 67, "R:0.5 ?:0.25 R:0.75 ?:0.25 R:0.75 ?:0.25 R:0.75 ?:0.25 R:0.25")     # 後半からブラスが裏で押す
+        if i == L - 2: RIS.bar(b, "D4:8")
+        if last: REV.bar(b, "R:2 C4:2"); CYR.bar(b, "R:1 C4:3")
     elif kd == "chorus":                                 # サビ: 全部のアルペジオ＋歪みギター＋しゃくって開くスーパーソウ。4小節ごとにピロピロピロピーン
         gtr(b, G8[i % 4], G8R[i % 4]); bass(b, "8"); scoop_chords(S, SAW, b, ("X-------x-----x-", "X-----x-X-------")[i % 2], 60)
         narp(b, ARP[i % 4]); glk(b)
         if i % 4 == 3: piro(b)
         else: plk(b)
         drum(b, "rock", fill=("lin8" if i % 8 == 7 else None), crash_=i % 8 == 0, i=i)
-        if i == 0 and n == "サビ3": IMP.bar(b, "C2:4")
+        if i % 8 == 0: IMP.bar(b, "C2:4")                                                   # サビの頭ごとにインパクト
+        if i % 2 == 1: held(BRS, b, 67, "R:0.5 ?:0.25 R:1.25 ?:0.25 R:0.25 ?:0.5 R:1")      # ブラスの短い打ち（2小節に1回）
+        if n != "サビ1": CTR.bar(b, " ".join(f"{N(x)}:2" for x in sorted(voice(S.chords[b], 79, 3))[-1:] * 2))   # サビ2・3は高い対旋律がのびる
+        if i % 8 == 3: SPK.bar(b, "R:3 D4:1")
+        if i % 8 == 7: REV.bar(b, "R:2 C4:2")
     elif kd == "solo":                                   # 間奏: クリーンギターの分散和音とグロッケンのアルペジオが前に
+        if i == 0: DIVE.bar(b, "C4:4")
         narp(b, ARP[(i + 2) % 4]); glk(b, 79); bass(b, "a"); drum(b, "ride", fill="lin4" if last else None, i=i)
     elif kd == "drop":                                   # ドロップ: 半分の速さ。声のチョップがサビの旋律を歌い、スーパーソウを刻み、歪みギターは頭だけ
         CHOP.bar(b, (M_C + M_C2)[i]); scoop_chords(S, SAW, b, ("x.xx.x.xx.x.xx.x", "x.xx.x.xx.xx.x.x")[i % 2], 60, scoop=False)
         gtr(b, HIT[i % 2], HIT[i % 2]); SUB.bar(b, f"{N(low_root(S.chords[b], 24))}:4"); plk(b, 76)
         drum(b, "half", crash_=i == 0, i=i)
-        if i == 0: IMP.bar(b, "C2:4")
+        if i == 0: IMP.bar(b, "C2:4"); DIVE.bar(b, "C4:4")
+        if i >= 6: held(BRS, b, 67, "?:0.5! R:1.5 ?:0.25 R:0.25 ?:0.25 R:1.25")
+        if i == L - 1: RIS.bar(b, "R:2 D4:2")
     elif kd == "bridge":                                 # 落ち: クリーンギターとグロッケンのアルペジオ（後半は矩形波も）。最後の1拍は全員休み
         narp(b, ARP[i % 4]); glk(b, 79)
         if i >= 4: plk(b)
+        if i == 0: DIVE.bar(b, "C4:4")
+        if i == L - 2: RIS.bar(b, "D4:8")
+        if last: REV.bar(b, "R:2 C4:2"); CYR.bar(b, "R:1 C4:3")
         if last: RIS.bar(b, "D4:4")
     elif kd == "outro":                                  # 終わり: アルペジオが1つずつ抜けて、クリーンギターの分散和音だけが残る
         narp(b, ARP[i % 4])
@@ -213,6 +236,7 @@ js = load(path); js["human"] = 0.3; js["guitarWobble"] = False; js["swing16"] = 
 # ミックスダウン（dB）: v1（7.56）のサビ1を測った: 主役が伴奏の中域より -11.5dB で歪みギターに埋もれる・和音の低中域がベースより +14.5dB・高い所が +8.7dB 出すぎ
 #   → 主役 +5、左右の歪みギター -4 さらに（-8）。測り直すと主役の中域がまだ -4dB・低中域 +12.5 → 主役 +8・ギター -10・ギターは 150Hz より下を切る、アルペジオのシンセ -2、スーパーソウ -2、ベース +1、ハイハットとシンバル -3。前奏（-15dB）と落ち（-29dB）は大きく
 MIXDB = {"Lギター": -10, "Rギター": -10, "主役（": 8, "プラック": -2, "グロッケン": -2, "スーパーソウ": -2, "指弾き": 1, "ハイハット": -6, "シンバル": -6, "クリーンギター": 5}
+# v5: 足したシンセと FX は測ってから決める
 # v3: v2（7.84）でも前奏が本体より -19.6dB・落ち -34dB（クリーンギターだけだと小さい）・高い所が +13.5dB → クリーンギター +5、ハイハットとシンバルをさらに -3、アルペジオのシンセの上を丸める
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
 for p_ in js["parts"]:
