@@ -85,13 +85,15 @@ def dr(b, kind, crash=False, fill=None):
 
 for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1; ch = S.chords[b]
-    if n == "初雪":                                       # 1拍めで全員。旋律はいきなり下から1オクターブ跳ね上がる（頭から心をつかむ）
-        put(LEAD, b, HOOK[0]); put(BOXL, b, up(HOOK[0])); held(STAB, b, 67, "?:1! R:3"); held(SAW, b, 67, "?:4")
-        SUB.bar(b, f"{N(broot(ch))}:2! R:2"); dr(b, "hit", crash=True); IMP.bar(b, "C2:4")
-        GLK.bar(b, "R:2 D6:0.25 G6:0.25 B6:0.25 D7:0.25 F#7:1"); REV.bar(b, "R:3 C4:1")
+    if n == "初雪":                                       # 2026-12-06 人間「始まり方こないだ作った曲と全く同じだから変えて」→ 1拍めの全員の爆発をやめた
+        # 新しい始まり方（この曲だけ）: 声のかけらだけが「ア・ア・ア・ア」と16分でどもり（スタッター）、拍ごとに1オクターブずつ跳ねる
+        #   D5 ×4 → D6 ×4 → D5・D6 のジグザグ → 4拍めは半拍の無音（息をのむ）と逆回し → 2小節めの頭でフックと全員が入る
+        CHOP.bar(b, " ".join(["D5:0.25"] * 4 + ["D6:0.25"] * 4 + ["D5:0.25", "D6:0.25", "D5:0.25", "D6:0.25'"] + ["R:0.5", "A5:0.25'", "R:0.25"]))
+        REV.bar(b, "R:2 C4:2"); SUB.bar(b, f"R:3.5 {N(broot(ch))}:0.5")
     elif n == "舞う":                                     # 雪が舞う: フック。下はオクターブで上がり下がりするサブベース
-        put(LEAD, b, HOOK[(i + 1) % 4] if i < 3 else HOOK[0]); chords(POW, b, ("x..x..x.x..x.x..", "x.x..x..x.x..x..")[i % 2], 67); bass(b, "glide")
+        put(LEAD, b, HOOK[i]); chords(POW, b, ("x..x..x.x..x.x..", "x.x..x..x.x..x..")[i % 2], 67); bass(b, "glide")
         dr(b, "sway", crash=i == 0, fill="roll" if last else None)
+        if i == 0: put(BOXL, b, up(HOOK[0])); held(STAB, b, 67, "?:1! R:3"); IMP.bar(b, "C2:4")          # 2小節めの頭で全員が入る
         if i % 2 == 1: chop(b)
         if i == 0: WCH.bar(b, "C#5:4")
         if last: arp(b, "xxxxxxxx........")
@@ -126,7 +128,7 @@ S.desc = ("仮: インスト。Kawaii future bass・144・ト長調・ちょう�
           "オクターブで上がり下がりするフック → つららが落ちる（グロッケンが2オクターブ一気に落ちる）→ 吹雪（2オクターブの跳躍）→ 白い息 → 手のひらで溶ける。自作")
 V = Voice(S, vol=0.1, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
-post(sys.argv[1], S, False, "clear", gains={"初雪": 0.8, "舞う": 0.7, "つらら": 1.2, "吹雪": 1.3, "白い息": 1.0, "溶ける": 1.4},
+post(sys.argv[1], S, False, "clear", gains={"初雪": 1.6, "舞う": 0.7, "つらら": 1.2, "吹雪": 1.3, "白い息": 1.0, "溶ける": 1.4},
      swing=0.0, feel="tight", human=0.2, kick=0.95)
 import json as _jj; _js = _jj.load(open(sys.argv[1]))
 _js["parts"] = [p_ for p_ in _js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
