@@ -83,7 +83,7 @@ HP = lambda f: {"type": "filter", "kind": "highpass", "freq": f, "q": 0.7}
 LEAD = S.track("主役（夢のようなKFBのリード）", "lead", patch="kfbDreamLead", volume=0.075, pan=0.0, reverb=0.24, fx=[LP(5000), {"type": "pingpong", "beats": 0.75, "mix": 0.14, "feedback": 0.24}])
 EP = [S.track(f"ガラスのピアノ（和音）{i + 1}", "keys", patch="kfbGlassEp", volume=0.06, pan=(-0.3, -0.1, 0.1, 0.3)[i], reverb=0.24, duck=0.12, fx=[HP(260), LP(6000)]) for i in range(4)]
 SAWC = [S.track(f"こもった和音（スーパーソウ）{i + 1}", "lead", patch="kfbSupersawWide", volume=0.05, pan=(-0.4, 0, 0.4)[i], reverb=0.25, duck=0.15, fx=rack_supersaw(260, 1500, wide=0.4)) for i in range(3)]
-SAWO = [S.track(f"開いた和音（スーパーソウ）{i + 1}", "lead", patch="kfbSupersawWide", volume=0.05, pan=(-0.5, 0, 0.5, -0.25, 0.25)[i], reverb=0.2, duck=0.15, fx=rack_supersaw(260, 4300, wide=0.5)) for i in range(5)]
+SAWO = [S.track(f"開いた和音（スーパーソウ）{i + 1}", "lead", patch="kfbSupersawWide", volume=0.05, pan=(-0.5, 0, 0.5, -0.25, 0.25)[i], reverb=0.2, duck=0.15, fx=rack_supersaw(260, 3600, wide=0.5)) for i in range(5)]
 GLS = S.track("高いシンセ（ガラスのはじく音・B5）", "lead", patch="glassPluck", volume=0.05, pan=0.2, reverb=0.35, fx=[LP(6500), {"type": "pingpong", "beats": 0.75, "mix": 0.25, "feedback": 0.32}])
 PLK = S.track("矩形波のプラック（ピロピロピーン）", "lead", patch="kfbSquarePluck", volume=0.03, pan=-0.25, reverb=0.2, fx=[LP(4000), {"type": "pingpong", "beats": 0.75, "mix": 0.3, "feedback": 0.38}])
 CHOP = S.track("声のようなチョップ", "lead", patch="kfbChopAh", volume=0.028, pan=0.15, reverb=0.3, fx=[LP(3800), {"type": "pingpong", "beats": 0.5, "mix": 0.2, "feedback": 0.25}])
@@ -132,6 +132,14 @@ def sub(b, pat):
     SUB.bar(b, " ".join(out))
 EPP = {"slow": "X-------x-------", "lilt": "X--x--x---x--x--", "push": "X-----x-X-----x-"}
 CHP = ("X-xx-x-xX-x-xx-x", "X-xx-x-xX-x-x-xx", "X-x-xx-xX-xx-x-x", "X-xx-x-xX---X-X-")     # サビとドロップの16分の切り刻み（4種を回す）
+# 決め: k2〜k7 は 7.2〜7.47 で変わらなかった（人間「何回もやっても変わらないなら完成でいい」）。いちばん高い k2 の形に戻して完成にする
+# k7: k6 は 7.46（主役の音色では変わらない）→ 夢のリードに戻し、ドラムを元の版と同じ electro に（KFB の見本の曲でも使った）
+# k6: k5 は 7.2 と下がったのでガラスのピアノに戻す。主役の音色を、元の版（8.07）の「はずむポップなシンセ」に戻して比べる
+# k5: k4 は 7.45。和音の鍵盤を、元の版（8.07）と同じ録音の鍵盤に戻す（KFB でもピアノの和音はよく使う。シンセの重ねすぎで点が伸びない）
+# k4: k3 は 7.41 と下がったので k2 に戻し、サビの開いた和音を +2dB（見本: 和音は主役の 6〜7dB 下で、厚みが KFB の顔）
+# k3: k2 は 7.47（サビ 7.27・7.14）。主役 -2dB、ハイハットを -2dB と16分の連打をやめて、サビの耳あたりをやわらかく
+# k2: サビは k1（7.38点。サビだけ測ると 7.13・6.85 といちばん低い）で刻みが細かすぎた。見本どおり「のばす和音が土台」にし、刻みは小節の後ろだけ
+CHS = ("X-------x-----x-", "X-------x--x-x--", "X-------x-----x-", "X-----x-X---X-x-")
 GR_ = {"soft": [dict(k="X.........X.....", s="........x.......", h="x...x...x...x..."), dict(k="X.....X...X.....", s="........x.......", h="x...x...x.x.x...")],
        "kfb": [dict(k="X.....X...X.....", s="....X.......X...", h="x.x.x.x.x.x.xxxx"), dict(k="X.....X.X.....x.", s="....X.......X...", h="x.x.x.x.x.xxx.x.")],
        "light": [dict(k="X.......X.......", s="....x.......x...", h="..x...x...x...x."), dict(k="X.......X.......", s="....x.......x..x", h="..x...x...x...xx")]}
@@ -157,7 +165,7 @@ for b in range(S.nb):
         if last: piro(b, 8, 8); TFX.bar(b, "R:2 C4:2")
         if i == L - 2: RIS.bar(b, "D4:8")
     elif kd == "chorus":                                  # サビ: 開いた和音を16分で切り刻む・サブベース・声のチョップが答える
-        chord_pat(SAWO, b, CHP[i % 4], 62); held(PAD, b, 66, "?:4"); chord_pat(EP, b, "X-------x-------", 64)
+        chord_pat(SAWO, b, CHS[i % 4], 62); held(PAD, b, 66, "?:4"); chord_pat(EP, b, "X-------x-------", 64)
         sub(b, "x-----x---x-----"); drum(b, "kfb", i, crash_=i % 8 == 0, roll=i % 8 == 7)
         if i % 4 == 1: CHOP.bar(b, "R:3 " + " ".join(f"{N(m)}:0.5" for m in sorted(voice(S.chords[b].split('|')[0], 76, 2), reverse=True)))
         if i % 4 == 3: GLS.bar(b, "R:2 B5:0.5, B5:0.75 R:0.75")                     # サビの切れ目で B5 が2回
