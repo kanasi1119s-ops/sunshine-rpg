@@ -344,3 +344,19 @@ SONGS["PO11"] = dict(
     gp={}, srcw=dict(scene=3, line=1, print=2, sticker=1), seed=1111, first={"海の底": ("scene", "all"), "光る石板": ("print", "frame"), "出航": ("line", "face")},
     slow=("海の底", "沈んだ王国", "水平線"), tint=((10, 40, 50), (225, 245, 248)), tintname="DEEP SEA", wfx="bubbles", log="blocks", roll="roll", mix="radar", bot="waterfall", trans="fade",
     bgpat="v", box="round", label="fill", wordfont="sans", wordpos=0.56, wclock=clock(4, 30, 3), monop=0.1, mosp=0.1, tintp=0.5, flashbg=(236, 250, 252))
+
+# ===== 2026-12-06 人間「れいかのインスタ用動画を作成しましょう」（零下のきらめき・キュートコア版 c5）=====
+SONGS["PO14"] = dict(
+    mp3="/mnt/user-data/outputs/零下のきらめき（仮）キュートコア版・30秒.mp3", json=VB + "po14c-reika-c5.json", title_en="SPARKLE BELOW ZERO", title_jp="零下のきらめき",
+    tech="KAWAII FUTURE BASS × CUTECORE  ·  152 BPM (HALF-TIME)  ·  A♭ MAJOR (maj9 · maj7#11 · ♭VII)  ·  TOY PIANO / BITCRUSH / 808  ·  NO VOCALS",
+    main=("主役（かわいい矩形波のリード）",), ans=("声のチョップ（主役への答え）",), sp=("つぶれたスネア（ビットクラッシュ）",), mainname="SQUARE",
+    en={"沈む": "SINKING", "きらめく街": "GLITTER TOWN", "凍る": "FREEZE", "ひび割れる": "CRACK", "雪けむり": "SNOW SMOKE", "着地": "LANDING"},
+    word={"沈む": "@しずむ", "きらめく街": "@きらきら", "凍る": "-20°", "ひび割れる": "crack", "雪けむり": "@ゆき", "着地": "@ただいま"},
+    fxsec={"沈む": 0.6, "きらめく街": 0.8, "凍る": 0.3, "ひび割れる": 1.0, "雪けむり": 1.0, "着地": 0.5},
+    warmsec={"雪けむり": 0.5},
+    pal=dict(page=(242, 247, 253), acc=(70, 140, 220), hot=(240, 100, 170), ans=(150, 130, 230), soft=(224, 236, 250), flash=(240, 248, 255)),
+    layout="D", mirror=False, labels=dict(WIN="WINDOW / BELOW ZERO", G1="THERMOMETER", G2="SNOW CRYSTAL", G3="ICE SHEET", LOG="FROST LOG / 30 SEC", ROLL="SQUARE / VOICE CHOP", BOT="SCOPE / SNOW"),
+    gadgets=("reika_thermo", "reika_flake", "reika_ice"),
+    gp={}, srcw=dict(scene=2, line=2, print=1, sticker=2), seed=1414, first={"沈む": ("scene", "all"), "凍る": ("line", "face"), "雪けむり": ("sticker", "all")},
+    slow=("凍る",), tint=((20, 34, 70), (232, 242, 255)), tintname="FROST", wfx="snow", log="bars", roll="scatter", mix="cols", bot="radial", trans="slice",
+    bgpat="diag", box="cut", label="fill", wordfont="sans", wordpos=0.57, wclock=clock(22, 14, 0), monop=0.1, mosp=0.1, tintp=0.5, flashbg=(240, 248, 255))

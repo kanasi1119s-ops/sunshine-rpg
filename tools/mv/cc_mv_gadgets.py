@@ -755,6 +755,58 @@ def atl_tablet(im, d, b, X):
         d.text((x0 + 20 + gw * (q % cols) + gw / 2, y0 + 16 + gh * (q // cols) + gh / 2), glyph[q], font=X.f("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 30), fill=c, anchor="mm")
     txt(d, X, (b[0] + 24, b[3] - 30), f"GLYPHS {min(k, cols * rows):2d}/{cols * rows}", 13)
 
+# ===== PO14「零下のきらめき」キュートコア版（2026-12-06 人間「れいかのインスタ用動画を作成しましょう」）=====
+def reika_thermo(im, d, b, X):
+    """温度計: 曲が進むほど冷えていく（-2℃ → 凍るで -20℃）。ドロップからは目もりがきらめく。主旋律の音で目もりに霜の点が付く"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cx = (x0 + x1) / 2
+    k = secidx(X, "凍る"); tf = X.SEC_T[k] if k >= 0 else X.DUR * 0.5
+    temp = -2 - 18 * min(1.0, t / max(1.0, tf)) if not after(X, "着地") else -20 + 6 * min(1.0, (t - X.SEC_T[secidx(X, "着地")]) / 2.0)
+    top, bot = y0 + 20, y1 - 110; d.rounded_rectangle((cx - 22, top, cx + 22, bot), 22, fill=(230, 240, 252), outline=P["ink"], width=3)
+    d.ellipse((cx - 44, bot - 20, cx + 44, bot + 68), fill=(90, 160, 235), outline=P["ink"], width=3)
+    frac = (temp + 25) / 30; yy = bot - (bot - top) * frac; d.rectangle((cx - 12, yy, cx + 12, bot + 10), fill=(90, 160, 235))
+    for q in range(7):
+        v = 5 - 5 * q; ty = bot - (bot - top) * (v + 25) / 30
+        d.line((cx + 26, ty, cx + 44, ty), fill=P["ink"], width=2); txt(d, X, (cx + 50, ty - 8), f"{v:+d}", 13)
+    for j in range(max(0, X.count(X.EVM, t) - 12), X.count(X.EVM, t)):
+        age = t - X.EVM[j]
+        if age < 0.8:
+            fy = top + (bot - top) * ((j * 0.37) % 1); a = 1 - age / 0.8; r = 4 + 6 * a
+            d.ellipse((cx - 70 - r, fy - r, cx - 70 + r, fy + r), outline=X.lerp((255, 255, 255), P["acc"], a), width=2)
+    txt(d, X, (b[0] + 24, b[3] - 30), f"{temp:+5.1f} °C" + ("  FREEZE" if after(X, "凍る") and not after(X, "雪けむり") else ""), 14, P["hot"] if temp < -15 else P["ink"], bold=True)
+def reika_flake(im, d, b, X):
+    """雪の結晶: 主旋律の音ごとに、6本の枝が1段ずつのびる。声のチョップが答えると、小さな結晶がまわりにひとつ生まれる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cx, cy = (x0 + x1) / 2 - 60, (y0 + y1 - 40) / 2; R = min(x1 - x0, y1 - y0 - 40) * 0.46
+    k = X.count(X.EVM, t); grow = min(1.0, k / 40); e = X.env(X.EVM, t, 0.3); rot = t * 0.15
+    for q in range(6):
+        a = rot + q * math.pi / 3; L = R * (0.25 + 0.75 * grow); ex, ey = cx + L * math.cos(a), cy + L * math.sin(a)
+        d.line((cx, cy, ex, ey), fill=X.lerp(P["acc"], (255, 255, 255), 0.3 * e), width=4)
+        for s_ in (0.45, 0.7):
+            if grow > s_ - 0.2:
+                bx, by = cx + L * s_ * math.cos(a), cy + L * s_ * math.sin(a); bl = L * 0.22
+                for sgn in (-1, 1): d.line((bx, by, bx + bl * math.cos(a + sgn * 0.8), by + bl * math.sin(a + sgn * 0.8)), fill=P["acc"], width=3)
+    d.ellipse((cx - 8, cy - 8, cx + 8, cy + 8), fill=P["hot"])
+    for j in range(min(X.count(X.EVA, t), 8)):
+        sx, sy = x1 - 110 + 50 * (j % 2), y0 + 10 + 34 * (j // 2); r = 12
+        for q in range(3):
+            a = q * math.pi / 3; d.line((sx - r * math.cos(a), sy - r * math.sin(a), sx + r * math.cos(a), sy + r * math.sin(a)), fill=P["ans"], width=2)
+    txt(d, X, (b[0] + 24, b[3] - 30), f"CRYSTAL {int(grow * 100):3d}%   ANSWERS {X.count(X.EVA, t):2d}", 13)
+def reika_ice(im, d, b, X):
+    """氷の板: 「ひび割れる」で、つぶれたスネアが鳴るたびにひびが1本ずつ走る。ドロップからは割れた氷のかけらが光る"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; d.rectangle((x0 + 10, y0 + 6, x1 - 10, y1 - 48), fill=(214, 232, 248), outline=P["ink"], width=3)
+    for q in range(5): d.line((x0 + 20 + q * 90, y0 + 14, x0 + 60 + q * 90, y0 + 30), fill=(255, 255, 255), width=2)
+    n = X.count(X.SPV, t); rng = np.random.default_rng(14); cx, cy = (x0 + x1) / 2, (y0 + y1 - 42) / 2
+    for j in range(n):
+        a = rng.uniform(0, 2 * math.pi); px, py = cx, cy
+        for s_ in range(4):
+            a += rng.uniform(-0.6, 0.6); L = rng.uniform(18, 40); nx_ = min(max(px + L * math.cos(a), x0 + 12), x1 - 12); ny_ = min(max(py + L * math.sin(a), y0 + 8), y1 - 50)
+            d.line((px, py, nx_, ny_), fill=X.lerp(P["hot"], (60, 90, 140), min(1.0, (t - X.SPV[j]) / 0.6)), width=2); px, py = nx_, ny_
+    if after(X, "雪けむり"):
+        e = X.env(X.EVM, t, 0.4)
+        for j in range(10):
+            sx, sy = x0 + 30 + (j * 47) % (x1 - x0 - 60), y0 + 20 + (j * 29) % (y1 - y0 - 80)
+            d.polygon([(sx, sy - 6), (sx + 5, sy), (sx, sy + 6), (sx - 5, sy)], fill=X.lerp((255, 255, 255), P["acc"], e))
+    txt(d, X, (b[0] + 24, b[3] - 30), f"CRACKS {n:3d}" + ("   SHATTERED" if after(X, "雪けむり") else ""), 13, P["hot"] if n else P["ink"])
+
 GADGETS = dict(draftbox=draftbox, sendbtn=sendbtn, typespeed=typespeed, bowl=bowl, gauge=gauge, forecast=forecast, soapwand=soapwand, schoolclock=schoolclock, signal=signal, windkey=windkey, waltz6=waltz6, nightsky=nightsky,
                milk=milk, sweet=sweet, battery=battery, gear7=gear7, conveyor=conveyor, lamps=lamps, diary=diary, ecg=ecg, mailbox=mailbox, meteors=meteors, wishes=wishes,
                constellation=constellation, bell=bell, penguins=penguins, sirenwave=sirenwave, escapestaff=escapestaff, keyboard=keyboard, hideseek=hideseek,
@@ -762,4 +814,5 @@ GADGETS = dict(draftbox=draftbox, sendbtn=sendbtn, typespeed=typespeed, bowl=bow
                sodom_apple=sodom_apple, sodom_neon=sodom_neon, sodom_scent=sodom_scent,
                hito_eye=hito_eye, hito_watch=hito_watch, hito_heart=hito_heart, sakebu_mega=sakebu_mega, sakebu_meter=sakebu_meter, sakebu_type=sakebu_type,
                hanon_keys=hanon_keys, hanon_scale=hanon_scale, hanon_steps=hanon_steps,
-               atl_sonar=atl_sonar, atl_depth=atl_depth, atl_tablet=atl_tablet)
+               atl_sonar=atl_sonar, atl_depth=atl_depth, atl_tablet=atl_tablet,
+               reika_thermo=reika_thermo, reika_flake=reika_flake, reika_ice=reika_ice)

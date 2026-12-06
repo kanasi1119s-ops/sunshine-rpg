@@ -350,6 +350,11 @@ def overlay(im, n, t, beat):
         dd.line((60, 0, 60, h), fill=P["hot"] + (110,), width=2)
         for j in range(3):
             u = (t * 0.05 + j / 3) % 1; dd.text((80, h * u), "・" * int(6 + 10 * PL[j]), font=f(JPM, 18), fill=P["acc"] + (90,))
+    elif k == "snow":   # 2026-12-06 PO14: 降る雪。つぶれたスネア（ひび）の瞬間だけ、雪が一瞬横にふき飛ぶ
+        gust = env(SPV, t, 0.25) if len(SPV) else 0
+        for j in range(int(40 + 70 * v)):
+            u = (PL[j] + t * 0.05 * (0.6 + PS[j])) % 1; xx = (PX[j] * w + 40 * math.sin(t * 0.7 * PS[j] + j) + 160 * gust * PY[j]) % w; yy = h * u
+            r = 2 + 4 * PY[j]; dd.ellipse((xx - r, yy - r, xx + r, yy + r), fill=(255, 255, 255, int(150 + 90 * PL[j])))
     elif k == "stars":
         for j in range(60):
             a = int(120 + 120 * math.sin(t * 2 * PS[j] + j)); dd.point((PX[j] * w, PY[j] * h * 0.7), fill=(255, 255, 240, max(0, a)))
