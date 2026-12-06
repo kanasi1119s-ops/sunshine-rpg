@@ -88,8 +88,12 @@ SAW = [S.track(f"明るいスーパーソウ{i + 1}", "pad", patch="kfbSupersaw"
 BEL = S.track("きらめくベル（旋律の1オクターブ上）", "bell", patch="kfbBrightBells", volume=0.025, pan=0.2, reverb=0.3, fx=[LP(4800)])
 MRB = S.track("ラムネのビー玉（カラン）", "lead", patch="kfbFmBellPluck", volume=0.03, pan=0.35, reverb=0.35, fx=[LP(7000), DL(0.375, 0.25, 0.3)])
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.024, pan=0, reverb=0.3)
+BIG = [S.track(f"サビの頭の太い和音（盛大な一打）{i + 1}", "pad", patch="kfbSawStab", volume=0.03, pan=(-0.5, 0.5, 0.0, -0.25, 0.25)[i], reverb=0.35, fx=[HP(180), LP(5200)]) for i in range(5)]
 IMP = S.track("インパクト", "impactHit", volume=0.045, pan=0.0, reverb=0.4)
 
+def held(trs, b, c, s_):
+    v = sorted(voice(S.chords[b].split("|")[0], c, len(trs)))
+    for j, t in enumerate(trs): t.bar(b, s_.replace("?", N(v[j])))
 def root_of(b, half=0, lo=33):
     cs = S.chords[b].split("|"); return low_root(cs[min(half, len(cs) - 1)], lo)
 def lhand(b, kind):
@@ -140,22 +144,22 @@ for b in range(S.nb):
     elif n == "自転車":                                   # ＋ドラム（軽く）
         put(RHK, b, VM[i]); lhand(b, "eighth"); bass(b, "walk"); dr(b, "light", fill="4" if last else None)
         if i == 3: marble(b)
-    elif n in ("坂道", "B2"):                             # サビの前: 音の種類を1小節ごとに減らしていく（音量は下げない）。最後の2拍はシーンと無音
-        #   5小節め: 全員 → 6小節め: プラックが抜け、ハイハットが抜ける → 7小節め: ドラムが抜け、左手は8分に → 8小節め: ベースも抜け、右手と左手の2拍だけ → 無音
-        put(RHK, b, BM[i % 4] if i < 7 else "A5:1.5 G#5:0.5 R:2")
-        lhand(b, "sixteen" if i < 6 else ("eighth" if i == 6 else "hold2"))
+    elif n in ("坂道", "B2"):                             # v5（人間「減らして完全に音がきえて、盛大にサビが始まる」）: 音の種類を1小節ごとに減らし、最後の1小節はまるごと無音
+        #   5小節め: 全員 → 6小節め: プラックとハイハットが抜ける → 7小節め: ドラムとベースが抜け、鍵盤だけ → 8小節め: 完全に無音 → サビの1拍めで盛大に
+        if i < 7: put(RHK, b, BM[i % 4] if i < 6 else "A5:2 G#5:1 R:1"); lhand(b, "sixteen" if i < 5 else ("eighth" if i == 5 else "hold"))
         if i < 6: bass(b, "bounce")
-        elif i == 6: bass(b, "walk")
-        if i < 5: arp(b)
-        if i < 5: dr(b, "pop")
+        if i < 5: arp(b); dr(b, "pop")
         elif i == 5: D.set(b, "X.....X.X.......", "....X.......X...", NO)
+        elif i == 7: D.set(b, NO, NO, NO)
     elif n in ("海が見える", "サビ2", "花火"):            # サビ: 全部そろう。ベルが旋律の1オクターブ上を重ねる。花火は調を半音上げる
         line = (CM2 if n != "海が見える" else CM)[i % 8]
         put(RHK, b, line); put(BEL, b, " ".join(x if x.startswith("R") else _re.sub(r"(\d)(:)", lambda m: str(int(m[1]) + 1) + m[2], x, count=1) for x in line.split()))
         lhand(b, "sixteen"); bass(b, "bounce"); chords(b, ("x..x..x.x..x.x..", "x.x..x..x.x..x..")[i % 2]); arp(b, 79)
         dr(b, "pop" if i % 8 < 4 else "popb", crash=i % 8 == 0, fill="8" if i % 8 == 7 else None)
         if i % 8 == 7: marble(b, 3.5)
-        if i == 0: IMP.bar(b, "C2:4"); D.cym(b, "C2:4")                                    # 無音のあと、1拍めで全員といっしょにインパクトとクラッシュ
+        if i == 0:                                                                      # 無音のあと、1拍めで盛大に: インパクト・クラッシュ・太い和音の一打・ベルのかけ上がり
+            IMP.bar(b, "C2:4"); D.cym(b, "C2:4"); held(BIG, b, 62, "?:2! R:2")
+            v_ = sorted(voice(S.chords[b].split("|")[0], 84, 4)); MRB.bar(b, " ".join(f"{N(x)}:0.125" for x in v_) + f" {N(v_[-1] + 12)}:3.5")
         if n == "花火" and i >= 8: K2.bar(b, " ".join(f"{N(x)}:0.5" for x in (sorted(voice(S.chords[b].split('|')[0], 84, 4)) * 2)))
     elif n == "昼の街":                                   # ＋2台目の鍵盤のソロ（主役の右手は休み・左手は続ける）
         put(K2, b, SOLO[i % 4]); lhand(b, "sixteen"); bass(b, "bounce"); chords(b, "x.......x......."); dr(b, "ride", fill="4" if last else None)
@@ -168,12 +172,10 @@ for b in range(S.nb):
         put(RHK, b, RAIN[i % 4]); lhand(b, "hold" if i < 8 else "eighth"); bass(b, "hold")
         if i >= 10: dr(b, "half", fill="4" if last else None)
         if i in (3, 11): marble(b)
-    elif n == "夕焼け":                                   # 夕焼け → 花火の前: ここも音の種類を減らしていって、最後の2拍は無音
-        put(RHK, b, ["E5:2 F#5:2", "G#5:2 B5:2", "A5:2 C#6:2", "B5:2 E6:2", "F#6:2 E6:2", "D6:1 C#6:1 R:2"][i])
-        lhand(b, ("sixteen", "sixteen", "sixteen", "eighth", "eighth", "hold2")[i])
-        if i < 4: bass(b, "bounce" if i < 3 else "walk")
-        if i < 2: arp(b)
-        if i < 2: dr(b, "pop")
+    elif n == "夕焼け":                                   # 夕焼け → 花火の前: 音の種類を減らして、最後の1小節は完全に無音 → 花火のサビが盛大に始まる
+        if i < 5: put(RHK, b, ["E5:2 F#5:2", "G#5:2 B5:2", "A5:2 C#6:2", "B5:2 E6:2", "F#6:2 E6:1 R:1"][i]); lhand(b, ("sixteen", "sixteen", "eighth", "eighth", "hold")[i])
+        if i < 3: bass(b, "bounce" if i < 2 else "walk")
+        if i < 2: arp(b); dr(b, "pop")
         elif i == 2: D.set(b, "X.....X.X.......", "....X.......X...", NO)
     elif n == "また窓辺":                                 # また鍵盤1台だけ。最後はビー玉が1回だけ鳴る
         put(RHK, b, ["R:0.5 E5:0.5 C#5:0.5 E5:0.5 F#5:1 E5:1", "R:0.5 F#5:0.5 A5:0.5 F#5:0.5 E5:2", "C#5:1 B4:0.5 A4:0.5 E5:2", "A4:4"][i]); lhand(b, "hold")
