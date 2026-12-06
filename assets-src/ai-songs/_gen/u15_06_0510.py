@@ -198,11 +198,12 @@ _e = S.nb - 8                                    # フック2の頭
 for p_ in _js["parts"]:
     out_at = None
     if p_.get("instrument") in ("kick", "snare", "hihat", "crash", "ride", "openhat", "clap", "tom") or p_.get("notes", "").startswith("g:"): out_at = _e + 2
-    elif any(w in p_["role"] for w in ("サブベース", "うねるベース")): out_at = _e + 6
+    elif "うねるベース" in p_["role"]: out_at = _e + 4                     # v5: うねるベースは5小節めで抜けるので、その前の2小節で下げる
+    elif "サブベース" in p_["role"]: out_at = _e + 6
     elif any(w in p_["role"] for w in ("刻む和音", "高い声のチョップ")): out_at = _e + 7
     if out_at:
         g = list(p_.get("barGain", [1] * S.nb)) + [1] * S.nb; g = g[:S.nb]
-        for k_, f_ in ((out_at - 2, 0.8), (out_at - 1, 0.55)):
+        for k_, f_ in ((out_at - 3, 0.85), (out_at - 2, 0.65), (out_at - 1, 0.45)):
             if 0 <= k_ < S.nb: g[k_] = round(g[k_] * f_, 4)
         p_["barGain"] = g
 for p_ in _js["parts"]:

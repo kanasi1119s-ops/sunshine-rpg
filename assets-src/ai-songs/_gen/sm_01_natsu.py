@@ -98,6 +98,7 @@ def lhand(b, kind):
     for h, ch in enumerate(cs):
         L = 4 / len(cs); r = low_root(ch, 40); v = sorted(voice(ch, 57, 3))
         if kind == "hold": outs[0] += f" {N(r)}:{L:g}"; outs[1] += f" {N(v[0])}:{L / 2:g} {N(v[1])}:{L / 2:g}"
+        elif kind == "hold2": outs[0] += f" {N(r)}:{L / 2:g} R:{L / 2:g}"; outs[1] += f" {N(v[0])}:{L / 2:g} R:{L / 2:g}"
         elif kind == "eighth":
             outs[0] += f" {N(r)}:{L / 2:g} {N(r + 7)}:{L / 2:g}"
             seq = [v[0], v[1], v[2], v[1]] * 4; outs[1] += " " + " ".join(f"{N(seq[k])}:0.5" for k in range(int(L * 2)))
@@ -139,16 +140,20 @@ for b in range(S.nb):
     elif n == "自転車":                                   # ＋ドラム（軽く）
         put(RHK, b, VM[i]); lhand(b, "eighth"); bass(b, "walk"); dr(b, "light", fill="4" if last else None)
         if i == 3: marble(b)
-    elif n in ("坂道", "B2"):                             # ＋プラックの16分アルペジオ。左手は16分に
-        put(RHK, b, BM[i % 4]); lhand(b, "sixteen"); bass(b, "bounce"); arp(b); dr(b, "pop" if i < L - 1 else "popb", fill="8" if last else None)
-        if last: RIS.bar(b, "D4:4")
+    elif n in ("坂道", "B2"):                             # v3（人間「サビ前だんだん静かになって、シーンとしてからいっきにサビで盛り上がるように」）:
+        #   前半はプラックと16分の左手で押し、7小節めからドラム・アルペジオ・ベースが抜けていく。最後の小節は右手の2拍だけで、あとの2拍はシーンと無音
+        put(RHK, b, BM[i % 4] if i < 7 else "A5:1.5 G#5:0.5 R:2"); lhand(b, "sixteen" if i < 5 else ("eighth" if i == 5 else "hold") if i < 7 else "hold2")
+        if i < 6: bass(b, "bounce")
+        elif i == 6: bass(b, "hold")
+        if i < 5: arp(b)
+        if i < 6: dr(b, "pop", fill=None)
     elif n in ("海が見える", "サビ2", "花火"):            # サビ: 全部そろう。ベルが旋律の1オクターブ上を重ねる。花火は調を半音上げる
         line = (CM2 if n != "海が見える" else CM)[i % 8]
         put(RHK, b, line); put(BEL, b, " ".join(x if x.startswith("R") else _re.sub(r"(\d)(:)", lambda m: str(int(m[1]) + 1) + m[2], x, count=1) for x in line.split()))
         lhand(b, "sixteen"); bass(b, "bounce"); chords(b, ("x..x..x.x..x.x..", "x.x..x..x.x..x..")[i % 2]); arp(b, 79)
         dr(b, "pop" if i % 8 < 4 else "popb", crash=i % 8 == 0, fill="8" if i % 8 == 7 else None)
         if i % 8 == 7: marble(b, 3.5)
-        if i == 0: IMP.bar(b, "C2:4")
+        if i == 0: IMP.bar(b, "C2:4"); D.cym(b, "C2:4")                                    # 無音のあと、1拍めで全員といっしょにインパクトとクラッシュ
         if n == "花火" and i >= 8: K2.bar(b, " ".join(f"{N(x)}:0.5" for x in (sorted(voice(S.chords[b].split('|')[0], 84, 4)) * 2)))
     elif n == "昼の街":                                   # ＋2台目の鍵盤のソロ（主役の右手は休み・左手は続ける）
         put(K2, b, SOLO[i % 4]); lhand(b, "sixteen"); bass(b, "bounce"); chords(b, "x.......x......."); dr(b, "ride", fill="4" if last else None)
@@ -161,11 +166,11 @@ for b in range(S.nb):
         put(RHK, b, RAIN[i % 4]); lhand(b, "hold" if i < 8 else "eighth"); bass(b, "hold")
         if i >= 10: dr(b, "half", fill="4" if last else None)
         if i in (3, 11): marble(b)
-    elif n == "夕焼け":                                   # 夕焼け → 花火の前: 音が1つずつ戻ってきて上がっていく
-        put(RHK, b, ["E5:2 F#5:2", "G#5:2 B5:2", "A5:2 C#6:2", "B5:2 E6:2", "F#6:2 E6:2", "D6:1 C#6:1 B5:1 E6:1"][i]); lhand(b, "sixteen"); bass(b, "hold")
-        if i >= 2: arp(b)
-        D.set(b, "X...X...X...X...", ("x.......x.......", "x...x...x...x...", "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx", "xxxxxxxxxxxxxxxx", "xxxxxxxxxxxx....")[i], NO)
-        if i == 4: RIS.bar(b, "D4:8")
+    elif n == "夕焼け":                                   # 夕焼け → 花火の前: v3 でここも「だんだん静かになって、シーンとしてから」花火のサビへ
+        put(RHK, b, ["E5:2 F#5:2", "G#5:2 B5:2", "A5:2 C#6:2", "B5:2 E6:2", "F#6:2 E6:2", "D6:1 C#6:1 R:2"][i]); lhand(b, ("sixteen", "eighth", "eighth", "hold", "hold", "hold2")[i])
+        if i < 4: bass(b, "hold")
+        if i < 2: arp(b)
+        if i < 3: D.set(b, "X.......X.......", "....x.......x...", "x.x.x.x.x.x.x.x.")
     elif n == "また窓辺":                                 # また鍵盤1台だけ。最後はビー玉が1回だけ鳴る
         put(RHK, b, ["R:0.5 E5:0.5 C#5:0.5 E5:0.5 F#5:1 E5:1", "R:0.5 F#5:0.5 A5:0.5 F#5:0.5 E5:2", "C#5:1 B4:0.5 A4:0.5 E5:2", "A4:4"][i]); lhand(b, "hold")
         if i == 3: marble(b, 1.0)
@@ -184,6 +189,13 @@ _js["parts"] = [p_ for p_ in _js["parts"] if p_.get("notes", "").replace("R:", "
 # ミックスダウン（dB）: v1（8.28）のサビ1（33〜40小節）を測った: 主役の鍵盤 -23.6・ベース -25.9・ドラム -28.5・プラック -40.7・ベル -42.7・スーパーソウ -46.5。
 #   「だんだん音が増える」曲なのに、増えた音（プラック・ベル・スーパーソウ）が鍵盤より 17〜23dB 小さくて聞こえない → プラック +8・ベル +8・スーパーソウ +10、ベース -2.5。測り直すとベルの高い所が +11dB とがる → ベル +6 にして 4800Hz より上を丸める
 MIXDB = {"プラック": 8, "きらめくベル": 6, "明るいスーパーソウ": 10, "はずむベース": -2.5, "サブベース": -2.5}
+_pre = [b_ for b_ in range(S.nb) if S.scene_of(b_)[0] in ("坂道", "B2", "夕焼け")]
+for p_ in _js["parts"]:
+    g = (list(p_.get("barGain", [1] * S.nb)) + [1] * S.nb)[:S.nb]
+    for b_ in _pre:
+        n_, i_, L_, _k = S.scene_of(b_); back = L_ - 1 - i_
+        if back < 4: g[b_] = round(g[b_] * (0.85, 0.7, 0.55, 0.45)[3 - back], 4)
+    p_["barGain"] = g
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
 for p_ in _js["parts"]:
     for k_, v_ in MIXDB.items():

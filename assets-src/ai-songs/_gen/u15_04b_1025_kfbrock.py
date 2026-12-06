@@ -11,7 +11,7 @@ import os as _os, sys as _sys, random as _rnd, re as _re
 VOCAL = False
 
 S = Song("99", "u15-1025r", "1025（仮）アルペジオ KFB ロック版", "1025 (arpeggio KFB rock)", 142, 4, "C", "major", "Kawaii future bass × ロック（アルペジオが主役の伴奏・インスト）")
-S.kit = "crocell-punch"; S.flags = "--bass finger --ref-tone glossy-jrock " + S.flags + " --space room --space-wet 0.1"
+S.kit = "crocell-punch"; S.flags = "--bass finger " + (("--ref-tone " + _os.environ["REFTONE"] + " ") if _os.environ.get("REFTONE") else "") + S.flags   # v4: 参考の音 glossy-jrock を外して比べる（高い所が +12.5dB 出すぎるため） + " --space room --space-wet 0.1"
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.35
 
 VA = ["Fadd9", "Gsus4", "Am7", "Em7", "Fadd9", "Gsus4", "Cmaj7", "C"]
@@ -89,8 +89,8 @@ SL, SR = G2.Strummer(GL, S, 10251), G2.Strummer(GR, S, 10252)
 for _st in (SL, SR): _st.gap = 0.0
 BASS = S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "amp": "bassSplit", "ampDrive": 0.3})
 SUB = S.track("サブベース（ドロップ）", "bass", patch="kfbSub", volume=0.06, pan=0, duck=0.3)
-PLK = S.track("矩形波のプラック（16分のアルペジオ）", "lead", patch="kfbSquarePluck", volume=0.03, pan=0.32, reverb=0.2, fx=[LP(5200), DL(0.75, 0.26, 0.34)])
-GLK = S.track("グロッケン（8分のアルペジオ）", "lead", patch="kfbGlocken", volume=0.026, pan=-0.32, reverb=0.3, fx=[LP(5800), DL(0.5, 0.16, 0.22)])
+PLK = S.track("矩形波のプラック（16分のアルペジオ）", "lead", patch="kfbSquarePluck", volume=0.03, pan=0.32, reverb=0.2, fx=[LP(4200), DL(0.75, 0.26, 0.34)])
+GLK = S.track("グロッケン（8分のアルペジオ）", "lead", patch="kfbGlocken", volume=0.026, pan=-0.32, reverb=0.3, fx=[LP(4500), DL(0.5, 0.16, 0.22)])
 SAW = [S.track(f"しゃくって開くスーパーソウ{i + 1}", "pad", patch="kfbSupersawWide", volume=0.02, pan=(-0.5, 0.5, 0.0, -0.25)[i], reverb=0.2, duck=DUCK, fx=rack_supersaw(200, 4400)) for i in range(4)]
 CHOP = S.track("声のチョップ（ドロップの旋律）", "lead", patch="kfbChopAh", volume=0.045, pan=0.1, reverb=0.25, fx=[LP(5400), DL(0.5, 0.14, 0.22)])
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.024, pan=0, reverb=0.3)
@@ -155,7 +155,8 @@ for b in range(S.nb):
     LEAD.bar(b, phrase(MEL[n][i], MODE[kd], i))
     if n == "前奏":                                       # クリーンギターの分散和音だけ → 3小節めから矩形波のアルペジオ → 7小節めからドラムとベース
         narp(b, ARP[i % 4])
-        if i >= 2: plk(b)
+        plk(b)
+        if i >= 2: glk(b)
         if i >= 6: bass(b, "8"); drum(b, "light", fill="lin8" if last else None, i=i)
     elif kd == "verse":                                  # A: 分散和音・指弾きのベース・軽いロックのドラム（A2 はライド）。9小節めから矩形波のアルペジオ
         narp(b, ARP[i % 4]); bass(b, "a"); drum(b, "ride" if n == "A2" else "light", fill="lin4" if i % 8 == 7 else None, i=i)
@@ -178,8 +179,9 @@ for b in range(S.nb):
         gtr(b, HIT[i % 2], HIT[i % 2]); SUB.bar(b, f"{N(low_root(S.chords[b], 24))}:4"); plk(b, 76)
         drum(b, "half", crash_=i == 0, i=i)
         if i == 0: IMP.bar(b, "C2:4")
-    elif kd == "bridge":                                 # 落ち: クリーンギターとグロッケンのアルペジオだけ。最後の1拍は全員休み
+    elif kd == "bridge":                                 # 落ち: クリーンギターとグロッケンのアルペジオ（後半は矩形波も）。最後の1拍は全員休み
         narp(b, ARP[i % 4]); glk(b, 79)
+        if i >= 4: plk(b)
         if last: RIS.bar(b, "D4:4")
     elif kd == "outro":                                  # 終わり: アルペジオが1つずつ抜けて、クリーンギターの分散和音だけが残る
         narp(b, ARP[i % 4])
@@ -197,12 +199,21 @@ path = _sys.argv[1]
 js = load(path)
 for st in (SN, SL, SR): st.velocity(js)
 save(path, js)
-final_gain(path, {"前奏": 4.5, "A1": 1.6, "B1": 1.3, "サビ1": 1.4, "間奏": 1.7, "A2": 1.4, "B2": 1.35, "サビ2": 1.5, "ドロップ": 1.6, "落ち": 4.5, "サビ3": 1.6, "終わり": 1.8})
+final_gain(path, {"前奏": 3.0, "A1": 1.6, "B1": 1.3, "サビ1": 1.4, "間奏": 2.5, "A2": 1.4, "B2": 1.35, "サビ2": 1.5, "ドロップ": 1.6, "落ち": 3.0, "サビ3": 1.6, "終わり": 2.5})   # 値は dB（場面の変わり目で全体を大きく下げると、鳴りつづけるギターが急に小さくなるので控えめ）
 scene_gain(path, S, {"A1": 0.9, "B1": 1.0, "サビ1": 1.15, "A2": 0.95, "B2": 1.05, "サビ2": 1.2, "サビ3": 1.3, "終わり": 0.85}, only=lambda p: "主役" in p["role"])
+# v4: 前奏の最初の4秒が本体より -14.8dB → 前奏のアルペジオ（クリーンギター・矩形波・グロッケン）を、頭を大きく（2倍）して8小節かけてなめらかに元へ戻す
+js = load(path); _r = [2.0, 1.9, 1.75, 1.6, 1.45, 1.3, 1.15, 1.0]
+for p_ in js["parts"]:
+    if any(w in p_["role"] for w in ("クリーンギター", "プラック", "グロッケン")):
+        g = (list(p_.get("barGain", [1] * S.nb)) + [1] * S.nb)[:S.nb]
+        for k_ in range(8): g[k_] = round(min(2.0, g[k_] * _r[k_]), 4)
+        p_["barGain"] = g
+save(path, js)
 js = load(path); js["human"] = 0.3; js["guitarWobble"] = False; js["swing16"] = 0.0; js["grooveFeel"] = "tight"
 # ミックスダウン（dB）: v1（7.56）のサビ1を測った: 主役が伴奏の中域より -11.5dB で歪みギターに埋もれる・和音の低中域がベースより +14.5dB・高い所が +8.7dB 出すぎ
 #   → 主役 +5、左右の歪みギター -4 さらに（-8）。測り直すと主役の中域がまだ -4dB・低中域 +12.5 → 主役 +8・ギター -10・ギターは 150Hz より下を切る、アルペジオのシンセ -2、スーパーソウ -2、ベース +1、ハイハットとシンバル -3。前奏（-15dB）と落ち（-29dB）は大きく
-MIXDB = {"Lギター": -10, "Rギター": -10, "主役（": 8, "プラック": -2, "グロッケン": -2, "スーパーソウ": -2, "指弾き": 1, "ハイハット": -3, "シンバル": -3}
+MIXDB = {"Lギター": -10, "Rギター": -10, "主役（": 8, "プラック": -2, "グロッケン": -2, "スーパーソウ": -2, "指弾き": 1, "ハイハット": -6, "シンバル": -6, "クリーンギター": 5}
+# v3: v2（7.84）でも前奏が本体より -19.6dB・落ち -34dB（クリーンギターだけだと小さい）・高い所が +13.5dB → クリーンギター +5、ハイハットとシンバルをさらに -3、アルペジオのシンセの上を丸める
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():
