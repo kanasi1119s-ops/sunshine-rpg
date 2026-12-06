@@ -105,6 +105,9 @@ SPK = S.track("FX: きらきら", "lead", patch="kawaiiFx", volume=0.022, pan=0.
 #   付点8分でゆっくり跳ねるデジタルのマレット（やまびこつき）と、だんだん開いてふくらむスーパーソウにした
 DMA = S.track("前奏のシンセ（付点8分のデジタルマレット）", "lead", patch="kfbDigiMallet", volume=0.035, pan=0.25, reverb=0.3, fx=[LP(4600), DL(0.75, 0.3, 0.38)])
 SWL = [S.track(f"前奏のふくらむスーパーソウ{i + 1}", "pad", patch="kfbSupersawSwell", volume=0.018, pan=(-0.45, 0.45, 0.0)[i], reverb=0.35, fx=[HP(220), LP(4200)]) for i in range(3)]
+# v7（人間「シンセ空間系で」）: 前奏のシンセを空間系に。マレットをやめ、大きな響きのきらめくパッドと、長いやまびこで遠くへ消えていく幻想的なベルの単音
+SHM = [S.track(f"前奏の空間のパッド（きらめき）{i + 1}", "pad", patch="kfbShimmerPad", volume=0.02, pan=(-0.6, 0.6, 0.0)[i], reverb=0.65, fx=[HP(250), LP(5000)]) for i in range(3)]
+AIR = S.track("前奏の空間のベル（遠くへ消える）", "lead", patch="kfbOdinEtherealBells", volume=0.03, pan=0.3, reverb=0.6, fx=[LP(4800), DL(1.5, 0.4, 0.55)])
 IMP = S.track("インパクト", "impactHit", volume=0.045, pan=0.0, reverb=0.4)
 
 def held(trs, b, c, s):
@@ -169,7 +172,8 @@ for b in range(S.nb):
     LEAD.bar(b, phrase(MEL[n][i], MODE[kd], i))
     if n == "前奏":                                       # クリーンギターの分散和音だけ → 3小節めから矩形波のアルペジオ → 7小節めからドラムとベース
         narp(b, ARP[i % 4])
-        v_ = sorted(voice(S.chords[b], 76, 3)); DMA.bar(b, grid("x--x--x--x--x-x-", lambda q: v_[(q // 3) % 3]))      # 付点8分で、和音の3音をゆっくり回す
+        held(SHM, b, 67, "?:4")                                                                         # 大きく響くきらめくパッドが空間を作る
+        if i % 2 == 0: v_ = sorted(voice(S.chords[b], 79, 3)); AIR.bar(b, f"{N(v_[-1])}:1.5 R:1 {N(v_[1])}:1.5")   # 長いやまびこのベルが2小節に1回、遠くへ消える
         if i >= 4: held(SWL, b, 64, "?:4")
         if i >= 6: bass(b, "8"); drum(b, "light", fill="lin8" if last else None, i=i)
     elif kd == "verse":                                  # A: 分散和音・指弾きのベース・軽いロックのドラム（A2 はライド）。9小節めから矩形波のアルペジオ
@@ -231,7 +235,7 @@ scene_gain(path, S, {"A1": 0.9, "B1": 1.0, "サビ1": 1.15, "A2": 0.95, "B2": 1.
 # v4: 前奏の最初の4秒が本体より -14.8dB → 前奏のアルペジオ（クリーンギター・矩形波・グロッケン）を、頭を大きく（2倍）して8小節かけてなめらかに元へ戻す
 js = load(path); _r = [2.0, 1.9, 1.75, 1.6, 1.45, 1.3, 1.15, 1.0]
 for p_ in js["parts"]:
-    if any(w in p_["role"] for w in ("クリーンギター", "プラック", "グロッケン", "前奏のシンセ", "前奏のふくらむ")):
+    if any(w in p_["role"] for w in ("クリーンギター", "プラック", "グロッケン", "前奏の空間", "前奏のふくらむ")):
         g = (list(p_.get("barGain", [1] * S.nb)) + [1] * S.nb)[:S.nb]
         for k_ in range(8): g[k_] = round(min(2.0, g[k_] * _r[k_]), 4)
         p_["barGain"] = g
