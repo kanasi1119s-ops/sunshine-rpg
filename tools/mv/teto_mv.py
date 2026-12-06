@@ -71,6 +71,7 @@ if UST:
         if n_ > 1: i_ = 1 + np.argmax(st[1:, 4]); mw[k], mh[k] = st[i_, 2], st[i_, 3]
     # 母音ごとの口の形の見本（幅, 高さ。元の動画の口を測って決めた）
     PROTO = {"r": (30, 12), "n": (14, 5), "a": (42, 25), "i": (41, 12), "u": (25, 15), "e": (38, 18), "o": (27, 23)}
+    if os.environ.get("MV_PROTO"): PROTO = {k_: tuple(v_) for k_, v_ in json.loads(os.environ["MV_PROTO"]).items()}   # 2026-12-07: 動画ごとの口の大きさ（新しい3Dのテトは口が大きく写る）
     VW = float(os.environ.get("MV_VW", "0.8"))
     CK = np.zeros((7, K))
     for ci, c in enumerate(VOWELS):

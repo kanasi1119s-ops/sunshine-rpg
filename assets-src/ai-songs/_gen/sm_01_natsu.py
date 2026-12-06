@@ -115,7 +115,9 @@ def bass(b, kind):
     if kind == "walk": BASS.bar(b, f"{N(r)}:0.75! {N(r)}:0.25 R:0.5 {N(r + 12)}:0.5' {N(r2)}:0.75 {N(r2 + 7)}:0.25 R:0.5 {N(r2)}:0.5")
     elif kind == "bounce": BASS.bar(b, f"{N(r)}:0.5! R:0.25 {N(r)}:0.25 {N(r + 12)}:0.5' {N(r)}:0.5 R:0.25 {N(r2)}:0.25 {N(r2 + 12)}:0.5' {N(r2 + 7)}:0.5 {N(r2)}:0.5"); SUBB.bar(b, f"{N(r)}:2 {N(r2)}:2")
     elif kind == "hold": BASS.bar(b, f"{N(r)}:4")
+NOPLK = True   # v6（人間「プラックやめようか」）: プラックの16分のアルペジオは全部外す
 def arp(b, c=76):
+    if NOPLK: return
     v = sorted(voice(S.chords[b].split("|")[0], c, 4)); seq = (v + [v[-1] + 12] + v[::-1][:-1]) * 4; PLK.bar(b, " ".join(f"{N(seq[k])}:0.25" for k in range(16)))
 def chords(b, pat): scoop_chords(S, SAW, b, pat, 64, scoop=False)
 def marble(b, at=3.0):

@@ -223,7 +223,7 @@ d = ImageDraw.Draw(st)
 for k in range(0, BX1 - BX0, 6): d.line([(BX0 + k, 484), (BX0 + k + 3, 484)], fill=(255, 70, 120, 150), width=2)
 # テトの影（台の上）
 sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sh).ellipse((1434 - 120, 840, 1434 + 120, 878), fill=(0, 0, 0, 120))
-st = Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)), st)
+if not os.environ.get("MV_NO_SHADOW"): st = Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)), st)   # 2026-12-07: 舞台のない（肩から上のアップの）動画では影を置かない
 base_rgba = np.asarray(st).astype(np.float32)
 a = base_rgba[..., 3:4] / 255.0
 base = (base_rgba[..., :3][..., ::-1] * a + base * (1 - a)).astype(np.uint8)
@@ -245,7 +245,7 @@ def teto(k):
     if k not in tfr: tfr[k] = cv2.imread(f"{TM}/{k:03d}.png", cv2.IMREAD_UNCHANGED)   # uint8 のまま持つ（float だと 240 コマで 1.8GB になり、メモリが足りなくなる）
     return tfr[k]
 t0 = teto(0); al = t0[..., 3].astype(np.float32); ys = np.where(al.max(1) > 128)[0]; xs = np.where(al.max(0) > 128)[0]
-TX = 1434 - (xs.min() + xs.max()) // 2; TY = 862 - ys.max()
+TX = int(os.environ.get("MV_TETO_CX", "1434")) - (xs.min() + xs.max()) // 2; TY = int(os.environ.get("MV_TETO_BOTTOM", "862")) - ys.max()   # 2026-12-07: アップの動画は下の端にそろえる
 
 def blend_bgra(dst, s, x, y):
     h, w = s.shape[:2]; x0, y0 = max(0, x), max(0, y); x1, y1 = min(W, x + w), min(H, y + h)
@@ -262,12 +262,13 @@ if SMOOTH:   # なめらかな動き（smooth_motion.py）: 位置を小数で�
         return a if p2 is None else INTP.morph(a, INTP.at(p2, KMAX), t)
 fE18 = font(FONT_E, 16)
 def mmss(t): return f"{int(t // 60)}:{int(t % 60):02d}"
-proc = None if os.environ.get("MV_STILL") else subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", AUDIO,
+RANGE = [float(x) for x in os.environ.get("MV_RANGE", "").split(",") if x]   # 2026-12-07: 一部だけ（例 "210.7,240.7"）書き出す。音もそこから
+proc = None if os.environ.get("MV_STILL") else subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"] + (["-ss", str(RANGE[0]), "-t", str(RANGE[1] - RANGE[0])] if RANGE else []) + ["-i", AUDIO,
                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-tune", "animation", "-pix_fmt", "yuv420p", "-g", str(FPS * 2),
                          "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", OUT], stdin=subprocess.PIPE)
 time_cache = {}
 STILL = [float(x) for x in os.environ.get("MV_STILL", "").split(",") if x]
-for i in ([int(x * FPS) for x in STILL] if STILL else range(N)):
+for i in ([int(x * FPS) for x in STILL] if STILL else (range(int(RANGE[0] * FPS), min(N, int(RANGE[1] * FPS))) if RANGE else range(N))):
     t = i / FPS
     img = base.copy()
     # ゲージ

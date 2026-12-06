@@ -116,6 +116,9 @@ export async function renderScoreOffline(score: Score, options: OfflineRenderOpt
     await synth.startOfflineRender({
       midiSequence: BasicMIDI.fromArrayBuffer(binary, "song.mid"),
       loopCount: 0,
+      // 2026-12-07: 最初の音までの無音を飛ばさない（spessasynth の既定は飛ばす）。チャンネルが多くて組に分けた曲で、
+      // 最初の音が遅い組（例: 8小節めから入るバンド）だけが前へずれて、曲の中で楽器の時間が合わなくなっていた
+      sequencerOptions: { skipToFirstNoteOn: false },
       soundBankList: [...(options.overlays ?? []).map((b) => ({ bankOffset: 0, soundBankBuffer: b.slice(0) })), { bankOffset: 0, soundBankBuffer: options.soundfont.slice(0) }],
     });
   };
