@@ -804,7 +804,7 @@ def teto(S, LY, V, transpose=0, level=None, special=None, vib=None, lead_vol=0.1
         fx_ = 0; B_ = S.beats; ev = []
         for st, L, nn, kana in LY.ev:
             bar = min(int(st // B_ + 1e-6), S.nb - 1); pcs = chord_pcs(S.chords[bar].split("|")[0]); m0 = midi(nn); pos = st - bar * B_
-            if (L >= 1 - 1e-6 or abs(pos) < 1e-6 or abs(pos - 2) < 1e-6) and m0 % 12 not in pcs and (m0 - 1) % 12 in pcs:
+            if not getattr(S, "keep_vocal_notes", False) and (L >= 1 - 1e-6 or abs(pos) < 1e-6 or abs(pos - 2) < 1e-6) and m0 % 12 not in pcs and (m0 - 1) % 12 in pcs:   # keep_vocal_notes＝曲が旋律を先に決めて、和音のほうを合わせた曲（2026-12-07）
                 nn = nm(m0 - 1); fx_ += 1
                 if _os.environ.get("VB_DEBUG"): print(f"    直し {bar + 1}小節 {pos:g}拍 {nm(m0)}→{nn}（{S.chords[bar]}）")
             ev.append((st, L, nn, kana))

@@ -107,11 +107,26 @@ for a in range(S):
         for d2 in (0, 1): T[a, j + K * d2] = min(T[a, j + K * d2], JUMP + 0.8 * Dn[k, j])
 # 同じあたりのコマばかり使うと単調になるので、区切りごと（4秒）に解き、最近よく使ったコマを少し重くする
 USE_W = float(os.environ.get("MV_USEW", "0.008")); CH = 96
+# 2026-12-07 人間「新しいテト目をつぶるの欲しいな」: 目を閉じたコマ（MV_EYES の json）を、歌の休み（0.5秒以上）と、
+#   0.7秒以上のばす音の後ろ半分で選びやすくする（MV_EYEB＝そのときに引く重さ）。目を閉じるのは、間とのばす所だけ
+EYEV = np.zeros(N)
+if os.environ.get("MV_EYES") and UST:
+    EYE = np.zeros(K); EYE[json.load(open(os.environ["MV_EYES"]))] = 1.0; EB = float(os.environ.get("MV_EYEB", "1.5"))
+    i = 0
+    while i < N:
+        j = i
+        while j < N and tl[j] == tl[i]: j += 1
+        L = j - i
+        if tl[i] in "nr" and L >= 1.0 * FPS: EYEV[i + int(0.15 * FPS):min(j - int(0.1 * FPS), i + int(0.8 * FPS))] = EB
+        elif tl[i] not in "nr" and L >= 0.9 * FPS: EYEV[max(i + L // 2, j - int(0.8 * FPS)):j] = EB   # 閉じるのは 0.8 秒まで（長く閉じたままにしない）
+        i = j
+    EYEK = EYE[kk]; EYEP = float(os.environ.get("MV_EYEP", "0.6"))   # 目を閉じたいとき以外に閉じているコマは少し重く（長く閉じっぱなしにしない）
+else: EYEK = np.zeros(S); EYEP = 0.0
 usage = np.zeros(K); path = np.zeros(N, int); start = None
 for c0 in range(0, N, CH):
     c1 = min(N, c0 + CH + 48)                                                   # 少し先まで見て解き、前の CH コマだけ使う
     extra = USE_W * usage[kk]
-    cost = CK[cls[c0]][kk] + extra
+    cost = CK[cls[c0]][kk] + extra - EYEV[c0] * EYEK + (EYEV[c0] == 0) * EYEP * EYEK
     if start is not None: cost = np.where(np.arange(S) == start, 0.0, np.inf)
     back = np.zeros((c1 - c0, S), np.int16); hold = np.zeros(S); diag = np.arange(S)
     for i in range(c0 + 1, c1):
@@ -119,7 +134,7 @@ for c0 in range(0, N, CH):
         tot[diag, diag] += hold * HOLD                                           # 止まりが続くと重くする
         arg = np.argmin(tot, 0); best = tot[arg, diag]
         hold = np.where(arg == diag, hold + 1, 0)
-        cost = best + CK[cls[i]][kk] + extra; back[i - c0] = arg
+        cost = best + CK[cls[i]][kk] + extra - EYEV[i] * EYEK + (EYEV[i] == 0) * EYEP * EYEK; back[i - c0] = arg
         cost -= cost[np.isfinite(cost)].min()
     p_ = np.zeros(c1 - c0, int); p_[-1] = int(np.argmin(cost))
     for i in range(c1 - c0 - 1, 0, -1): p_[i - 1] = back[i, p_[i]]
@@ -127,6 +142,7 @@ for c0 in range(0, N, CH):
     start = p_[e] if e < c1 - c0 else None
     usage *= 0.75; np.add.at(usage, kk[p_[:e]], 1.0)
 seq = kk[path]
+if EYEK.any(): print(f"目を閉じたコマ {int(EYE[seq].sum())} コマ（全体の {EYE[seq].mean():.1%}）・目を閉じたい所 {int((EYEV > 0).sum())} コマ")
 match = np.mean(state[seq] == want)
 jumps = int(np.sum(np.abs(np.diff(seq)) > 1)); holds = int(np.sum(np.diff(seq) == 0))
 dq = np.diff(seq); revs = int(np.sum(dq[1:] * dq[:-1] < 0))
