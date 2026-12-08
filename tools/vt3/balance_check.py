@@ -27,7 +27,8 @@ for p in js["parts"]:
     p.pop("phrase", None)
 js["chords"] += " " + js["chords"].split()[-1]
 if js.get("sections"): js["sections"][-1]["bars"] += 1
-pilot = {"role": "目印", "instrument": "lead", "patch": "squareLead", "volume": 0.1, "pan": 0, "notes": f"R:{nb * beats} A4:{beats}"}
+_rest = " ".join(["R:32"] * int(nb * beats // 32) + ([f"R:{nb * beats % 32:g}"] if nb * beats % 32 else []))      # 2026-12-08: 64拍より長い休みは読めないので 32拍ずつに分ける
+pilot = {"role": "目印", "instrument": "lead", "patch": "squareLead", "volume": 0.1, "pan": 0, "notes": f"{_rest} A4:{beats}"}
 res = {}
 for g in sorted({p["_g"] for p in js["parts"]}):
     j = copy.deepcopy(js); j["parts"] = [{k: v for k, v in p.items() if k != "_g"} for p in j["parts"] if p["_g"] == g] + [pilot]; j["title"] = "bal"
