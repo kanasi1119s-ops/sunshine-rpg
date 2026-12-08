@@ -589,9 +589,10 @@ export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { 
         for (const t of bendTargets) {
           const cc = (at: number, v: number): void => { t.list.push({ tick: Math.min(endTick, Math.max(0, at)), order: 1, bytes: [0xb0 | t.channel, 11, clamp127(v)] }); };
           const steps = 8;
+          const rise = n.swellT ? Math.min(durTicks * 0.9, n.swellT * PPQ) : durTicks * 0.9;
           for (let k = 0; k <= steps; k++) {
             const x = smooth(k / steps);
-            cc(tick + Math.round(((durTicks * 0.9) * k) / steps) - (k === 0 ? 2 : 0), n.swell > 0 ? 24 + 103 * x : 127 - 87 * x);
+            cc(tick + Math.round((rise * k) / steps) - (k === 0 ? 2 : 0), n.swell > 0 ? 24 + 103 * x : 127 - 87 * x);
           }
           cc(tick + durTicks + (n.swell > 0 ? -2 : 24), 127);
         }

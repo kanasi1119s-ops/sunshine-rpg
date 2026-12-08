@@ -654,9 +654,9 @@ function vibratoLevel(marks: string): number {
 }
 
 /** 記号の @数字（^^@0.25 など）を、直前の ^ / \\ の記号ごとに拾う。 */
-function markParams(marks: string): Partial<Record<"^" | "/" | "\\", number>> {
-  const out: Partial<Record<"^" | "/" | "\\", number>> = {};
-  for (const m of marks.matchAll(/([\^/\\])\.?@(\d+(?:\.\d+)?)/g)) out[m[1] as "^" | "/" | "\\"] = Number(m[2]);
+function markParams(marks: string): Partial<Record<"^" | "/" | "\\" | "<", number>> {
+  const out: Partial<Record<"^" | "/" | "\\" | "<", number>> = {};
+  for (const m of marks.matchAll(/([\^/\\<])\.?@(\d+(?:\.\d+)?)/g)) out[m[1] as "^" | "/" | "\\" | "<"] = Number(m[2]);
   return out;
 }
 
@@ -706,8 +706,9 @@ export function parseNotes(text: string, drum: boolean, errors: string[], where:
     // 長さのあとに付けられる奏法の記号: ! アクセント（強く）, 「,」 弱く, ' スタッカート（短く）, _ レガート（次の音につなげる）
     // ^. / /. \. は「半分」（1/4 音。中東・インドの微分音の近似に）。^. ＝ベンド 0.5 半音
     // 2026-10-11: ~. ＝弱いビブラート、~~~ ＝最大、< > ＝スウェル、^^@0.25 ＝ベンドの形、>D5 ＝スライドの行き先（guitar-tech.ts）
+    // 2026-12-08: <@0.5 ＝スウェルの立ち上がる長さ（拍）
     // 2026-11-07: %数字 ＝ 強さを数で（100＝ふつう、130＝アクセントと同じ。1〜200）。人がたたいた演奏（Groove MIDI の強さ 0〜127）をそのまま写すため
-    const m = /^(\d+(?:\.\d+)?)((?:~\.|[!,'_~*<]|>(?![A-G])|[\^/\\]\.?(?:@\d+(?:\.\d+)?)?)*)(?:%(\d{1,3}))?(?:>([A-G][#b]?-?\d))?$/.exec(rawDur);
+    const m = /^(\d+(?:\.\d+)?)((?:~\.|<@\d+(?:\.\d+)?|[!,'_~*<]|>(?![A-G])|[\^/\\]\.?(?:@\d+(?:\.\d+)?)?)*)(?:%(\d{1,3}))?(?:>([A-G][#b]?-?\d))?$/.exec(rawDur);
     const dur = m ? m[1] : rawDur;
     const marks = m ? m[2] : "";
     const pct = m && m[3] ? Math.max(1, Math.min(200, Number(m[3]))) / 100 : undefined;
@@ -726,6 +727,8 @@ export function parseNotes(text: string, drum: boolean, errors: string[], where:
       ...(prm["/"] !== undefined && prm["/"] > 0 && prm["/"] <= 2 ? { scoopT: prm["/"] } : {}),
       ...(prm["\\"] !== undefined && prm["\\"] >= 0.05 && prm["\\"] <= 0.95 ? { fallAt: prm["\\"] } : {}),
       ...(marks.includes("<") ? { swell: 1 as const } : marks.includes(">") ? { swell: -1 as const } : {}),
+      // <@拍: 立ち上がる長さ（拍）。書かなければ、音の長さいっぱいをかけて立ち上がる（2026-12-08 追加。アルペジオを1音ずつ膨らませるため）
+      ...(prm["<"] !== undefined && prm["<"] > 0 && prm["<"] <= 8 ? { swellT: prm["<"] } : {}),
       ...(pct !== undefined ? { velocity: pct } : {}),
     };
     const beats = Number(dur);

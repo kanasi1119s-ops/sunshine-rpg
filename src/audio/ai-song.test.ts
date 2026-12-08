@@ -103,6 +103,15 @@ describe("ドラムのグリッド記法・音の伸び・グルーブ", () => {
     expect(ev[1].open).toBe(true);
     expect(ev[1].half).toBeUndefined();
   });
+  it("<@拍 でスウェルの立ち上がる長さを決められ、強さ（%）と一緒に書ける", () => {
+    const errors: string[] = [];
+    const ev = parseNotes("A2:3.96<@0.5%95 E3:2< G3:1", false, errors, "t");
+    expect(errors).toEqual([]);
+    expect(ev[0]).toMatchObject({ swell: 1, swellT: 0.5, velocity: 0.95 });
+    expect(ev[1].swell).toBe(1);
+    expect(ev[1].swellT).toBeUndefined();
+    expect(ev[2].swell).toBeUndefined();
+  });
   it("アクセントの強さは1.3倍までで、音量が極端に大きくならない", () => {
     expect(parseNotes("X:1", true, [], "t")[0].velocity).toBe(1.3);
   });
