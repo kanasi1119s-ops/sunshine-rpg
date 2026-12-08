@@ -68,7 +68,7 @@ def sum_db(arrs):
 def plan(res, gains=None):
     g = dict(gains or {}); out = []
     def lv(k, b="全体"): return active_db(res[k][b] + 20 * np.log10(10 ** (g.get(k, 0) / 20)))
-    star = "vocal" if "vocal" in res else ("lead" if "lead" in res else None)
+    star = "vocal" if "vocal" in res else ("lead" if "lead" in res else ("leadguitar" if "leadguitar" in res else None))   # 2026-12-09 インストのギターの曲は、旋律のギターが主役
     acc = [k for k in res if k not in (star, "bass", "drums", "vocal", "backing")]
     out.append("パートごとの大きさ（鳴っている所だけ・dB）: " + "  ".join(f"{k} {lv(k):.1f}" for k in res))
     if star and acc:
