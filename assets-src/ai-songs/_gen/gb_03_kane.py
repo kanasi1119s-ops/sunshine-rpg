@@ -85,17 +85,20 @@ class Gtr:
             if s in keep: continue
             if s not in voi or voi[s] != self.ring[s][1]: self.stop(s, t - 0.04)
 
-CL = lambda: [{"type": "filter", "kind": "highpass", "freq": 110, "q": 0.7}, {"type": "delay", "beats": 0.75, "mix": 0.2, "feedback": 0.34}]
+CL = lambda: [{"type": "filter", "kind": "highpass", "freq": 130, "q": 0.7}, {"type": "eq", "low": 0, "mid": -2.5, "midHz": 350, "high": 1.0}, {"type": "delay", "beats": 0.75, "mix": 0.2, "feedback": 0.34}]
 CSP = {"amp": "crystal", "chorus": 0, "reverb": 0.3, "humanPitch": 0, "sustain": 2.4, "release": 1.1, "fx": CL()}
-AGS = {"amp": "crystal", "chorus": 0, "humanPitch": 0, "sustain": 1.6, "bright": -0.4, "reverb": 0.2, "fx": [{"type": "filter", "kind": "highpass", "freq": 75, "q": 0.7}, {"type": "filter", "kind": "lowpass", "freq": 7000, "q": 0.6}]}
+AGS = {"amp": "crystal", "chorus": 0, "humanPitch": 0, "sustain": 1.6, "bright": -0.4, "reverb": 0.2, "fx": [{"type": "filter", "kind": "highpass", "freq": 100, "q": 0.7}, {"type": "eq", "low": 0, "mid": -3.0, "midHz": 300, "high": 0}, {"type": "filter", "kind": "lowpass", "freq": 7000, "q": 0.6}]}
 ODS = {**{k: v for k, v in rock_gtr_spec(0.05, 0).items() if k not in ("guitarTone", "fx", "volume", "pan")}, "amp": "overdrive", "chorus": 0, "sustain": 3.2, "release": 1.4, "reverb": 0.4,
-       "fx": [{"type": "filter", "kind": "highpass", "freq": 180, "q": 0.7}, {"type": "delay", "beats": 0.75, "mix": 0.24, "feedback": 0.4}]}
+       "fx": [{"type": "filter", "kind": "highpass", "freq": 200, "q": 0.7}, {"type": "eq", "low": 0, "mid": -2.0, "midHz": 400, "high": 0}, {"type": "delay", "beats": 0.75, "mix": 0.24, "feedback": 0.4}]}
 GC = Gtr("Rギター（クリーン・アルペジオ）", "guitar", {"volume": 0.13, "pan": 0.25, **CSP}, 3)
 GA = Gtr("Lギター（アコギ・親指とピンチ）", "guitar", {"volume": 0.11, "pan": -0.3, **AGS}, 5)
 GH = Gtr("リードギター（クリーン・高い鐘）", "guitar", {"volume": 0.12, "pan": -0.12, **{**CSP, "reverb": 0.36}}, 7)
 GSL = Gtr("Lギター（うすい歪み・膨らむ和音）", "distGuitar", {"volume": 0.05, "pan": -0.7, **ODS}, 9)
 GSR = Gtr("Rギター（うすい歪み・膨らむ和音）", "distGuitar", {"volume": 0.048, "pan": 0.7, **ODS}, 11)
-BASS = S.track("指弾きのベース（5弦）", "bass", volume=0.22, pan=0, fx=[{"type": "eq", "low": 1.5, "mid": 1.0, "midHz": 800, "high": -1.5}, {"type": "filter", "kind": "lowpass", "freq": 3000, "q": 0.6},
+# v2（人間「ベースはもうちょい低音でギターが表に出るように」）: 1オクターブ下（E1〜D#2）に下ろし、低い所を足して、ギターの居る中〜高い所（1kHz より上）をけずる
+# ミックスダウン（tools/vt3/mixdown.py）: ベースが和音・旋律の楽器ぜんぶより +8.4dB 大きかった → -9dB（0.22 → 0.078）、2回めに -0.2dB → さらに -4.3dB（0.048）。目安は -6〜-3dB
+# E1 は音の出だしにプチッが出た（ベースのステムだけで2か所・どちらも E1）ので、いちばん低い音を F1 にした（E の和音は E2）
+BASS = S.track("指弾きのベース（5弦）", "bass", volume=0.048, pan=0, fx=[{"type": "eq", "low": 3.0, "mid": -2.0, "midHz": 700, "high": -4.0}, {"type": "filter", "kind": "lowpass", "freq": 1000, "q": 0.6},  # 指が当たる高い「チッ」がプチッに聞こえた（87秒）ので 1600 → 1000Hz
                                                                          {"type": "compressor", "threshold": -18, "ratio": 2.5, "attack": 0.012, "release": 0.18}])
 
 def pick(g, b, pat, mel=None, base=78, swell_first=None, mx=16.0, accent_p=True):
@@ -134,7 +137,7 @@ def camp(g, beat, text, base=80, mx=3.0, mk_long=None):
             cand.sort(key=lambda s: (s not in g.ring, mm - TUN[s]))       # いま鳴っていない弦を優先し、なるべく低いフレットで
             free = [s for s in cand if s not in g.ring] or cand
             s = free[0]; v = base + g.rng.uniform(-5, 5) + (12 if d.endswith("!") else 0)
-            g.pluck(s, t + g.rng.uniform(-0.005, 0.008), mm, v, f"<@{0.5}" if mk_long and L >= mk_long else "", max(mx, L))
+            g.pluck(s, t + g.rng.uniform(0.0, 0.01), mm, v, f"<@{0.5}" if mk_long and L >= mk_long else "", max(mx, L))
             prev = s
         t += L
     return t
@@ -158,7 +161,7 @@ def thumb(g, b, pat, base=80):
             g.pluck(s, t + 0.012 * k, voi[s], base + g.rng.uniform(-6, 4) + (8 if i == 0 else 0) - (6 if s == 5 else 0), "", 3.0)
 
 def bass(b, kind, txt=None):
-    r = low_root(c0(b), 33)
+    r = low_root(c0(b), 29)
     BASS.bar(b, txt or {"long": f"{N(r)}:4", "half": f"{N(r)}:2 {N(r + 7)}:2", "lift": f"{N(r)}:3 {N(r + 7)}:1",
                         "sync": f"{N(r)}:1.5 {N(r + 12)}:0.5 R:0.5 {N(r + 7)}:1 R:0.5", "push": f"{N(r)}:2.5 {N(r + 7)}:0.5 {N(r + 12)}:1",
                         # この曲だけのベースの形（似た曲チェックで、のばす2分・押す形がほかの曲と 56% 同じだった）
@@ -167,20 +170,23 @@ def bass(b, kind, txt=None):
                         "wait": f"{N(r)}:3.5 {N(r + 7)}:0.5"}[kind])                          # A: のばして、次の和音へ1音で渡す
 
 # ================= 旋律（高いギター）=================
-# 鐘のフック: 高い E5 に居すわって鐘を打ち、下の和音だけが動く（Aadd9 → Fmaj7#11 → D6/9 で E の役が 5度 → 7度 → 9度と変わる）。4小節めは 16分で一気に駆け上がる
-MHOOK = chk("鐘", ["E5:1.5! B4:0.5 E5:1 C#5:1", "E5:1.5! B4:0.5 E5:1 A4:1", "E5:1.5! B4:0.5 E5:1 F#5:1", "R:1 E4:0.25 A4:0.25 B4:0.25 C#5:0.25 E5:0.25 F#5:0.25 A5:1.5!"])
-MHOOK2 = chk("鐘2", ["E5:1.5! B4:0.5 E5:1 C#5:1", "E5:1.5! C5:0.5 E5:1 A4:1", "E5:1.5! B4:0.5 E5:1 F#5:1", "G#5:1 F#5:0.5 E5:0.5 B4:2"])
-# サビ: E5 に居すわる（Dmaj9 の 9度 → Esus4 の根音 → C#m7 の 3度 → F#m11 の 7度）。5小節めで跳ぶ。句は 5小節＋3小節（くじの崩し）
-MCH = chk("サビ", ["R:1 E5:1.5 F#5:0.5 E5:1", "E5:3 B4:1", "R:0.5 E5:2.5 G#5:0.5 F#5:0.5", "E5:4",
-                   "R:0.5 D5:0.5 E5:0.5 F#5:0.5 A5:2!", "A5:1.5 E5:0.5 B4:2", "C#5:4", "R:1 A4:0.5 B4:0.5 C#5:0.5 E5:1.5",
-                   "R:1 E5:1.5 F#5:0.5 E5:1", "E5:3 G#5:1", "R:0.5 E5:2.5 A5:1!", "G#5:2 F#5:1 E5:1",
-                   "R:0.5 F#5:0.5 E5:0.5 D5:0.5 B4:2", "R:0.5 G5:1.5 E5:2", "R:0.5 C#5:0.5 E5:0.5 F#5:0.5 A5:2!", "G#5:4"])
-MCH2 = MCH[:12] + chk("サビ2", ["R:0.5 F#5:0.5 E5:0.5 D5:0.5 B4:2", "R:0.5 G5:1.5 E5:2", "R:0.5 C#5:0.5 E5:0.5 F#5:0.5 A5:2!", "R:1 E5:3"])
-# 新しい道: 4小節のばす長い句（くじ）
-MNEW = chk("新しい道", ["R:1 E5:3", "G5:4", "R:1 F#5:3", "E5:2 C#5:2", "R:1 D5:3", "F#5:4", "R:1 E5:3", "G#5:4"])
+# v2（2026-12-09 人間「旋律クソつまらないよ」）: E5 に居すわるだけで、音域 7 半音・休み 63% の動かない旋律だった。作り直す。
+#   動機（モチーフ）: 3＋3＋2（16分）の付点のリズムで「3度上がって、4度跳び、下りる」。付点8分のやまびこと同じ間合いなので、やまびこが旋律を追いかける。
+#   問い（16分で上がって、のばす）と答え（付点で下りて、のばす）を交互に。サビは2回めの問いを1つずつ高くして、13〜15小節めで Cmaj7 の G5 と A5 に届く山を作る。
+#   居すわり（くじの芯）は、サビの終わりの G#5 と、霧の中の A3 だけに残す
+MHOOK = chk("鐘", ["C#5:0.75 E5:0.75 A5:1.5! G#5:0.5 E5:0.5", "R:0.5 A4:0.5 C5:0.75 E5:0.75 G5:1.5", "F#5:0.75 E5:0.75 D5:0.5 B4:1 A4:1", "B4:0.75 C#5:0.75 E5:0.5 F#5:0.5 G#5:1.5"])
+MHOOK2 = chk("鐘2", ["C#5:0.75 E5:0.75 A5:1.5! G#5:0.5 E5:0.5", "R:0.5 A4:0.5 C5:0.75 E5:0.75 A5:1.5!", "F#5:0.75 A5:0.75 F#5:0.5 E5:1 D5:1", "C#5:0.75 B4:0.75 G#4:0.5 B4:2"])
+MCH = chk("サビ", ["R:0.5 A4:0.5 C#5:0.5 E5:0.5 F#5:1.5 E5:0.5", "E5:0.75 D5:0.75 B4:2.5", "R:0.5 G#4:0.5 B4:0.5 E5:0.5 G#5:1.5 F#5:0.5", "F#5:0.75 E5:0.75 C#5:2.5",
+                   "R:0.5 B4:0.5 D5:0.5 F#5:0.5 A5:2!", "G#5:0.75 F#5:0.75 E5:0.5 B4:2", "C#5:1.5 E5:0.5 A5:1 G#5:1", "A5:3 R:1",
+                   "R:0.5 B4:0.5 D5:0.5 F#5:0.5 A5:1.5 F#5:0.5", "G#5:0.75 F#5:0.75 E5:2.5", "R:0.5 C#5:0.5 E5:0.5 A5:0.5 G#5:1.5! E5:0.5", "F#5:0.75 E5:0.75 C#5:0.5 E5:2",
+                   "D5:0.75 C#5:0.75 B4:0.5 D5:1 F#5:1", "G5:1.5! E5:0.5 C5:1 B4:1", "A4:0.75 B4:0.75 E5:0.5 F#5:1 A5:1", "G#5:4"])
+MCH2 = MCH[:12] + chk("サビ2", ["D5:0.75 C#5:0.75 B4:0.5 D5:1 F#5:1", "G5:1.5! E5:0.5 C5:1 B4:1", "C#5:0.75 E5:0.75 A5:1.5! G#5:0.5 E5:0.5", "R:1 E5:3"])
+# 新しい道: 低めの音域で、問いの形を1段ずつ下げていく（下りの連なり）。サビとは高さを変える
+MNEW = chk("新しい道", ["R:0.5 G4:0.5 B4:0.5 E5:2.5", "D5:0.75 C5:0.75 B4:0.5 G4:2", "R:0.5 A4:0.5 C#5:0.5 F#5:2.5", "E5:0.75 C#5:0.75 A4:2.5",
+                         "R:0.5 F#4:0.5 B4:0.5 D5:2.5", "C#5:0.75 B4:0.75 A4:0.5 F#4:2", "R:0.5 E4:0.5 A4:0.5 B4:2.5", "G#4:4"])
 # 3弦の旋律（クリーンのアルペジオの中の旋律）
-IN_A = [61, 61, 61, 62, 62, 60, 61, 57, 64, 64, 64, 57]                     # C#4 に居すわる → D4 → C4（Cmaj7）→ C#4 → A3 → E4 に居すわる
-IN_TALK = [57, 57, 57, 57, 57, 57, 57, 56]                                   # A3 に居すわったまま、F#m11 → Dmaj7 → Bm11 → Esus4 と下が動き、最後だけ G#3（sus4 が解ける）
+IN_A = [61, 64, 66, 62, 66, 64, 61, 57, 64, 68, 64, 57]                     # v2: 和音ごとに上下に動く線（C#4 → E4 → F#4 → D4 → F#4 → E4 → C#4 → A3 …）
+IN_TALK = [57, 61, 57, 62, 57, 62, 57, 56]  # v2: A3 と上の音を行き来する                                   # A3 に居すわったまま、F#m11 → Dmaj7 → Bm11 → Esus4 と下が動き、最後だけ G#3（sus4 が解ける）
 
 P8 = ["p-m-b-e-m-b-q-m-", "p-e-m-b-q-m-e-b-", "P-m-b-m-q-e-m-b-", "p---m-e-b-m-q-e-"]           # 8分（付点8分のやまびこが間を埋める）。上がるだけ・下がるだけにしない
 P16 = ["p..m.e.b.m..q.m.", ".p.m..e.b.m.q..m"]                                                  # 坂の下で: 16分のずらし、1音ずつ止める
@@ -221,7 +227,7 @@ for b in range(S.nb):
         bass(b, "climb" if i % 4 != 3 else "wait")
     elif n == "止まる":
         for g in (GC, GA, GH): g.stop_all(S.bar_beat(b) - 0.02)
-        if i == 0: swell(GSL, b, top=5, beats=2.5, v=86, dur=4.4); swell(GSR, b, top=5, beats=2.5, v=84, dur=4.4); BASS.bar(b, "F1:4<@2")  # 2小節めは無音（ふっと引く間）
+        if i == 0: swell(GSL, b, top=5, beats=2.5, v=86, dur=4.4); swell(GSR, b, top=5, beats=2.5, v=84, dur=4.4); BASS.bar(b, "F1:4")  # 2小節めは無音（ふっと引く間）
     elif n == "霧の中":                                                       # 開放の B・E と、3弦の旋律の音だけ。句の頭を膨らませる
         pick(GC, b, "m---b-------e---" if i % 2 == 0 else "b-------m---e---", mel=[57, 61, 57, 61][i], base=70, swell_first=0.75)
         bass(b, "long")
@@ -233,7 +239,7 @@ for b in range(S.nb):
     elif n == "新しい道":                                                     # 鳴らしっぱなしの 3・3・2。高いギターがのばす長い句、ベースが歌う
         pick(GC, b, P332, mel=INNER[c0(b)], base=70)
         camp(GH, S.bar_beat(b), MNEW[i], base=78, mx=4.0, mk_long=2)
-        r = low_root(c0(b), 33)
+        r = low_root(c0(b), 29)
         BASS.bar(b, [f"{N(r)}:2 {N(r + 7)}:1 {N(r + 11)}:1", f"{N(r + 12)}:2 {N(r + 7)}:1 {N(r + 4)}:1", f"{N(r)}:2 {N(r + 7)}:1 {N(r + 9)}:1", f"{N(r + 11)}:2 {N(r + 9)}:1 {N(r + 7)}:1"][i % 4])
     elif n == "上る2":
         pick(GC, b, P8[(i + 2) % 4], mel=INNER[c0(b)], base=76)
@@ -257,5 +263,8 @@ MIXDB = {k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB",
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():
         if k_ in p_["role"]: p_["gainDb"] = round(p_.get("gainDb", 0) + v_, 2)
+for p_ in js["parts"]:                                   # ベースは音と音の間に 40ms の切れ目（途切れ）ができていた（87秒）→ 少しだけ長く鳴らして（_）つなぐ
+    if p_["instrument"] == "bass":
+        p_["notes"] = " ".join(t if t.startswith("R") or "_" in t else (t.replace("%", "_%", 1) if "%" in t else t + "_") for t in p_["notes"].split())
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "popLeadClear"]
 save(_sys.argv[1], js)

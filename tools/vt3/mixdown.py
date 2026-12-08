@@ -82,7 +82,20 @@ def plan(res, gains=None):
         out.append(f"ベース − ドラム = {diff:+.1f}dB（目安 -3〜0）")
         if diff < -3: g["bass"] = g.get("bass", 0) + min(3, round(-3 - diff + 0.5, 1))
         elif diff > 0.5: g["bass"] = g.get("bass", 0) - min(3, round(diff, 1))
-    if "bass" in res and acc:
+    if "bass" in res and "drums" not in res and acc:
+        # 2026-12-09 人間「ベースはもうちょい低音でギターが表に出るように」: ドラムのない曲で、ベースが和音の楽器ぜんぶより 9dB 大きかった（GB03）。
+        #   調べたこと: ギター中心の曲では、ベースは土台で、和音・旋律の楽器より下に置く（Sound On Sound「Mixing Bass」ほか）→ 目安 -6〜-3dB
+        accl = active_db(sum_db([res[k]["全体"] + g.get(k, 0) for k in acc]))
+        diff = lv("bass") - accl
+        out.append(f"ベース − 和音・旋律の楽器ぜんぶ = {diff:+.1f}dB（ドラムのない曲の目安 -6〜-3。ギターなどが表に出るように）")
+        if diff > -3: g["bass"] = g.get("bass", 0) - min(9, round(diff + 4.5, 1))
+        elif diff < -6: g["bass"] = g.get("bass", 0) + min(3, round(-4.5 - diff, 1))
+    if "bass" in res and "drums" not in res and acc:
+        # ドラムのない曲で、ベースを低く（E1〜）置くと、ベースの低中域はもともと小さい。ベースと比べるとギターを下げる答えになり、
+        #   「ギターを表に出す」とぶつかる（2026-12-09 GB03）。だから、和音の楽器の低中域を、その楽器自身の中域と比べる。上げ下げはせず、EQ でけずるよう知らせる
+        lmself = active_db(sum_db([res[k]["低中"] for k in acc])) - active_db(sum_db([res[k]["中"] for k in acc]))
+        out.append(f"和音の楽器の低中域 − 同じ楽器の中域 = {lmself:+.1f}dB（+6 を超えるとこもる → 200〜500Hz を EQ でけずる。大きさは変えない）")
+    elif "bass" in res and acc:
         lm = active_db(sum_db([res[k]["低中"] + g.get(k, 0) for k in acc])) - lv("bass", "低中")
         out.append(f"和音の楽器の低中域 − ベースの低中域 = {lm:+.1f}dB（+3 を超えるとこもる）")
         if lm > 3:
@@ -201,6 +214,11 @@ if __name__ == "__main__":
     g = {k: round(v, 1) for k, v in g.items() if abs(v) >= 0.3}
     print("決めた上げ下げ(dB):", g or "なし（目安の中）")
     for b in per_section(res, g, star, acc, bpm): print("  埋もれ:", b)
+    # 2026-12-09 ミックスダウンをしたかを曲のチェック（song_check.py）が確かめられるように、記録を残す（人間「ミックスダウンを調べて必ず行うようにして」）
+    import os, datetime
+    os.makedirs("/mnt/user-data/outputs/vt3/mixdown", exist_ok=True)
+    for nm_ in [d["name"]] + ([app[0]] if app else []):
+        open(f"/mnt/user-data/outputs/vt3/mixdown/{nm_}.txt", "w").write(f"{datetime.datetime.now():%Y-%m-%d %H:%M}\n" + "\n".join(lines) + f"\n決めた上げ下げ(dB): {g or 'なし'}\n")
     if app:
         args = []
         for k, v in g.items(): args += ["--gain", f"{k}={v:+.1f}"]

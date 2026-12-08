@@ -146,6 +146,11 @@ def main():
         if worst:
             mx = max(worst); R.add(C, "△" if mx[0] > TH["drums_loud"] else "○", f"ドラム − ほかの全部: いちばん大きい場面 {mx[1]} {mx[0]:+.1f}dB（目安 {TH['drums_loud']:+.1f} 以下）・中央値 {np.median([w[0] for w in worst]):+.1f}dB")
 
+    # 2026-12-09 ミックスダウン（パートごとに数値で測って上げ下げ）をしたか。人間「ミックスダウンを調べて必ず行うようにして」。してなければ ×
+    mx_f = f"/mnt/user-data/outputs/vt3/mixdown/{base}.txt"
+    if os.path.exists(mx_f): R.add(C, "○", "ミックスダウン: " + " / ".join(l.strip() for l in open(mx_f).read().splitlines()[1:4]))
+    else: R.add(C, "×", "ミックスダウンをしていない（v3_stems.sh でステムを書き出し、tools/vt3/mixdown.py で測って上げ下げする。手順は docs/sound/mixing-guide.md の「ミックスダウンの手順」）")
+
     # ===== 2. ノイズ・音の崩れ =====
     C = "2 ノイズ・音の崩れ"
     wav = tempfile.mktemp(suffix=".wav"); sf.write(wav, y.T, SR)
