@@ -9,6 +9,10 @@
 #     「既読」がついた瞬間に1回だけ鳴って止まり、Bメロの終わり（息を止める所）で速くなり、最後は1つずつ間があいて止まる
 #   - 前奏: クリーンのギターだけのアルペジオ → 2音の「通知」をギターの和音で2回 → バンド。間奏はリードのギターの短い句、ピアノの間はギターソロ
 #   - 使わない: クラップ・オーケストラの楽器・フルート・オカリナ・コーラスをかけたクリーン・ブリッジミュートの刻みで始めること
+# v6・v11vo（2026-12-10 人間「ドラムちょっとだけインパクト強い音のタイプに変えよう。メロディ静かだけど、もっと音足してジャンジャン行って良い。キーボード足そう」）:
+#   - ドラム: crocell-punch → naked-punch-stack（Naked Drums の乾いたパンチに、14x8 アルミのスネアを重ねて当たりを強く。キックも胴が太い）
+#   - ギター: まばらだった所（A の前半・2番の前半の分散和音・画面を見る・サビ1の左右）を、8分のかき鳴らしで埋めて「ジャンジャン」進める
+#   - キーボードを足した: エレピ（温かい鈴の輪郭。右手の和音を8分で押す・左手のオクターブ。J-POP版のピアノと分けるためエレピ）と、ロックのオルガン（回るスピーカー。B とサビで和音をのばして厚みを出す）
 # 物語（もとのまま）: 夜中に勇気を出して送ったメッセージに「既読」がついたのに、返事が来ない。胸の音がメトロノームのように速くなる。最後に「ごめん、寝てた。明日会おう」。
 from vb25_lib import *
 import gtr2_lib as G2
@@ -16,7 +20,7 @@ from vp25_lib import rock_gtr_spec, rock_bass_spec, chord_pcs as _cpcs, parse_ch
 import os as _os, sys as _sys, re as _re, random as _r
 
 S = Song("01", "metronome-band", "既読メトロノーム（仮）バンド版", "Read Receipt Metronome (Band)", 164, 4, "C#", "minor", "ギターバンド（BGM・編曲し直し）")
-S.kit = "crocell-punch"; S.flags = "--bass finger " + S.flags + " --space room --space-wet 0.1"
+S.kit = _os.environ.get("KIT", "naked-punch-stack"); S.flags = "--bass finger " + S.flags + " --space room --space-wet 0.1"
 S.keep_vocal_notes = True; S.no_depth = True
 K = S.key; KE = Key("E", "major"); KF = Key("F", "major")
 
@@ -82,6 +86,11 @@ CLN = S.track("クリーンのギターの単音（うたを受け取る）", "g
 BASS = S.track("5弦の指弾きのベース", "bass", **{**rock_bass_spec(0.2), "amp": "bassSplit", "ampDrive": 0.3})
 TICK = S.track("胸の音（木のメトロノーム）", "pad", patch="surgeWoody", volume=0.1, pan=0.3, reverb=0.25, sustain=0.5, fx=[HP(300), {"type": "pingpong", "beats": 0.75, "mix": 0.14, "feedback": 0.22}])
 CYR = S.track("FX: シンバルの逆回し", "pad", patch="cymbalFx", volume=0.045, pan=0.0)
+KPF = [{"type": "eq", "low": -3, "mid": -4.5, "midHz": 300, "high": 0}, HP(150), LP(6000)]
+PKR = [S.track(f"キーボード（エレピの右手の和音{i + 1}）", "keys", volume=0.07, amp="vintageKeys", pan=(-0.25, 0.05, 0.3)[i], reverb=0.16, fx=KPF) for i in range(3)]
+PKL = S.track("キーボード（エレピの左手）", "keys", volume=0.07, amp="vintageKeys", pan=-0.1, reverb=0.14, fx=[{"type": "eq", "low": -2, "mid": -2, "midHz": 250, "high": 0}, HP(70)])
+PKH = S.track("キーボード（エレピの高い飾り）", "keys", volume=0.06, amp="vintageKeys", pan=0.35, reverb=0.22, fx=KPF)
+ORG = [S.track(f"キーボード（オルガン{i + 1}）", "drawbarOrgan", volume=0.035, pan=(-0.45, 0.0, 0.45)[i], reverb=0.25, sustain=2.0, amp="leslie", fx=[HP(250), {"type": "eq", "low": 0, "mid": -3, "midHz": 350, "high": 0}, LP(4500)]) for i in range(3)]
 D = S.drumkit()
 SIL = Silence(S)
 
@@ -179,11 +188,13 @@ for b in range(S.nb):
     elif n in ("既読", "時計の針"):
         two = n == "時計の針"
         if not two:
-            if i < 8: clean(b, "D-------D-------" if i % 2 == 0 else "D-----U-D-------")   # まばらに置く（歌の線を聞かせる）
-            else: acou(b, "D-U-D-U-D-U-D-U-"); clean(b, "D-------D---D-U-")
+            if i < 8 and VOCAL: clean(b, "D-------D---D-U-" if i % 2 == 0 else "D-----U-D-U-----")   # v14vo: 歌の版の Aメロ前半は、歌の言葉が聞こえるよう少しあける
+            elif i < 8: clean(b, "D---D-U-D---D-U-" if i % 2 == 0 else "D---D-U-D-U-D-U-"); acou(b, "D---D-U---U-D-U-")   # v6: 8分で進める
+            else: acou(b, "D-U-D-U-D-U-D-U-"); clean(b, "D-U-D---D-U-D-U-"); lr(b, None, "D-------D-------")
         else:
-            if i < 8: carp(b, "0-2-4-3-5-3-4-2-")                                         # 2番の前半: クリーンの分散和音（単音の旋律が上に乗る）
-            else: acou(b, "D-U-D-U-D-U-D-U-"); lr(b, None, "D-------D-------")
+            if i < 8 and VOCAL: clean(b, "D---D-U-D---D-U-" if i % 2 == 0 else "D-----U-D-U-D---")
+            elif i < 8: clean(b, "D-U-D-U-D-U-D-U-" if i % 2 == 0 else "D-U-D---D-U-D-U-"); lr(b, "D---------------" if i % 4 == 0 else None, None)   # v6: 2番の前半もかき鳴らす
+            else: acou(b, "D-U-D-U-D-U-D-U-"); lr(b, "D-------D-------", "D-------D-------"); clean(b, "D-U-D-U-D-U-D-U-")
     elif n.startswith("消したい言葉"):
         two = n.endswith("2")
         if not last:
@@ -195,10 +206,10 @@ for b in range(S.nb):
     elif n in ("それでも待ってる", "待つのがこわい") or (n == "明日会おう"):
         big = n != "それでも待ってる"
         clean(b, "D-U-D-U-D-U-D-U-" if i % 2 == 0 else "D-U-D---D-U-D-U-")
-        lr(b, "D---------------" if i % 2 == 0 else "D-------D-------", "D-------D-------" if big else None)
-        if big or i >= 8: acou(b, "D-U-D-U-D-U-D-U-")
+        lr(b, "D---D---D---D-U-" if i % 2 == 0 else "D---D-U-D---D---", "D-------D-------" if (big or i % 2 == 0) else "D---D-------D---")   # v6: 左右も4分・8分で押す
+        acou(b, "D-U-D-U-D-U-D-U-")
     elif n == "画面を見る":
-        clean(b, "D---D---D---D---"); lr(b, "D---------------", None)
+        clean(b, "D-U-D-U-D-U-D-U-"); lr(b, "D---D---D---D---", "D-------D-------")
     elif n == "ギターソロ":
         clean(b, "D-U-D-U-D-U-D-U-" if i >= 4 else "D-----U-D-U-D-U-"); lr(b, "D---------------", "D-------D-------" if i >= 4 else None)
     elif n == "眠れない夜":
@@ -211,6 +222,47 @@ for b in range(S.nb):
         elif i == 6: carp(b, "0---2---3---5---")
         elif i == 7: carp(b, "0-------3-------")
 for st in (GL, GR, GC, GA, GCI): st.end(min(S.nb, (st.last or 0) + 1))
+
+# ================= キーボード（v6 で足した。エレピの右手の和音・左手・ロックのオルガン）=================
+def kchord(b, rhythm, center=66):
+    vv = voice(ch_(b), center, 4)
+    for j in range(3): PKR[j].bar(b, " ".join(f"{nm(vv[j + 1])}:{x}" if not str(x).startswith("R") else x for x in rhythm))
+def organ(b, beats=4, center=62):
+    if VOCAL and _os.environ.get("NOORG"): return            # 試し: 歌の版でオルガンを外す
+    vv = voice(ch_(b), center, 4)
+    for j in range(3): ORG[j].bar(b, f"{nm(vv[j + 1])}:{beats}" + ("" if beats >= 4 else f" R:{4 - beats}"))
+PUMP = ([1, 0.5, 1, 0.5, 1], [0.5, 0.5, 0.5, 1, 0.5, 1])
+for b in range(S.nb):
+    n, i, L, k = S.scene_of(b); last = i == L - 1; r = low(ch_(b), "C#2")
+    if n == "送信":
+        if i < 3: kchord(b, ["R:2", 2] if i == 0 else [4], 62)                       # v7: 前奏のアルペジオの下で、エレピがそっと和音をのばす（前奏が小さすぎた）
+    elif n == "通知":
+        kchord(b, PUMP[i % 2], 68); PKL.bar(b, f"{nm(r)}:1.5 {nm(r + 12)}:1 {nm(r)}:1.5")
+    elif n == "既読":
+        if i < 8: kchord(b, ["R:1", 1, "R:1", 1], 64) if not VOCAL else None
+        else: kchord(b, PUMP[i % 2], 66); PKL.bar(b, f"{nm(r)}:2 {nm(r + 12)}:2")
+    elif n == "時計の針":
+        kchord(b, [0.5] * 8 if i % 2 == 0 else [1, 0.5, 0.5, 1, 1], 66); PKL.bar(b, f"{nm(r)}:1 {nm(r + 12)}:1 {nm(r)}:1 {nm(r + 12)}:1")
+        if i >= 8: organ(b)
+    elif n.startswith("消したい言葉"):
+        if not last:
+            organ(b, 4, 60 + min(i, 6))                                                    # 上へ少しずつ寄せて、サビへ押し上げる
+            if i >= 4: kchord(b, [1, 1, 1, 1], 67); PKL.bar(b, f"{nm(r)}:4")
+        else:
+            kchord(b, [1.5, 1, "R:1.5"] if not n.endswith("2") else [0.75, 0.75, 0.5, "R:2"], 68)
+    elif n in ("それでも待ってる", "待つのがこわい", "明日会おう"):
+        kchord(b, PUMP[i % 2], 69 if n == "明日会おう" else 67); organ(b, 4, 60)
+        PKL.bar(b, f"{nm(r)}:1.5 {nm(r + 12)}:1 {nm(r + 7)}:1.5")
+    elif n == "画面を見る":
+        organ(b); kchord(b, ["R:0.5", 0.5, "R:0.5", 0.5, 2], 65)
+        if i % 2 == 1 and not VOCAL: t = tones(ch_(b), "C#6", "C#7"); PKH.bar(b, f"R:2 {nm(t[2 % len(t)])}:0.5 {nm(t[1 % len(t)])}:0.5 {nm(t[0])}:1")
+    elif n == "ギターソロ":
+        organ(b, 4, 58); kchord(b, [1, 1, 1, 1] if i < 4 else PUMP[i % 2], 64); PKL.bar(b, f"{nm(r)}:4")
+    elif n == "眠れない夜":
+        if i >= 8: kchord(b, [2, 2], 64); PKL.bar(b, f"{nm(r)}:4")
+    elif n == "胸の音が止まる":
+        if i < 4: kchord(b, PUMP[i % 2], 69); organ(b, 4, 60); PKL.bar(b, f"{nm(r)}:1.5 {nm(r + 12)}:1 {nm(r + 7)}:1.5")
+        elif i == 4: kchord(b, [4], 67); organ(b, 4, 60); PKL.bar(b, f"{nm(r)}:4")
 
 # ================= ベース（1本の線: 根音 → 和音の音 → 次の根音へ、となりの音から近づく）=================
 MOD = sc("明日会おう")[0]
@@ -368,13 +420,19 @@ if VOCAL:
             if _k not in ("notes", "dynamics", "vibratoMap"): js["vocals"][0][_k] = _v
         js["vocals"][0].update({"legato": 0.03, "consonant": 2.0, "auto": 0.8, "humanPitch": 0.75, "glideFloor": 0.06, "vibrato": 32})
     for p_ in js["parts"]:                      # 歌の版: 伴奏は 0.9 倍（人間の決まり）。言葉の聞こえる 2.4kHz をギターで少しあける
-        if p_["role"].startswith(("Lギター", "Rギター", "アコギ", "前奏のクリーン")): p_.setdefault("fx", []).append({"type": "eq", "low": 0, "mid": -3, "midHz": 2400, "high": 0})
+        if p_["role"].startswith(("Lギター", "Rギター", "アコギ", "前奏のクリーン", "キーボード")): p_.setdefault("fx", []).append({"type": "eq", "low": 0, "mid": -3, "midHz": 2400, "high": 0})
         p_["volume"] = round(p_.get("volume", 0.1) * 0.9, 4)
     save(_sys.argv[1], js)
 REF = _os.environ.get("REF", "")
 if REF:
     _fl = open(_sys.argv[1] + ".flags").read().strip()
     if "--ref-tone" not in _fl: open(_sys.argv[1] + ".flags", "w").write(_fl + " --ref-tone glossy-jrock")
+    if REF == "dk":   # ドラムとベースだけ参考の音（KFB 版で効いたやり方）
+        from vt3x_lib import load as _l2, save as _s2
+        _jj = _l2(_sys.argv[1])
+        for p_ in _jj["parts"]:
+            if p_["instrument"] not in ("kick", "snare", "hihat", "tom", "crash", "ride", "bass"): p_["keepTone"] = True
+        _s2(_sys.argv[1], _jj)
     if REF == "g":
         from vt3x_lib import load as _l2, save as _s2
         _jj = _l2(_sys.argv[1])
@@ -389,10 +447,20 @@ for st in (GL, GR, GC, GA, GCI): st.velocity(js)
 #   旋律のギターがドラムより 5dB 大きく、高い所がとがる（+14〜18dB）・ベースがドラムより大きい（+0.8〜2.3）・クリーンのかき鳴らしが埋もれている
 #   → 旋律のギター -4dB と 4kHz より上を -2.5dB、クリーンのかき鳴らし +4dB、ベース -2dB
 MIX1 = {"ギター（うた": -4.0, "クリーンのギターの単音": -3.0, "Rギター（クリーン）": 4.0, "5弦": -2.0}
+# ミックスダウン（v7 のサビ1 32+16）: ドラム -25.7（naked-punch-stack は crocell より小さく鳴る）・ベース -18.8・歪みの壁 -19.2・クリーン -25.4・キーボードなど -16.6
+#   → ドラムを +4dB（人間「インパクト強く」）、ベース -2、左右の歪み・クリーン -1、キーボードは -2.5 で低中域（300Hz）と高域をけずる
+MIX1.update({"キック": 5.5, "スネア": 5.5, "ハイハット": 5.0, "タム": 5.5, "シンバル": 5.0, "ライド": 5.0})   # 2回め測定: ドラム -22.2・ベース − ドラム +1.4 → さらに +1.5
+MIX1["5弦"] = -4.0
+MIX1.update({"Lギター（うすい歪み）": -1.0, "Rギター（うすい歪み）": -1.0, "キーボード": -2.5})
+MIX1["Rギター（クリーン）"] = 3.0
+MIX1.update({"ギター（うた": -6.0, "Lギター（うすい歪み）": -2.0, "Rギター（うすい歪み）": -2.0, "キーボード": -3.5, "5弦": -4.6})   # 3回めの測定の提案（旋律 -2.4・歪み/クリーン -1・ベース -0.6）を入れた
+MIX1["Rギター（クリーン）"] = 2.0
+if VOCAL:   # 歌の版の測定（v12vo・サビ2 80+16）: 和音の楽器の低中域がベースより +7.4dB（こもる）→ 左右の歪み・クリーン・キーボード -2、アコギ -3
+    for _k, _v in (("Lギター（うすい歪み）", -2.0), ("Rギター（うすい歪み）", -2.0), ("Rギター（クリーン）", -2.0), ("キーボード", -2.0), ("アコギ", -3.0)): MIX1[_k] = MIX1.get(_k, 0) + _v
 for p_ in js["parts"]:
     for k_, v_ in MIX1.items():
         if p_["role"].startswith(k_): p_["gainDb"] = round(p_.get("gainDb", 0) + v_, 2)
-    if p_["role"].startswith(("ギター（うた", "クリーンのギターの単音")): p_.setdefault("fx", []).append({"type": "eq", "low": 0, "mid": 0, "midHz": 1000, "high": -2.5})
+    if p_["role"].startswith(("ギター（うた", "クリーンのギターの単音")): p_.setdefault("fx", []).append({"type": "eq", "low": 0, "mid": 0, "midHz": 1000, "high": -4.0})   # v7: 旋律のギターの高域がほかより +8dB とがる
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():
         if k_ in p_["role"]: p_["gainDb"] = round(p_.get("gainDb", 0) + v_, 2)
@@ -400,7 +468,14 @@ js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "")
 _sv(_sys.argv[1], js)
 # v1: 前奏の最初の4秒（クリーンのアルペジオだけ）が本体より -28dB → 前奏の楽器そのものを上げる（仕上げで持ち上げない）
 from vt3x_lib import scene_gain as _sg
-_sg(_sys.argv[1], S, {"送信": 2.0})
+_sg(_sys.argv[1], S, {"送信": 2.0, "明日会おう": 1.12, "待つのがこわい": 0.96})   # v7: 最後のサビがサビ2より 1.1dB 小さかった
+_j7 = _ld(_sys.argv[1]); _c = sc("眠れない夜")
+for p_ in _j7["parts"]:                          # v7: 眠れない夜の 15・16 小節め（旋律がのばして休む所）で -3.2dB 下がっていた → 伴奏を少し上げる
+    if p_["role"].startswith(("ギター（うた", "クリーンのギターの単音")): continue
+    g_ = list(p_.get("barGain", [1] * S.nb)) + [1] * S.nb
+    for b_ in (_c[14], _c[15]): g_[b_] = round(min(2.0, g_[b_] * 1.35), 4)
+    p_["barGain"] = g_[:S.nb]
+_sv(_sys.argv[1], _j7)
 for p_ in js["parts"]: pass
 _j = _ld(_sys.argv[1])
 for p_ in _j["parts"]:
