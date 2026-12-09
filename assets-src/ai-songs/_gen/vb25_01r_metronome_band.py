@@ -103,23 +103,70 @@ def ticks(note, per_beat, beats=4):
     step = 1 / per_beat
     return " ".join(f"{note}:{step:g}" for _ in range(int(round(beats * per_beat))))
 
-# ================= 旋律を置く =================
-for name in ("既読", "時計の針"):
+# ================= 歌詞（もとの版のまま。2026-12-09 人間「歌版も欲しい」）=================
+V1 = ["きどくの", "しるし", "へんじは", "まだ", "すなどけい", "おちて", "ゆく", "", "ひだりの", "こどう", "うるさく", "て", "なんども", "がめんを", "みてしま", "うーー"]
+V2 = ["とけいの", "はりが", "おおきく", "なる", "めをとじて", "みても", "きみ", "", "わすれた", "ふりを", "してても", "ね", "そとはね", "あまおと", "やんだよ", "ねーー"]
+P1 = ["けしたい", "ことばと", "まよなかの", "てがみ", "いえたら", "らくなの", "ちがうの", "よ"]
+P2 = ["ひこうき", "とばして", "ふるえても", "いのる", "あしたの", "きみにも", "あいたい", "ね"]
+C1 = ["それでもまつ", "それでもまつ", "きみからの", "ことだまを", "ねむれないよる", "ひつじかぞえ", "このむねの", "めとろ",
+      "それでもまつ", "それでもまつ", "そのさきに", "あすが", "なりやまないの", "このおと", "きいてよ", "ね"]
+C2 = ["それでもまつ", "それでもまつ", "きどくいろ", "このよるを", "ひとりのへやで", "ひかるがめん", "このむねの", "めとろ",
+      "それでもまつ", "それでもまつ", "すなどけい", "かえす", "なりやまないの", "このおと", "とどけて", "よ"]
+C3 = ["ごめんねてた", "あしたあおう", "そのことば", "とけていく", "ねむれないよる", "あけてゆくよ", "このむねの", "めとろ",
+      "ごめんねてた", "あしたあおう", "くりかえし", "よむの", "なりやまないの", "このおと", "あしたも", "ね"]
+C4 = ["ごめんねてた", "あしたあおう", "まちあわせ", "あさのえき", "なにをきてこう", "かんがえてる", "このむねの", "めとろ",
+      "ごめんねてた", "あしたあおう", "ようやくね", "ねむる", "なりやまないの", "めとろ", "のーむ", "ー"]
+CMV = {2: "もう", 3: "い", 4: "い", 5: "かな", 6: "と", 8: "おもう", 9: "けれど", 10: "まだね", 11: "なるの", 12: "このむね", 13: "のおくで", 14: "ね"}
+# 最後のサビの終わり: テトの楽な高さに収める（リードは元の高い旋律のまま＝上で重なる）
+CH_END_V = CH_END[:13] + ["2':1 3':1 3':2", "3':2 2':1 1':1", "1':4~"]
+LY = Lyrics(S)
+VOC_SC = ("既読", "時計の針", "消したい言葉", "消したい言葉2", "それでも待ってる", "待つのがこわい", "眠れない夜", "それでも", "明日会おう")
+if VOCAL:
+    for name, words in (("既読", V1), ("時計の針", V2)):
+        for i, b in enumerate(sc(name)): LY.bar(b, K.mel(VERSE[i], oct=4), words[i])
+    for name, words in (("消したい言葉", P1), ("消したい言葉2", P2)):
+        for i, b in enumerate(sc(name)): LY.bar(b, K.mel(BM[i], oct=4), words[i])
+    for name, words in (("それでも待ってる", C1), ("待つのがこわい", C2)):
+        for i, b in enumerate(sc(name)): LY.bar(b, KE.mel(CH[i], oct=4), words[i])
+    for i, b in enumerate(sc("眠れない夜")):
+        if i in CMV: LY.bar(b, K.mel(CM[i], oct=4) if i < 8 else KE.mel(CM[i], oct=3), CMV[i])
+    for i, b in enumerate(sc("それでも")): LY.bar(b, KE.mel(CH[i], oct=4), C1[i])
+    for i, b in enumerate(sc("明日会おう")): LY.bar(b, KF.mel((CH + CH_END_V)[i], oct=4), (C3 + C4)[i])
+
+# ================= 旋律を置く（BGM だけ。歌の版では歌をなぞるギターは入れない＝人間の決まり）=================
+for name in (("既読", "時計の針") if not VOCAL else ()):
     for i, b in enumerate(sc(name)):
         line = K.mel(VERSE[i], oct=4)
         if line.strip() == "R:4": continue
         (CLN if (name == "時計の針" and i < 8) else LEAD).bar(b, line)
-for name in ("消したい言葉", "消したい言葉2"):
-    for i, b in enumerate(sc(name)): LEAD.bar(b, K.mel(BM[i], oct=4))
-for name in ("それでも待ってる", "待つのがこわい"):
-    for i, b in enumerate(sc(name)): LEAD.bar(b, KE.mel(CH[i], oct=4))
-for i, b in enumerate(sc("眠れない夜")):
-    if i >= 2 and CM[i] != "R:4": LEAD.bar(b, K.mel(CM[i], oct=4) if i < 8 else KE.mel(CM[i], oct=3))
-for i, b in enumerate(sc("それでも")): CLN.bar(b, KE.mel(CH[i], oct=4))       # 和音を消して、クリーンの単音だけで
-for i, b in enumerate(sc("明日会おう")): LEAD.bar(b, KF.mel((CH + CH_END)[i], oct=4))
+if not VOCAL:
+    for name in ("消したい言葉", "消したい言葉2"):
+        for i, b in enumerate(sc(name)): LEAD.bar(b, K.mel(BM[i], oct=4))
+    for name in ("それでも待ってる", "待つのがこわい"):
+        for i, b in enumerate(sc(name)): LEAD.bar(b, KE.mel(CH[i], oct=4))
+    for i, b in enumerate(sc("眠れない夜")):
+        if i >= 2 and CM[i] != "R:4": LEAD.bar(b, K.mel(CM[i], oct=4) if i < 8 else KE.mel(CM[i], oct=3))
+    for i, b in enumerate(sc("それでも")): CLN.bar(b, KE.mel(CH[i], oct=4))       # 和音を消して、クリーンの単音だけで
+    for i, b in enumerate(sc("明日会おう")): LEAD.bar(b, KF.mel((CH + CH_END)[i], oct=4))
+
 for i, b in enumerate(sc("通知")): LEAD.bar(b, K.mel(GHOOK[i % 4], oct=4))
 for i, b in enumerate(sc("画面を見る")): LEAD.bar(b, K.mel(GHOOK[i % 4], oct=4) if i < 4 else K.mel(GHOOK[(i + 2) % 4], oct=4))
 for i, b in enumerate(sc("ギターソロ")): LEAD.bar(b, K.mel(GSOLO[i], oct=4))
+
+# 歌の版の点数（2026-12-09）: 7.24（v6vo）→ 参考の音 7.27・ギターだけ外す 7.20・声の設定を前の版の形に 7.20・答えのギター 7.26。
+#   伴奏だけを3半音下げても 7.50（下げない BGM は 7.60）、ステムで歌を ±3dB しても ±0.05 しか変わらない → 何回直しても変わらないので、答えのギターの版で完成（人間の決まり）
+# 歌の版: 歌が2拍以上休む小節の後半に、リードのギターが短く答える（歌はなぞらない。和音の音で3つ）
+ANSW = [(2, 1, 0), (0, 2, 1), (1, 2, 3), (3, 1, 0)]
+def answer(b, k, lo="E4", hi="E5"):
+    tt = tones(c0(b), lo, hi)
+    if len(tt) < 2: return
+    sh = [tt[min(q, len(tt) - 1)] for q in ANSW[k % 4]]
+    LEAD.bar(b, f"R:2 {nm(sh[0])}:0.5 {nm(sh[1])}:0.5 {nm(sh[2])}:1")
+if VOCAL:
+    for name, lines in (("既読", VERSE), ("時計の針", VERSE), ("それでも待ってる", CH), ("待つのがこわい", CH)):
+        for i, b in enumerate(sc(name)):
+            ln = lines[i].split()
+            if ln[-1] in ("R:2", "R:4") or lines[i] == "R:4": answer(b, i)
 
 # ================= ギター（場面ごとに弾き方を変える）=================
 for b in range(S.nb):
@@ -283,7 +330,57 @@ S.fade_out = 0
 S.desc = ("仮: 既読メトロノームをギターバンドに編曲し直した BGM（光の川の音）。C#短調・164（サビは E、最後のサビは F）。旋律はもとの歌の線のまま。"
           "クリーンのギターのアルペジオから、「通知」の2音、バンドへ。旋律はリードのギター、2番の前半はクリーンの単音。Bメロの終わりは全員のキメで息を止める。"
           "ピアノの間はギターソロ。最後のサビの前は和音を消してクリーンの単音だけ。最後は胸の音（木のメトロノーム）が1つずつ間をあけて止まる。自作")
-teto(S, LY := Lyrics(S), None)
+S.flags += ""
+teto(S, LY, None, transpose=(-3 if (VOCAL or _os.environ.get("TR")) else 0), vocal_level=float(_os.environ.get("VL", "0.68")), settings={"legato": 0.03, "glide": 1.3, "gainSmooth": 0.07, "consonant": 2.0},
+     special={"明日会おう": 0.55, "眠れない夜": -0.5, "それでも": -0.35, "既読": 0.0})   # 歌の版は、もとの版と同じく全体を 3 半音下げる（テトの楽な音域 B3〜F#5）
+# ---- 調声（この曲用。2026-12-05 人間「ボカロ曲作る時必ず調声するようにして」）。声は1種類（クリア）で通す ----
+#   A（既読・時計の針）: つぶやくように。句の頭だけ少し強く、句の終わりの短い音は弱く、のばす音はゆらす。
+#   B（消したい言葉）: 上がる音をしゃくり、最後の短い音（「よ」「ね」）ははっきり置いて、キメで息を止める。
+#   サビ: 「それでもまつ」の連打は2つめを弱く、オクターブ上へ跳ぶ所はしゃくって強く、のばしはゆらす。
+#   Cメロ・それでも: ささやくようにやわらかく（短い音は弱く、のばす音は長くゆらす）
+if VOCAL:
+    from vt3x_lib import load, save, remark
+    def tune(x):
+        mk = x["mark"].replace("!", "").replace("?", "").replace("~", "").replace("\\", "").replace("/", ""); k_ = x["kind"]; L_ = x["len"]
+        up = x["prev"] is not None and x["midi"] > x["prev"]; rep = x["prev"] is not None and x["midi"] == x["prev"]
+        if k_ == "verse":
+            if x["head"]: mk += "!"
+            elif x["tail"] and L_ < 1: mk += "?"
+            if L_ >= 1.5: mk += "~"
+        elif k_ == "pre":
+            if up and x["midi"] >= x["prev"] + 2: mk += "/"
+            if x["tail"] and L_ <= 0.5: mk += "!"
+            if L_ >= 1.5: mk += "~"
+        elif k_ == "chorus":
+            if up and x["midi"] >= x["prev"] + 5: mk += "!/"
+            elif x["head"]: mk += "!"
+            elif rep and L_ <= 0.5: mk += "?"
+            if L_ >= 1.5: mk += "~"
+        elif k_ in ("bridge", "break"):
+            mk += "?" if L_ < 1 else "~"
+            if up and x["midi"] >= x["prev"] + 4: mk += "/"
+        return mk
+    remark(_sys.argv[1], S, tune)
+    js = load(_sys.argv[1])
+    _nj = load("/mnt/user-data/outputs/vbq/u15-02-0302a-v4vo.json")["vocals"][0]   # 人間が「めちゃくちゃ好き」と言った眠れない辞書の声の設定を出発点に
+    if _os.environ.get("VSET", "copy") == "copy":
+        for _k, _v in _nj.items():
+            if _k not in ("notes", "dynamics", "vibratoMap"): js["vocals"][0][_k] = _v
+        js["vocals"][0].update({"legato": 0.03, "consonant": 2.0, "auto": 0.8, "humanPitch": 0.75, "glideFloor": 0.06, "vibrato": 32})
+    for p_ in js["parts"]:                      # 歌の版: 伴奏は 0.9 倍（人間の決まり）。言葉の聞こえる 2.4kHz をギターで少しあける
+        if p_["role"].startswith(("Lギター", "Rギター", "アコギ", "前奏のクリーン")): p_.setdefault("fx", []).append({"type": "eq", "low": 0, "mid": -3, "midHz": 2400, "high": 0})
+        p_["volume"] = round(p_.get("volume", 0.1) * 0.9, 4)
+    save(_sys.argv[1], js)
+REF = _os.environ.get("REF", "")
+if REF:
+    _fl = open(_sys.argv[1] + ".flags").read().strip()
+    if "--ref-tone" not in _fl: open(_sys.argv[1] + ".flags", "w").write(_fl + " --ref-tone glossy-jrock")
+    if REF == "g":
+        from vt3x_lib import load as _l2, save as _s2
+        _jj = _l2(_sys.argv[1])
+        for p_ in _jj["parts"]:
+            if p_["instrument"] in ("guitar", "distGuitar"): p_["keepTone"] = True
+        _s2(_sys.argv[1], _jj)
 MIXDB = {k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)}
 from vt3x_lib import load as _ld, save as _sv
 js = _ld(_sys.argv[1])
