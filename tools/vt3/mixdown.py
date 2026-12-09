@@ -202,6 +202,9 @@ if __name__ == "__main__" and "--json" in sys.argv:
     g, lines, star, acc = plan(res); print("\n".join(lines)); g = {k: round(v, 1) for k, v in g.items() if abs(v) >= 0.3}
     print("決めた上げ下げ(dB):", g or "なし（目安の中）")
     for x in per_section(res, g, star, acc, bpm): print("  埋もれ:", x)
+    import os, datetime                                  # 2026-12-09 一部分を測った時も、記録を残す（song_check.py が確かめる）
+    nm_ = os.path.basename(src)[:-5]; os.makedirs("/mnt/user-data/outputs/vt3/mixdown", exist_ok=True)
+    open(f"/mnt/user-data/outputs/vt3/mixdown/{nm_}.txt", "a").write(f"{datetime.datetime.now():%Y-%m-%d %H:%M}（{b0 + 1}小節めから {nb} 小節）\n" + "\n".join(lines) + f"\n決めた上げ下げ(dB): {g or 'なし'}\n")
     sys.exit(0)
 
 if __name__ == "__main__":
