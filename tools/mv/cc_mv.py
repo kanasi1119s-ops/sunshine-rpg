@@ -355,6 +355,18 @@ def overlay(im, n, t, beat):
         for j in range(int(40 + 70 * v)):
             u = (PL[j] + t * 0.05 * (0.6 + PS[j])) % 1; xx = (PX[j] * w + 40 * math.sin(t * 0.7 * PS[j] + j) + 160 * gust * PY[j]) % w; yy = h * u
             r = 2 + 4 * PY[j]; dd.ellipse((xx - r, yy - r, xx + r, yy + r), fill=(255, 255, 255, int(150 + 90 * PL[j])))
+    elif k == "glitch":   # 2026-12-09 U15-08c カチッとノイズの子: ペダルを踏んだ（つぶれた主役が鳴る）間だけ、窓が横にずれてノイズの粒がまじる。切った間は細い走査線だけ
+        on = note_at(SPN, t) is not None; e = max(env(SPV, t, 0.3), 0.6 if on else 0.0) * max(v, 0.4)
+        for yy in range(0, h, 6): dd.line((0, yy, w, yy), fill=(0, 0, 0, 14))
+        if e > 0.05:
+            r_ = np.random.default_rng(int(t * 24)); a_ = np.asarray(im)
+            for q in range(int(3 + 9 * e)):
+                y0_ = int(r_.uniform(0, h - 30)); hh = int(r_.uniform(6, 40)); dx = int(r_.uniform(-60, 60) * e)
+                im.paste(Image.fromarray(np.roll(a_[y0_:y0_ + hh], dx, axis=1)), (0, y0_))
+            dd = ImageDraw.Draw(im, "RGBA")
+            for q in range(int(40 * e)):
+                xx, yy = r_.uniform(0, w), r_.uniform(0, h); s_ = r_.integers(4, 14)
+                dd.rectangle((xx, yy, xx + s_, yy + s_), fill=[P["hot"], P["ans"], (255, 255, 255), (40, 40, 60)][q % 4] + (int(200 * e),))
     elif k == "stars":
         for j in range(60):
             a = int(120 + 120 * math.sin(t * 2 * PS[j] + j)); dd.point((PX[j] * w, PY[j] * h * 0.7), fill=(255, 255, 240, max(0, a)))

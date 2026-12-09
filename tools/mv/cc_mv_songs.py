@@ -360,3 +360,19 @@ SONGS["PO14"] = dict(
     gp={}, srcw=dict(scene=2, line=2, print=1, sticker=2), seed=1414, first={"沈む": ("scene", "all"), "凍る": ("line", "face"), "雪けむり": ("sticker", "all")},
     slow=("凍る",), tint=((20, 34, 70), (232, 242, 255)), tintname="FROST", wfx="snow", log="bars", roll="scatter", mix="cols", bot="radial", trans="slice",
     bgpat="diag", box="cut", label="fill", wordfont="sans", wordpos=0.57, wclock=clock(22, 14, 0), monop=0.1, mosp=0.1, tintp=0.5, flashbg=(240, 248, 255))
+
+# ===== 2026-12-09 人間「1130に曲名つけてインスト用インスタ用動画を作りましょう」（1130_0516 キュートコア版 c5 → 曲名「カチッとノイズの子」）=====
+SONGS["U08C"] = dict(
+    mp3="/mnt/user-data/outputs/カチッとノイズの子（仮）30秒.mp3", json=VB + "u15-08c-0516-v5.json", title_en="CLICK! NOISE KID", title_jp="カチッとノイズの子",
+    tech="CUTECORE × KAWAII FUTURE BASS × BREAKCORE  ·  170 BPM  ·  A MINOR  ·  CUTE LEAD ⇄ CRUSHED LEAD  ·  MUSIC BOX / FM EP / BITCRUSH  ·  NO VOCALS",
+    main=("主役（かわいい音",), ans=("ノイズの子",), sp=("主役（つぶれた音",), mainname="CUTE LEAD",
+    en={"カチッ": "CLICK", "飛び出す": "POP OUT", "にせの立ち上げ": "FAKE START", "B1": "MUSIC BOX"},
+    word={"カチッ": "click!", "飛び出す": "@ぴょん", "にせの立ち上げ": "@まだだよ", "B1": "05:16"},
+    fxsec={"カチッ": 1.0, "飛び出す": 0.9, "にせの立ち上げ": 0.5, "B1": 0.4},
+    warmsec={"B1": 0.4},
+    pal=dict(page=(252, 245, 250), acc=(120, 90, 220), hot=(250, 70, 140), ans=(80, 200, 210), soft=(240, 228, 248), flash=(255, 236, 246)),
+    layout="A", mirror=True, labels=dict(WIN="WINDOW / LIVE HOUSE 5:16", G1="EFFECT PEDAL", G2="NOISE KID", G3="MUSIC BOX CLOCK", LOG="CLICK LOG / 30 SEC", ROLL="CUTE LEAD / NOISE KID", BOT="SCOPE / PEDAL OUT"),
+    gadgets=("kachi_pedal", "kachi_kid", "kachi_clock"),
+    gp={}, srcw=dict(scene=2, line=1, print=1, sticker=3), seed=1608, first={"カチッ": ("sticker", "all"), "飛び出す": ("scene", "all"), "にせの立ち上げ": ("line", "face")},
+    slow=("にせの立ち上げ",), tint=((40, 20, 60), (255, 225, 240)), tintname="PEDAL ON", wfx="glitch", log="dots", roll="staff", mix="seg", bot="scope", trans="wipe",
+    bgpat="grid", box="square", label="outline", wordfont="mono", wordpos=0.55, wclock=clock(5, 16, 1), monop=0.1, mosp=0.15, tintp=0.5, flashbg=(255, 236, 246))

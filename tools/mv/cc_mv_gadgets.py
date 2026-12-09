@@ -807,6 +807,72 @@ def reika_ice(im, d, b, X):
             d.polygon([(sx, sy - 6), (sx + 5, sy), (sx, sy + 6), (sx - 5, sy)], fill=X.lerp((255, 255, 255), P["acc"], e))
     txt(d, X, (b[0] + 24, b[3] - 30), f"CRACKS {n:3d}" + ("   SHATTERED" if after(X, "雪けむり") else ""), 13, P["hot"] if n else P["ink"])
 
+# ===== U15-08c「カチッとノイズの子」キュートコア版（2026-12-09 人間「1130に曲名つけてインスト用インスタ用動画を作りましょう」）=====
+def kachi_pedal(im, d, b, X):
+    """エフェクターのペダル: つぶれた音の主役が鳴っている間は ON（赤い光）。切りかわるたびに足が「カチッ」と踏み、踏んだ回数を数える"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cx = (x0 + x1) / 2
+    on = X.note_at(X.SPN, t) is not None
+    flips = 0; prev = None
+    for tt in np.arange(0, t, 0.05):
+        st = X.note_at(X.SPN, tt) is not None
+        if prev is not None and st and not prev: flips += 1
+        prev = st
+    ex = X.env(X.SPV, t, 0.18)
+    bx0, by0, bx1, by1 = cx - 95, y0 + 40, cx + 95, y1 - 60
+    d.rounded_rectangle((bx0, by0, bx1, by1), 18, fill=X.lerp((250, 236, 244), P["hot"], 0.25 if on else 0), outline=P["ink"], width=4)
+    for q in range(3):
+        kx = bx0 + 40 + q * 55; ky = by0 + 46; d.ellipse((kx - 18, ky - 18, kx + 18, ky + 18), fill=(255, 255, 255), outline=P["ink"], width=3)
+        a = -2.3 + 1.6 * q + (0.6 * math.sin(t * 2 + q) if on else 0); d.line((kx, ky, kx + 14 * math.cos(a), ky + 14 * math.sin(a)), fill=P["ink"], width=3)
+    lx, ly = cx, by0 + 104; r = 12 + 6 * ex
+    d.ellipse((lx - r, ly - r, lx + r, ly + r), fill=(255, 60, 90) if on else (200, 200, 210), outline=P["ink"], width=2)
+    if on: d.ellipse((lx - r - 10, ly - r - 10, lx + r + 10, ly + r + 10), outline=(255, 90, 130), width=2)
+    sy = by1 - 52 + 8 * ex; d.ellipse((cx - 26, sy - 12, cx + 26, sy + 12), fill=(210, 214, 224), outline=P["ink"], width=3)
+    fy = sy - 40 - 30 * (1 - ex)
+    d.rounded_rectangle((cx - 40, fy - 22, cx + 70, fy + 6), 12, fill=P["acc"], outline=P["ink"], width=3)
+    txt(d, X, (cx, by1 + 6), "NOISE KID  ·  FUZZ", 13, P["sub"], bold=True, anchor="ma")
+    txt(d, X, (b[0] + 24, b[3] - 30), ("ON " if on else "OFF") + f"   CLICKS {flips:2d}", 14, P["hot"] if on else P["ink"], bold=True)
+def kachi_kid(im, d, b, X):
+    """ノイズの子: ペダルから飛び出した小さな子。こたえる高い声のシンセの音で跳ね、つぶれた音の間は体がざらざらにくずれる"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cx = (x0 + x1) / 2; gy = y1 - 60
+    HOPV = np.sort(np.concatenate([np.asarray(X.EVA, float), np.asarray(X.EVM, float), np.asarray(X.SPV, float)]))   # 30秒の中は答える声が少ないので、主役（かわいい音・つぶれた音）でも跳ねる
+    jump = X.env(HOPV, t, 0.35); hop = 70 * jump; on = X.note_at(X.SPN, t) is not None
+    bx = cx + 80 * math.sin(t * 0.9); by = max(y0 + 96, gy - 60 - hop)   # 跳んでも触角が枠の名前にかからない
+    d.line((x0 + 10, gy, x1 - 10, gy), fill=P["ink"], width=3)
+    d.ellipse((bx - 46, gy - 6, bx + 46, gy + 6), fill=X.lerp(P["soft"], P["ink"], 0.2 * (1 - jump)))
+    rng = np.random.default_rng(int(t * 12))
+    if on:
+        for q in range(70):
+            a = rng.uniform(0, 2 * math.pi); rr = 52 * math.sqrt(rng.uniform(0, 1)); px, py = bx + rr * math.cos(a), by + rr * math.sin(a) * 0.9; s_ = rng.integers(4, 10)
+            d.rectangle((px, py, px + s_, py + s_), fill=[P["hot"], P["ans"], (255, 255, 255), P["acc"]][q % 4])
+    else:
+        d.ellipse((bx - 52, by - 46, bx + 52, by + 46), fill=X.lerp((255, 255, 255), P["ans"], 0.35), outline=P["ink"], width=4)
+    d.line((bx - 10, by - 44, bx - 26, by - 82 + 8 * math.sin(t * 6)), fill=P["ink"], width=3); d.ellipse((bx - 34, by - 92 + 8 * math.sin(t * 6), bx - 18, by - 76 + 8 * math.sin(t * 6)), fill=P["hot"])
+    d.line((bx + 12, by - 44, bx + 30, by - 80 + 8 * math.cos(t * 5)), fill=P["ink"], width=3); d.rectangle((bx + 24, by - 88 + 8 * math.cos(t * 5), bx + 38, by - 74 + 8 * math.cos(t * 5)), fill=P["acc"])
+    blink = (t % 3.1) < 0.12
+    for ex_ in (-18, 18):
+        if blink: d.line((bx + ex_ - 7, by - 6, bx + ex_ + 7, by - 6), fill=P["ink"], width=3)
+        else: d.rectangle((bx + ex_ - 6, by - 12, bx + ex_ + 6, by), fill=P["ink"])
+    m = 6 + 10 * jump; d.rectangle((bx - 8, by + 12, bx + 8, by + 12 + m * 0.6), fill=P["hot"])
+    txt(d, X, (b[0] + 24, b[3] - 30), f"HOPS {X.count(HOPV, t):3d}   {'GLITCH' if on else 'CUTE  '}", 13, P["hot"] if on else P["ink"])
+def kachi_clock(im, d, b, X):
+    """オルゴールの時計: 朝 5:16 の時計。主役の音の高さで、くし歯が1本ずつ光る（ペダルを踏むと歯がずれる）"""
+    P = X.P; x0, y0, x1, y1 = inner(b); t = X.t; cx, cy = x0 + 95, (y0 + y1 - 30) / 2; R = min(85, (y1 - y0 - 40) / 2)
+    d.ellipse((cx - R, cy - R, cx + R, cy + R), fill=(255, 255, 255), outline=P["ink"], width=4)
+    for q in range(12):
+        a = q * math.pi / 6; d.line((cx + (R - 12) * math.sin(a), cy - (R - 12) * math.cos(a), cx + (R - 4) * math.sin(a), cy - (R - 4) * math.cos(a)), fill=P["ink"], width=3)
+    sec = 16 * 60 + t; ma = 2 * math.pi * (sec / 3600); ha = 2 * math.pi * ((5 + sec / 3600) / 12); sa = 2 * math.pi * ((t / X.BP) / 60 % 1)
+    d.line((cx, cy, cx + R * 0.5 * math.sin(ha), cy - R * 0.5 * math.cos(ha)), fill=P["ink"], width=6)
+    d.line((cx, cy, cx + R * 0.78 * math.sin(ma), cy - R * 0.78 * math.cos(ma)), fill=P["ink"], width=4)
+    d.line((cx, cy, cx + R * 0.85 * math.sin(sa), cy - R * 0.85 * math.cos(sa)), fill=P["hot"], width=2)
+    on = X.note_at(X.SPN, t) is not None; pit = X.note_at(X.MAINN, t); pit = pit if pit is not None else X.note_at(X.SPN, t)
+    tx0 = cx + R + 30; tw = (x1 - 10 - tx0) / 12
+    for q in range(12):
+        lit = pit is not None and int(pit) % 12 == q; L_ = 40 + 6 * q; off = (6 * math.sin(t * 30 + q) if on else 0)
+        d.rectangle((tx0 + q * tw + 2, cy + 50 - L_ + off, tx0 + (q + 1) * tw - 4, cy + 50 + off), fill=(P["hot"] if on else P["acc"]) if lit else (225, 228, 236), outline=P["ink"])
+    d.rectangle((tx0, cy + 50, x1 - 10, cy + 62), fill=P["ink"])
+    nm = X.PCN[int(pit) % 12] if pit is not None else "--"
+    txt(d, X, (b[0] + 24, b[3] - 30), f"05:{16 + int(t // 60):02d}:{int(t % 60):02d} AM   NOTE {nm}", 13)
+
 GADGETS = dict(draftbox=draftbox, sendbtn=sendbtn, typespeed=typespeed, bowl=bowl, gauge=gauge, forecast=forecast, soapwand=soapwand, schoolclock=schoolclock, signal=signal, windkey=windkey, waltz6=waltz6, nightsky=nightsky,
                milk=milk, sweet=sweet, battery=battery, gear7=gear7, conveyor=conveyor, lamps=lamps, diary=diary, ecg=ecg, mailbox=mailbox, meteors=meteors, wishes=wishes,
                constellation=constellation, bell=bell, penguins=penguins, sirenwave=sirenwave, escapestaff=escapestaff, keyboard=keyboard, hideseek=hideseek,
@@ -815,4 +881,5 @@ GADGETS = dict(draftbox=draftbox, sendbtn=sendbtn, typespeed=typespeed, bowl=bow
                hito_eye=hito_eye, hito_watch=hito_watch, hito_heart=hito_heart, sakebu_mega=sakebu_mega, sakebu_meter=sakebu_meter, sakebu_type=sakebu_type,
                hanon_keys=hanon_keys, hanon_scale=hanon_scale, hanon_steps=hanon_steps,
                atl_sonar=atl_sonar, atl_depth=atl_depth, atl_tablet=atl_tablet,
-               reika_thermo=reika_thermo, reika_flake=reika_flake, reika_ice=reika_ice)
+               reika_thermo=reika_thermo, reika_flake=reika_flake, reika_ice=reika_ice,
+               kachi_pedal=kachi_pedal, kachi_kid=kachi_kid, kachi_clock=kachi_clock)
