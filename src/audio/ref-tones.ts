@@ -1687,6 +1687,8 @@ export function applyRefToneToSong<T extends { parts?: SongPart[] }>(song: T, to
   const eqOnly = (fx: FxSpec[] | undefined, eq: FxSpec[] | undefined): FxSpec[] | undefined =>
     eq ? [...eq.map((f) => ({ ...f })), ...(fx ?? []).filter((f) => f.type !== "eq" && f.type !== "filter")] : fx;
   const parts = song.parts.map((p) => {
+    // keepTone: true のパートは参考の音をかけず、曲に書いた EQ・大きさのまま（2026-12-09 ピアノが主役の曲で、参考の音がピアノの EQ を消してこもらせたため）
+    if ((p as { keepTone?: boolean }).keepTone) return p;
     const ins = p.instrument ?? "";
     const g = groupOf(ins, p.fx, p.role, p.patch);
     // 歪みギターと歌の代わりのリードは、EQ のあとにルーム（小さな部屋の鳴り）だけを残す（再現2と同じ。プレートなどの残響は外す）

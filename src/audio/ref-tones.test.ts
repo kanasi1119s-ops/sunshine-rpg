@@ -73,3 +73,13 @@ describe("参考の音", () => {
     expect(applyRefTone(applyRefTone(score(), t), t)).toEqual(applyRefTone(score(), t));
   });
 });
+
+describe("applyRefToneToSong の keepTone", () => {
+  it("keepTone のパートは fx も大きさも変えない", () => {
+    const fx = [{ type: "eq", low: 0, mid: -4, midHz: 250, high: 0 }];
+    const song = { parts: [{ role: "ピアノ（左手）", instrument: "piano", fx, keepTone: true }, { role: "ピアノ", instrument: "piano" }] } as never;
+    const out = applyRefToneToSong(song, REF_TONES["glossy-jrock"]) as { parts: { fx?: unknown }[] };
+    expect(out.parts[0].fx).toEqual(fx);
+    expect(out.parts[1].fx).not.toEqual(fx);
+  });
+});

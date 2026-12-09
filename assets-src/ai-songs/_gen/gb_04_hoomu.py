@@ -21,6 +21,8 @@ VOCAL = False
 
 S = Song("99", "gb-04", "始発のホーム（仮）", "First Train Platform", 84, 4, "G", "major", "ギターのアルペジオとベースだけの曲（インスト）")
 S.kit = "naked"; S.flags = "--bass bnb " + S.flags + " --space hall --space-wet 0.12"
+if True:   # NO_LEAD（下で決める）: リードなしは、まばらなアルペジオの山が仕上げ前で 1.14 まで出て、最後のリミッターが一音ごとに押さえた（-1.5〜1.9dB の段差）→ 仕上げの大きさを少し下げる
+    S.flags = S.flags.replace("--master -13.5", "--master -15.0")
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}
 def chk(name, bars):
     for k, s in enumerate(bars):
@@ -132,7 +134,9 @@ def arp(g, b, pat, base=72, ramp=0.0, mx=8.0):
         vel = base + g.rng.uniform(-6, 4) + ramp * i / 16 + (8 if i == 0 else 4 if i == 8 else 0) - (5 if s == 5 else 0)
         g.pluck(s, t0 + i * 0.25 + g.rng.uniform(-0.004, 0.008), v[s], vel, mx)
 
+NO_LEAD = True   # 2026-12-09 人間「始発のホームリードギターいらないかな」→ 旋律のリードギターを外す（アルペジオ・アコギ・ベースだけ。はじめの頼み「アルペジオとベースだけで完結する曲」にもどる）
 def lead(b, s, k=0, base=70):
+    if NO_LEAD: return
     """旋律: 弾く強さは控えめ（強いと頭が「パチッ」と鳴る）。! だけ少し強く"""
     o = []
     for x in s.split():
@@ -189,10 +193,10 @@ P_16 = ["p3534353q3534353", "p3435343q3435343"]
 for b in range(S.nb):
     n, i, L, kd = S.scene_of(b); last = i == L - 1
     if n == "近づく電車":                                        # 16分のアルペジオが少しずつ大きくなる（電車が近づく）
-        arp(GC, b, P_16[i % 2], base=58 + 9 * i, ramp=8)     # 始まりが小さすぎた（本体より -11dB）ので、小さめから始めて大きくする幅をせまく
+        arp(GC, b, P_16[i % 2], base=(64 if NO_LEAD else 58) + 9 * i, ramp=8)     # 始まりが小さすぎた（本体より -11dB）ので、小さめから始めて大きくする幅をせまく
         if i >= 2: BASS.bar(b, f"{nm(bpick(bass_root(ch_at(b)[0]), 43))}:4")
     elif n == "静かなホーム":                                    # いきなり落とす: 4分のゆっくりと、ベースののばす音だけ
-        arp(GC, b, "p---3---5---4---", base=62)
+        arp(GC, b, "p---3---5---4---", base=84 if NO_LEAD else 62)   # リードなし: 仕上げ（vb25_intro）が、まばらな4分の音の小さい所だけを +1.5dB 持ち上げたり戻したりした（-1.9dB の段差）→ 前奏を元から大きく
         walk(b, end=True)
     elif n in ("A", "A'"):
         arp(GC, b, P_PIV[i % 2], base=64)
@@ -245,6 +249,13 @@ js = load(_sys.argv[1])
 for p_ in js["parts"]:                                   # ベースは音と音をつなぐ（切れ目でプチッとならないように）
     if p_["instrument"] == "bass":
         p_["notes"] = " ".join(t if t.startswith("R") or "_" in t else (t.replace("%", "_%", 1) if "%" in t else t + "_") for t in p_["notes"].split())
+# 2026-12-09 ミックスダウン（リードなし v2）: guitar -22.6・bass -19.7 → ベースが和音の楽器より +2.9dB（ドラムのない曲の目安 -6〜-3）。
+#   リードを外したので、主役はアルペジオ → アルペジオを +3dB・アコギ +1dB・ベース -4.5dB（ベースの線は残し、アルペジオの下に）
+if NO_LEAD:
+    for p_ in js["parts"]:
+        r_ = p_["role"]
+        d_ = 3.0 if r_.startswith("Rギター（クリーン・アルペジオ") else 1.0 if r_.startswith("Lギター（アコギ") else -4.5 if p_["instrument"] == "bass" else 0
+        if d_: p_["gainDb"] = round(p_.get("gainDb", 0) + d_, 2)
 MIXDB = {k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)}
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():

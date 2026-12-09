@@ -15,7 +15,9 @@ import os as _os, sys as _sys, re as _re, random as _r
 
 S = Song("02", "cider-re", "サイダーカウントダウン（仮）", "Cider Countdown", 178, 4, "E", "major", "J-POP（ピアノとバンド・ボカロ）")
 S.kit = "naked-x"
-S.flags = "--bass bnb --ref-tone glossy-jrock " + S.flags + " --piano salamander"
+# 2026-12-09 ミックスダウンで分かったこと: 参考の音（--ref-tone glossy-jrock）は、全パートの EQ をギターバンドの EQ に置きかえる（ピアノの低い所 +11dB・200Hz +7.6dB）。
+#   この曲で入れた EQ（置き場所）が全部消え、ピアノがこもっていた → ピアノが主役のこの曲には合わないので使わない（人間「曲に合わなければ使わなくてもよい」）
+S.flags = "--bass bnb " + S.flags + " --piano salamander"
 S.keep_vocal_notes = True
 K = S.key; KF = Key("F#", "major")
 
@@ -68,12 +70,13 @@ HP = lambda f: {"type": "filter", "kind": "highpass", "freq": f, "q": 0.7}
 LP = lambda f: {"type": "filter", "kind": "lowpass", "freq": f, "q": 0.6}
 # ミックスダウン（v4 のサビ1）: 和音の楽器の低中域がベースより +10.9dB（こもる）→ 音量は下げずに、ピアノとギターの 300〜400Hz を EQ でけずる
 PNFX = [{"type": "eq", "low": -2, "mid": -4.5, "midHz": 330, "high": 1}, {"type": "eq", "low": 0, "mid": 2, "midHz": 3200, "high": 0}]
-def piano(role, vol, pan=-0.12): return S.track(role, "piano", volume=round(vol * 0.52, 4), pan=pan, reverb=0.18, fx=PNFX)
+# 2026-12-09 人間「ピアノの音少し大きくしようか」→ ピアノ全部を 1.15 倍
+def piano(role, vol, pan=-0.12): return S.track(role, "piano", volume=round(vol * 0.52 * 1.15, 4), pan=pan, reverb=0.18, fx=PNFX)
 PR = piano("ピアノ（右手）", 0.16)
 PL = piano("ピアノ（左手）", 0.16)
 PC = [piano(f"ピアノ（右手の和音{i + 1}）", 0.14) for i in range(3)]
 PM = piano("ピアノ（うた・ソロ）", 0.22, -0.05)        # 役の名前に「旋律」「リード」を入れない（入れると、歌とちがう音に自動で直されてしまう。歌の旋律と同じ音で弾く）
-MUF = [S.track(f"こもったピアノ{i + 1}（導火線）", "piano", volume=0.13, pan=-0.12, reverb=0.3, fx=[LP(800)]) for i in range(2)]
+MUF = [S.track(f"こもったピアノ{i + 1}（導火線）", "piano", volume=0.15, pan=-0.12, reverb=0.3, fx=[LP(800)]) for i in range(2)]
 CSP = {"amp": "crystal", "chorus": 0, "reverb": 0.24, "humanPitch": 0, "sustain": 1.8, "release": 0.6, "fx": [HP(140), {"type": "eq", "low": 0, "mid": -3.5, "midHz": 350, "high": 0}, {"type": "pingpong", "beats": 0.75, "mix": 0.14, "feedback": 0.3}]}
 ODS = {**{k: v for k, v in rock_gtr_spec(0.07, 0).items() if k not in ("guitarTone", "fx", "volume", "pan")}, "amp": "overdrive", "chorus": 0, "sustain": 2.6, "release": 0.7,
        "fx": [HP(150), {"type": "eq", "low": 0, "mid": -2.5, "midHz": 400, "high": 0}]}
@@ -346,7 +349,7 @@ S.desc = ("仮: ボカロ曲（作り直し）の02を一から編曲し直し�
 season(S, 0, "夕方の蝉", S.beats * 2, vol=0.06)
 S.no_depth = True
 S.flags += " --space hall --space-wet 0.14"
-if not VOCAL: S.flags = S.flags.replace("--master -13.5", "--master -14.3")   # BGM: 仕上げで高い所を持ち上げる分、最後のサビの頭で山が 0.999 をこえた（14点）→ 少しだけ下げる
+if not VOCAL: S.flags = S.flags.replace("--master -13.5", "--master -14.8")   # BGM: 仕上げで高い所を持ち上げる分、最後のサビの頭で山が 0.999 をこえた（14点）→ 少しだけ下げる（v15: 参考の音をもどしてまた 14点 → -14.8）
 # v2: 仕上げの音量は人間の決めた標準（-13.5 LUFS）のまま。-11 にしていた v1 は、全員で鳴るサビで押しつぶされて点数が 5〜6 に下がった
 teto(S, LY, None, vocal_level=0.62, settings={"legato": 0.03, "glide": 1.3, "gainSmooth": 0.07, "consonant": 2.0},
      special={"最後のサビ": 0.5, "Cメロ": -0.45, "A1": 0.25, "A2": 0.3})
@@ -397,6 +400,56 @@ if not VOCAL:
         if p_["instrument"] in ("kick", "snare", "tom"): p_["volume"] = round(p_.get("volume", 0.1) * 0.85, 4)   # 太鼓の頭の山が音割れの元（16点）
         if p_["role"].startswith(("ピアノ", "Rギター", "Lギター", "ギター（うた")): p_.setdefault("fx", []).append({"type": "eq", "low": 0, "mid": 0, "midHz": 1000, "high": -2.5})
 for st in (GCL, GOL, GOR): st.velocity(js)
+# ---- 音の置き場所（2026-12-09 人間「全体の音バランスみて。調整して最後にミックスダウンして。音の位置を左右、上下どのように配置するか考えて」）----
+#   v6 まで: ピアノは全部 -0.12、ハイハット・シンバル・タムは真ん中で、左右がせまく、ピアノの和音とベースが同じ所（低中域）に重なっていた。
+#   左右: 真ん中＝歌・キック・スネア・ベース・ピアノの旋律（いちばん大事な線は真ん中）。ピアノは本物のピアノの向き（低い音は左・高い音は右）に少し広げる。
+#         ギターは左右に分ける（右＝クリーンのかき鳴らし、左＝うすい歪みののばし）。合いの手・ソロのギターは歌の反対の左寄り、泡の音は右から（やまびこで左右に回る）。
+#         ドラムは叩く人から見た向き（ハイハット右・シンバル左）に少しだけ。
+#   上下（音の高さの居場所）: 低い所（〜120Hz）はキックとベースだけ → ピアノの左手は 70Hz より下を切り、250Hz を少しへこませる。ピアノの和音は 180Hz より下を切る。
+#         ベースは 300Hz を少しへこませて、ピアノとギターに低中域をゆずる。
+#         ミックスダウンで、サビの「和音の楽器の低中域がベースより +10.5dB」（こもる）→ ピアノは主役なので下げず、ギターの低い弦の音を切る
+#         （クリーンのかき鳴らしは 260Hz・歪みは 230Hz より下。ギターは和音の明るい所を受け持ち、低い所はベースとピアノの左手にまかせる）。歌の版では 2.4kHz を歌にあける（上で済み）。泡とハイハットはいちばん上。
+#   前後（響きの量）: 歌とピアノの旋律がいちばん前（響き少なめ）、ピアノの和音・ベース・ドラムが中、ギターが少し奥、泡の音がいちばん奥
+#         2回め: ギターの低い所を切っても数字が変わらなかった → 低中域の元はピアノ。左手（ベースと同じ根音をオクターブで弾く）は 120Hz より下を切って 250Hz を -4dB、
+#         右手の和音は 230Hz より下を切って 350Hz を -2dB（ピアノの音量は下げない）
+PLACE = [("ピアノ（左手）", -0.18, 0.16, [HP(120), {"type": "eq", "low": 0, "mid": -4.0, "midHz": 250, "high": 0}]),
+         ("ピアノ（右手の和音", 0.12, 0.2, [HP(230), {"type": "eq", "low": 0, "mid": -2.0, "midHz": 350, "high": 0}]), ("ピアノ（右手）", 0.2, 0.2, [HP(150)]), ("ピアノ（うた・ソロ）", 0.0, 0.14, []),
+         ("こもったピアノ", 0.0, None, []), ("Rギター（クリーン）", 0.5, 0.28, [HP(260)]), ("Lギター（うすい歪み）", -0.5, 0.3, [HP(230)]), ("Rギター（うすい歪み）", 0.55, 0.3, [HP(230)]),
+         ("ギター（うた", -0.25, 0.18, []), ("サイダーの泡", 0.35, 0.3, [HP(400)]), ("ハイハット", 0.22, None, []), ("シンバル", -0.18, None, []),
+         ("ベース", 0.0, None, [{"type": "eq", "low": 0, "mid": -1.5, "midHz": 300, "high": 0}])]
+for p_ in js["parts"]:
+    for key_, pan_, rv_, fx_ in PLACE:
+        if p_["role"].startswith(key_):
+            p_["pan"] = pan_
+            if rv_ is not None: p_["reverb"] = rv_
+            if fx_: p_["fx"] = list(p_.get("fx", [])) + fx_
+            break
+# ---- ミックスダウン（参考の音を外したあと、サビ1 と最後のサビを測った）----
+#   ドラム -18.2・ベース -20.1・クリーンのかき鳴らし -29.4・歪み -27.5・ピアノ -33.2 dB。参考の音がピアノを大きく持ち上げていた分がなくなり、ピアノがいちばん小さかった。
+#   ピアノとバンドの曲で、ピアノは主役 → ドラムの -3dB くらいに（+12dB）。クリーンは -6dB くらい（+5.5dB）、歪みは厚みだけ（+1.5dB）
+GAIN = {"ピアノ": 12.0, "こもったピアノ": 6.0, "Rギター（クリーン）": 4.5, "Lギター（うすい歪み）": 0.5, "Rギター（うすい歪み）": 0.5, "ギター（うた": 3.0}   # 2回め: サビで低中域が +5.1dB → ギターだけ -1dB（ピアノは主役なので下げない）
+for p_ in js["parts"]:
+    for k_, v_ in GAIN.items():
+        if p_["role"].startswith(k_): p_["gainDb"] = round(p_.get("gainDb", 0) + v_, 2); break
+# 2026-12-09 3回め: 参考の音を外すと点が 7.85→7.38（歌）・7.91→7.04（BGM）に下がった（高い所を足しても戻らない）。
+#   参考の音はドラム・ベース・ギターの音作りにも効いていた → 参考の音はもどし、ピアノ（とえらんだパート）だけ keepTone で外す
+REFMODE = _os.environ.get("REFMODE", "p")   # p: ピアノだけ外す（試しで BGM 8.13。ギターも外す pg は 7.77）
+if REFMODE:
+    _fl = open(_sys.argv[1] + ".flags").read().strip()
+    if "--ref-tone" not in _fl: open(_sys.argv[1] + ".flags", "w").write(_fl + " --ref-tone glossy-jrock")
+    keep_ = ("ピアノ", "こもったピアノ") + (("Rギター", "Lギター", "ギター（うた") if REFMODE == "pg" else ())
+    for p_ in js["parts"]:
+        if p_["role"].startswith(keep_): p_["keepTone"] = True
+        elif REFMODE == "p" and p_["role"].startswith(("Rギター", "Lギター", "ギター（うた")): p_["gainDb"] = round(p_.get("gainDb", 0) - GAIN.get(next((k for k in GAIN if p_["role"].startswith(k)), ""), 0), 2)
+# ---- ミックスダウン 3回め（参考の音をもどした v13p をサビ1・最後のサビで測った）----
+#   ドラム -15.6・ベース -18.2・クリーン -20.6・歪み -23.0・泡 -16.9・ピアノ -10.1 dB（最後のサビはピアノ -7.4）。
+#   参考の音がドラムとギターを持ち上げた分、+12dB のピアノが前に出すぎ（高い所のとがりも +7〜13dB）→ ピアノ -4・泡 -4・ギター -2・ベース +0.5
+#   4回め（v14）: 最後のサビでピアノ -10.8・泡の高い所のとがり +11.8dB → ピアノをもう -2・泡をもう -3（ギターはこれ以上下げるとバンドがやせるので下げない）
+MIXFIX = {"ピアノ": -6.0, "こもったピアノ": -6.0, "サイダーの泡": -7.0, "Rギター": -2.0, "Lギター": -2.0, "ギター（うた": -2.0, "ベース": 0.5}
+if REFMODE == "p":
+    for p_ in js["parts"]:
+        for k_, v_ in MIXFIX.items():
+            if p_["role"].startswith(k_): p_["gainDb"] = round(p_.get("gainDb", 0) + v_, 2); break
 MIXDB = {k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)}
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():
@@ -405,4 +458,4 @@ js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "")
 _sv(_sys.argv[1], js)
 # v3: サビがその前の B より小さかった（-1.0dB）・最後のサビが小さかった → 場面の大きさをそろえる（サビを上げ、B を少し下げる）
 from vt3x_lib import scene_gain as _sg
-_sg(_sys.argv[1], S, {"サビ1": 1.15, "サビ2": 1.15, "最後のサビ": 1.35, "B1": 0.92, "B2": 0.92, "栓を開ける": 1.6, **({} if VOCAL else {"A1": 1.5, "栓を開ける": 1.35, "最後のサビ": 1.25})})   # BGM の A1 は歌がない分小さく、仕上げが前奏のあとで -3.4dB 下げた
+_sg(_sys.argv[1], S, {"サビ1": 1.15, "サビ2": 1.15, "最後のサビ": 1.35, "B1": 0.92, "B2": 0.92, "栓を開ける": 1.6, **({} if VOCAL else {"A1": 1.3, "サビ1": 1.08, "栓を開ける": 1.35, "最後のサビ": 1.25})})   # v14: サビ1 の入りで仕上げが -1.6dB 下げた → BGM はサビ1 を少し下げ、そのぶん A1 も下げてサビとの差を残す   # BGM の A1 は歌がない分小さく、仕上げが前奏のあとで -3.4dB 下げた
