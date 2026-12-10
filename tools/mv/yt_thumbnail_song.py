@@ -8,7 +8,7 @@ rows = {r[0]: r for r in (l.rstrip("\n").split("\t") for l in open(TSV, encoding
 _, TJ, TE = rows[NO][:3]
 FJ = "/home/claude/wt-mix/tools/mv/fonts/DotGothic16-Regular.ttf"; FE = "/home/claude/wt-mix/tools/mv/fonts/Orbitron.ttf"
 W, H = 1920, 1080
-bg = Image.open("/tmp/yt2/stage.png").convert("RGB").resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
+bg = Image.open(os.environ.get("THUMB_BG", "/tmp/yt2/stage.png")).convert("RGB").resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
 a = np.asarray(bg).astype(np.float32); gx0, gy0, gx1, gy1 = 118, 132, 918, 948
 a[gy0:gy1, gx0:gx1] *= 0.4; bg = Image.fromarray(a.astype(np.uint8)).convert("RGBA")
 def txt(im, xy, t, f, col, glow=None, stroke=0):
@@ -54,6 +54,11 @@ tf = ImageFont.truetype(FJ, 32)
 for l in wrap(TAG, tf, 740)[:3]: bg = txt(bg, (X, y), l, tf, (255, 200, 215, 255), stroke=2); y += 44
 bg = txt(bg, (X, 778), "歌：重音テト  /  Vocal: Kasane Teto", ImageFont.truetype(FJ, 38), (255, 150, 180, 255), stroke=3)
 bg = txt(bg, (X, 840), "歌詞つき（日本語・英語） / JP & EN Lyrics", fitf(FJ, "歌詞つき（日本語・英語） / JP & EN Lyrics", 34, 740), (240, 230, 240, 255), stroke=3)
+if os.environ.get("THUMB_FACE"):                                                       # 2026-12-11: 顔アップのテト（切り抜き・第2版）を右下に、下の辺にそろえて置く（影なし）
+    t = cv2.cvtColor(cv2.imread(os.environ["THUMB_FACE"], cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA)
+    ti = Image.fromarray(t); al = np.asarray(ti)[..., 3]; xs = np.where(al.max(0) > 128)[0]
+    bg.alpha_composite(ti, (1440 - (xs.min() + xs.max()) // 2, H - ti.height))
+    bg.convert("RGB").resize((1280, 720), Image.LANCZOS).save(OUT, quality=93); print("ok", OUT); sys.exit(0)
 t = cv2.imread("/tmp/yt2/tm/052.png", cv2.IMREAD_UNCHANGED); t = cv2.cvtColor(t, cv2.COLOR_BGRA2RGBA)
 ti = Image.fromarray(t); s = 0.98; ti = ti.resize((int(ti.width * s), int(ti.height * s)), Image.LANCZOS)
 al = np.asarray(ti)[..., 3]; ys = np.where(al.max(1) > 128)[0]; xs = np.where(al.max(0) > 128)[0]
