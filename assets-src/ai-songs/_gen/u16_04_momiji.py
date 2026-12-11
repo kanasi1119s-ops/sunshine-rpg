@@ -96,9 +96,10 @@ def phrase(s, mode):
 MODE = {"verse": "verse", "pre": "pre", "chorus": "chorus", "intro": "chorus", "solo": "chorus", "bridge": "soft", "outro": "soft"}
 
 # ================= 楽器 =================
-LEAD = S.track("主役（やわらかい四角い音）", "lead", patch="kfbOdinSquareLead", volume=0.18, pan=0.0, reverb=0.24,
-               fx=[{"type": "filter", "kind": "lowpass", "freq": 3800, "q": 0.6}, {"type": "eq", "low": -2, "mid": 1.5, "midHz": 1100, "high": -3}, {"type": "pingpong", "beats": 0.75, "mix": 0.12, "feedback": 0.22}])
-LEAD2 = S.track("主役の重ね（ガラスのエレピ）", "lead", patch="kfbDxTineEp", volume=0.07, pan=0.0, reverb=0.22, fx=[{"type": "filter", "kind": "lowpass", "freq": 5000, "q": 0.6}])
+LEAD = S.track("主役（ガラスのような鍵盤）", "lead", patch="kfbDxGlassEp", volume=0.18, pan=0.0, reverb=0.24,     # 2026-12-11 人間「主役のシンセ変えよう」→ 候補E を選んだ（はじめは kfbOdinSquareLead）
+               fx=[{"type": "filter", "kind": "lowpass", "freq": 6000, "q": 0.6}, {"type": "eq", "low": -2, "mid": 1.5, "midHz": 1100, "high": -3}, {"type": "pingpong", "beats": 0.75, "mix": 0.12, "feedback": 0.22}])
+LEAD2 = S.track("主役の重ね（ベルのはじく音）", "lead", patch="kfbFmBellPluck",     # 人間「エレピも変えたい」→ 候補c（はじめは kfbDxTineEp）
+                volume=0.07, pan=0.0, reverb=0.22, fx=[{"type": "filter", "kind": "lowpass", "freq": 5000, "q": 0.6}])
 LEAF = S.track("落ち葉（高い鍵盤）", "piano", volume=0.075, pan=0.25, reverb=0.45, fx=[{"type": "pingpong", "beats": 0.75, "mix": 0.2, "feedback": 0.28}])
 BASS = S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.12})
 AGS = lambda v, pn: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "humanPitch": 0, "sustain": 1.5, "bright": -0.5, "reverb": 0.2,
@@ -245,7 +246,7 @@ save(path, js)
 final_gain(path, {"葉が落ちる": 11.0, "前奏": 2.4, "A1": 2.2, "B1": 1.2, "サビ1": 1.8, "間奏": 1.5, "A2": 1.0, "B2": 1.2, "サビ2": 2.0, "Cメロ": 1.8, "サビ3": 2.3, "後奏": 1.6})
 scene_gain(path, S, {"A1": 0.85, "A2": 0.88, "サビ1": 1.15, "サビ2": 1.18, "Cメロ": 0.9, "サビ3": 1.25, "後奏": 1.05}, only=lambda p: "主役" not in p["role"])
 js = load(path); drum_center(js); js["human"] = 0.34; js["guitarWobble"] = False; js["swing16"] = 0.16; js["grooveFeel"] = "laid"
-MIXDB = {"指弾き": -5.0, "ピアノ": 7.0, "ギター": 5.0, "アコギ": 4.0, "主役": 5.6, "主役の重ね": -4, "うしろの広がり": -0.5, "落ち葉": 3.0}     # ミックスダウン（サビ1 36+16）で測って決めた: 主役 −2.4・ベース − ドラム +0.5 → ベース −1・ギターとピアノが埋もれていたので上げる
+MIXDB = {"指弾き": -5.0, "ピアノ": 7.0, "ギター": 5.0, "アコギ": 4.0, "主役": 7.9, "主役の重ね": -4, "うしろの広がり": -0.5, "落ち葉": 3.0}     # ミックスダウン（サビ1 36+16）で測って決めた: 主役 −2.4（鍵盤の主役に変えたあと +2.3）・ベース − ドラム +0.5 → ベース −1・ギターとピアノが埋もれていたので上げる
 if VOCAL:
     for _k in ("ギター", "アコギ", "ピアノ", "うしろの広がり"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
