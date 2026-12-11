@@ -8,6 +8,7 @@ from kp10_lib import *
 import gtr2_lib as G2
 import os as _os, sys as _sys, random as _rnd, re as _re
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
+INTRO = _os.environ.get("INTRO", "A")                         # 始まりの案（A: いまの形）
 SWING = 0.6                                                    # 8分の裏を swing/6 拍おくらせる（はね）。歌は下の vswing で同じだけずらして書く
 
 S = Song("99", "u16-06-blackjack", "ヒット・オア・スタンド（仮）", "Hit or Stand", 140, 4, "G", "minor", "歌もののポップロック（140・シャッフル・眠れない辞書の形を見本に）")
@@ -70,7 +71,7 @@ def vary(l, k):                                             # 小節ごとにリ
         elif t[0][0] == "R" and t[0][1] == 1 and t[1][1] == 0.5: t[0][1], t[1][1] = 0.5, 1.0
     return " ".join(f"{n}:{d:g}" for n, d in t)
 M_A = [vary(l, i + 1) for i, l in enumerate(M_A)]; M_B = [vary(l, i + 2) for i, l in enumerate(M_B)]; M_C = [vary(l, i) for i, l in enumerate(M_C)]; M_CM = [vary(l, i + 1) for i, l in enumerate(M_CM)]
-MEL = {"開幕": ["R:4"] * 4 + HOOK[:4], "A1": M_A, "サビ1": M_C, "間奏": HOOK, "A2": M_A, "B2": M_B, "サビ2": M_C, "ディーラーの手番": ["R:4"] * 8,
+MEL = {"開幕": (HOOK[:4] * 2)[:7] + ["R:4"] if INTRO == "D" else ["R:4"] * 4 + HOOK[:4], "A1": M_A, "サビ1": M_C, "間奏": HOOK, "A2": M_A, "B2": M_B, "サビ2": M_C, "ディーラーの手番": ["R:4"] * 8,
        "Cメロ": M_CM, "落ちサビ": M_C[:8], "サビ3": M_C, "大サビ": M_C[8:], "後奏": HOOK[:6] + ["D5:0.5 D5:0.5 R:1 D5:2", "R:4"]}
 for _k, _v in MEL.items():
     for _j, _l in enumerate(_v): assert abs(sum(float(x.split(":")[1].rstrip("!,")) for x in _l.split()) - 4) < 1e-6, (_k, _j, _l)
@@ -119,9 +120,27 @@ def phrase(s, mode):
 MODE = {"verse": "verse", "pre": "pre", "chorus": "chorus", "intro": "chorus", "solo": "chorus", "bridge": "soft", "outro": "soft"}
 
 # ================= 楽器 =================
-LEAD = S.track("主役（今どきのリード）", "lead", patch="modernLead", volume=0.15, pan=0.0, reverb=0.22,
-               fx=[{"type": "filter", "kind": "lowpass", "freq": 5500, "q": 0.6}, {"type": "eq", "low": -2, "mid": 1, "midHz": 1300, "high": -2}, {"type": "pingpong", "beats": 0.75, "mix": 0.12, "feedback": 0.2}])
-LEAD2 = S.track("主役の重ね（ベルのはじく音）", "lead", patch="kfbFmBellPluck", volume=0.05, pan=0.0, reverb=0.22)
+# 2026-12-12 人間「シンセの音が少し強い。音がでかいんじゃなくて、なんか強い。空間系のエフェクトがあると良いかも」「このエコーいらない。空間系のFXを入れてってこと」
+# → 角を丸め（高い所と中域のでっぱりを下げる）、遅れの音（エコー）は使わず、プレートの残響と左右の広がりで、まわりの空間にとけるようにした
+LEAD = S.track("主役（今どきのリード）", "lead", patch="modernLead", volume=0.15, pan=0.0, reverb=0.3,
+               fx=[{"type": "filter", "kind": "lowpass", "freq": 3900, "q": 0.5}, {"type": "eq", "low": -2, "mid": -1.5, "midHz": 1800, "high": -4},
+                   {"type": "plate", "mix": 0.32, "size": 1.6, "tone": -0.2}, {"type": "widen", "mix": 0.35}])
+LEAD2 = S.track("主役の重ね（ベルのはじく音）", "lead", patch="kfbFmBellPluck", volume=0.05, pan=0.0, reverb=0.3,
+                fx=[{"type": "plate", "mix": 0.35, "size": 1.8, "tone": -0.2}, {"type": "widen", "mix": 0.4}])
+EXTRA = _os.environ.get("EXTRA", "organ")                      # 2026-12-12 人間「全体的に曲に1つ音源追加していいかも」→ 候補（organ・vibes・clav）から「1で」＝オルガン
+EXP = {"organ": ("足した音（オルガン）", "drawbarOrgan", 0.035, 58), "vibes": ("足した音（ビブラフォン）", "vibraphone", 0.05, 67), "clav": ("足した音（クラビネット）", "clavinet", 0.04, 62)}.get(EXTRA)
+EX = [S.track(f"{EXP[0]}{i + 1}", "keys", patch=EXP[1], volume=EXP[2], pan=(-0.25, 0.25, 0.0)[i], reverb=0.3, fx=[{"type": "plate", "mix": 0.2, "size": 1.4, "tone": -0.2}]) for i in range(3)] if EXP else []
+def extra(b, kd, i):
+    if not EX: return
+    c = EXP[3]
+    if EXTRA == "organ":
+        pat = {"verse": "R:0.5 ?:0.5, R:1 ?:0.5, R:1.5", "chorus": "?:4", "solo": "?:2 ?:2", "pre": "?:2 ?:2", "bridge": "?:4", "intro": "?:4", "outro": "?:4"}[kd]
+    elif EXTRA == "vibes":
+        pat = {"verse": "R:1 ?:0.5, R:1 ?:0.5, R:1", "chorus": "R:0.5 ?:1, R:0.5 ?:2,", "solo": "R:1 ?:0.5, R:1 ?:0.5, R:1", "pre": "?:1, R:1 ?:1, R:1", "bridge": "?:2, ?:2,", "intro": "R:0.5 ?:1, R:0.5 ?:2,", "outro": "R:0.5 ?:1, R:0.5 ?:2,"}[kd]
+    else:
+        pat = {"verse": "R:0.5 ?:0.25, R:0.75 ?:0.25, R:0.25 ?:0.25, R:1.75", "chorus": "R:0.5 ?:0.5, R:0.5 ?:0.5, R:0.5 ?:0.5, R:0.5 ?:0.5,", "solo": "R:0.5 ?:0.5, R:0.5 ?:0.5, R:0.5 ?:0.5, R:0.5 ?:0.5,",
+               "pre": "?:0.5, R:0.5 ?:0.5, R:0.5 ?:0.5, R:0.5 ?:0.5, R:0.5", "bridge": "R:1 ?:0.5, R:2.5", "intro": "R:0.5 ?:0.5, R:0.5 ?:0.5, R:0.5 ?:0.5, R:0.5 ?:0.5,", "outro": "R:0.5 ?:0.5, R:0.5 ?:0.5, R:0.5 ?:0.5, R:0.5 ?:0.5,"}[kd]
+    held(EX, b, c, pat)
 CARD = S.track("カードのピアノ", "piano", volume=0.07, pan=0.15, reverb=0.28)
 BASS = S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.1})
 CSP = lambda v, pn, sus: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "reverb": 0.2, "humanPitch": 0, "sustain": sus, "release": 0.4,
@@ -228,7 +247,22 @@ for b in range(S.nb):
         sw = vswing(ln); V.bar(b, sw); LY.bar(b, sw, LYR[n][i])
     elif ln != "R:4":
         pl = phrase(ln, MODE[kd]); LEAD.bar(b, pl); LEAD2.bar(b, pl)
-    if n == "開幕":                                       # いきなり全員で「ジャ・ジャ・（間）・ジャーン」。間にカードを1枚めくり、もう一度キメ、フィルから全員でフック
+    if n == "開幕" and INTRO == "B":                      # 案B: キメを4分で「ジャン・ジャン・（間）・ジャーン」（はねない位置）。間はベースが歩く
+        if i in (0, 2):
+            put_bar(D, b, dict(k="X...X.......X...", s="X...X.......X...", h=NO, t=NO, c="C...C.......C..."))
+            SL.bar(b, "D---D-------D---", lo_of(b)); SR.bar(b, "D---D-------D---", sh_open(b)); r_ = N(low_root(S.chords[b], 40)); BASS.bar(b, f"{r_}:1 {r_}:1 R:1 {r_}:1"); held(PAD, b, 62, "?:4")
+        elif i == 1: walk(b); card(b, 0); put_bar(D, b, dict(k=NO, s=NO, h="..x...x...x...x.", t=NO, c=NO))
+        elif i == 3:
+            strum(b, "D-u-D-u-D-U-D-U-", "D-u-D-u-D-U-D-U-"); bline(b, "x-x-x-x-x-x-x-x-", "0 0 0 0 4 4 7 7")
+            put_bar(D, b, dict(k="X.......X.X.X.X.", s="....X...XXXXXXXX", h=NO, t=NO, c="C...............")); RIS.bar(b, "D4:4")
+        else:
+            strum(b, ST_C[i % 4], ST_C[(i + 2) % 4]); bline(b, *BC[i % 4]); drum(b, "cho", fill=fill_at(i, L), crash_=i == 4, i=i); held(PAD, b, 64, "?:4"); held(PIANO, b, 67, "R:0.5 ?:1.5, R:0.5 ?:1.5,")
+    elif n == "開幕" and INTRO == "D":                    # 案D: いきなり全員のグルーヴでフック。最後の小節に 2＋1 のキメを置いて A へ
+        if i < 7:
+            strum(b, ST_C[i % 4], ST_C[(i + 2) % 4]); bline(b, *BC[i % 4]); drum(b, "cho", fill=None, crash_=i in (0, 4), i=i); held(PAD, b, 64, "?:4"); held(PIANO, b, 67, "R:0.5 ?:1.5, R:0.5 ?:1.5,")
+        else: kime(b)
+        if i in (0, 4): card(b, 2)
+    elif n == "開幕":                                       # いきなり全員で「ジャ・ジャ・（間）・ジャーン」。間にカードを1枚めくり、もう一度キメ、フィルから全員でフック
         if i in (0, 2): kime(b); held(PAD, b, 62, "?:4")
         elif i == 1: card(b, 0); put_bar(D, b, dict(k=NO, s="..............oo", h=NO, t=NO, c=NO))
         elif i == 3:
@@ -268,6 +302,10 @@ for b in range(S.nb):
             strum(b, ST_C[i % 4], ST_C[(i + 2) % 4]); bline(b, *BC[i % 4]); drum(b, "cho", fill=fill_at(i, 6) if i == 5 else None, crash_=i % 4 == 0, i=i); held(PAD, b, 64, "?:4")
         elif i == 6: kime(b)
         else: CARD.bar(b, "R:1 G6:3,")
+for b in range(S.nb):                                          # 足した音: 開幕の止める所・ディーラーの手番・落ちサビ・最後の2小節は休む
+    n, i, L, kd = S.scene_of(b)
+    if (n == "開幕" and i < 4) or n in ("ディーラーの手番", "落ちサビ") or (n == "後奏" and i >= 6) or (kd == "chorus" and i == L - 1 and n != "大サビ"): continue
+    extra(b, kd, i)
 for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.fade_out = 0
 S.desc = ("仮: 眠れない辞書のシンプルさを見本に、140 で書いた歌もののポップロック。ト短調（Cメロだけ変ロ長調）・8分をはねるシャッフル。コンセプト「ブラックジャック」。この曲だけの音「カードのピアノ」（高いオクターブを短く）。"
