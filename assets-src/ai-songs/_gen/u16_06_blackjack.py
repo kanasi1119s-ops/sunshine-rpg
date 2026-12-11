@@ -1,8 +1,8 @@
 # U16-06「ヒット・オア・スタンド」（仮）— 2026-12-11 人間「眠れない辞書みたいな曲を作りましょう。コンセプトはブラックジャック。テンポ140」（BGM と歌入りの両方）
 # 眠れない辞書のシンプルさ（主役のシンセ・左右のギター・指弾きのベース・Naked Drums・目立たないピアノと広がり）を見本に、140 で書いた新しい曲。
 # 物語: 恋の駆け引きをブラックジャックにたとえる。「あと1枚引く（想いを伝える）か、ここで止めるか」。21 をこえたら負け。最後は自分から1枚引いて勝負に出る。
-# この曲だけの音: 「カードのピアノ」（高いピアノのオクターブを短く。カードをめくる手つき）。シャッフル・ディーラーの手番・最後の1音（エース）で鳴る。
-# 形: シャッフル → A1 → サビ1（1番は B なし）→ 間奏 → A2 → B2 → サビ2 → ディーラーの手番（ベースとドラムとカードのピアノ）→ Cメロ（変ロ長調）→ 落ちサビ → サビ3 → 大サビ → 後奏（2＋1 のキメで止まり、ピアノの1音だけ）
+# この曲だけの音: 「カードのピアノ」（高いピアノのオクターブを短く。カードをめくる手つき）。開幕の間・ディーラーの手番・最後の1音（エース）で鳴る。
+# 形: 開幕（全員の 2＋1 のキメ → カードを1枚めくる間 → もう一度キメ → フィル → 全員でフック）→ A1 → サビ1（1番は B なし）→ 間奏 → A2 → B2 → サビ2 → ディーラーの手番（ベースとドラムとカードのピアノ）→ Cメロ（変ロ長調）→ 落ちサビ → サビ3 → 大サビ → 後奏（2＋1 のキメで止まり、ピアノの1音だけ）
 # これまでの曲と変えたところ: 8分をはねる（シャッフル）・ト短調・A は歩くベース・終わりはキメで止めて1音だけ残す
 from kp10_lib import *
 import gtr2_lib as G2
@@ -16,14 +16,14 @@ S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.4
 
 HK = ["Gm", "Eb", "Cm7", "D7"]
 CHO = ["Gm", "F/A", "Bb", "Eb", "Cm7", "D7", "Gm", "Gm7", "Ebmaj7", "F", "Dm7", "Gm", "Cm7", "Ab", "D7sus4", "D7"]
-CH = {"シャッフル": ["Gm", "Gm", "Gm", "D7"],
+CH = {"開幕": ["Gm", "Gm", "Eb", "D7", "Gm", "Eb", "Cm7", "D7"],                 # 2026-12-12 人間「始まり方インパクトあるやつに変えた方がいいな」→ キメで始める（はじめはシャッフルの音だけ4小節）
       "A1": ["Gm", "Gm/F", "Ebmaj7", "D7", "Cm7", "F7", "Bbmaj7", "Ebmaj7", "Cm7", "D7", "Gm", "Gm/F", "Ebmaj7", "Cm6", "D7sus4", "D7"],
       "サビ1": CHO, "間奏": HK * 2}
 CH["A2"] = CH["A1"]; CH["B2"] = ["Ebmaj7", "F", "Dm7", "Gm", "Cm7", "Dm7", "Ebmaj7", "D7"]; CH["サビ2"] = CHO
 CH["ディーラーの手番"] = ["Gm", "Gm", "Cm7", "Cm7", "Eb", "D7", "Gm", "D7"]
 CH["Cメロ"] = ["Bbmaj7", "F/A", "Gm7", "Ebmaj7", "Bbmaj7", "F/A", "Ebmaj7", "D7sus4"]
 CH["落ちサビ"] = CHO[:8]; CH["サビ3"] = CHO; CH["大サビ"] = CHO[8:]; CH["後奏"] = ["Gm", "Eb", "Cm7", "D7", "Gm", "Eb", "D7", "Gm"]
-KIND = {"シャッフル": "intro", "A1": "verse", "サビ1": "chorus", "間奏": "solo", "A2": "verse", "B2": "pre", "サビ2": "chorus", "ディーラーの手番": "solo",
+KIND = {"開幕": "intro", "A1": "verse", "サビ1": "chorus", "間奏": "solo", "A2": "verse", "B2": "pre", "サビ2": "chorus", "ディーラーの手番": "solo",
         "Cメロ": "bridge", "落ちサビ": "bridge", "サビ3": "chorus", "大サビ": "chorus", "後奏": "outro"}
 SC = list(CH)
 for n in SC: S.scene(n, len(CH[n]), KIND[n], CH[n])
@@ -70,7 +70,7 @@ def vary(l, k):                                             # 小節ごとにリ
         elif t[0][0] == "R" and t[0][1] == 1 and t[1][1] == 0.5: t[0][1], t[1][1] = 0.5, 1.0
     return " ".join(f"{n}:{d:g}" for n, d in t)
 M_A = [vary(l, i + 1) for i, l in enumerate(M_A)]; M_B = [vary(l, i + 2) for i, l in enumerate(M_B)]; M_C = [vary(l, i) for i, l in enumerate(M_C)]; M_CM = [vary(l, i + 1) for i, l in enumerate(M_CM)]
-MEL = {"シャッフル": ["R:4"] * 4, "A1": M_A, "サビ1": M_C, "間奏": HOOK, "A2": M_A, "B2": M_B, "サビ2": M_C, "ディーラーの手番": ["R:4"] * 8,
+MEL = {"開幕": ["R:4"] * 4 + HOOK[:4], "A1": M_A, "サビ1": M_C, "間奏": HOOK, "A2": M_A, "B2": M_B, "サビ2": M_C, "ディーラーの手番": ["R:4"] * 8,
        "Cメロ": M_CM, "落ちサビ": M_C[:8], "サビ3": M_C, "大サビ": M_C[8:], "後奏": HOOK[:6] + ["D5:0.5 D5:0.5 R:1 D5:2", "R:4"]}
 for _k, _v in MEL.items():
     for _j, _l in enumerate(_v): assert abs(sum(float(x.split(":")[1].rstrip("!,")) for x in _l.split()) - 4) < 1e-6, (_k, _j, _l)
@@ -228,9 +228,15 @@ for b in range(S.nb):
         sw = vswing(ln); V.bar(b, sw); LY.bar(b, sw, LYR[n][i])
     elif ln != "R:4":
         pl = phrase(ln, MODE[kd]); LEAD.bar(b, pl); LEAD2.bar(b, pl)
-    if n == "シャッフル":                                  # カードを切る: リムのような弱いスネアとカードのピアノだけ。最後に全員が入る準備
-        card(b, i); put_bar(D, b, dict(k=NO, s="..o...o...o..o.o" if i < 3 else "o.o.o.o.o.o.oooo", h="....x.......x..." if i >= 1 else NO, t=NO, c=NO))
-        held(PAD, b, 60, "?:4")                          # うしろにうっすら広がり（始まりが細くなりすぎないように）
+    if n == "開幕":                                       # いきなり全員で「ジャ・ジャ・（間）・ジャーン」。間にカードを1枚めくり、もう一度キメ、フィルから全員でフック
+        if i in (0, 2): kime(b); held(PAD, b, 62, "?:4")
+        elif i == 1: card(b, 0); put_bar(D, b, dict(k=NO, s="..............oo", h=NO, t=NO, c=NO))
+        elif i == 3:
+            strum(b, "D-u-D-u-D-U-D-U-", "D-u-D-u-D-U-D-U-"); bline(b, "x-x-x-x-x-x-x-x-", "0 0 0 0 4 4 7 7")
+            put_bar(D, b, dict(k="X.......X.X.X.X.", s="....X...XXXXXXXX", h=NO, t=NO, c="C...............")); RIS.bar(b, "D4:4")
+        else:
+            strum(b, ST_C[i % 4], ST_C[(i + 2) % 4]); bline(b, *BC[i % 4]); drum(b, "cho", fill=fill_at(i, L), crash_=i == 4, i=i); held(PAD, b, 64, "?:4")
+            held(PIANO, b, 67, "R:0.5 ?:1.5, R:0.5 ?:1.5,")
     elif kd == "verse":                                  # A: 歩くベース・ライド・ギターは裏を軽く刻む
         SL.bar(b, ST_A[i % 2], lo_of(b))
         if i >= 8 or n == "A2": SR.arp(b, ARP_R[i % 2], sh_open(b))
@@ -265,14 +271,14 @@ for b in range(S.nb):
 for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.fade_out = 0
 S.desc = ("仮: 眠れない辞書のシンプルさを見本に、140 で書いた歌もののポップロック。ト短調（Cメロだけ変ロ長調）・8分をはねるシャッフル。コンセプト「ブラックジャック」。この曲だけの音「カードのピアノ」（高いオクターブを短く）。"
-          "シャッフルの音で始まり、1番は B なしでサビへ。A は歩くベースとライド、サビの終わりは 2＋1 のキメ、ディーラーの手番はベースとドラムとカードのピアノだけ。最後はキメで止まり、ピアノの1音だけが残る。自作")
+          "全員の 2＋1 のキメで始まり、1番は B なしでサビへ。A は歩くベースとライド、サビの終わりは 2＋1 のキメ、ディーラーの手番はベースとドラムとカードのピアノだけ。最後はキメで止まり、ピアノの1音だけが残る。自作")
 finish(S, LY, V, 0, flat=True)
 from vt3x_lib import load, save, final_gain, scene_gain
 path = _sys.argv[1]
 js = load(path)
 for _st in (SL, SR): _st.velocity(js)
 save(path, js)
-final_gain(path, {"シャッフル": 6.0, "A1": 2.4, "サビ1": 1.7, "間奏": 1.2, "A2": 1.1, "B2": 1.4, "サビ2": 1.9, "ディーラーの手番": 2.0, "Cメロ": 1.8, "落ちサビ": 1.8, "サビ3": 2.1, "大サビ": 2.2, "後奏": 1.6})
+final_gain(path, {"開幕": 2.2, "A1": 2.4, "サビ1": 1.7, "間奏": 1.2, "A2": 1.1, "B2": 1.4, "サビ2": 1.9, "ディーラーの手番": 2.0, "Cメロ": 1.8, "落ちサビ": 1.8, "サビ3": 2.1, "大サビ": 2.2, "後奏": 1.6})
 scene_gain(path, S, {"A1": 0.85, "A2": 0.88, "サビ1": 1.12, "サビ2": 1.15, "Cメロ": 0.92, "落ちサビ": 0.85, "サビ3": 1.2, "大サビ": 1.25}, only=lambda p: "主役" not in p["role"])
 js = load(path); drum_center(js); js["human"] = 0.3; js["guitarWobble"] = False; js["swing"] = SWING; js["swing16"] = 0.0
 MIXDB = {"指弾き": -4.0, "ピアノ": 6.0, "ギター": 3.0, "主役": 4.5, "主役の重ね": -4, "うしろの広がり": -0.5, "カード": 1.0}     # ミックスダウン（サビ1 20+16）で測って決めた: 主役 −1.5
