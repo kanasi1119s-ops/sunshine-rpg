@@ -11,7 +11,7 @@ import gtr2_lib as G2
 import os as _os, sys as _sys, random as _rnd, re as _re
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
 
-S = Song("99", "u16-09-sakura", "芦毛のサクラ前線（仮）", "Gray Mare's Cherry Front", 136, 4, "A", "major", "歌もののポップロック（136・2ステップと駆け足・眠れない辞書の形を見本に）")
+S = Song("99", "u16-09-sakura", "芦毛のさくら前線（仮）", "Gray Mare's Cherry Front", 136, 4, "A", "major", "歌もののポップロック（136・2ステップと駆け足・眠れない辞書の形を見本に）")
 S.kit = "naked"; S.flags = "--bass finger " + S.flags + " --space room --space-wet 0.12"
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.34
 
