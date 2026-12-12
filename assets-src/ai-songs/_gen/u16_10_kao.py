@@ -11,6 +11,7 @@ from kp10_lib import *
 import gtr2_lib as G2
 import os as _os, sys as _sys, random as _rnd, re as _re
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
+FXP = _os.environ.get("FXPLUS") == "1"      # 2026-12-13 人間「もう少しFX入れてみたバージョンも欲しいかも」→ 空間（残響・広がり。エコーは使わない）と、場面の変わり目の FX を足した版
 
 S = Song("99", "u16-10-kao", "午前零時の招待状（仮）", "An Invitation at Midnight", 132, 4, "A", "major", "歌もののポップロック（132・ワルツの前奏とCメロ・眠れない辞書の形を見本に）")
 S.kit = "naked"; S.flags = "--bass finger " + S.flags + " --space room --space-wet 0.12"
@@ -160,23 +161,27 @@ MODE = {"verse": "soft", "pre": "soft", "chorus": "chorus", "intro": "fan", "sol
 
 # ================= 楽器 =================
 LEAD = S.track("主役（ボーカル風のリード）", "lead", patch="voiceLeadModern", volume=0.11, pan=0.0, reverb=0.26,
-               fx=[{"type": "filter", "kind": "lowpass", "freq": 4200, "q": 0.5}, {"type": "eq", "low": -3, "mid": -0.5, "midHz": 1600, "high": -3},
-                   {"type": "plate", "mix": 0.24, "size": 1.5, "tone": -0.15}, {"type": "widen", "mix": 0.3}])
+               fx=[{"type": "filter", "kind": "lowpass", "freq": 3800, "q": 0.5}, {"type": "eq", "low": -3, "mid": -0.5, "midHz": 1600, "high": -4.5},     # v5: 高域のとがり +6.3dB → 抑える
+                   {"type": "plate", "mix": 0.24, "size": 1.5, "tone": -0.15}, {"type": "widen", "mix": 0.3}] + ([{"type": "reverb", "mix": 0.16}] if FXP else []))
 GLASS = S.track("ガラスの音", "keys", patch="glassPluck", volume=0.07, pan=0.08, reverb=0.34,
                 fx=[{"type": "filter", "kind": "lowpass", "freq": 6000, "q": 0.5}, {"type": "eq", "low": 0, "mid": 0, "midHz": 2000, "high": -3},
-                    {"type": "plate", "mix": 0.3, "size": 1.8, "tone": -0.2}])
+                    {"type": "plate", "mix": 0.3, "size": 1.8, "tone": -0.2}] + ([{"type": "reverb", "mix": 0.22}, {"type": "widen", "mix": 0.35}] if FXP else []))
 BELL = S.track("十二時の鐘", "keys", patch="surgeBell1", volume=0.06, pan=-0.06, reverb=0.45,
-               fx=[{"type": "filter", "kind": "lowpass", "freq": 3600, "q": 0.5}, {"type": "plate", "mix": 0.36, "size": 2.4, "tone": -0.3}])
-KL = S.track("鍵盤（左手）", "keys", patch="surgeKeysLightEp", volume=0.05, pan=-0.05, reverb=0.22)
-KR = [S.track(f"鍵盤（右手）{i + 1}", "keys", patch="surgeKeysLightEp", volume=0.04, pan=0.1, reverb=0.24) for i in range(3)]
-PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="surgePadCrystals", volume=0.01, pan=(-0.3, 0.3, 0.0)[i], reverb=0.42,
-               fx=[{"type": "filter", "kind": "lowpass", "freq": 4200, "q": 0.6}]) for i in range(3)]
+               fx=[{"type": "filter", "kind": "lowpass", "freq": 3600, "q": 0.5}, {"type": "plate", "mix": 0.36, "size": 2.4, "tone": -0.3}] + ([{"type": "reverb", "mix": 0.3}] if FXP else []))
+KSP = [{"type": "reverb", "mix": 0.14}] if FXP else []
+KL = S.track("鍵盤（左手）", "keys", patch="surgeKeysLightEp", volume=0.05, pan=-0.05, reverb=0.22, fx=KSP)
+KR = [S.track(f"鍵盤（右手）{i + 1}", "keys", patch="surgeKeysLightEp", volume=0.04, pan=0.1, reverb=0.24, fx=KSP) for i in range(3)]
+PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="surgePadCrystals", volume=0.01, pan=(-0.3, 0.3, 0.0)[i] * (1.8 if FXP else 1), reverb=0.55 if FXP else 0.42,
+               fx=[{"type": "filter", "kind": "lowpass", "freq": 4200, "q": 0.6}] + ([{"type": "reverb", "mix": 0.3}, {"type": "widen", "mix": 0.4}] if FXP else [])) for i in range(3)]
 BASS = S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.08})
 CSP = lambda v, pn, sus: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "reverb": 0.2, "humanPitch": 0, "sustain": sus, "release": 0.4,
-                          "fx": [{"type": "filter", "kind": "highpass", "freq": 130, "q": 0.7}]}
+                          "fx": [{"type": "filter", "kind": "highpass", "freq": 130, "q": 0.7}] + ([{"type": "reverb", "mix": 0.1}] if FXP else [])}
 GL = [S.track(f"Lギター（クリーンのかき鳴らし）{i + 1}弦め", "guitar", **CSP(0.06, -0.6, 1.0)) for i in range(6)]
 GR = [S.track(f"Rギター（クリーン）{i + 1}弦め", "guitar", **CSP(0.056, 0.6, 2.0)) for i in range(6)]
 SL, SR = G2.Strummer(GL, S, 2101), G2.Strummer(GR, S, 2102)
+if FXP:
+    REV = S.track("FX: 逆回しのふくらみ", "guitar", patch="kfbReverseSwell", volume=0.03, pan=0, reverb=0.3, modulate=False)
+    # （v5: シンバルの逆回しときらめくパッドを足すと、パート別の書き出しの 15 チャンネルをこえた → 逆回しのふくらみだけにして、広がりは今のパッドで）
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.024, pan=0, reverb=0.3)
 
 def held(trs, b, c, s):
@@ -338,6 +343,14 @@ for b in range(S.nb):
         if n == "足音1" and i == 0: held(PAD, b, 64, "?:4")
     elif n == "ガラス":                                       # 前奏のワルツの最初の4音
         GLASS.bar(b, W("C#6:2 A5:2 F#5:2 A5:6"))
+if FXP:                                                         # 場面の変わり目の FX と、静かな場面の空間
+    nxt = {"前奏ワルツ", "B1", "B2", "ソロ", "鐘", "落ちサビ"}        # この場面の最後の小節で、次の場面へ吸いこむ
+    for b in range(S.nb):
+        n, i, L, kd = S.scene_of(b)
+        if i == L - 1 and n in nxt:
+            REV.bar(b, "R:2 C4:2")
+        if (n == "前奏ワルツ" and i >= 2) or n in ("Cメロ", "落ちサビ") or (n in ("サビ2", "大サビ") and i % 2 == 0) or n == "一打":
+            if n in ("Cメロ", "落ちサビ") or (n == "前奏ワルツ" and i < 4): held(PAD, b, 67, "?:4")
 for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.desc = ("仮: 眠れない辞書のシンプルさを見本に、132 で書いた歌もののポップロック。イ長調（転調なし。A は F#m から）。コンセプト「冬のコミケの Kaoさん（ガラスの靴の姫のコスプレ）」。"
           "この曲だけの音「十二時の鐘」「ガラスの音」「サビ頭の撃ちぬく一打」。前奏とCメロはワルツ（4分の3連で、1小節に2つの3拍子）。"
@@ -369,7 +382,7 @@ scene_gain(path, S, {"前奏ワルツ": 1.4})                         # v2: 前�
 scene_gain(path, S, {"足音1": 0.8, "足音2": 0.5, "足音3": 0.28}, only=lambda p: p["role"] == "スネア")
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.1
 # ミックスダウン（v1 のステムで測った）: 主役 -26.5・ガラス -32.5・鐘 -39.1dB で、この曲だけの音が埋もれる → 主役 +2・ガラス +3・鐘 +5
-MIXDB = {"指弾き": -5.0, "鍵盤": 3.6, "ギター": 2.2, "主役": 9.0, "ガラス": 7.0, "鐘": 9.0, "うしろの広がり": -1.3, "上がっていく": -0.4}
+MIXDB = {"指弾き": -5.0, "鍵盤": 3.6, "ギター": 2.2, "主役": 8.4, "ガラス": 7.0, "鐘": 9.0, "FX: 逆回し": 1.0, "うしろの広がり": -1.3, "上がっていく": -0.4}
 if VOCAL:
     for _k in ("ギター", "鍵盤", "うしろの広がり"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
