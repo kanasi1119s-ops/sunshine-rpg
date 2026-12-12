@@ -161,8 +161,11 @@ MODE = {"verse": "soft", "pre": "soft", "chorus": "chorus", "intro": "fan", "sol
 
 # ================= 楽器 =================
 LEAD = S.track("主役（ボーカル風のリード）", "lead", patch="voiceLeadModern", volume=0.11, pan=0.0, reverb=0.26,
-               fx=[{"type": "filter", "kind": "lowpass", "freq": 3800, "q": 0.5}, {"type": "eq", "low": -3, "mid": -0.5, "midHz": 1600, "high": -4.5},     # v5: 高域のとがり +6.3dB → 抑える
-                   {"type": "plate", "mix": 0.24, "size": 1.5, "tone": -0.15}, {"type": "widen", "mix": 0.3}] + ([{"type": "reverb", "mix": 0.16}] if FXP else []))
+               # v6（2026-12-13 人間「シンセちょっと透き通る用な音に調整しよう」）: こもる低い中域（250Hz より下・750Hz あたりの鼻にかかる所）を削って芯を細くし、
+               #   とがる 3〜5kHz は前のまま抑えつつ、上の空気（〜5.6kHz）を少し通す。残響は長く明るめに、左右に少し広げる
+               fx=[{"type": "filter", "kind": "highpass", "freq": 300, "q": 0.6}, {"type": "eq", "low": -4, "mid": -3.5, "midHz": 750, "high": -3},
+                   {"type": "filter", "kind": "lowpass", "freq": 5600, "q": 0.5},
+                   {"type": "plate", "mix": 0.3, "size": 1.9, "tone": 0.05}, {"type": "widen", "mix": 0.38}] + ([{"type": "reverb", "mix": 0.18}] if FXP else []))
 GLASS = S.track("ガラスの音", "keys", patch="glassPluck", volume=0.07, pan=0.08, reverb=0.34,
                 fx=[{"type": "filter", "kind": "lowpass", "freq": 6000, "q": 0.5}, {"type": "eq", "low": 0, "mid": 0, "midHz": 2000, "high": -3},
                     {"type": "plate", "mix": 0.3, "size": 1.8, "tone": -0.2}] + ([{"type": "reverb", "mix": 0.22}, {"type": "widen", "mix": 0.35}] if FXP else []))
