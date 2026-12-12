@@ -6,7 +6,7 @@
 # この曲だけの音: ①十二時の鐘（前奏で3つ、走り出しで4つめ、大サビの前で5〜12）②ガラスの音（前奏のワルツ・間奏の問いかけ・最後の4音）③サビ頭の「撃ちぬく一打」（スネア＋フロアタム＋クラッシュ。銃の音は使わない）
 # 形: 前奏（3拍子のワルツ。4拍子の中に4分の3連で書く＝1小節に2つの3拍子）→ 鐘の4つめで4拍子に走り出す → A → B → サビ1 → 間奏（ガラスの問いと主役の答え）
 #   → B2 → サビ2 → ソロ → Cメロ（ワルツに戻る。音の種類を減らしていく）→ 落ちサビ → 鐘（5〜12つめ）→ 大サビ → 一打 → 足音が遠ざかる → ガラスの4音
-# 主役: kfbOdinEdmLead（これまでの U16 で使っていない音）。歌の所では主役は鳴らさない。
+# 主役: voiceLeadModern（2026-12-13 人間「シンセの音変えたいな…」→ 候補5つを聞いて「とりあえず5」。はじめは kfbOdinEdmLead）。歌の所では主役は鳴らさない。
 from kp10_lib import *
 import gtr2_lib as G2
 import os as _os, sys as _sys, random as _rnd, re as _re
@@ -159,7 +159,7 @@ def phrase(s, mode):
 MODE = {"verse": "soft", "pre": "soft", "chorus": "chorus", "intro": "fan", "solo": "fan", "bridge": "soft", "outro": "soft"}
 
 # ================= 楽器 =================
-LEAD = S.track("主役（きらめくシンセ）", "lead", patch="kfbOdinEdmLead", volume=0.11, pan=0.0, reverb=0.26,
+LEAD = S.track("主役（ボーカル風のリード）", "lead", patch="voiceLeadModern", volume=0.11, pan=0.0, reverb=0.26,
                fx=[{"type": "filter", "kind": "lowpass", "freq": 4200, "q": 0.5}, {"type": "eq", "low": -3, "mid": -0.5, "midHz": 1600, "high": -3},
                    {"type": "plate", "mix": 0.24, "size": 1.5, "tone": -0.15}, {"type": "widen", "mix": 0.3}])
 GLASS = S.track("ガラスの音", "keys", patch="glassPluck", volume=0.07, pan=0.08, reverb=0.34,
