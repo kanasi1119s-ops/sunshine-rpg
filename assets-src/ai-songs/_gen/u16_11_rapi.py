@@ -10,6 +10,7 @@ from kp10_lib import *
 import gtr2_lib as G2
 import os as _os, sys as _sys, random as _rnd, re as _re
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
+SPACE = _os.environ.get("SPACE") == "1"    # 2026-12-13 人間「空間系のFX、シンセを3種類入れたバージョンを作ってみて。」→ 残響と広がり（エコーなし）をまとった3種のシンセを足した版
 
 S = Song("99", "u16-11-rapi", "赤い灯の在りか（仮）", "Where the Red Light Burns", 148, 4, "E", "minor", "ひんやりした芯のあるポップロック（148・ハーフタイムのA・眠れない辞書の形を見本に）")
 S.kit = "naked"; S.flags = "--bass finger " + S.flags + " --space room --space-wet 0.12"
@@ -158,7 +159,7 @@ LEAD = S.track("主役（冷たく芯のあるシンセ）", "lead", patch="mode
                    {"type": "widen", "mix": 0.25}])
 KL = S.track("ピアノ（左手）", "keys", patch="surgeKeysFmPiano1", volume=0.05, pan=-0.05, reverb=0.22, fx=[{"type": "reverb", "mix": 0.12}])
 KR = [S.track(f"ピアノ（右手）{i + 1}", "keys", patch="surgeKeysFmPiano1", volume=0.04, pan=0.1, reverb=0.24, fx=[{"type": "reverb", "mix": 0.12}]) for i in range(3)]
-PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="surgePadVerbPad", volume=0.01, pan=(-0.5, 0.5, 0.0)[i], reverb=0.5,
+PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="surgePadHineVertigo" if SPACE else "surgePadVerbPad", volume=0.012 if SPACE else 0.01, pan=(-0.5, 0.5, 0.0)[i], reverb=0.5,
                fx=[{"type": "filter", "kind": "lowpass", "freq": 3600, "q": 0.6}, {"type": "reverb", "mix": 0.25}, {"type": "widen", "mix": 0.4}]) for i in range(3)]
 BASS = S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.1})
 CSP = lambda v, pn, sus: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "reverb": 0.2, "humanPitch": 0, "sustain": sus, "release": 0.4,
@@ -177,8 +178,19 @@ HB2 = S.track("FX: もうひとつの鼓動", "sub808", volume=0.1, pan=0.12, re
               fx=[{"type": "filter", "kind": "lowpass", "freq": 420, "q": 1.2}, {"type": "eq", "low": -2, "mid": 3, "midHz": 240, "high": 0},
                   {"type": "plate", "mix": 0.22, "size": 1.6, "tone": -0.3}])
 # オリジナルの FX ③逆回しの赤い残響
-REV = S.track("FX: 逆回しの赤い残響", "guitar", patch="kfbReverseSwell", volume=0.03, pan=0, reverb=0.3, modulate=False,
+class _Mute:                                                     # 空間のシンセ版: 15 チャンネルに収めるため、逆回しの赤い残響は鳴らさない（変わり目は3種のシンセの残響でつなぐ）
+    def bar(self, *a, **k): pass
+REV = _Mute() if SPACE else S.track("FX: 逆回しの赤い残響", "guitar", patch="kfbReverseSwell", volume=0.03, pan=0, reverb=0.3, modulate=False,
               fx=[{"type": "filter", "kind": "lowpass", "freq": 4200, "q": 0.6}, {"type": "reverb", "mix": 0.2}])
+if SPACE:                                                        # 空間系のシンセ3種（どれも残響＋広がり。とがる高い所は切る。エコーは使わない）
+    SPC = lambda lp, wet, wd: [{"type": "filter", "kind": "highpass", "freq": 200, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": lp, "q": 0.5},
+                               {"type": "plate", "mix": wet, "size": 2.2, "tone": -0.2}, {"type": "reverb", "mix": wet}, {"type": "widen", "mix": wd}]
+    SY1 = S.track("シンセ1: 夜空の粒（高い所の分散和音）", "keys", patch="surgeKeysNanowaveWithNimbus", volume=0.03, pan=0.25, reverb=0.5, fx=SPC(6000, 0.34, 0.5))
+    SY2 = [S.track(f"シンセ2: 和音の壁{i + 1}", "pad", patch="modernSupersaw", volume=0.012, pan=(-0.6, 0.6, 0.0)[i], reverb=0.4, fx=SPC(5200, 0.24, 0.55)) for i in range(3)]
+    # シンセ3 は「うしろの広がり」の3本をうねるパッドに入れかえて使う（パート別の書き出しが 15 チャンネルまでのため、新しいチャンネルを増やさない）
+    for _i, _t in enumerate(PAD):
+        _t.role = f"シンセ3: うねる夜明け{_i + 1}"
+    SY3 = PAD
 HBEAT = "E1:0.25 R:0.25 E1:0.25 R:1.25 E1:0.25 R:0.25 E1:0.25 R:1.25"           # 1小節に2回（ドクン・ドクン）
 HBEAT2 = "R:0.25 E1:0.25 R:0.25 E1:0.25 R:1 R:0.25 E1:0.25 R:0.25 E1:0.25 R:1"
 
@@ -340,6 +352,17 @@ for b in range(S.nb):
         put_bar(D, b, dict(k="X...............", s="X...............", h=NO, t="4...............", c="C..............."))
     elif n == "鼓動だけ":                                     # 2つめの鼓動だけが2つ鳴って止まる
         if i == 0: HB2.bar(b, "R:1 E1:0.25 R:0.25 E1:0.25 R:2.25")
+if SPACE:
+    for b in range(S.nb):
+        n, i, L, kd = S.scene_of(b)
+        ch = S.chords[b]; tones = sorted(set(x % 12 for x in voice(ch, 60, 4)))
+        up = [76 + ((t - 76) % 12) for t in tones]; up = sorted(up)
+        arp = " ".join(f"{N(up[k % len(up)] + (12 if k % 8 >= 4 else 0))}:0.5" for k in (0, 1, 2, 3, 2, 1, 3, 0))   # 上がって下がる（なぞるだけにしない順）
+        if (n == "A1" and i >= 8) or n in ("B1", "B2", "Cメロ", "後奏") or (n == "ソロ" and i < 8):
+            SY1.bar(b, arp if n != "Cメロ" else " ".join(x.replace(":0.5", ":1") for x in arp.split()[:4]))
+        if n in ("サビ1", "サビ2", "大サビ", "ソロ") or (n == "走り出し" and i >= 4): held(SY2, b, 64, "?:4")
+        if n in ("無線", "鼓動ふたつ", "間奏", "落ちサビ", "ため") or (n == "Cメロ" and i >= 4) or n in ("一打", "鼓動だけ"):
+            held(SY3, b, 60, "?:4" if n not in ("一打",) else "?:8")
 for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.desc = ("仮: 眠れない辞書の形を見本にした NIKKE の曲の1曲め（冷静な部隊のリーダー。胸の奥の赤い「もうひとり」）。148・ホ短調（転調なし）。ハーフタイムのA、サビで走る。"
           "オリジナルの FX「無線のざらつき」「もうひとつの鼓動」「逆回しの赤い残響」。主役は kfbSquareLead を冷たく芯のある音に調整。"
@@ -370,7 +393,7 @@ scene_gain(path, S, {"A1": 0.85, "サビ1": 1.1, "サビ2": 1.13, "Cメロ": 0.9
 scene_gain(path, S, {"無線": 3.0, "鼓動ふたつ": 1.7})   # v2: 前奏の最初の4秒が -13.5dB → 上げる              # 前奏はパートの音量で上げる（仕上げで上げると走り出しで鳴っている音が急に下がるため）
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.08
 # v4: B〜サビの8小節で採点をくらべ、ギター -4dB が 7.64 → 7.71。前奏の最初の4秒が -9.8dB → さらに上げる
-MIXDB = {"指弾き": -5.0, "ピアノ": 3.2, "ギター": -1.8, "主役": 8.0, "FX: 無線": 3.0, "FX: 鼓動": 2.0, "FX: もうひとつ": 2.0, "FX: 逆回し": 1.0, "うしろの広がり": -1.0, "上がっていく": -0.4}
+MIXDB = {"指弾き": -5.0, "ピアノ": 3.2, "ギター": -1.8, "主役": 8.0, "FX: 無線": 3.0, "FX: 鼓動": 2.0, "FX: もうひとつ": 2.0, "FX: 逆回し": 1.0, "シンセ1": 2.0, "シンセ2": 0.0, "シンセ3": 1.0, "うしろの広がり": -1.0 - (2.0 if SPACE else 0), "上がっていく": -0.4}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろの広がり"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
