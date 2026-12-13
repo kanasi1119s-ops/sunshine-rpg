@@ -3,6 +3,12 @@
 #   歌のない曲: 楽器ごとのステムを FLAC にする（大きさは半分ほど）
 import sys, json, os, soundfile as sf, numpy as np
 man_f = sys.argv[1]; man = json.load(open(man_f)); d = os.path.dirname(man_f)
+# 2026-12-14 人間「ミックスダウンしてる？」「曲作りする時必ずやってくださいね」: 伴奏を1本にまとめる前に、パートごとのミックスダウンが済んでいるかを確かめる
+#   （まとめたあとでは、楽器ごとに測れない）。記録（outputs/vt3/mixdown/<名前>.txt）がステムより古い・無いときは、まとめずに止める
+rec = f"/mnt/user-data/outputs/vt3/mixdown/{man['name']}.txt"
+if man.get("vocal") and len(man["stems"]) > 1 and os.environ.get("NO_MIXDOWN_OK") != "1":
+    if not os.path.exists(rec) or os.path.getmtime(rec) < os.path.getmtime(man_f):
+        sys.exit(f"× まだミックスダウンをしていません。先に tools/vt3/mixdown.py {man_f} --apply ... を行ってから、ステムをまとめてください")
 if man.get("vocal"):
     acc = None
     for s in man["stems"]:

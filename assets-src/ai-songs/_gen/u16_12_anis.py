@@ -1,4 +1,4 @@
-# U16-12「しゅわしゅわの午後」（仮・曲名は「ぬるくなる前に」）— 2026-12-13 人間「眠らない辞書をに似た曲を、NIKKEバージョンで作りましょう。FXもたして味を出してもらいたいのと、
+# U16-12「ぬるくなる前に」（仮）— 2026-12-13 人間「眠らない辞書をに似た曲を、NIKKEバージョンで作りましょう。FXもたして味を出してもらいたいのと、
 #   場合によってはオリジナルのFXを作るようにしてください。また、シンセ系の音は音色の調整もしてください。各キャラクター事に作りましょう。」→ 2曲め（明るいムードメーカー。炭酸が好きでずぼら。
 #   昔は三人で歌っていた。明るい顔の下に冷めた現実主義）。名前・ゲームの言葉は入れない。歌詞を見せて「次」、曲を決める表を見せて「良い」。
 # 100・変ロ長調。16分を少しはねる、ゆるいグルーヴ。声はキュート1種類。
@@ -8,20 +8,21 @@
 from kp10_lib import *
 import gtr2_lib as G2
 import os as _os, sys as _sys, random as _rnd, re as _re
+import nikke_tone as NT     # v4: 2026-12-13 人間「音色が同じようにキャラクター曲は作って欲しいな」→ 眠れない辞書の音色にそろえる
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
 
 S = Song("99", "u16-12-anis", "ぬるくなる前に（仮）", "Before It Goes Flat", 100, 4, "Bb", "major", "ゆるくはねる炭酸のポップ（100・16分を少しはねる・眠れない辞書の形を見本に）")
-S.kit = "naked"; S.flags = "--bass finger " + S.flags + " --space room --space-wet 0.12"
+NT.setup(S)
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.32
 
-HOOKC = ["Bbmaj7", "D7", "Gm9", "Gbmaj7", "Ebmaj7", "Ebm6", "Bb/D", "C7"]
-AC = ["Bbmaj7", "Bbmaj7", "Gm9", "Gm9", "Ebmaj7", "Ebm6", "Dm7", "Gm7", "Cm7", "Cm7", "F7sus4", "F7", "Ebmaj7", "Db6", "Cm7", "F7sus4"]
-BC = ["Cm7", "Dm7", "Ebmaj7", "Gm7", "Abmaj7", "Gm7", "Gbmaj7", "F7"]
-CHO = ["Bbmaj7", "D7", "Gm9", "Bb7", "Ebmaj7", "Ebm6", "Dm7", "G7", "Cm7", "F7", "Dm7", "Gm7", "Ebmaj7", "Gbmaj7", "Cm7", "C7"]
+HOOKC = ["Bbmaj9", "D7", "Gm9", "Gbmaj7", "Ebmaj9", "Ebm6", "Bb/D", "C7"]
+AC = ["Bbmaj9", "Bbmaj9", "Gm9", "Gm9", "Ebmaj9", "Ebm6", "Dm9", "Gm9", "Cm9", "Cm9", "F7sus4", "F7", "Ebmaj9", "Db6", "Cm9", "F7sus4"]
+BC = ["Cm9", "Dm9", "Ebmaj9", "Gm9", "Abmaj7", "Gm9", "Gbmaj7", "F7"]
+CHO = ["Bbmaj9", "D7", "Gm9", "Bb7", "Ebmaj9", "Ebm6", "Dm9", "G7", "Cm9", "F7", "Dm9", "Gm9", "Ebmaj9", "Gbmaj7", "Cm9", "C7"]
 CBIG = CHO[:15] + ["F7sus4"]
-CH = {"缶": ["Bbmaj7"] * 2, "先どり": ["Bbmaj7", "Gm9"], "前奏": HOOKC, "A1": AC, "B1": BC, "サビ1": CHO, "間奏": HOOKC[:4], "B2": BC, "サビ2": CHO,
-      "Cメロ": ["Gbmaj7", "Abmaj7", "Bbmaj7", "Gm7", "Ebm6", "Dm7", "Gbmaj7", "F7sus4"], "落ちサビ": CHO[:8], "ため": ["Cm7", "F7"], "大サビ": CBIG,
-      "ぬるくなる": ["Bbmaj7", "Gm9", "Gbmaj7", "Bbmaj7"], "コトッ": ["Bbmaj7"]}
+CH = {"缶": ["Bbmaj9"] * 2, "先どり": ["Bbmaj9", "Gm9"], "前奏": HOOKC, "A1": AC, "B1": BC, "サビ1": CHO, "間奏": HOOKC[:4], "B2": BC, "サビ2": CHO,
+      "Cメロ": ["Gbmaj7", "Abmaj7", "Bbmaj9", "Gm9", "Ebm6", "Dm9", "Gbmaj7", "F7sus4"], "落ちサビ": CHO[:8], "ため": ["Cm9", "F7"], "大サビ": CBIG,
+      "ぬるくなる": ["Bbmaj9", "Gm9", "Gbmaj7", "Bbmaj9"], "コトッ": ["Bbmaj9"]}
 KIND = {"缶": "intro", "先どり": "intro", "前奏": "solo", "A1": "verse", "B1": "pre", "サビ1": "chorus", "間奏": "solo", "B2": "pre", "サビ2": "chorus",
         "Cメロ": "bridge", "落ちサビ": "bridge", "ため": "pre", "大サビ": "chorus", "ぬるくなる": "outro", "コトッ": "outro"}
 SC = list(CH)
@@ -117,25 +118,13 @@ MODE = {"verse": "soft", "pre": "soft", "chorus": "chorus", "intro": "fan", "sol
 
 
 # ================= 楽器 =================
-# 主役: 柔らかいのこぎり波（kfbDreamLead）を甘く少しとぼけた音に調整。低い所を削り、とがる高い所は 5.8kHz で切り、1.1kHz を少し前に、短いプレート
-LEAD = S.track("主役（甘く柔らかいのこぎり波）", "lead", patch="kfbDreamLead", volume=0.1, pan=0.0, reverb=0.2,
-               fx=[{"type": "filter", "kind": "highpass", "freq": 240, "q": 0.6}, {"type": "eq", "low": -2, "mid": 1.0, "midHz": 1100, "high": -2.5},
-                   {"type": "filter", "kind": "lowpass", "freq": 5800, "q": 0.5}, {"type": "plate", "mix": 0.18, "size": 1.0, "tone": -0.2},
-                   {"type": "widen", "mix": 0.2}])
-# 泡のプラック: 短い矩形波で駆け上がる。炭酸用に高い所を丸め（4.8kHz）、残響は広め（エコーは使わない）
-PL = S.track("泡のプラック（矩形波の駆け上がり）", "keys", patch="kfbSquarePluck", volume=0.05, pan=0.2, reverb=0.35,
-             fx=[{"type": "filter", "kind": "highpass", "freq": 300, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4800, "q": 0.5},
-                 {"type": "plate", "mix": 0.28, "size": 1.8, "tone": -0.25}, {"type": "widen", "mix": 0.45}])
-KL = S.track("ピアノ（左手）", "keys", patch="surgeKeysFmPiano1", volume=0.05, pan=-0.05, reverb=0.22, fx=[{"type": "reverb", "mix": 0.12}])
-KR = [S.track(f"ピアノ（右手）{i + 1}", "keys", patch="surgeKeysFmPiano1", volume=0.04, pan=0.1, reverb=0.24, fx=[{"type": "reverb", "mix": 0.12}]) for i in range(3)]
-PAD = [S.track(f"うしろのうすい広がり{i + 1}", "pad", patch="kfbShimmerPad", volume=0.009, pan=(-0.5, 0.5, 0.0)[i], reverb=0.5,
-               fx=[{"type": "filter", "kind": "highpass", "freq": 250, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4200, "q": 0.6},
-                   {"type": "reverb", "mix": 0.25}, {"type": "widen", "mix": 0.4}]) for i in range(3)]
-BASS = S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.08})
-CSP = lambda v, pn, sus: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "reverb": 0.2, "humanPitch": 0, "sustain": sus, "release": 0.4,
-                          "fx": [{"type": "filter", "kind": "highpass", "freq": 130, "q": 0.7}, {"type": "reverb", "mix": 0.1}]}
-GL = [S.track(f"Lギター（クリーンのかき鳴らし）{i + 1}弦め", "guitar", **CSP(0.055, -0.6, 1.0)) for i in range(6)]
-GR = [S.track(f"Rギター（クリーン）{i + 1}弦め", "guitar", **CSP(0.05, 0.6, 2.0)) for i in range(6)]
+# v4: 眠れない辞書と同じ音色（nikke_tone）。主役はモダンな音＋声のような丸いパルスの重ね（この曲では 1.4kHz を +0.8dB だけ明るく）。
+#     泡のプラック（矩形波）は辞書にない電子音なのでやめ、泡の音は小さな FX（粒）だけにする
+LEAD = NT.lead(S, lp=4800, bright=0.8)
+KL, KR = NT.piano(S)
+PAD = NT.pad(S)
+BASS = NT.bass(S)
+GL, GR = NT.guitars(S)
 SL, SR = G2.Strummer(GL, S, 2121), G2.Strummer(GR, S, 2122)
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.02, pan=0, reverb=0.3)
 # オリジナルの FX ①缶を開ける「プシュ」: ノイズの頭だけを、低い所を大きく切って（2.6kHz より上）、9kHz で丸めて鳴らす
@@ -189,6 +178,8 @@ def tones(b, lo):
     cs = sorted(set(x % 12 for x in voice(S.chords[b], 60, 4)))
     return sorted(lo + ((c - lo) % 12) for c in cs)
 def pl_run(b, starts, lo=72, steps=6):
+    return                                                         # v4: 泡のプラックはやめた（辞書の音色にそろえるため）
+def _pl_run_old(b, starts, lo=72, steps=6):
     """泡のプラック: 和音の音を16分で駆け上がり、最後の音だけのばす（ピロピロピーン）"""
     t = tones(b, lo); lad = t + [x + 12 for x in t] + [x + 24 for x in t]; evs = []
     for s0 in starts:
@@ -222,7 +213,7 @@ DR = {}
 def fitd(name, n, kind, **c):
     try: DR[name] = LIB.fit(n, kind=kind, bpm=100, sources=["GMD"], **c)
     except Exception: DR[name] = LIB.fit(n, kind=kind, bpm=100, **c)
-fitd("前奏", 8, "chorus", energy=(0.45, 0.8)); fitd("A1", 16, "verse", feel="half", dynamics="soft"); fitd("B1", 8, "pre"); fitd("B2", 8, "pre")
+fitd("前奏", 8, "chorus", energy=(0.45, 0.8)); fitd("A1", 16, "verse", dynamics="soft"); fitd("B1", 8, "pre"); fitd("B2", 8, "pre")
 fitd("サビ1", 16, "chorus"); fitd("サビ2", 16, "chorus"); fitd("間奏", 4, "verse", feel="half", need_ride=True); fitd("大サビ", 16, "chorus", dynamics="hard")
 fitd("ぬるくなる", 4, "verse", feel="half", dynamics="soft", end_fill=False)
 
@@ -239,9 +230,9 @@ for b in range(S.nb):
     if n == "缶":                                          # 缶を開ける音と、泡だけ
         if i == 0: CAN.bar(b, "R:0.5 A4:0.25 R:3.25")
         fizz(b, 0.32 if i == 0 else 0.42); held(PAD, b, 65, "?:4")
-        if i == 1: pl_run(b, [10], steps=6)
+        if i == 1: SR.arp(b, "--------0-3-1-4-", sh_open(b))    # v4: 辞書と同じく、クリーンギターの分散和音で入る
     elif n == "先どり":                                     # サビの頭を歌だけで1行。うしろは泡のプラックと粒だけ
-        fizz(b, 0.3); pl_run(b, [0, 8], lo=67, steps=5); held(PAD, b, 65, "?:4")
+        fizz(b, 0.3); SR.arp(b, ARP[i % 2], sh_open(b)); held(PAD, b, 65, "?:4")
         KL.bar(b, f"{N(bnote(b, 46))}:4")
         if last: put_bar(D, b, dict(k="........X.......", s="..........o.oXxX", h=NO, t="............1.2.", c=NO)); RIS.bar(b, "C4:4")
     elif n in ("前奏", "間奏"):                               # 主役のフックと泡のプラック。間奏は主役が短く言い、ギターが答える
@@ -332,10 +323,10 @@ FG.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("FG", 
 final_gain(path, FG)
 scene_gain(path, S, {"A1": 0.85, "サビ1": 1.1, "サビ2": 1.13, "Cメロ": 1.0, "落ちサビ": 0.85, "大サビ": 1.2}, only=lambda p: "主役" not in p["role"])
 scene_gain(path, S, {"缶": 3.6, "先どり": 2.0})   # v2: 前奏の最初の4秒が -8.8dB → さらに上げる              # 前奏の最初はパートの音量で上げる（仕上げで上げると、あとで急に下がるため）
-js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.14
-MIXDB = {"指弾き": -4.0, "ピアノ": 2.5, "ギター": -3.0, "主役": 7.0, "泡のプラック": 1.0, "FX: 缶": 4.0, "FX: 泡": 1.0, "FX: テープ": 2.0, "FX: 冷めて": 0.0, "うしろ": -1.0, "上がっていく": -0.4}
+js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0     # v4: はねをなくし、辞書のまっすぐな8分に
+MIXDB = {"指弾き": -3.0, "ピアノ": 0.0, "ギター": -1.5, "主役": 4.0, "FX: 缶": 4.0, "FX: 泡": 1.0, "FX: テープ": 2.0, "FX: 冷めて": 0.0, "うしろ": -1.0, "上がっていく": -0.4}
 if VOCAL:
-    for _k in ("ギター", "ピアノ", "うしろ", "泡のプラック"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
+    for _k in ("ギター", "ピアノ", "うしろ"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
 for p_ in js["parts"]:
     for k_, v_ in MIXDB.items():
