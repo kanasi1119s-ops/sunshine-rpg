@@ -22,7 +22,7 @@ BC = ["Cmaj7", "D", "Bm7", "Em7", "Am7", "Bm7", "Cmaj7", "Dsus4"]
 CHO = ["Em", "D/F#", "G", "Cmaj7", "Am7", "Bm7", "Cmaj7", "D", "Em", "D/F#", "G", "B7", "Cmaj7", "Fmaj7", "B7sus4", "Em"]
 CH = {"無線": ["Em"] * 4, "鼓動ふたつ": ["Em", "Cmaj7", "Em", "Cmaj7"], "走り出し": HK, "A1": AC, "B1": BC, "サビ1": CHO, "間奏": HK, "B2": BC, "サビ2": CHO,
       "ソロ": HK + ["Em", "Cmaj7", "G/B", "D", "Am7", "Cmaj7", "Fmaj7", "B7"], "Cメロ": ["Cmaj7", "Bm7", "Am7", "Em7", "Cmaj7", "D", "Bm7", "B7sus4"],
-      "落ちサビ": CHO[:8], "ため": ["Cmaj7", "D", "Bm7", "B7"], "大サビ": CHO, "後奏": HK, "一打": ["Em"], "鼓動だけ": ["Em", "Em"]}
+      "落ちサビ": CHO[:8], "ため": ["Cmaj7", "D", "Bm7", "B7"], "大サビ": CHO, "後奏": HK, "一打": ["Em"], "鼓動だけ": ["Em"] * (3 if SPACE else 2)}
 KIND = {"無線": "intro", "鼓動ふたつ": "intro", "走り出し": "solo", "A1": "verse", "B1": "pre", "サビ1": "chorus", "間奏": "solo", "B2": "pre", "サビ2": "chorus",
         "ソロ": "solo", "Cメロ": "bridge", "落ちサビ": "bridge", "ため": "pre", "大サビ": "chorus", "後奏": "solo", "一打": "outro", "鼓動だけ": "outro"}
 SC = list(CH)
@@ -110,7 +110,7 @@ def GV(ls, o): return [gal(l, i + o) for i, l in enumerate(ls)]
 def GV2(ls, o): return [gal(gal(l, i + o), i + o + 1) for i, l in enumerate(ls)]       # 午前零時の招待状と旋律のリズムが 57% → 2つ重ねて形を変える
 M_A = GV2(M_A, 2); M_B1 = GV2(M_B1, 1); M_B2 = GV2(M_B2, 3); C1 = GV2(C1, 1); C2 = GV2(C2, 3); CB = GV2(CB, 1); M_OC = GV2(M_OC, 1)
 MEL = {"無線": ["R:4"] * 4, "鼓動ふたつ": ["R:4", CALL, "R:4", CALL], "走り出し": HOOK, "A1": M_A, "B1": M_B1, "サビ1": C1, "間奏": ["R:4"] * 8, "B2": M_B2, "サビ2": C2,
-       "ソロ": SOLO, "Cメロ": M_CM, "落ちサビ": M_OC, "ため": ["R:4"] * 4, "大サビ": CB, "後奏": HOOK, "一打": ["R:4"], "鼓動だけ": ["R:4"] * 2}
+       "ソロ": SOLO, "Cメロ": M_CM, "落ちサビ": M_OC, "ため": ["R:4"] * 4, "大サビ": CB, "後奏": HOOK, "一打": ["R:4"], "鼓動だけ": ["R:4"] * (3 if SPACE else 2)}
 for _k, _v in MEL.items():
     assert len(_v) == len(CH[_k]), (_k, len(_v))
     for _j, _l in enumerate(_v): assert abs(sum(float(x.split(":")[1]) for x in _l.split()) - 4) < 1e-6, (_k, _j, _l)
@@ -330,10 +330,12 @@ for b in range(S.nb):
     elif n == "Cメロ":                                       # わたしがわたしでなくなっても: 音の種類を減らしていく
         kl(b, "long"); held(KR, b, 64, "?:2, ?:2,")
         if i < 4: bline(b, *BA[0]); SL.bar(b, "D---------------", sh_open(b)); put_bar(D, b, dict(k="X.........X.....", s=NO, h=NO, t=NO, c="r...r...r...r..."))
-        elif i < 6:                                          # v2: 急に -3dB 小さくなった → ギターののばしとライドを細く残して、少しずつ減らす
-            BASS.bar(b, f"{N(bnote(b))}:4"); held(PAD, b, 62, "?:4"); SL.bar(b, "D---------------", sh_open(b))
-            put_bar(D, b, dict(k=NO, s=NO, h=NO, t=NO, c="r.......r......." if i == 4 else "r..............."))
-        else: held(PAD, b, 62, "?:4")
+        elif i < 6:                                          # v2: 急に -3dB 小さくなった → 少しずつ減らす。v6（空間のシンセ版でまだ -3dB）: 4・5小節めはキックとライドを残し、ベースはのばしに
+            BASS.bar(b, f"{N(bnote(b))}:4"); held(PAD, b, 62, "?:4"); SL.bar(b, "D-------D-------", sh_open(b))
+            put_bar(D, b, dict(k="X.........X....." if i == 4 else "X...............", s=NO, h=NO, t=NO, c="r...r...r...r..." if i == 4 else "r.......r......."))
+        else:
+            held(PAD, b, 62, "?:4")
+            if i == 6: put_bar(D, b, dict(k=NO, s=NO, h=NO, t=NO, c="r..............."))
         if last: RIS.bar(b, "C4:4")
     elif n == "落ちサビ":                                     # ピアノと鼓動だけ
         held(KR, b, 64, "?:2, ?:2,"); kl(b, "long"); HB1.bar(b, HBEAT)
@@ -361,8 +363,9 @@ if SPACE:
         if (n == "A1" and i >= 8) or n in ("B1", "B2", "Cメロ", "後奏") or (n == "ソロ" and i < 8):
             SY1.bar(b, arp if n != "Cメロ" else " ".join(x.replace(":0.5", ":1") for x in arp.split()[:4]))
         if n in ("サビ1", "サビ2", "大サビ", "ソロ") or (n == "走り出し" and i >= 4): held(SY2, b, 64, "?:4")
-        if n in ("無線", "鼓動ふたつ", "間奏", "落ちサビ", "ため") or (n == "Cメロ" and i >= 4) or n in ("一打", "鼓動だけ"):
-            held(SY3, b, 60, "?:4" if n not in ("一打",) else "?:8")
+        if n in ("無線", "鼓動ふたつ", "間奏", "落ちサビ", "ため", "Cメロ", "一打"):     # v5b: Cメロははじめから敷く（途中で -3dB 下がったため）。終わりは一打の1小節だけ（最後で急に下がったため）
+            held(SY3, b, 60, "?:4")
+        if n == "Cメロ" and i >= 4: held(SY2, b, 60, "?:4")    # ドラムが抜ける所を和音の壁でうすく支える
 for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.desc = ("仮: 眠れない辞書の形を見本にした NIKKE の曲の1曲め（冷静な部隊のリーダー。胸の奥の赤い「もうひとり」）。148・ホ短調（転調なし）。ハーフタイムのA、サビで走る。"
           "オリジナルの FX「無線のざらつき」「もうひとつの鼓動」「逆回しの赤い残響」。主役は kfbSquareLead を冷たく芯のある音に調整。"
