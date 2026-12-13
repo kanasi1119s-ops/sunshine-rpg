@@ -10,8 +10,8 @@ const base = {
 const mk = (fx: unknown) => aiSongToScore({ ...base, parts: [{ instrument: "leadGuitar", role: "メロディ", volume: 0.3, notes: "C4:4 D4:4 E4:4 G4:4", fx }] });
 
 describe("エフェクター（fx）", () => {
-  it("全35種類（基本23＋fx-extra の12）すべてに、日本語の名前と使いどころがある", () => {
-    expect(FX_TYPES.length).toBe(35);
+  it("全38種類（基本26＋fx-extra の12）すべてに、日本語の名前と使いどころがある", () => {
+    expect(FX_TYPES.length).toBe(38);
     for (const t of FX_TYPES) {
       expect(FX_INFO[t].label.length).toBeGreaterThan(0);
       expect(FX_INFO[t].use.length).toBeGreaterThan(0);

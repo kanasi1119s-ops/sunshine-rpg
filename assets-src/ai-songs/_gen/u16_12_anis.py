@@ -370,6 +370,8 @@ if VOCAL:                                                                       
     js = load(path)
     for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
     save(path, js)
+import tone_lib                                                                   # 2026-12-14 音色の調整（tone_shape.py が決めた EQ・コンプ）を入れる
+tone_lib.apply(path, _os.environ.get("TONE"))
 js = load(path)
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
 save(path, js)

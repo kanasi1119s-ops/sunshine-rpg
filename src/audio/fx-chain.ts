@@ -10,6 +10,8 @@ export const FX_TYPES = [
   "delay", "pingpong", "reverb", "plate", "spring", "room",
   "chorus", "flanger", "phaser", "tremolo", "vibrato", "wah", "autowah",
   "compressor", "eq", "boost", "tubescreamer", "fuzz", "bitcrusher", "ringmod", "filter", "widen", "narrow",
+  // 2026-12-14 追加: 音色の調整用の、周波数を自由に決められる EQ（peq＝山・谷 / lshelf・hshelf＝棚）。人間「音の音色も調整をして欲しい」「プロがつくるような曲にしたい」
+  "peq", "lshelf", "hshelf",
   // 2026-10-14 追加（fx-extra.ts）
   ...EXTRA_FX_TYPES,
 ] as const;
@@ -87,6 +89,9 @@ export const FX_INFO: Record<FxType, { label: string; use: string; mix: number }
   filter: { label: "フィルター", use: "高音や低音を削る", mix: 1 },
   widen: { label: "ステレオ広げ", use: "左右に少しずらして広げる", mix: 0.5 },
   narrow: { label: "ステレオせばめ", use: "左右の広がりをせばめて真ん中に寄せる（mix＝寄せる量。1 でモノラル）。ドラムの芯を真ん中に置くときに", mix: 0.5 },
+  peq: { label: "音色のEQ（山・谷）", use: "freq の所を gain(dB) だけ上げ下げ（q で幅）。こもり・とがりをけずる、芯を足すときに", mix: 1 },
+  lshelf: { label: "音色のEQ（低い所の棚）", use: "freq より下をまとめて gain(dB) 上げ下げ", mix: 1 },
+  hshelf: { label: "音色のEQ（高い所の棚）", use: "freq より上をまとめて gain(dB) 上げ下げ。とがりを丸める・空気を足すときに", mix: 1 },
   ...EXTRA_FX_INFO,
 };
 
@@ -387,6 +392,15 @@ export function buildFx(ctx: BaseAudioContext, spec: FxSpec): BuiltFx {
       osc.start();
       nodes.push(osc);
       return inline([g]);
+    }
+    case "peq": {
+      const f = filt("peaking", clamp(num(spec.freq, 1000), 30, 16000), clamp(num(spec.gain, 0), -18, 12), clamp(num(spec.q, 1), 0.3, 12));
+      return { input: f, output: f, nodes };
+    }
+    case "lshelf":
+    case "hshelf": {
+      const f = filt(spec.type === "lshelf" ? "lowshelf" : "highshelf", clamp(num(spec.freq, spec.type === "lshelf" ? 150 : 6000), 30, 16000), clamp(num(spec.gain, 0), -18, 12));
+      return { input: f, output: f, nodes };
     }
     case "filter": {
       const kind = spec.kind === "highpass" || spec.kind === "bandpass" ? spec.kind : "lowpass";

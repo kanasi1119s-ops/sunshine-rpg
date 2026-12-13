@@ -172,3 +172,24 @@
 - 正しい順: ステムを書き出す → `mixdown.py … --apply <新しい名前> <曲名>`（パートごとに測って混ぜ直し・仕上げ）→ song_check → **最後に** `stems_compact.py`
 - `stems_compact.py` は、ステムより新しいミックスダウンの記録がないと、まとめずに止まるようにした
 - 歌入りの曲も、BGM版も、毎回この順で行う
+
+## 10. 音色の調整（2026-12-14 から必ず行う）
+人間「ミックスダウンもだけど、音の音色も調整をして欲しいんだよね。今後は。プロがつくるような曲にしたいんだよね。」
+ミックスダウン（大きさ）の前に、パートごとの音色（EQ・コンプ）を測って決める。道具は `tools/vt3/tone_shape.py`。
+
+調べたこと（Guitar Center「EQ Cheat Sheet」・Produce Like A Pro（Owsinski）・Sound On Sound・iZotope・Premier Guitar・mastering.com など）:
+- 要らない低い所はハイパスで切る（ベースが低音を受け持つなら、ギター・鍵盤・パッドの低い所は切る）
+- こもり（200〜500Hz）は上げる前にけずる
+- ベース: 50〜150Hz が力、250〜400Hz のふくらみはけずる、700Hz〜1.5kHz が輪郭。コンプは 3:1〜4:1・アタック遅め・リリース速め
+- 主役: 1〜5kHz が前に出る所。2.5〜6kHz の一部だけ出すぎると耳が疲れる（細くけずる）。6kHz より上の出すぎはとがり
+- クリーンのギター: コンプ 2:1〜3:1・アタック 25〜30ms・リリース 200ms くらい
+- パッド: 高い所を丸めて、やわらかく
+
+作曲ソフトに、好きな周波数で上げ下げできる EQ を足した（fx の `peq`（freq・gain・q）、`lshelf`・`hshelf`（freq・gain））。
+
+手順（歌入りも BGM も）:
+1. ステムを書き出す（`stems.mjs`）→ `python3 /tmp/vp25/tools/stems_flac.py <stems.json>`（分けたまま小さく）
+2. `python3 tools/vt3/tone_shape.py <stems.json>` → `<名前>.tone.json`（パートごとの EQ・コンプ）。outputs/vt3/tone/<曲>.tone.json に保存
+3. 曲の台本を `TONE=<tone.json>` で作り直す（台本の終わりで `tone_lib.apply()` がパートの fx の先頭に入れる）
+4. 書き出し直して `tone_shape.py … --prev <tone.json>` でもう一度測る（足すものが残っていれば 3 へ）
+5. ミックスダウン（§9）→ song_check → 最後にステムをまとめる
