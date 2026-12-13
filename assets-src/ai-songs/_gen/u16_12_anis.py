@@ -322,9 +322,10 @@ FG = {"缶": 2.6, "先どり": 2.4, "前奏": 1.9, "A1": 2.5, "B1": 2.0, "サビ
 FG.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("FG", "").split(",") if "=" in x)})
 final_gain(path, FG)
 scene_gain(path, S, {"A1": 0.85, "サビ1": 1.1, "サビ2": 1.13, "Cメロ": 1.0, "落ちサビ": 0.85, "大サビ": 1.2}, only=lambda p: "主役" not in p["role"])
-scene_gain(path, S, {"缶": 3.6, "先どり": 2.0})   # v2: 前奏の最初の4秒が -8.8dB → さらに上げる              # 前奏の最初はパートの音量で上げる（仕上げで上げると、あとで急に下がるため）
+scene_gain(path, S, {"缶": 6.0, "先どり": 2.6})   # v7: 音色の調整後も前奏の最初が -13dB → さらに上げる   # v2: 前奏の最初の4秒が -8.8dB → さらに上げる              # 前奏の最初はパートの音量で上げる（仕上げで上げると、あとで急に下がるため）
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0     # v4: はねをなくし、辞書のまっすぐな8分に
-MIXDB = {"指弾き": -3.0, "ピアノ": 0.0, "ギター": -1.5, "主役": 4.0, "FX: 缶": 4.0, "FX: 泡": 1.0, "FX: テープ": 2.0, "FX: 冷めて": 0.0, "うしろ": -1.0, "上がっていく": -0.4}
+MIXDB = {"指弾き": -6.0,   # v7: ミックスダウンで2回続けて -3dB（ベース − ドラム +3）→ 台本に書き戻す
+          "ピアノ": 0.0, "ギター": -1.5, "主役": 4.0, "FX: 缶": 4.0, "FX: 泡": 1.0, "FX: テープ": 2.0, "FX: 冷めて": 0.0, "うしろ": -1.0, "上がっていく": -0.4}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろ"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
