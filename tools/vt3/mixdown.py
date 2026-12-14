@@ -76,7 +76,13 @@ def plan(res, gains=None):
         diff = lv(star, "中") - accm
         out.append(f"主役（{star}）の中域 − 伴奏の中域 = {diff:+.1f}dB（目安 +2 以上）")
         if diff < 2: g[star] = g.get(star, 0) + min(3, round(2 - diff + 0.5, 1))
-        elif diff > 7: g[star] = g.get(star, 0) - min(10, round(diff - 6, 1))   # 2026-12-14: 歌が +12dB 大きい曲で -3dB までしか下げられなかった → 6dB まで → 歪みギターの曲で +15dB が残った → 10dB まで（人間「伴奏に対して声を大きくしすぎない」）
+        elif diff > 7:
+            cut = min(10, round(diff - 6, 1))
+            # 2026-12-14 人間「緋色声小さいかな」: 和音の楽器が小さい曲（歪みギターを下げた曲）では、中域だけでくらべると歌が大きく見え、-9.2dB 下げて小さすぎた。
+            #   → 歌は、ドラム・ベースのうち大きいほうより 2dB 下までしか下げない
+            rh = [lv(k) for k in ("drums", "bass") if k in res]
+            if rh: cut = max(0.0, min(cut, round(lv(star) - (max(rh) - 2), 1)))
+            if cut > 0: g[star] = g.get(star, 0) - cut   # 2026-12-14: 歌が +12dB 大きい曲で -3dB までしか下げられなかった → 6dB まで → 歪みギターの曲で +15dB が残った → 10dB まで（人間「伴奏に対して声を大きくしすぎない」）
     if "bass" in res and "drums" in res:
         diff = lv("bass") - lv("drums")
         out.append(f"ベース − ドラム = {diff:+.1f}dB（目安 -3〜0）")
