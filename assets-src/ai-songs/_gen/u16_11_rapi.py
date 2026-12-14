@@ -9,11 +9,12 @@
 from kp10_lib import *
 import gtr2_lib as G2
 import os as _os, sys as _sys, random as _rnd, re as _re
+import nikke_tone as NT     # v8: 2026-12-14 人間「音色が同じようにキャラクター曲は作って欲しいな」→ 眠れない辞書の音色にそろえる
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
 SPACE = _os.environ.get("SPACE") == "1"    # 2026-12-13 人間「空間系のFX、シンセを3種類入れたバージョンを作ってみて。」→ 残響と広がり（エコーなし）をまとった3種のシンセを足した版
 
 S = Song("99", "u16-11-rapi", "赤い灯の在りか（仮）", "Where the Red Light Burns", 148, 4, "E", "minor", "ひんやりした芯のあるポップロック（148・ハーフタイムのA・眠れない辞書の形を見本に）")
-S.kit = "naked"; S.flags = "--bass finger " + S.flags + " --space room --space-wet 0.12"
+NT.setup(S)
 S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.3
 
 HK = ["Em", "Cmaj7", "G/B", "D", "Em", "Cmaj7", "Am7", "B7"]
@@ -151,21 +152,12 @@ MODE = {"verse": "soft", "pre": "soft", "chorus": "chorus", "intro": "fan", "sol
 
 
 # ================= 楽器 =================
-LEAD = S.track("主役（冷たく芯のあるシンセ）", "lead", patch="modernLead", volume=0.1, pan=0.0, reverb=0.2,
-               # v3: 表では kfbSquareLead だったが、サビ前の8小節で点数をくらべると 7.25 → modernLead を冷たく調整した音で 7.74（候補5つ＋調整2つを採点）。
-               # 音色の調整: 220Hz より下を削って細く・とがる高い所は 5.2kHz で切る・1.4kHz を少しだけ前に・残響は短めのプレート・左右に少しだけ
-               fx=[{"type": "filter", "kind": "highpass", "freq": 220, "q": 0.6}, {"type": "eq", "low": -3, "mid": 0.5, "midHz": 1400, "high": -2},
-                   {"type": "filter", "kind": "lowpass", "freq": 5200, "q": 0.5}, {"type": "plate", "mix": 0.2, "size": 1.2, "tone": -0.1},
-                   {"type": "widen", "mix": 0.25}])
-KL = S.track("ピアノ（左手）", "keys", patch="surgeKeysFmPiano1", volume=0.05, pan=-0.05, reverb=0.22, fx=[{"type": "reverb", "mix": 0.12}])
-KR = [S.track(f"ピアノ（右手）{i + 1}", "keys", patch="surgeKeysFmPiano1", volume=0.04, pan=0.1, reverb=0.24, fx=[{"type": "reverb", "mix": 0.12}]) for i in range(3)]
-PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="surgePadHineVertigo" if SPACE else "surgePadVerbPad", volume=0.012 if SPACE else 0.01, pan=(-0.5, 0.5, 0.0)[i], reverb=0.5,
-               fx=[{"type": "filter", "kind": "lowpass", "freq": 3600, "q": 0.6}, {"type": "reverb", "mix": 0.25}, {"type": "widen", "mix": 0.4}]) for i in range(3)]
-BASS = S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.1})
-CSP = lambda v, pn, sus: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "reverb": 0.2, "humanPitch": 0, "sustain": sus, "release": 0.4,
-                          "fx": [{"type": "filter", "kind": "highpass", "freq": 130, "q": 0.7}, {"type": "reverb", "mix": 0.1}]}
-GL = [S.track(f"Lギター（クリーンのかき鳴らし）{i + 1}弦め", "guitar", **CSP(0.06, -0.6, 1.0)) for i in range(6)]
-GR = [S.track(f"Rギター（クリーン）{i + 1}弦め", "guitar", **CSP(0.056, 0.6, 2.0)) for i in range(6)]
+# v8: 眠れない辞書と同じ音色（nikke_tone）。この曲では主役の高い所を 5.0kHz までにして、少しだけ冷たく（1.4kHz +0.4dB）
+LEAD = NT.lead(S, lp=5000, bright=0.4)
+KL, KR = NT.piano(S)
+PAD = NT.pad(S)
+BASS = NT.bass(S)
+GL, GR = NT.guitars(S)
 SL, SR = G2.Strummer(GL, S, 2111), G2.Strummer(GR, S, 2112)
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.022, pan=0, reverb=0.3)
 # オリジナルの FX ①無線のざらつき: ホワイトノイズの「シュッ」を、電話の声のような帯域だけ通す（低い所と高い所を切り、1.7kHz を持ち上げる）
@@ -394,9 +386,10 @@ FG.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("FG", 
 final_gain(path, FG)
 scene_gain(path, S, {"A1": 0.85, "サビ1": 1.1, "サビ2": 1.13, "Cメロ": 0.9, "落ちサビ": 0.85, "大サビ": 1.22}, only=lambda p: "主役" not in p["role"])
 scene_gain(path, S, {"無線": 3.0, "鼓動ふたつ": 1.7})   # v2: 前奏の最初の4秒が -13.5dB → 上げる              # 前奏はパートの音量で上げる（仕上げで上げると走り出しで鳴っている音が急に下がるため）
-js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.08
+js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0    # v8: 辞書のまっすぐな8分に
 # v4: B〜サビの8小節で採点をくらべ、ギター -4dB が 7.64 → 7.71。前奏の最初の4秒が -9.8dB → さらに上げる
-MIXDB = {"指弾き": -5.0, "ピアノ": 3.2, "ギター": -1.8, "主役": 8.0, "FX: 無線": 3.0, "FX: 鼓動": 2.0, "FX: もうひとつ": 2.0, "FX: 逆回し": 1.0, "シンセ1": 2.0, "シンセ2": 0.0, "シンセ3": 1.0, "うしろの広がり": -1.0 - (2.0 if SPACE else 0), "上がっていく": -0.4}
+MIXDB = {"指弾き": -5.0, "ピアノ": 0.0, "ギター": -1.8, "主役": 5.0,   # v8: 辞書の音色（主役は重ねが入り、ピアノはアコースティック）
+          "FX: 無線": 3.0, "FX: 鼓動": 2.0, "FX: もうひとつ": 2.0, "FX: 逆回し": 1.0, "シンセ1": 2.0, "シンセ2": 0.0, "シンセ3": 1.0, "うしろの広がり": -1.0 - (2.0 if SPACE else 0), "上がっていく": -0.4}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろの広がり"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
@@ -442,6 +435,9 @@ if VOCAL:                                                                       
     js = load(path)
     for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
     save(path, js)
+js = load(path)
+import tone_lib                                                                   # 2026-12-14 音色の調整（tone_shape.py が決めた EQ・コンプ）を入れる
+tone_lib.apply(path, _os.environ.get("TONE"))
 js = load(path)
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
 save(path, js)

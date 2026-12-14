@@ -20,7 +20,8 @@ AC = ["Bbmaj9", "Bbmaj9", "Gm9", "Gm9", "Ebmaj9", "Ebm6", "Dm9", "Gm9", "Cm9", "
 BC = ["Cm9", "Dm9", "Ebmaj9", "Gm9", "Abmaj7", "Gm9", "Gbmaj7", "F7"]
 CHO = ["Bbmaj9", "D7", "Gm9", "Bb7", "Ebmaj9", "Ebm6", "Dm9", "G7", "Cm9", "F7", "Dm9", "Gm9", "Ebmaj9", "Gbmaj7", "Cm9", "C7"]
 CBIG = CHO[:15] + ["F7sus4"]
-CH = {"缶": ["Bbmaj9"] * 2, "先どり": ["Bbmaj9", "Gm9"], "前奏": HOOKC, "A1": AC, "B1": BC, "サビ1": CHO, "間奏": HOOKC[:4], "B2": BC, "サビ2": CHO,
+CH = {"缶": ["Bbmaj9"],  # v8: 缶の音と泡だけの所を2小節→1小節に（前奏の最初が -13dB。barGain は2倍までなので、静かな所を短くする）
+      "先どり": ["Bbmaj9", "Gm9"], "前奏": HOOKC, "A1": AC, "B1": BC, "サビ1": CHO, "間奏": HOOKC[:4], "B2": BC, "サビ2": CHO,
       "Cメロ": ["Gbmaj7", "Abmaj7", "Bbmaj9", "Gm9", "Ebm6", "Dm9", "Gbmaj7", "F7sus4"], "落ちサビ": CHO[:8], "ため": ["Cm9", "F7"], "大サビ": CBIG,
       "ぬるくなる": ["Bbmaj9", "Gm9", "Gbmaj7", "Bbmaj9"], "コトッ": ["Bbmaj9"]}
 KIND = {"缶": "intro", "先どり": "intro", "前奏": "solo", "A1": "verse", "B1": "pre", "サビ1": "chorus", "間奏": "solo", "B2": "pre", "サビ2": "chorus",
@@ -76,7 +77,7 @@ HOOK = ["R:0.5 F5:0.25 G5:0.25 Bb5:0.5 F5:0.5 R:0.5 D5:0.5 Eb5:0.5 F5:0.5", "R:0
 HOOK2 = ["R:2 F5:0.25 G5:0.25 Bb5:0.5 F5:1", "R:4",                                              # 間奏（v2: 8→4小節。5分をこえたため）: 主役は短く、ギターが答える
          "R:0.5 D5:0.5 F5:0.5 Bb5:0.5 A5:0.25 G5:0.25 F5:1 R:0.5", "R:0.5 Db5:0.5 F5:0.5 Bb5:0.5 Ab5:0.5 F5:0.5 Db5:1"]
 FLAT = ["F5:1 D5:1 Bb4:2", "A4:1 F4:1 D4:2", "Db5:2 Bb4:2", "D5:4"]                             # ぬるくなる: 長い音で沈んでいく
-MEL = {"缶": ["R:4"] * 2, "先どり": PRE, "前奏": HOOK, "A1": M_A, "B1": M_B1, "サビ1": C1, "間奏": HOOK2, "B2": M_B2, "サビ2": C2,
+MEL = {"缶": ["R:4"], "先どり": PRE, "前奏": HOOK, "A1": M_A, "B1": M_B1, "サビ1": C1, "間奏": HOOK2, "B2": M_B2, "サビ2": C2,
        "Cメロ": M_CM, "落ちサビ": M_OC, "ため": ["R:4"] * 2, "大サビ": CB, "ぬるくなる": FLAT, "コトッ": ["R:4"]}
 for _k, _v in MEL.items():
     assert len(_v) == len(CH[_k]), (_k, len(_v))
@@ -230,7 +231,8 @@ for b in range(S.nb):
     if n == "缶":                                          # 缶を開ける音と、泡だけ
         if i == 0: CAN.bar(b, "R:0.5 A4:0.25 R:3.25")
         fizz(b, 0.32 if i == 0 else 0.42); held(PAD, b, 65, "?:4")
-        if i == 1: SR.arp(b, "--------0-3-1-4-", sh_open(b))    # v4: 辞書と同じく、クリーンギターの分散和音で入る
+        SR.arp(b, ("--0---3-1-4---2-", "0-3-1-4-2---1-3-")[i], sh_open(b))   # v8: 前奏の最初が -13dB → 1小節めからクリーンギターの分散和音を（缶の音のあと、ひと呼吸おいて）
+        if i == 1: KL.bar(b, f"{N(bnote(b, 46))}:4")
     elif n == "先どり":                                     # サビの頭を歌だけで1行。うしろは泡のプラックと粒だけ
         fizz(b, 0.3); SR.arp(b, ARP[i % 2], sh_open(b)); held(PAD, b, 65, "?:4")
         KL.bar(b, f"{N(bnote(b, 46))}:4")
