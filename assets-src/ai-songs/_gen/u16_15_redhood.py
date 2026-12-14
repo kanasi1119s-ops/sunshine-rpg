@@ -174,7 +174,7 @@ LG = NT.tech_lead(S, 11) if TECH else None
 SL, SR = G2.Strummer(GL, S, 2151), G2.Strummer(GR, S, 2152)
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.018, pan=0, reverb=0.3)
 # ①赤い布のはためき: ノイズの頭を 400Hz〜3kHz に通し、16分でばらばらに（風にあおられる布）
-FLAG = S.track("FX: 赤い布のはためき", "pad", patch="fxRiser", volume=0.022, pan=0.0 if _os.environ.get("TECH") == "1" else -0.35, reverb=0.25,   # テクニック版は真ん中（15 チャンネルに収める）
+FLAG = S.track("FX: 赤い布のはためき", "pad", patch="fxRiser", volume=0.022, pan=-0.35, reverb=0.25,
                fx=[{"type": "filter", "kind": "highpass", "freq": 400, "q": 0.8}, {"type": "filter", "kind": "lowpass", "freq": 3000, "q": 0.7}, {"type": "widen", "mix": 0.6}])
 # ②燃える火の粒: 高い鈴の粒が下から舞い上がる（とがる所は 6.5kHz で切る）
 EMBER = S.track("FX: 燃える火の粒", "keys", patch="kfbBrightBells", volume=0.016, pan=0.25, reverb=0.5,
@@ -248,8 +248,6 @@ def ember(b, dens):
 def chop(b, pos=10):                                       # 声のかけら: 和音のいちばん上の音を16分で2つ（ちょん、ちょん）
     t = tones(b, 72); CHOP.bar(b, ev([(pos, t[-1], 1), (pos + 2, t[-2], 1)]))
 def impact(b): IMP.bar(b, "C1:4")
-if TECH:                                                   # テクニック版はリードギターの分だけ 15 チャンネルをこえる → 声のかけらを休む（リードギターがその役をする）
-    def chop(b, pos=10): return
 
 ST_8 = ("D-u-D-u-D-u-D-u-", "D-u-D---D-u-D-u-")
 ST_SP = ("D-------D-u-----", "D---D-------D-u-")

@@ -49,7 +49,7 @@ try {
     groups.get(k).parts.push(i); groups.get(k).names.push(String(p.role ?? p.name ?? p.instrument));
   });
   const gid = [...groups.keys()];
-  if (gid.length > 15) throw new Error(`楽器の種類が ${gid.length} あり、15 を超えています`);
+  // 2026-12-15: 楽器の種類が 15 をこえても、パートを束に分けて描くので止めない
   const keyed = { ...score, tracks: score.tracks.map((t, ti) => ({ ...t, stemKey: partOfTrack[ti] >= 0 ? `g${gid.indexOf(keyOf(song.parts[partOfTrack[ti]]))}` : "auto" })) };
   console.error("作曲ソフトの用意中…");
   const html = ensureComposerHtml(path.join(os.tmpdir(), "sunshine-stems", "composer.html"));
@@ -58,12 +58,41 @@ try {
   const midi = await kit.load("/src/audio/midi-export.ts");
   const tapsOf = (sc) => new Set(Object.values(midi.scoreToMidiInfo({ ...sc, loop: false }).stemChannels).flat()).size;
   const drumIdx = gid.indexOf("drums");
+  const fileOf = (k) => path.join(out, `${name}-stem-${k.replace(/[^a-zA-Z0-9-]+/g, "_")}.wav`);
+  const mixFile = path.join(out, `${name}-mix.wav`);
+  // 2026-12-15 人間「上限確か20にしたはずじゃ…」: 曲を鳴らすのは 15 チャンネルをこえても組に分けて鳴らせる（2026-12-04）が、
+  //   パート別の書き出しは 15 チャンネルまでで止まっていた。→ 全体の音は1回で描き、パートは 15 チャンネルに収まる束に分けて、同じ大きさ（fixedGainDb）で描く
+  const over = !!midi.channelGroups({ ...keyed, loop: false }) || tapsOf(keyed) > 15;
+  let man;
+  if (over) {
+    const plain = { ...keyed, tracks: keyed.tracks.map((t) => ({ ...t, stemKey: undefined })) };
+    const main = await session.render(plain, edition, { busFile: mixFile, keepStems: false, timeoutMs: 2400000 });
+    man = { song: songPath, name, title: song.title, flags: argv.slice(1).join(" "), gainDb: main.gainDb, seconds: main.seconds, mix: mixFile, stems: [] };
+    const subset = (keys) => ({ ...keyed, tracks: keyed.tracks.filter((t) => keys.includes(t.stemKey)) });
+    const fits = (keys) => { const sc = subset(keys); return !midi.channelGroups({ ...sc, loop: false }) && tapsOf(sc) <= 15; };
+    const batches = []; let cur = [];
+    for (const i of gid.keys()) {
+      const k = `g${i}`;
+      if (cur.length && !fits([...cur, k])) { batches.push(cur); cur = []; }
+      cur.push(k);
+    }
+    if (cur.length) batches.push(cur);
+    console.error(`チャンネルが 15 をこえるので、パートを ${batches.length} 回に分けて描き出します（全体の音は1回で描いた）`);
+    for (const [bi, keys] of batches.entries()) {
+      console.error(`  ${bi + 1}/${batches.length}: ${keys.map((k) => gid[+k.slice(1)]).join("・")}`);
+      // 同じページで2回目を描くと、NAM のアンプ（AudioWorklet）が作れずに止まる → 束ごとにページを開き直す（automix.mjs と同じ）
+      await session.close(); session = await openStemSession(html, overlays);
+      await session.render(subset(keys), edition, { keepStems: true, fixedGainDb: main.gainDb, timeoutMs: 2400000 });
+      for (const k of keys) {
+        const i = +k.slice(1), key = gid[i], f = fileOf(key);
+        if (await session.writeStem(k, f)) man.stems.push({ key, names: groups.get(key).names, wav: f });
+      }
+    }
+  } else {
   const split = tapsOf(keyed) > 15 && drumIdx >= 0;
   const first = split ? { ...keyed, tracks: keyed.tracks.map((t) => (t.stemKey === `g${drumIdx}` ? { ...t, stemKey: undefined } : t)) } : keyed;
-  const mixFile = path.join(out, `${name}-mix.wav`);
   const main = await session.render(first, edition, { busFile: mixFile, keepStems: true, timeoutMs: 2400000 });
-  const man = { song: songPath, name, title: song.title, flags: argv.slice(1).join(" "), gainDb: main.gainDb, seconds: main.seconds, mix: mixFile, stems: [] };
-  const fileOf = (k) => path.join(out, `${name}-stem-${k.replace(/[^a-zA-Z0-9-]+/g, "_")}.wav`);
+  man = { song: songPath, name, title: song.title, flags: argv.slice(1).join(" "), gainDb: main.gainDb, seconds: main.seconds, mix: mixFile, stems: [] };
   for (const [i, k] of gid.entries()) {
     if (split && i === drumIdx) continue;
     const f = fileOf(k);
@@ -75,6 +104,7 @@ try {
     await session.render(only, edition, { keepStems: true, fixedGainDb: main.gainDb, timeoutMs: 2400000 });
     const f = fileOf("drums");
     if (await session.writeStem(`g${drumIdx}`, f)) man.stems.push({ key: "drums", names: groups.get("drums").names, wav: f });
+  }
   }
   await session.close(); session = null;
   // 歌: 歌だけを描いておく（大きさ合わせと、伴奏の中域を空ける処理は、remix.mjs が混ぜるときに sing.py mix --vocal-wav でかける）
