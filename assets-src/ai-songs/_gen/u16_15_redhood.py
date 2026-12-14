@@ -156,9 +156,10 @@ LEAD = Pair(S.track("主役①Kawaii の声のようなリード（真ん中）"
 SAW = [S.track(f"Kawaii の和音の壁{i + 1}", "pad", patch="kfbSupersawSwell", volume=0.011, pan=0.0, reverb=0.45,
                fx=[{"type": "filter", "kind": "highpass", "freq": 250, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 5600, "q": 0.5},
                    {"type": "plate", "mix": 0.25, "size": 2.6, "tone": -0.3}, {"type": "widen", "mix": 0.7}]) for i in range(3)]
-PL = S.track("Kawaii のプラック（矩形波の駆け上がり）", "keys", patch="kfbSquarePluck", volume=0.04, pan=0.2, reverb=0.45,
+KEYS = [S.track(f"キーボードの和音（エレピ{_k + 1}）", "keys", patch="kfbDxGlassEp", volume=0.05, pan=0.2, reverb=0.45,
              fx=[{"type": "filter", "kind": "highpass", "freq": 300, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4400, "q": 0.5},
-                 {"type": "plate", "mix": 0.32, "size": 2.6, "tone": -0.25}, {"type": "widen", "mix": 0.55}])
+                 {"type": "plate", "mix": 0.32, "size": 2.6, "tone": -0.25}, {"type": "widen", "mix": 0.55}]) for _k in range(3)]
+PL = KEYS[0]
 CHOP = S.track("FX: Kawaii の声のかけら", "lead", patch="kfbFormantLead", volume=0.05, pan=-0.3, reverb=0.4,
                fx=[{"type": "filter", "kind": "highpass", "freq": 300, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4800, "q": 0.5},
                    {"type": "hshelf", "freq": 6000, "gain": -3}, {"type": "plate", "mix": 0.3, "size": 2.4, "tone": -0.2}, {"type": "widen", "mix": 0.5}])
@@ -167,7 +168,7 @@ PAD = [S.track(f"うしろのきらめくパッド{i + 1}", "pad", patch="kfbSpa
                    {"type": "plate", "mix": 0.3, "size": 3.0, "tone": -0.3}, {"type": "widen", "mix": 0.6}]) for i in range(3)]
 KL, KR = NT.piano(S)
 BASS = NT.bass(S)
-GL, GR = NT.guitars(S)
+GL, GR = NT.guitars(S, sample=11)   # 2026-12-14 人間「ラピはギター参考の音3、レッドフードは11をつかってみて」
 SL, SR = G2.Strummer(GL, S, 2151), G2.Strummer(GR, S, 2152)
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.018, pan=0, reverb=0.3)
 # ①赤い布のはためき: ノイズの頭を 400Hz〜3kHz に通し、16分でばらばらに（風にあおられる布）
@@ -221,15 +222,14 @@ def ev(events, total=16):
 def tones(b, lo):
     cs = sorted(set(x % 12 for x in voice(S.chords[b], 60, 4)))
     return sorted(lo + ((c - lo) % 12) for c in cs)
-def pl_run(b, starts, lo=72, steps=6):
-    """Kawaii のプラック: 和音の音を16分で駆け上がり、最後の音だけのばす（ピロピロピーン）"""
-    t = tones(b, lo); lad = t + [x + 12 for x in t] + [x + 24 for x in t]; evs = []
-    for s0 in starts:
-        for k in range(steps):
-            p = s0 + k
-            if p >= 16: break
-            evs.append((p, lad[k], 1 if k < steps - 1 else max(1, min(6, 16 - p))))
-    PL.bar(b, ev(evs))
+KRND = _rnd.Random(1515)
+KEYPAT = [[(0, 3), (6, 2), (10, 4)], [(2, 2), (6, 2), (12, 4)], [(0, 6), (10, 2), (14, 2)],
+          [(3, 3), (8, 4), (14, 2)], [(0, 2), (4, 2), (11, 5)], [(6, 4), (12, 4)]]
+def pl_run(b, starts, lo=64, steps=6):
+    """v4: 2026-12-14 人間「ぴろりろりろーって音あまりいらないかな。パターン化されてるから。」「キーボードの和音とかならありだけどね。」
+    → 駆け上がりをやめ、キーボードの和音（エレピ系）を休符まじりで置く。リズムは小節ごとにくじで変える"""
+    v = sorted(voice(S.chords[b], lo, len(KEYS))); pat = KRND.choice(KEYPAT)
+    for j, t in enumerate(KEYS): t.bar(b, ev([(p, v[j], min(L, 16 - p)) for p, L in pat]))
 FZR = _rnd.Random(2150)
 def flag(b, dens):
     evs = [(p, 57 + FZR.choice((0, 2, 4)), 1) for p in range(16) if FZR.random() < dens]
@@ -364,7 +364,7 @@ for p_ in js["parts"]:
     for k, f in enumerate((0.8, 0.55)): g[S.nb - 2 + k] = round(g[S.nb - 2 + k] * f, 4)
     p_["barGain"] = g[:S.nb]
 save(path, js)
-js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
+js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["diGuitar"] = "emily"; js["swing"] = 0.0; js["swing16"] = 0.0
 MIXDB = {"指弾き": -4.5, "ピアノ": 0.5, "ギター": -1.5, "主役": 1.5, "Kawaii の和音": -1.0, "Kawaii のプラック": -0.5, "FX: Kawaii の声": 0.0, "FX: 赤い布": 2.0, "FX: 燃える": 0.0, "FX: 夜明け": 1.0, "FX: 食い止める": 0.0, "うしろ": -0.5, "上がっていく": -0.6}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろ"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
@@ -378,38 +378,50 @@ if VOCAL:                                                                       
     from vt3x_lib import backing, remark, vocal_polish, voice_by_scene, sing_ends, harmony
     backing(path, 0.9)
     js = load(path); js["vocalLevel"] = round(float(js.get("vocalLevel", 0.6)) * 10 ** (-3 / 20), 4); save(path, js)   # v3: ミックスダウンで歌が伴奏より +12.7dB（-3dB しか下げられない）→ 台本で -3dB
+    # v4: 2026-12-14 人間「緋色のしんがり、もうちょい歌手っぽく歌って欲しいな」→ 歌手の歌い方に寄せる
+    #   ・拍の頭の言葉は少し強く、裏の短い音は軽く（言葉のアクセント）。句の頭はしゃくって入る
+    #   ・B は長い音をふくらませながらためる（クレッシェンド）。サビの長い音はビブラートを深く、遅めにかける（歌手ののばし方）
+    #   ・句の終わりの長い音は、少し下げて離す（フォール）＋だんだん小さく（endDecay）
+    #   ・サビは歌を2本、左右にうすく重ねて厚くする（vocalDouble。プロの歌の録り方）
+    #   ・大きさの山を大きく（A は語る・B でためる・サビで張る）。人間らしさ（高さのゆれ・なめらかなつなぎ）も強める。音程の機械的な補正はさらに弱く
     def tune(x):
         mk = x["mark"].replace("!", "").replace("?", "").replace("~", "").replace("\\", ""); k = x["kind"]; L_ = x["len"]; up = x["prev"] is not None and x["midi"] > x["prev"]
-        if k == "verse":                                     # v7（人間らしさ）: 裏の短い音は軽く、4度以上の跳び上がりはしゃくり、句の終わりの長い音は少し下げて投げる
-            if L_ <= 0.5 and x["pos"] % 1: mk += "?"
-            if up and x["midi"] >= x["prev"] + 4: mk += "/"
+        on = abs(x["pos"] % 1) < 1e-6; down = x["prev"] is not None and x["midi"] < x["prev"]
+        if k == "verse":
+            if x["head"]: mk += "/"
+            elif on and x["pos"] % 2 < 1e-6 and L_ >= 0.5: mk += "!"
+            elif L_ <= 0.5 and not on: mk += "?"
+            if up and x["midi"] >= x["prev"] + 4 and "/" not in mk: mk += "/"
             if x["tail"] and L_ >= 1: mk += "\\"
         elif k == "pre":
+            if x["head"]: mk += "/"
             if L_ >= 1: mk += "~"
-            if up and x["midi"] >= x["prev"] + 3: mk += "/"
+            elif L_ <= 0.5 and not on: mk += "?"
         elif k == "chorus":
-            if x["head"]: mk += "!"
-            elif up and x["midi"] >= x["prev"] + 5: mk += "/"
-            if x["tail"] and L_ >= 1.5: mk += "~"
+            if x["head"]: mk += "!/"
+            elif up and x["midi"] >= x["prev"] + 4: mk += "/"
+            elif on and x["pos"] % 2 < 1e-6: mk += "!"
+            elif L_ <= 0.25: mk += "?"
+            if L_ >= 1.5: mk += "~"
+            if x["tail"] and L_ >= 1.5 and down: mk += "\\"
         elif k == "bridge":
             if L_ <= 0.6: mk += "?"
             if x["tail"] and L_ >= 1.3: mk += "~"
         return mk
     remark(path, S, tune)
-    # v7: 2026-12-14 人間「テトさんの声も調整して人間らしさも入れて欲しいな」
-    #   humanPitch＝音が移るとき、ねらった高さを少し行き過ぎてから落ち着く（人の声の高さのゆれ）／legato＝前の音の母音から次の音へ少し重ねてなめらかに／
-    #   glide＝高さの移り方を少しゆっくり／vibratoRate＝ビブラートを少しゆっくり（5.0）・深さは場面で変える／auto＝機械的な音程の補正を弱める（0.55→0.4）／吐息は入れない
-    vocal_polish(path, S, {"verse": 8, "pre": 12, "chorus": 16, "bridge": 10, "outro": 10, "intro": 10, "solo": 8},
-                 scoop=0.2, slash=0.45, vib_min_beats=1.25, vib_start=0.4, auto=0.4, breaths=0.0, head_fade=0.05,
-                 humanPitch=0.55, legato=0.035, glide=1.25, vibratoRate=5.0)
-    base = {"verse": -0.04, "pre": 0.0, "chorus": 0.14, "bridge": -0.18}
-    dyn = []; _hr = _rnd.Random(2157)                      # v7: 句（2小節）ごとに大きさの山。のばす所へ向かって少しふくらみ、句の終わりは少しおさえる。句ごとに少しずつちがう
+    vocal_polish(path, S, {"verse": 10, "pre": 16, "chorus": 24, "bridge": 12, "outro": 12, "intro": 12, "solo": 10},
+                 scoop=0.28, slash=0.6, vib_min_beats=1.0, vib_start=0.35, auto=0.3, breaths=0.0, head_fade=0.04,
+                 humanPitch=0.7, legato=0.045, glide=1.3, vibratoRate=5.3, endDecay=3.0)
+    base = {"verse": -0.08, "pre": 0.0, "chorus": 0.2, "bridge": -0.2}
+    dyn = []; _hr = _rnd.Random(2158)
     for n_, b0, L_, k_ in S.scenes:
         if k_ not in base or n_ not in LYR: continue
         for q in range(0, L_, 2):
-            st = (b0 + q) * S.beats; lift = (q / max(1, L_ - 1)) * (0.18 if k_ in ("pre", "bridge") else 0.06); w = _hr.uniform(-0.03, 0.03)
-            dyn += [[st, base[k_] + lift - 0.07 + w], [st + 2.5, base[k_] + lift + 0.05 + w], [st + 4.5, base[k_] + lift + 0.08 + w], [st + 7.5, base[k_] + lift - 0.05 + w]]
-    js = load(path); js["vocals"][0]["dynamics"] = dyn; save(path, js)
+            st = (b0 + q) * S.beats; lift = (q / max(1, L_ - 1)) * (0.26 if k_ in ("pre", "bridge") else 0.08); w = _hr.uniform(-0.03, 0.03)
+            dyn += [[st, base[k_] + lift - 0.1 + w], [st + 2, base[k_] + lift + 0.06 + w], [st + 4.5, base[k_] + lift + 0.12 + w], [st + 7.5, base[k_] + lift - 0.08 + w]]
+    js = load(path); js["vocals"][0]["dynamics"] = dyn
+    js["vocalDouble"] = [{"from": b0 * S.beats, "to": (b0 + L_) * S.beats, "amount": 0.32} for n_, b0, L_, k_ in S.scenes if k_ == "chorus" and n_ in LYR]
+    save(path, js)
     voice_by_scene(path, S, {}, default="clear")
     harmony(path, S, [("大サビ", 8, 15, Key("C", "minor", 4))], steps=2, vol=0.22)
     sing_ends(path, S, human=0.75)   # v7: 句の終わりの離し方を、人がそれぞれちがう長さで離すように

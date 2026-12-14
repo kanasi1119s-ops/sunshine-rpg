@@ -25,7 +25,15 @@ def lead(S, lp=4800, bright=0.0, rev=0.24):
 def bass(S):
     return S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.15})
 
-def guitars(S, vol=0.075):
+GT_SAMPLE = {3: "melodic-punk", 11: "electro-rock"}   # ギターの音の見本（tools/vt3/guitar_tone_gallery.py の番号）
+def guitars(S, vol=0.075, sample=None, gainDb=-11):
+    """sample=None: 辞書のクリーン（crystal）。sample=3/11: 見本の歪み（distGuitar・録音のギター emily を通す。曲の js に diGuitar="emily" を書くこと）"""
+    if sample:
+        T = lambda v, pn: {"volume": v * 0.8, "pan": pn, "guitarTone": GT_SAMPLE[sample], "ampGate": 0.5, "chorus": 0, "humanPitch": 0, "noScoop": True, "gainDb": gainDb}
+        # 見本の音は左右のダブル（double）を持つので、左右とも真ん中に置き、広がりはダブルにまかせる（左右に振ると 15 チャンネルをこえる）
+        GL = [S.track(f"Lギター（見本{sample}）{i + 1}弦め", "distGuitar", **T(vol, 0.0)) for i in range(6)]
+        GR = [S.track(f"Rギター（見本{sample}）{i + 1}弦め", "distGuitar", **T(vol, 0.0)) for i in range(6)]
+        return GL, GR
     CSP = lambda v, pn: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "reverb": 0.22, "humanPitch": 0, "sustain": 2.2, "release": 0.6,
                          "fx": [{"type": "filter", "kind": "highpass", "freq": 140, "q": 0.7}]}
     GL = [S.track(f"Lギター（クリーン）{i + 1}弦め", "guitar", **CSP(vol, -0.55)) for i in range(6)]

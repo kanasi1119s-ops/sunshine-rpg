@@ -158,7 +158,7 @@ LEAD = NT.lead(S, lp=5000, bright=0.4)
 KL, KR = NT.piano(S)
 PAD = NT.pad(S)
 BASS = NT.bass(S)
-GL, GR = NT.guitars(S)
+GL, GR = NT.guitars(S, sample=3)   # 2026-12-14 人間「ラピはギター参考の音3、レッドフードは11をつかってみて」
 SL, SR = G2.Strummer(GL, S, 2111), G2.Strummer(GR, S, 2112)
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.022, pan=0, reverb=0.3)
 # オリジナルの FX ①無線のざらつき: ホワイトノイズの「シュッ」を、電話の声のような帯域だけ通す（低い所と高い所を切り、1.7kHz を持ち上げる）
@@ -388,7 +388,7 @@ FG.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("FG", 
 final_gain(path, FG)
 scene_gain(path, S, {"A1": 0.85, "サビ1": 1.1, "サビ2": 1.13, "Cメロ": 0.9, "落ちサビ": 0.85, "大サビ": 1.22}, only=lambda p: "主役" not in p["role"])
 scene_gain(path, S, {"無線": 3.0, "鼓動ふたつ": 1.7})   # v2: 前奏の最初の4秒が -13.5dB → 上げる              # 前奏はパートの音量で上げる（仕上げで上げると走り出しで鳴っている音が急に下がるため）
-js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0    # v8: 辞書のまっすぐな8分に
+js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["diGuitar"] = "emily"; js["swing"] = 0.0; js["swing16"] = 0.0    # v8: 辞書のまっすぐな8分に
 # v4: B〜サビの8小節で採点をくらべ、ギター -4dB が 7.64 → 7.71。前奏の最初の4秒が -9.8dB → さらに上げる
 MIXDB = {"指弾き": -4.0,   # v9: ミックスダウンでベース +0.8〜+1.3dB → 台本に書き戻す
           "ピアノ": 0.0, "ギター": -1.8, "主役": 4.0,   # v9: BGM のミックスダウンで主役 -2dB → 半分を台本に
