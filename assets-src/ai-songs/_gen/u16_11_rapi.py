@@ -21,7 +21,8 @@ HK = ["Em", "Cmaj7", "G/B", "D", "Em", "Cmaj7", "Am7", "B7"]
 AC = ["Em", "Em/D", "Cmaj7", "Bm7", "Am7", "Bm7", "Cmaj7", "Dsus4", "Em", "Em/D", "Cmaj7", "G/B", "Am7", "D/F#", "Gmaj7", "B7"]
 BC = ["Cmaj7", "D", "Bm7", "Em7", "Am7", "Bm7", "Cmaj7", "Dsus4"]
 CHO = ["Em", "D/F#", "G", "Cmaj7", "Am7", "Bm7", "Cmaj7", "D", "Em", "D/F#", "G", "B7", "Cmaj7", "Fmaj7", "B7sus4", "Em"]
-CH = {"無線": ["Em"] * 4, "鼓動ふたつ": ["Em", "Cmaj7", "Em", "Cmaj7"], "走り出し": HK, "A1": AC, "B1": BC, "サビ1": CHO, "間奏": HK, "B2": BC, "サビ2": CHO,
+CH = {"無線": ["Em"] * 2,   # v9: 無線と鼓動だけの所を4→2小節（前奏の最初が -12dB。barGain は2倍までなので、静かな所を短くする）
+      "鼓動ふたつ": ["Em", "Cmaj7", "Em", "Cmaj7"], "走り出し": HK, "A1": AC, "B1": BC, "サビ1": CHO, "間奏": HK, "B2": BC, "サビ2": CHO,
       "ソロ": HK + ["Em", "Cmaj7", "G/B", "D", "Am7", "Cmaj7", "Fmaj7", "B7"], "Cメロ": ["Cmaj7", "Bm7", "Am7", "Em7", "Cmaj7", "D", "Bm7", "B7sus4"],
       "落ちサビ": CHO[:8], "ため": ["Cmaj7", "D", "Bm7", "B7"], "大サビ": CHO, "後奏": HK, "一打": ["Em"], "鼓動だけ": ["Em"] * (3 if SPACE else 2)}
 KIND = {"無線": "intro", "鼓動ふたつ": "intro", "走り出し": "solo", "A1": "verse", "B1": "pre", "サビ1": "chorus", "間奏": "solo", "B2": "pre", "サビ2": "chorus",
@@ -110,7 +111,7 @@ def GV(ls, o): return [gal(l, i + o) for i, l in enumerate(ls)]
 def GV(ls, o): return [gal(l, i + o) for i, l in enumerate(ls)]
 def GV2(ls, o): return [gal(gal(l, i + o), i + o + 1) for i, l in enumerate(ls)]       # 午前零時の招待状と旋律のリズムが 57% → 2つ重ねて形を変える
 M_A = GV2(M_A, 2); M_B1 = GV2(M_B1, 1); M_B2 = GV2(M_B2, 3); C1 = GV2(C1, 1); C2 = GV2(C2, 3); CB = GV2(CB, 1); M_OC = GV2(M_OC, 1)
-MEL = {"無線": ["R:4"] * 4, "鼓動ふたつ": ["R:4", CALL, "R:4", CALL], "走り出し": HOOK, "A1": M_A, "B1": M_B1, "サビ1": C1, "間奏": ["R:4"] * 8, "B2": M_B2, "サビ2": C2,
+MEL = {"無線": ["R:4"] * 2, "鼓動ふたつ": ["R:4", CALL, "R:4", CALL], "走り出し": HOOK, "A1": M_A, "B1": M_B1, "サビ1": C1, "間奏": ["R:4"] * 8, "B2": M_B2, "サビ2": C2,
        "ソロ": SOLO, "Cメロ": M_CM, "落ちサビ": M_OC, "ため": ["R:4"] * 4, "大サビ": CB, "後奏": HOOK, "一打": ["R:4"], "鼓動だけ": ["R:4"] * (3 if SPACE else 2)}
 for _k, _v in MEL.items():
     assert len(_v) == len(CH[_k]), (_k, len(_v))
@@ -272,6 +273,7 @@ for b in range(S.nb):
         RADIO.bar(b, ("A4:1 R:1.5 A4:0.5 R:1", "R:2 A4:1.5 R:0.5", "A4:0.5 R:0.5 A4:0.5 R:2.5", "R:1 A4:2 R:1")[i]); HB1.bar(b, HBEAT)
         held(PAD, b, 60, "?:4")                              # v2: 前奏が小さすぎた → はじめから広がりを敷き、2小節めからピアノの低い音
         if i >= 1: KL.bar(b, f"{N(bnote(b, 40))}:4")
+        if i == 1: SR.arp(b, "----0---3-1---2-", sh_open(b))      # v9: 辞書と同じく、クリーンギターの分散和音が無線の向こうから入る
     elif n == "鼓動ふたつ":                                   # 2つめの鼓動が重なり、ベースとギターが入る
         HB1.bar(b, HBEAT); HB2.bar(b, HBEAT2); held(PAD, b, 62, "?:4")
         BASS.bar(b, f"{N(bnote(b))}:2 {N(bnote(b))}:2"); SL.bar(b, "D---------------", sh_open(b))
@@ -388,7 +390,9 @@ scene_gain(path, S, {"A1": 0.85, "サビ1": 1.1, "サビ2": 1.13, "Cメロ": 0.9
 scene_gain(path, S, {"無線": 3.0, "鼓動ふたつ": 1.7})   # v2: 前奏の最初の4秒が -13.5dB → 上げる              # 前奏はパートの音量で上げる（仕上げで上げると走り出しで鳴っている音が急に下がるため）
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0    # v8: 辞書のまっすぐな8分に
 # v4: B〜サビの8小節で採点をくらべ、ギター -4dB が 7.64 → 7.71。前奏の最初の4秒が -9.8dB → さらに上げる
-MIXDB = {"指弾き": -5.0, "ピアノ": 0.0, "ギター": -1.8, "主役": 5.0,   # v8: 辞書の音色（主役は重ねが入り、ピアノはアコースティック）
+MIXDB = {"指弾き": -4.0,   # v9: ミックスダウンでベース +0.8〜+1.3dB → 台本に書き戻す
+          "ピアノ": 0.0, "ギター": -1.8, "主役": 4.0,   # v9: BGM のミックスダウンで主役 -2dB → 半分を台本に
+            # v8: 辞書の音色（主役は重ねが入り、ピアノはアコースティック）
           "FX: 無線": 3.0, "FX: 鼓動": 2.0, "FX: もうひとつ": 2.0, "FX: 逆回し": 1.0, "シンセ1": 2.0, "シンセ2": 0.0, "シンセ3": 1.0, "うしろの広がり": -1.0 - (2.0 if SPACE else 0), "上がっていく": -0.4}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろの広がり"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0

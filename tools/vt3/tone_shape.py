@@ -23,6 +23,8 @@ CENT = [np.sqrt(EDGES[i] * EDGES[i + 1]) for i in range(len(EDGES) - 1)]
 def kind(key):
     k = key.lower()
     if k == "drums": return "drums"
+    if "sub808" in k or "kick808" in k: return "sub"                 # 鼓動などの低い 808（低い所が音そのものなので切らない）
+    if "reverse" in k or "swell" in k: return "fx"
     if k.startswith("bass"): return "bass"
     if k.startswith("guitar"): return "guitar"
     if k.startswith("lead"): return "lead"
@@ -32,7 +34,7 @@ def kind(key):
     if k.startswith("keys"): return "keys"
     return "other"
 
-HP = {"bass": 35, "guitar": 110, "lead": 180, "keys": 70, "pad": 200, "fx": 350, "drums": 30, "other": 80}
+HP = {"sub": 25, "bass": 35, "guitar": 110, "lead": 180, "keys": 70, "pad": 200, "fx": 350, "drums": 30, "other": 80}
 MUD = {"guitar": 5.0, "keys": 5.0, "pad": 7.0, "lead": 3.0, "other": 6.0}      # 低中域(200-500) − 中域(1k-4k) の上限
 HARSH = {"guitar": 4.0, "keys": 4.0, "pad": 2.5, "lead": 3.0, "fx": 4.0, "other": 4.0}   # 2.5-6k の一番高い帯 − 1-2.5k の平均 の上限
 AIR = {"lead": -9.0, "keys": -8.0, "pad": -12.0, "guitar": -9.0, "fx": -4.0}    # 8k より上 − 1-4k の上限
@@ -63,7 +65,7 @@ def peak(b, lo, hi):
 def plan_one(key, r):
     k = kind(key); b = r["bands"]; fx = []; why = []
     fx.append({"type": "filter", "kind": "highpass", "freq": HP[k], "q": 0.7}); why.append(f"ハイパス {HP[k]}Hz")
-    if k == "drums": return fx, why
+    if k in ("drums", "sub"): return fx, why
     mid = avg(b, 1000, 4000)
     if k == "bass":
         low = avg(b, 60, 120); bump, bf = peak(b, 220, 450); e = bump - low + 3
