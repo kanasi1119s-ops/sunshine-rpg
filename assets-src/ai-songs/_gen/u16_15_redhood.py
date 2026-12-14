@@ -169,6 +169,8 @@ PAD = [S.track(f"うしろのきらめくパッド{i + 1}", "pad", patch="kfbSpa
 KL, KR = NT.piano(S)
 BASS = NT.bass(S)
 GL, GR = NT.guitars(S, sample=11)   # 2026-12-14 人間「ラピはギター参考の音3、レッドフードは11をつかってみて」
+TECH = _os.environ.get("TECH") == "1"   # 2026-12-14 人間「参考の1から11を使う場合はギターサウンドにカッティング、チョーキング、スライドを入れたバージョンも作ってみて」
+LG = NT.tech_lead(S, 11) if TECH else None
 SL, SR = G2.Strummer(GL, S, 2151), G2.Strummer(GR, S, 2152)
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.018, pan=0, reverb=0.3)
 # ①赤い布のはためき: ノイズの頭を 400Hz〜3kHz に通し、16分でばらばらに（風にあおられる布）
@@ -196,6 +198,9 @@ def sh_open(b):
 TRI = [None]
 def strum(b, pl, pr, fe=8):
     c = simple(S.chords[b]); TRI[0] = G2.triad(c, TRI[0], top_lo=64, top_hi=75, groups=((2, 3, 4), (3, 4, 5)))
+    if TECH and pr and S.scene_of(b)[3] == "chorus":                   # テクニック版: サビの右のギターはカッティング（16分で振り、ブラッシングの「チャッ」を混ぜる）
+        if pl: SL.bar(b, pl, sh_open(b), feel=fe)
+        SR.bar(b, NT.CUT[b % 2], TRI[0], feel=16); return
     if pl: SL.bar(b, pl, sh_open(b), feel=fe)
     if pr: SR.bar(b, pr, TRI[0], feel=fe)
 def bnote(b, lo=33):
@@ -331,6 +336,12 @@ for b in range(S.nb):
         if i < 4: bline(b, *BCH[i % 2])
         if i < 6: strum(b, ST_8[i % 2], None); kl(b, "half")
         if i == 0: impact(b); ember(b, 0.3)
+if TECH:                                                        # テクニック版: 句の終わりの小節と間奏に、スライドで入りチョーキングで上げたまま止めるリードギター
+    _lk = 0
+    for b in range(S.nb):
+        n, i, L, kd = S.scene_of(b)
+        if (kd == "chorus" and i % 4 == 3 and i != L - 1) or (n == "間奏" and i % 2 == 1):
+            LG.bar(b, NT.lick(S, b, SCL, _lk, voice, N)); _lk += 1
 for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.desc = ("仮: 眠れない辞書の曲調の NIKKE の曲の5曲め（にぎやかで笑い声の大きい人が、いちばん後ろに残る）。138・ハ短調・転調なし。バンドとピアノは辞書の音色、"
           "シンセは Kawaii future bass（声のようなリード・1拍ごとにふくらむスーパーソーの壁・プラック・きらめくパッド）。オリジナルの FX「赤い布のはためき」「燃える火の粒」"
@@ -365,7 +376,7 @@ for p_ in js["parts"]:
     p_["barGain"] = g[:S.nb]
 save(path, js)
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["diGuitar"] = "emily"; js["swing"] = 0.0; js["swing16"] = 0.0
-MIXDB = {"指弾き": -4.5, "ピアノ": 0.5, "ギター": -1.5, "主役": 1.5, "Kawaii の和音": -1.0, "Kawaii のプラック": -0.5, "FX: Kawaii の声": 0.0, "FX: 赤い布": 2.0, "FX: 燃える": 0.0, "FX: 夜明け": 1.0, "FX: 食い止める": 0.0, "うしろ": -0.5, "上がっていく": -0.6}
+MIXDB = {"リードギター": -1.0, "指弾き": -4.5, "ピアノ": 0.5, "ギター": -1.5, "主役": 1.5, "Kawaii の和音": -1.0, "Kawaii のプラック": -0.5, "FX: Kawaii の声": 0.0, "FX: 赤い布": 2.0, "FX: 燃える": 0.0, "FX: 夜明け": 1.0, "FX: 食い止める": 0.0, "うしろ": -0.5, "上がっていく": -0.6}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろ"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})

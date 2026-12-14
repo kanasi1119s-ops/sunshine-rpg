@@ -49,3 +49,26 @@ def piano(S):
 def pad(S, lp=4200):
     return [S.track(f"うしろの広がり{i + 1}", "pad", patch="surgePadNeverending", volume=0.012, pan=0.0, reverb=0.4,
                     fx=[{"type": "filter", "kind": "lowpass", "freq": lp, "q": 0.6}]) for i in range(3)]
+
+# ===== 2026-12-14 人間「今後、参考の1から11を使う場合はギターサウンドにカッティング、チョーキング、スライドを入れたバージョンも作ってみて欲しい」 =====
+#   見本の1〜11番のギターを使う曲は、TECH=1 で「テクニック版」も作る:
+#   ・カッティング: サビの右のギターを16分で振り、左手を浮かせた「チャッ」（ブラッシング）を混ぜる（見本の2つめのような詰めすぎた刻みにしない＝間をあける）
+#   ・チョーキング: 句の終わりの小節に、リードギターがのばす音を全音ゆっくり上げて、上げたまま止める（すぐ戻さない。人間「上がって落ちる感じは気になる」）
+#   ・スライド: 和音の音へ下から2〜3半音すべりこむ。ビブラートは使わない（人間「ゴムが伸びている音」は嫌い）。高い所は少し低め（〜E5）
+CUT = ("D-x-X--uD-x-X--u", "D-xuX-xuD-x-X-Du")
+def tech_lead(S, sample, gainDb=-9, drive=None, fx=None, vol=0.085, pan=0.0):   # 真ん中（左右のギターと同じ置き方にして、15 チャンネルをこえないように）
+    return S.track(f"リードギター（見本{sample}・チョーキングとスライド）", "distGuitar", volume=vol, pan=pan, guitarTone=GT_SAMPLE[sample], ampGate=0.5, chorus=0, humanPitch=0,
+                   noScoop=True, gainDb=gainDb, reverb=0.3, **({"ampDrive": drive} if drive is not None else {}), **({"fx": fx} if fx is not None else {}))
+def lick(S, b, scale_pcs, k, voice_fn, nm_fn, lo=62, hi=76):
+    """1小節のリードギターのフレーズ（スライドで入り、のばす音をチョーキングで上げたまま止める）。k で形を変える"""
+    ct = sorted({lo + ((x - lo) % 12) for x in voice_fn(S.chords[b], 60, 4)} | {lo + 12 + ((x - lo) % 12) for x in voice_fn(S.chords[b], 60, 4)})
+    ct = [x for x in ct if lo <= x <= hi - 0] or [lo + 7]
+    def bendable(c): return (c - 2) % 12 in scale_pcs
+    tops = [c for c in ct if bendable(c)] or ct
+    c2 = tops[min(len(tops) - 1, (k * 2 + 1) % len(tops))]; c1 = ct[max(0, ct.index(min(ct, key=lambda x: abs(x - (c2 - 4)))))]
+    s0 = c1 - 2 if (c1 - 2) % 12 in scale_pcs else c1 - 3; N_ = nm_fn
+    forms = [f"R:1 {N_(s0)}:0.5>{N_(c1)} {N_(c1)}:0.5 {N_(c2 - 2)}:2^^@0.6",
+             f"R:2 {N_(c1)}:0.25 {N_(c1)}:0.25 {N_(c2 - 2)}:1.5^^@0.5",
+             f"R:1.5 {N_(s0)}:0.5>{N_(c1)} {N_(c2 - 2)}:1^^@0.5 {N_(c1)}:1",
+             f"R:2.5 {N_(c2 - 2)}:1.5^^@0.4"]
+    return forms[k % len(forms)]

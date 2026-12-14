@@ -2,7 +2,7 @@
 #   夜明け前、眠る仲間のために手をあわせる → 痛い記憶を膝で眠らせる → 光の糸で盾を結ぶ → いたずらな素顔と、もう会えない仲間 → 自分が崩れても歌は残る → 夜をつなぎなおして朝を連れてくる。
 #   名前・ゲームの言葉は入れない。歌詞と表を見せたあと 2026-12-14 人間「声を3種類重ねて深み出して、さらに歌手っぽくして。あれなら声にエフェクトかけたバージョンも作ってみて」
 #   （歌詞の「そっと」「もっと」「なって」は「っ」が入るので「ふわり」「とても」「変わり」に直した）
-# 眠れない辞書が主体（バンドとピアノは nikke_tone・ギターは辞書のクリーン）。シンセは Kawaii future bass（透き通るベルのリード・声のような広がり）。
+# 眠れない辞書が主体（バンドとピアノは nikke_tone・ギターは辞書のクリーン）。シンセは Kawaii future bass（しゃくって入りキックでポンプする和音・透き通るベルのリード・声のような広がり）。
 # 今までの NIKKE 曲とちがう所: 86 のバラードで、NIKKE 曲で初めての長調の主役（変イ長調）。サビだけドラムが倍の細かさ。遠い鐘と広がりだけで始まり、最後は Ⅳ→Ⅰ の「アーメン終止」と鐘で閉じる。
 # この曲だけの音（オリジナルの FX・曲の中に重ねる）: ①祈りの鐘（低い鐘の一打）②光の盾（逆回しでふくらむ光）③癒やしの粒（下から上へ舞い上がる鈴）
 # 歌: ウィスパーを本線に、クリアとキュートを同じ旋律で重ねて深みを出す（3種の声の重ね）。VB_FX=1 で、声にエフェクトをかけた版（Cメロは遠くの無線のような声・サビは1オクターブ下の声を重ねる・間奏に声のかけら）
@@ -93,6 +93,12 @@ LEAD = S.track("主役 Kawaii の透き通るベル", "lead", patch="kfbOdinEthe
 PAD = [S.track(f"うしろの声のような広がり{i + 1}", "pad", patch="kfbVowelChoir", volume=0.012, pan=0.0, reverb=0.6,
                fx=[{"type": "filter", "kind": "highpass", "freq": 200, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4600, "q": 0.6},
                    {"type": "plate", "mix": 0.34, "size": 3.4, "tone": -0.3}, {"type": "widen", "mix": 0.65}]) for i in range(3)]
+# 2026-12-14 人間「ラプンツェルはシンセに可愛いフューチャーベースを要素を入れて欲しい」→ Kawaii future bass のいちばんの要素を入れる:
+#   しゃくって入る（下からすべり上がる）スーパーソーの和音を、キックに合わせてポンプさせる（duck）。サビは休符まじりのリズムで、間奏は短い和音の刻み、Bの最後はふくらませて飛びこむ
+FB = [S.track(f"Kawaii のしゃくる和音（ポンプ）{i + 1}", "lead", patch="kfbSupersawWide", volume=0.016, pan=0.0, reverb=0.22, duck=0.58,
+              fx=[{"type": "filter", "kind": "highpass", "freq": 220, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4300, "q": 0.5},
+                  {"type": "hshelf", "freq": 5500, "gain": -3}, {"type": "plate", "mix": 0.24, "size": 2.6, "tone": -0.3}, {"type": "widen", "mix": 0.7}]) for i in range(3)]
+FBR = ("?:1.5/ ?:0.5' R:0.5 ?:1.5/", "R:0.5 ?:1/ ?:0.5' R:0.5 ?:1.5/", "?:1/ R:0.5 ?:0.5' ?:2/", "R:1 ?:0.5' ?:0.5' ?:2/")
 KL, KR = NT.piano(S)
 BASS = NT.bass(S)
 GL, GR = NT.guitars(S)
@@ -197,12 +203,14 @@ for b in range(S.nb):
         held(PAD, b, 62, "?:4"); SR.arp(b, ARP[i % 3], sh_open(b)); strum(b, ST_SP[i % 2], None); bline(b, *BB[i % 2]); held(KR, b, 64, "?:2, ?:2,"); kl_bal(b)
         drum(b, "half", i, L, fill_every=99)
         if i == L - 2: SHIELD.bar(b, "Ab4:8")
+        if last: held(FB, b, 62, "R:1 ?:3/")                                  # B の最後: しゃくる和音がふくらんでサビへ飛びこむ
         if last: RIS.bar(b, "C4:4")
     elif n in ("サビ1", "サビ2", "ラスサビ"):                    # ドラムが倍の細かさに。頭で鐘と癒やしの粒。サビ2 の前半はライド
         strum(b, ST_CH[i % 2], ST_8[(i + 1) % 2]); bline(b, *BCH[i % 2]); held(PAD, b, 64, "?:4"); held(KR, b, 67, "R:0.5 ?:1.5, R:0.5 ?:1.5,"); kl_bal(b)
         drum(b, "ride" if n == "サビ2" and i < 8 else "dbl", i, L, crash_first=True)
         if i in (0, 8): heal(b, 5, 4)
         if i == 0: bell(b, 0, hi=True)
+        held(FB, b, 64, FBR[(i + (n == 'サビ2')) % 4])                  # Kawaii のしゃくる和音（休符まじり・ポンプ）
         if n == "ラスサビ" and last:                              # Ⅳ（Db）で全員が1打のばして、後奏の Ⅰ へ
             SL.bar(b, "D---------------", sh_open(b)); SR.bar(b, "D---------------", TRI[0] or sh_open(b)); BASS.bar(b, f"{N(bnote(b))}:4")
             put_bar(D, b, dict(k="X...............", s=NO, h=NO, t=NO, c="c..............."))
@@ -210,6 +218,7 @@ for b in range(S.nb):
         held(PAD, b, 64, "?:4"); SR.arp(b, ARP[i % 3], sh_open(b)); bline(b, *BB[i % 2]); kl_bal(b)
         drum(b, "ride", i, L, crash_first=True)
         if i == 2: heal(b, 5, 2)
+        held(FB, b, 64, ("R:0.5 ?:0.5' R:0.5 ?:0.5' ?:1/ R:1", "?:0.5' R:0.5 ?:0.5' R:1 ?:1.5/")[i % 2])   # 間奏: 短い和音の刻み
     elif n == "A2":                                           # いたずらな場面: ピアノが軽く跳ね、ドラムはスキップ
         held(PAD, b, 60, "?:4"); bline(b, *BA2[i % 2]); strum(b, ST_8[i % 2], None)
         held(KR, b, 64, "R:0.5 ?:0.5, R:1 ?:0.5, R:0.5 ?:1,"); KL.bar(b, f"{N(bnote(b, 40))}:1 R:1 {N(bnote(b, 40) + 7)}:1 R:1")
@@ -250,7 +259,7 @@ FG.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("FG", 
 final_gain(path, FG)
 scene_gain(path, S, {"A1": 0.85, "A2": 0.9, "サビ1": 1.2, "サビ2": 1.22, "ラスサビ": 1.3}, only=lambda p: "主役" not in p["role"])
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
-MIXDB = {"指弾き": -4.5, "ピアノ": 1.0, "ギター": -1.5, "主役": 1.5, "FX: 祈り": 1.0, "FX: 光": 1.0, "FX: 癒やし": 0.0, "うしろ": 0.5, "上がっていく": -0.6}
+MIXDB = {"Kawaii のしゃくる": -1.0, "指弾き": -4.5, "ピアノ": 1.0, "ギター": -1.5, "主役": 1.5, "FX: 祈り": 1.0, "FX: 光": 1.0, "FX: 癒やし": 0.0, "うしろ": 0.5, "上がっていく": -0.6}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろ"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})

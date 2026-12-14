@@ -164,6 +164,8 @@ BASS = NT.bass(S)
 GT3_FX = [{"type": "eq", "low": 0, "mid": -2.5, "midHz": 300, "high": 0}, {"type": "eq", "low": 0, "mid": 1.5, "midHz": 1000, "high": -1.5},
           {"type": "peq", "freq": 3200, "gain": -2.5, "q": 1.4}, {"type": "hshelf", "freq": 5500, "gain": -3}, {"type": "filter", "kind": "lowpass", "freq": 6500, "q": 0.6}]
 GL, GR = NT.guitars(S, sample=3, gainDb=-9, drive=0.22, fx=GT3_FX)
+TECH = _os.environ.get("TECH") == "1"   # 2026-12-14 人間「参考の1から11を使う場合はギターサウンドにカッティング、チョーキング、スライドを入れたバージョンも作ってみて」
+LG = NT.tech_lead(S, 3, drive=0.22, fx=GT3_FX) if TECH else None
 SL, SR = G2.Strummer(GL, S, 2111), G2.Strummer(GR, S, 2112)
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.022, pan=0, reverb=0.3)
 # オリジナルの FX ①無線のざらつき: ホワイトノイズの「シュッ」を、電話の声のような帯域だけ通す（低い所と高い所を切り、1.7kHz を持ち上げる）
@@ -204,6 +206,9 @@ def lo_of(b): return G2.low_shape(simple(S.chords[b]), with_third=True)
 TRI = [None]
 def strum(b, pl, pr, fe=8):
     c = simple(S.chords[b]); TRI[0] = G2.triad(c, TRI[0], top_lo=64, top_hi=75, groups=((2, 3, 4), (3, 4, 5)))
+    if TECH and pr and S.scene_of(b)[3] == "chorus":                   # テクニック版: サビの右のギターはカッティング（16分で振り、ブラッシングの「チャッ」を混ぜる）
+        if pl: SL.bar(b, pl, sh_open(b), feel=fe)
+        SR.bar(b, NT.CUT[b % 2], TRI[0], feel=16); return
     SL.bar(b, pl, sh_open(b), feel=fe); SR.bar(b, pr, TRI[0], feel=fe)
 def bnote(b, lo=33):
     ch = S.chords[b]; bn = ch.split("/")[1] if "/" in ch else root(ch); return lo + ((PCX[bn] - lo) % 12)
@@ -365,6 +370,12 @@ if SPACE:
         if n in ("無線", "鼓動ふたつ", "間奏", "落ちサビ", "ため", "Cメロ", "一打"):     # v5b: Cメロははじめから敷く（途中で -3dB 下がったため）。終わりは一打の1小節だけ（最後で急に下がったため）
             held(SY3, b, 60, "?:4")
         if n == "Cメロ" and i >= 4: held(SY2, b, 60, "?:4")    # ドラムが抜ける所を和音の壁でうすく支える
+if TECH:                                                        # テクニック版: 句の終わりの小節と間奏に、スライドで入りチョーキングで上げたまま止めるリードギター
+    _lk = 0
+    for b in range(S.nb):
+        n, i, L, kd = S.scene_of(b)
+        if (kd == "chorus" and i % 4 == 3 and i != L - 1) or (n == "間奏" and i % 2 == 1):
+            LG.bar(b, NT.lick(S, b, SCL, _lk, voice, N)); _lk += 1
 for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.desc = ("仮: 眠れない辞書の形を見本にした NIKKE の曲の1曲め（冷静な部隊のリーダー。胸の奥の赤い「もうひとり」）。148・ホ短調（転調なし）。ハーフタイムのA、サビで走る。"
           "オリジナルの FX「無線のざらつき」「もうひとつの鼓動」「逆回しの赤い残響」。主役は kfbSquareLead を冷たく芯のある音に調整。"
@@ -395,7 +406,7 @@ scene_gain(path, S, {"A1": 0.85, "サビ1": 1.1, "サビ2": 1.13, "Cメロ": 0.9
 scene_gain(path, S, {"無線": 3.0, "鼓動ふたつ": 1.7})   # v2: 前奏の最初の4秒が -13.5dB → 上げる              # 前奏はパートの音量で上げる（仕上げで上げると走り出しで鳴っている音が急に下がるため）
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["diGuitar"] = "emily"; js["swing"] = 0.0; js["swing16"] = 0.0    # v8: 辞書のまっすぐな8分に
 # v4: B〜サビの8小節で採点をくらべ、ギター -4dB が 7.64 → 7.71。前奏の最初の4秒が -9.8dB → さらに上げる
-MIXDB = {"指弾き": -4.0,   # v9: ミックスダウンでベース +0.8〜+1.3dB → 台本に書き戻す
+MIXDB = {"リードギター": -1.0, "指弾き": -4.0,   # v9: ミックスダウンでベース +0.8〜+1.3dB → 台本に書き戻す
           "ピアノ": 0.0, "ギター": -1.8, "主役": 4.0,   # v9: BGM のミックスダウンで主役 -2dB → 半分を台本に
             # v8: 辞書の音色（主役は重ねが入り、ピアノはアコースティック）
           "FX: 無線": 3.0, "FX: 鼓動": 2.0, "FX: もうひとつ": 2.0, "FX: 逆回し": 1.0, "シンセ1": 2.0, "シンセ2": 0.0, "シンセ3": 1.0, "うしろの広がり": -1.0 - (2.0 if SPACE else 0), "上がっていく": -0.4}
