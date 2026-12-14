@@ -25,7 +25,7 @@ def lead(S, lp=4800, bright=0.0, rev=0.24):
 def bass(S):
     return S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.15})
 
-GT_SAMPLE = {3: "melodic-punk", 11: "electro-rock"}   # ギターの音の見本（tools/vt3/guitar_tone_gallery.py の番号）
+GT_SAMPLE = {1: "jpop-rock-drive", 3: "melodic-punk", 11: "electro-rock"}   # ギターの音の見本（tools/vt3/guitar_tone_gallery.py の番号）
 def guitars(S, vol=0.075, sample=None, gainDb=-11, drive=None, fx=None):
     """sample=None: 辞書のクリーン（crystal）。sample=3/11: 見本の歪み（distGuitar・録音のギター emily を通す。曲の js に diGuitar="emily" を書くこと）"""
     if sample:
