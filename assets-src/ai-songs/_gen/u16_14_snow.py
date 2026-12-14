@@ -142,34 +142,37 @@ MODE = {"verse": "soft", "pre": "soft", "chorus": "chorus", "intro": "fan", "sol
 # v4: 2026-12-14 人間「シンセの音もっと深みが欲しいな。なんか音程というより。音の空間が狭い気がする。」
 #   → 3つの波形を左右に大きく広げ（矩形波は左・パルスは右・正弦波は真ん中）、1オクターブ下の小さな正弦波（kfbSub）を奥に足す。
 #     残響は大きな部屋（プレートの size を大きく）と広がり（widen）で。エコー（やまびこ）は使わない
-class Quad:
-    def __init__(self, a, b, c, d): self.a, self.b, self.c, self.d = a, b, c, d; self.role = a.role
-    def bar(self, b, s, *k, **kw):
-        self.a.bar(b, s, *k, **kw); self.b.bar(b, s, *k, **kw); self.c.bar(b, shift(s, 1), *k, **kw); self.d.bar(b, shift(s, -1), *k, **kw)
+# v5: 2026-12-14 人間「シンセだけkawaiiフューチャーベースにしよう」→ シンセだけ Kawaii future bass の音に（バンドとピアノはそのまま）。
+#   主役: 声のような Kawaii リード（kfbFormantLead・真ん中）＋明るい矩形波（1オクターブ上・右にうすく）。空間は広く深く（大きなプレート＋widen、エコーなし）
+class Pair:
+    def __init__(self, a, b): self.a, self.b = a, b; self.role = a.role
+    def bar(self, b, s, *k, **kw): self.a.bar(b, s, *k, **kw); self.b.bar(b, shift(s, 1), *k, **kw)
 def shift(s, o):
     out = []
     for x in s.split():
         m = _re.match(r"^([A-G][#b]?)(\d)(:.*)$", x)
         out.append(f"{m[1]}{int(m[2]) + o}{m[3]}" if m else x)
     return " ".join(out)
-LEAD = Quad(S.track("主役①正弦波（体・真ん中）", "lead", patch="kfbSineLead", volume=0.09, pan=0.0, reverb=0.4,
-                    fx=[{"type": "filter", "kind": "highpass", "freq": 200, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4400, "q": 0.6},
-                        {"type": "plate", "mix": 0.28, "size": 2.6, "tone": -0.2}, {"type": "reverb", "mix": 0.22}, {"type": "widen", "mix": 0.35}]),
-            S.track("主役②矩形波（芯・左）", "lead", patch="kfbSquareLead", volume=0.026, pan=-0.55, reverb=0.4,
-                    fx=[{"type": "filter", "kind": "highpass", "freq": 300, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 2600, "q": 0.5},
-                        {"type": "plate", "mix": 0.3, "size": 2.6, "tone": -0.3}, {"type": "widen", "mix": 0.5}]),
-            S.track("主役③細いパルス（1オクターブ上・右）", "lead", patch="chipPulse25", volume=0.012, pan=0.55, reverb=0.5,
-                    fx=[{"type": "filter", "kind": "highpass", "freq": 800, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 5000, "q": 0.5},
-                        {"type": "plate", "mix": 0.38, "size": 3.0, "tone": -0.3}, {"type": "widen", "mix": 0.6}]),
-            S.track("主役④小さな正弦波（1オクターブ下・奥）", "lead", patch="kfbSub", volume=0.022, pan=0.0, reverb=0.5,
-                    fx=[{"type": "filter", "kind": "highpass", "freq": 90, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 900, "q": 0.5},
-                        {"type": "plate", "mix": 0.3, "size": 2.8, "tone": -0.4}, {"type": "widen", "mix": 0.4}]))
+LEAD = Pair(S.track("主役①Kawaii の声のようなリード（真ん中）", "lead", patch="kfbFormantLead", volume=0.085, pan=0.0, reverb=0.4,
+                    fx=[{"type": "filter", "kind": "highpass", "freq": 220, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4800, "q": 0.5},
+                        {"type": "hshelf", "freq": 6000, "gain": -3}, {"type": "peq", "freq": 3400, "gain": -1.5, "q": 1.5},   # v7: 高い所が +11dB とがった → 丸める
+                        {"type": "plate", "mix": 0.26, "size": 2.6, "tone": -0.2}, {"type": "widen", "mix": 0.4}]),
+            S.track("主役②明るい矩形波（1オクターブ上・右）", "lead", patch="kfbSquareLead", volume=0.016, pan=0.45, reverb=0.5,
+                    fx=[{"type": "filter", "kind": "highpass", "freq": 700, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 5200, "q": 0.5},
+                        {"type": "plate", "mix": 0.34, "size": 3.0, "tone": -0.3}, {"type": "widen", "mix": 0.6}]))
+# サビの和音: 厚いスーパーソー（ゆっくり立ち上がる版）を1拍ごとに鳴らしなおして「うねる和音の壁」に。高い所は 6kHz で丸め、左右に大きく
+SAW = [S.track(f"Kawaii の和音の壁{i + 1}", "pad", patch="kfbSupersawSwell", volume=0.011, pan=0.0, reverb=0.45,
+               fx=[{"type": "filter", "kind": "highpass", "freq": 250, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 6000, "q": 0.5},
+                   {"type": "plate", "mix": 0.25, "size": 2.6, "tone": -0.3}, {"type": "widen", "mix": 0.7}]) for i in range(3)]
+# プラック: 短い矩形波で和音を駆け上がる「ピロピロピーン」（余韻は残響で。エコーは使わない）
+PL = S.track("Kawaii のプラック（矩形波の駆け上がり）", "keys", patch="kfbSquarePluck", volume=0.045, pan=0.2, reverb=0.45,
+             fx=[{"type": "filter", "kind": "highpass", "freq": 300, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4400, "q": 0.5},   # v7: とがり +6.5dB → 丸める
+                 {"type": "plate", "mix": 0.32, "size": 2.6, "tone": -0.25}, {"type": "widen", "mix": 0.55}])
 KL, KR = NT.piano(S)
-# v4: うしろの広がりも、左右と奥へ（音色は辞書と同じ surgePadNeverending）
-PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="surgePadNeverending", volume=0.012, pan=0.0, reverb=0.6,   # 左右はパンではなく widen で広げる（パンを変えるとチャンネルが増え、パート別に書き出せないため）
-              
-               fx=[{"type": "filter", "kind": "lowpass", "freq": 3800, "q": 0.6}, {"type": "plate", "mix": 0.3, "size": 3.0, "tone": -0.3},
-                   {"type": "widen", "mix": 0.6}]) for i in range(3)]
+# v5: うしろの広がりは Kawaii のきらめくパッド（kfbSparklePad）に。左右は widen で
+PAD = [S.track(f"うしろのきらめくパッド{i + 1}", "pad", patch="kfbSparklePad", volume=0.011, pan=0.0, reverb=0.6,
+               fx=[{"type": "filter", "kind": "highpass", "freq": 220, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 5000, "q": 0.6},
+                   {"type": "plate", "mix": 0.3, "size": 3.0, "tone": -0.3}, {"type": "widen", "mix": 0.6}]) for i in range(3)]
 BASS = NT.bass(S)
 GL, GR = NT.guitars(S)
 SL, SR = G2.Strummer(GL, S, 2141), G2.Strummer(GR, S, 2142)
@@ -237,6 +240,15 @@ def _pl_run_old(b, starts, lo=72, steps=6):
             evs.append((p, lad[k], 1 if k < steps - 1 else max(1, min(6, 16 - p))))
     PL.bar(b, ev(evs))
 FZR = _rnd.Random(2140)
+def pl_run(b, starts, lo=71, steps=6):
+    """Kawaii のプラック: 和音の音を16分で駆け上がり、最後の音だけのばす（ピロピロピーン）"""
+    t = tones(b, lo); lad = t + [x + 12 for x in t] + [x + 24 for x in t]; evs = []
+    for s0 in starts:
+        for k in range(steps):
+            p = s0 + k
+            if p >= 16: break
+            evs.append((p, lad[k], 1 if k < steps - 1 else max(1, min(6, 16 - p))))
+    PL.bar(b, ev(evs))
 def snow(b, dens):
     t = tones(b, 84); evs = []
     for p in range(0, 16, 2):
@@ -292,10 +304,13 @@ for b in range(S.nb):
     elif n in ("B1", "B2"):                                 # ライドが入って少しずつ上る
         SR.arp(b, ARP[(i + 1) % 3], sh_open(b)); strum(b, ST_SP[i % 2] if i >= 4 else None, None); bline(b, *BB[i % 2]); kl(b, "half"); held(PAD, b, 62, "?:4")
         if i == L - 2: RIS.bar(b, "D4:8")
+        if i % 2 == 1: pl_run(b, [8], steps=6)                       # v5: B の偶数小節の後半で「ピロピロピーン」
         if last: put_bar(D, b, dict(k="X.......X.......", s="........x.X.X.XX", h=NO, t="............3.4.", c="r...r..........."))
     elif n in ("サビ1", "サビ2", "大サビ"):                    # 8ビートで、雪の中を進むように力強く
         strum(b, ST_8[i % 2], ST_C[(i + 1) % 2]); bline(b, *BCH[i % 2]); kl(b, "half"); held(PAD, b, 64, "?:4")
         held(KR, b, 66, "R:0.5 ?:1, R:0.5 ?:2,"); snow(b, 0.1)
+        held(SAW, b, 64, "?:1 ?:1 ?:1 ?:1")                          # v5: Kawaii の和音の壁（1拍ごとにふくらむ）
+        if i % 4 == 3: pl_run(b, [10], steps=6)
         if i == 0: put_bar(D, b, crash(DR[n][0]))
         if n == "大サビ" and last:
             SL.bar(b, "D---------------", sh_open(b)); SR.bar(b, "D---------------", TRI[0] or sh_open(b)); BASS.bar(b, f"{N(bnote(b))}:4")
@@ -303,7 +318,8 @@ for b in range(S.nb):
     elif n == "間奏":                                       # 主役のフックに吹雪の風
         strum(b, ST_SP[i % 2], None); SR.arp(b, ARP[i % 3], TRI[0] or sh_open(b)); bline(b, *BB[i % 2]); kl(b, "half"); held(PAD, b, 62, "?:4")
         if i == 0: WIND.bar(b, "C4:8")
-        snow(b, 0.25)
+        snow(b, 0.25); held(SAW, b, 62, "?:2 ?:2")
+        if i % 2 == 1: pl_run(b, [8], steps=7)
     elif n == "Cメロ":                                       # ドラムが抜け、ピアノと声だけ。後半でうしろの広がりとベース
         held(KR, b, 62, "?:2, ?:1.5, ?:0.5,") if i % 2 == 0 else held(KR, b, 62, "R:0.5 ?:1.5, ?:2,"); kl(b, "long")
         if i >= 4: held(PAD, b, 60, "?:4"); BASS.bar(b, f"{N(bnote(b))}:4")
@@ -345,7 +361,7 @@ scene_gain(path, S, {"A1": 0.9, "サビ1": 1.15, "サビ2": 1.18, "落ちサビ"
 scene_gain(path, S, {"足音": 2.0})
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
 MIXDB = {"指弾き": -5.5, "ピアノ": 1.0,   # v3: ミックスダウンでベース -1.3〜-1.6dB → 台本に書き戻す
-          "ギター": -1.5, "主役": 3.0, "FX: 雪を踏む": 3.0, "FX: もうひとり": 3.0, "FX: 吹雪": 1.0, "FX: 焚き火": 1.0, "FX: 雪の粒": 0.0, "うしろ": -0.5, "上がっていく": -0.6}
+          "ギター": -1.5, "主役": 1.5, "Kawaii の和音": -1.0, "Kawaii のプラック": -0.5, "FX: 雪を踏む": 3.0, "FX: もうひとり": 3.0, "FX: 吹雪": 1.0, "FX: 焚き火": 1.0, "FX: 雪の粒": 0.0, "うしろ": -0.5, "上がっていく": -0.6}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろ"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
@@ -359,8 +375,9 @@ if VOCAL:                                                                       
     backing(path, 0.9)
     def tune(x):
         mk = x["mark"].replace("!", "").replace("?", "").replace("~", "").replace("\\", ""); k = x["kind"]; L_ = x["len"]; up = x["prev"] is not None and x["midi"] > x["prev"]
-        if k == "verse":
+        if k == "verse":                                     # v7（人間らしさ）: 裏の短い音は軽く、4度以上の跳び上がりはしゃくり、句の終わりの長い音は少し下げて投げる
             if L_ <= 0.5 and x["pos"] % 1: mk += "?"
+            if up and x["midi"] >= x["prev"] + 4: mk += "/"
             if x["tail"] and L_ >= 1: mk += "\\"
         elif k == "pre":
             if L_ >= 1: mk += "~"
@@ -374,19 +391,23 @@ if VOCAL:                                                                       
             if x["tail"] and L_ >= 1.3: mk += "~"
         return mk
     remark(path, S, tune)
-    vocal_polish(path, S, {"verse": 5, "pre": 8, "chorus": 12, "bridge": 8, "outro": 8, "intro": 8, "solo": 6},
-                 scoop=0.12, slash=0.35, vib_min_beats=1.5, vib_start=0.45, auto=0.55, breaths=0.0, head_fade=0.05)
+    # v7: 2026-12-14 人間「テトさんの声も調整して人間らしさも入れて欲しいな」
+    #   humanPitch＝音が移るとき、ねらった高さを少し行き過ぎてから落ち着く（人の声の高さのゆれ）／legato＝前の音の母音から次の音へ少し重ねてなめらかに／
+    #   glide＝高さの移り方を少しゆっくり／vibratoRate＝ビブラートを少しゆっくり（5.0）・深さは場面で変える／auto＝機械的な音程の補正を弱める（0.55→0.4）／吐息は入れない
+    vocal_polish(path, S, {"verse": 8, "pre": 12, "chorus": 16, "bridge": 10, "outro": 10, "intro": 10, "solo": 8},
+                 scoop=0.2, slash=0.45, vib_min_beats=1.25, vib_start=0.4, auto=0.4, breaths=0.0, head_fade=0.05,
+                 humanPitch=0.55, legato=0.035, glide=1.25, vibratoRate=5.0)
     base = {"verse": -0.12, "pre": -0.04, "chorus": 0.1, "bridge": -0.2}
-    dyn = []
+    dyn = []; _hr = _rnd.Random(2147)                      # v7: 句（2小節）ごとに大きさの山。のばす所へ向かって少しふくらみ、句の終わりは少しおさえる。句ごとに少しずつちがう
     for n_, b0, L_, k_ in S.scenes:
         if k_ not in base or n_ not in LYR: continue
         for q in range(0, L_, 2):
-            st = (b0 + q) * S.beats; lift = (q / max(1, L_ - 1)) * (0.18 if k_ in ("pre", "bridge") else 0.06)
-            dyn += [[st, base[k_] + lift - 0.06], [st + 3, base[k_] + lift + 0.06], [st + 7.5, base[k_] + lift]]
+            st = (b0 + q) * S.beats; lift = (q / max(1, L_ - 1)) * (0.18 if k_ in ("pre", "bridge") else 0.06); w = _hr.uniform(-0.03, 0.03)
+            dyn += [[st, base[k_] + lift - 0.07 + w], [st + 2.5, base[k_] + lift + 0.05 + w], [st + 4.5, base[k_] + lift + 0.08 + w], [st + 7.5, base[k_] + lift - 0.05 + w]]
     js = load(path); js["vocals"][0]["dynamics"] = dyn; save(path, js)
     voice_by_scene(path, S, {}, default="whisper")
     harmony(path, S, [("大サビ", 8, 15, Key("B", "minor", 4))], steps=2, vol=0.22)
-    sing_ends(path, S, human=0.5)
+    sing_ends(path, S, human=0.75)   # v7: 句の終わりの離し方を、人がそれぞれちがう長さで離すように
     js = load(path)
     for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
     save(path, js)
