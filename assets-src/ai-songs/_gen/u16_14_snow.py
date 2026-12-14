@@ -139,27 +139,37 @@ MODE = {"verse": "soft", "pre": "soft", "chorus": "chorus", "intro": "fan", "sol
 # ================= 楽器 =================
 # 主役（この曲だけ）: シンプルな波形の重ねがけ（人間「シンセだけどシンプルなタイプを重ねがけしてみて」）
 #   ①正弦波＝体（4.4kHz まで・短いプレート）②矩形波＝芯（-10dB 相当・2.6kHz で丸め、少し左）③細いパルス（25%）＝1オクターブ上のきらめき（うすく・少し右・残響多め）
-class Triple:
-    def __init__(self, a, b, c): self.a, self.b, self.c = a, b, c; self.role = a.role
+# v4: 2026-12-14 人間「シンセの音もっと深みが欲しいな。なんか音程というより。音の空間が狭い気がする。」
+#   → 3つの波形を左右に大きく広げ（矩形波は左・パルスは右・正弦波は真ん中）、1オクターブ下の小さな正弦波（kfbSub）を奥に足す。
+#     残響は大きな部屋（プレートの size を大きく）と広がり（widen）で。エコー（やまびこ）は使わない
+class Quad:
+    def __init__(self, a, b, c, d): self.a, self.b, self.c, self.d = a, b, c, d; self.role = a.role
     def bar(self, b, s, *k, **kw):
-        self.a.bar(b, s, *k, **kw); self.b.bar(b, s, *k, **kw); self.c.bar(b, up12(s), *k, **kw)
-def up12(s):
+        self.a.bar(b, s, *k, **kw); self.b.bar(b, s, *k, **kw); self.c.bar(b, shift(s, 1), *k, **kw); self.d.bar(b, shift(s, -1), *k, **kw)
+def shift(s, o):
     out = []
     for x in s.split():
         m = _re.match(r"^([A-G][#b]?)(\d)(:.*)$", x)
-        out.append(f"{m[1]}{int(m[2]) + 1}{m[3]}" if m else x)
+        out.append(f"{m[1]}{int(m[2]) + o}{m[3]}" if m else x)
     return " ".join(out)
-LEAD = Triple(S.track("主役①正弦波（体）", "lead", patch="kfbSineLead", volume=0.09, pan=0.0, reverb=0.26,
-                      fx=[{"type": "filter", "kind": "highpass", "freq": 200, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4400, "q": 0.6},
-                          {"type": "plate", "mix": 0.18, "size": 1.4, "tone": -0.2}]),
-              S.track("主役②矩形波（芯）", "lead", patch="kfbSquareLead", volume=0.028, pan=-0.15, reverb=0.24,
-                      fx=[{"type": "filter", "kind": "highpass", "freq": 300, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 2600, "q": 0.5}]),
-              S.track("主役③細いパルス（1オクターブ上）", "lead", patch="chipPulse25", volume=0.012, pan=0.15, reverb=0.4,
-                      fx=[{"type": "filter", "kind": "highpass", "freq": 800, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 5000, "q": 0.5},
-                          {"type": "plate", "mix": 0.3, "size": 2.0, "tone": -0.3}]))
+LEAD = Quad(S.track("主役①正弦波（体・真ん中）", "lead", patch="kfbSineLead", volume=0.09, pan=0.0, reverb=0.4,
+                    fx=[{"type": "filter", "kind": "highpass", "freq": 200, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4400, "q": 0.6},
+                        {"type": "plate", "mix": 0.28, "size": 2.6, "tone": -0.2}, {"type": "reverb", "mix": 0.22}, {"type": "widen", "mix": 0.35}]),
+            S.track("主役②矩形波（芯・左）", "lead", patch="kfbSquareLead", volume=0.026, pan=-0.55, reverb=0.4,
+                    fx=[{"type": "filter", "kind": "highpass", "freq": 300, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 2600, "q": 0.5},
+                        {"type": "plate", "mix": 0.3, "size": 2.6, "tone": -0.3}, {"type": "widen", "mix": 0.5}]),
+            S.track("主役③細いパルス（1オクターブ上・右）", "lead", patch="chipPulse25", volume=0.012, pan=0.55, reverb=0.5,
+                    fx=[{"type": "filter", "kind": "highpass", "freq": 800, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 5000, "q": 0.5},
+                        {"type": "plate", "mix": 0.38, "size": 3.0, "tone": -0.3}, {"type": "widen", "mix": 0.6}]),
+            S.track("主役④小さな正弦波（1オクターブ下・奥）", "lead", patch="kfbSub", volume=0.022, pan=0.0, reverb=0.5,
+                    fx=[{"type": "filter", "kind": "highpass", "freq": 90, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 900, "q": 0.5},
+                        {"type": "plate", "mix": 0.3, "size": 2.8, "tone": -0.4}, {"type": "widen", "mix": 0.4}]))
 KL, KR = NT.piano(S)
-PAD = NT.pad(S, lp=3800)
-for _t in PAD: _t.reverb = 0.6 if hasattr(_t, "reverb") else None
+# v4: うしろの広がりも、左右と奥へ（音色は辞書と同じ surgePadNeverending）
+PAD = [S.track(f"うしろの広がり{i + 1}", "pad", patch="surgePadNeverending", volume=0.012, pan=0.0, reverb=0.6,   # 左右はパンではなく widen で広げる（パンを変えるとチャンネルが増え、パート別に書き出せないため）
+              
+               fx=[{"type": "filter", "kind": "lowpass", "freq": 3800, "q": 0.6}, {"type": "plate", "mix": 0.3, "size": 3.0, "tone": -0.3},
+                   {"type": "widen", "mix": 0.6}]) for i in range(3)]
 BASS = NT.bass(S)
 GL, GR = NT.guitars(S)
 SL, SR = G2.Strummer(GL, S, 2141), G2.Strummer(GR, S, 2142)
