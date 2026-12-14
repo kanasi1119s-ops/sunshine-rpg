@@ -58,7 +58,7 @@ def pad(S, lp=4200):
 CUT = ("D-x-X--uD-x-X--u", "D-xuX-xuD-x-X-Du")
 def tech_lead(S, sample, gainDb=-9, drive=None, fx=None, vol=0.085, pan=0.0):   # 真ん中（左右のギターと同じ置き方にして、15 チャンネルをこえないように）
     return S.track(f"リードギター（見本{sample}・チョーキングとスライド）", "distGuitar", volume=vol, pan=pan, guitarTone=GT_SAMPLE[sample], ampGate=0.5, chorus=0, humanPitch=0,
-                   noScoop=True, gainDb=gainDb, reverb=0.3, **({"ampDrive": drive} if drive is not None else {}), **({"fx": fx} if fx is not None else {}))
+                   noScoop=True, gainDb=gainDb, **({"ampDrive": drive} if drive is not None else {}), **({"fx": fx} if fx is not None else {}))
 def lick(S, b, scale_pcs, k, voice_fn, nm_fn, lo=62, hi=76):
     """1小節のリードギターのフレーズ（スライドで入り、のばす音をチョーキングで上げたまま止める）。k で形を変える"""
     ct = sorted({lo + ((x - lo) % 12) for x in voice_fn(S.chords[b], 60, 4)} | {lo + 12 + ((x - lo) % 12) for x in voice_fn(S.chords[b], 60, 4)})
