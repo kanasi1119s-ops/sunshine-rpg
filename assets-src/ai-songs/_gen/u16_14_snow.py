@@ -322,7 +322,8 @@ for b in range(S.nb):
         if i % 2 == 1: pl_run(b, [8], steps=7)
     elif n == "Cメロ":                                       # ドラムが抜け、ピアノと声だけ。後半でうしろの広がりとベース
         held(KR, b, 62, "?:2, ?:1.5, ?:0.5,") if i % 2 == 0 else held(KR, b, 62, "R:0.5 ?:1.5, ?:2,"); kl(b, "long")
-        if i >= 4: held(PAD, b, 60, "?:4"); BASS.bar(b, f"{N(bnote(b))}:4")
+        held(PAD, b, 60, "?:4")                                    # v8: BGM の Cメロの途中で -3dB 下がった → パッドをはじめから、ベースは3小節めから
+        if i >= 2: BASS.bar(b, f"{N(bnote(b))}:4")
         if last: RIS.bar(b, "C4:4")
     elif n == "落ちサビ":                                     # 焚き火のはぜる音とピアノ。後半にライドがうすく
         held(KR, b, 62, "?:2, ?:2,"); kl(b, "long"); fire(b, 0.22); held(PAD, b, 62, "?:4")
@@ -413,6 +414,25 @@ if VOCAL:                                                                       
     save(path, js)
 import tone_lib
 tone_lib.apply(path, _os.environ.get("TONE"))
+# v8: 2026-12-14 人間「雪原の地図声高すぎるかも」→ 曲全体を3半音下げる（ロ短調 → 嬰ト短調。サビの最高音 A5 → F#5）。ドラムはそのまま
+KEYSHIFT = int(_os.environ.get("KEYSHIFT", "-3"))
+if KEYSHIFT:
+    _NM = {"C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11}
+    _SH = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"]
+    def _tp(tok):
+        m = _re.match(r"^([A-G][#b]?)(-?\d)(.*)$", tok)
+        if not m: return tok
+        v = (int(m[2]) + 1) * 12 + _NM[m[1]] + KEYSHIFT
+        return f"{_SH[v % 12]}{v // 12 - 1}{m[3]}"
+    DRUMI = {"kick", "snare", "hihat", "crash", "tom", "cowbell", "rotoTom", "cajon", "drums"}
+    js = load(path)
+    for p_ in js["parts"]:
+        if p_.get("instrument") in DRUMI: continue
+        p_["notes"] = " ".join(_tp(t) for t in p_.get("notes", "").split())
+    for v_ in js.get("vocals", []):
+        v_["notes"] = " ".join(_tp(t) for t in v_.get("notes", "").split())
+    js["key"] = "G#"; save(path, js)
+    print(f"  曲全体を {KEYSHIFT} 半音うつした（ドラム以外・歌も）")
 js = load(path)
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and not p_.get("role", "").startswith("歌の役")]    # 主役①も正弦波（kfbSineLead）なので、歌の役（仮の声）だけを名前で消す
 save(path, js)

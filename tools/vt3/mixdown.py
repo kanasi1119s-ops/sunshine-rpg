@@ -76,7 +76,7 @@ def plan(res, gains=None):
         diff = lv(star, "中") - accm
         out.append(f"主役（{star}）の中域 − 伴奏の中域 = {diff:+.1f}dB（目安 +2 以上）")
         if diff < 2: g[star] = g.get(star, 0) + min(3, round(2 - diff + 0.5, 1))
-        elif diff > 7: g[star] = g.get(star, 0) - min(3, round(diff - 6, 1))
+        elif diff > 7: g[star] = g.get(star, 0) - min(6, round(diff - 6, 1))   # 2026-12-14: 歌が +12dB 大きい曲で -3dB までしか下げられなかった → 6dB まで（人間「伴奏に対して声を大きくしすぎない」）
     if "bass" in res and "drums" in res:
         diff = lv("bass") - lv("drums")
         out.append(f"ベース − ドラム = {diff:+.1f}dB（目安 -3〜0）")
