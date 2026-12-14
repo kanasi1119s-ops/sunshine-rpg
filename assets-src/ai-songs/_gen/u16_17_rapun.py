@@ -187,15 +187,16 @@ for b in range(S.nb):
         V.bar(b, ln); LY.bar(b, ln, LYR[n][i])
     elif ln != "R:4":
         LEAD.bar(b, ln)
-    if n == "前奏":                                           # 遠い鐘と、声のような広がりだけ。後半でピアノの和音
-        held(PAD, b, 60, "?:4")
-        if i in (0, 2): bell(b)
-        if i >= 2: held(KR, b, 60, "?:4,"); KL.bar(b, f"{N(bnote(b, 40))}:4")
-        if last: heal(b, 4, 8)
-    elif n == "A1":                                           # ほとんど歌と広がりだけで祈るように。後半からピアノとギターの分散和音
-        held(PAD, b, 60, "?:4")
-        if i >= 4: held(KR, b, 62, "?:2, ?:2,") if i % 2 == 0 else held(KR, b, 62, "R:1 ?:3,"); KL.bar(b, f"{N(bnote(b, 40))}:4")
-        if i >= 8: SR.arp(b, ARP[i % 3], sh_open(b)); BASS.bar(b, f"{N(bnote(b))}:4")
+    if n == "前奏":                                           # 遠い鐘と、声のような広がりとピアノの和音とギターの分散和音。2小節めからベース
+        held(PAD, b, 60, "?:4"); held(KR, b, 60, "?:4"); KL.bar(b, f"{N(bnote(b, 40))}:4"); SR.arp(b, ARP[i % 3], sh_open(b))   # v4: 前奏の頭が -36dB → ピアノを弱くせず、ギターもはじめから
+        if i in (0, 2): bell(b, 0, hi=True)
+        if i >= 1: BASS.bar(b, f"{N(bnote(b))}:4")
+        if i == 1 or last: heal(b, 4, 8)
+    elif n == "A1":                                           # 祈るように: 広がり・ピアノ・ベースの上で歌う。3小節めからギターの分散和音、後半でベースが動く
+        held(PAD, b, 60, "?:4"); KL.bar(b, f"{N(bnote(b, 40))}:4")
+        held(KR, b, 62, "?:2 ?:2") if i % 2 == 0 else held(KR, b, 62, "R:1 ?:3")
+        BASS.bar(b, f"{N(bnote(b))}:4") if i < 8 else bline(b, *BB[i % 2])
+        if i >= 2: SR.arp(b, ARP[i % 3], sh_open(b))
         if i == 0: bell(b)
         if i == 7: heal(b, 4, 6)
         if last: SHIELD.bar(b, "Ab4:4")
@@ -254,10 +255,10 @@ def _vel_safe(st, js):
             p_["notes"] = " ".join(out)
 for _st in (SL, SR): _vel_safe(_st, js)
 save(path, js)
-FG = {"前奏": 2.8, "A1": 2.6, "B1": 2.2, "サビ1": 1.8, "間奏": 2.1, "A2": 2.2, "B2": 2.2, "サビ2": 1.9, "Cメロ": 2.8, "ラスサビ": 2.0, "後奏": 2.6}
+FG = {"前奏": 3.0, "A1": 2.6, "B1": 2.2, "サビ1": 1.8, "間奏": 2.1, "A2": 2.2, "B2": 2.2, "サビ2": 1.9, "Cメロ": 2.8, "ラスサビ": 2.0, "後奏": 2.6}
 FG.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("FG", "").split(",") if "=" in x)})
 final_gain(path, FG)
-scene_gain(path, S, {"A1": 0.85, "A2": 0.9, "サビ1": 1.2, "サビ2": 1.22, "ラスサビ": 1.3}, only=lambda p: "主役" not in p["role"])
+scene_gain(path, S, {"A1": 1.0, "A2": 0.95, "サビ1": 1.2, "サビ2": 1.22, "ラスサビ": 1.3}, only=lambda p: "主役" not in p["role"])
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
 MIXDB = {"Kawaii のしゃくる": -1.0, "指弾き": -4.5, "ピアノ": 1.0, "ギター": -1.5, "主役": 1.5, "FX: 祈り": 1.0, "FX: 光": 1.0, "FX: 癒やし": 0.0, "うしろ": 0.5, "上がっていく": -0.6}
 if VOCAL:
