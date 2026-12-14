@@ -158,7 +158,12 @@ LEAD = NT.lead(S, lp=5000, bright=0.4)
 KL, KR = NT.piano(S)
 PAD = NT.pad(S)
 BASS = NT.bass(S)
-GL, GR = NT.guitars(S, sample=3)   # 2026-12-14 人間「ラピはギター参考の音3、レッドフードは11をつかってみて」
+# 2026-12-14 人間「ラピはギター参考の音3、レッドフードは11をつかってみて」
+# v12: 人間「ラピ曲ちょっと歪み強いな。これもシンセの音調整みたいにやって。」→ 歪みの入力を 0.4 → 0.22 に浅く。
+#   シンセと同じ考えで音色を整える: 見本3の EQ（300Hz -2.5・1kHz +1.5）はそのまま、ざらつく 3.2kHz を -2.5dB、5.5kHz から上を -3dB、6.5kHz から上を切る
+GT3_FX = [{"type": "eq", "low": 0, "mid": -2.5, "midHz": 300, "high": 0}, {"type": "eq", "low": 0, "mid": 1.5, "midHz": 1000, "high": -1.5},
+          {"type": "peq", "freq": 3200, "gain": -2.5, "q": 1.4}, {"type": "hshelf", "freq": 5500, "gain": -3}, {"type": "filter", "kind": "lowpass", "freq": 6500, "q": 0.6}]
+GL, GR = NT.guitars(S, sample=3, gainDb=-9, drive=0.22, fx=GT3_FX)
 SL, SR = G2.Strummer(GL, S, 2111), G2.Strummer(GR, S, 2112)
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.022, pan=0, reverb=0.3)
 # オリジナルの FX ①無線のざらつき: ホワイトノイズの「シュッ」を、電話の声のような帯域だけ通す（低い所と高い所を切り、1.7kHz を持ち上げる）

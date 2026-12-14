@@ -26,10 +26,11 @@ def bass(S):
     return S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.15})
 
 GT_SAMPLE = {3: "melodic-punk", 11: "electro-rock"}   # ギターの音の見本（tools/vt3/guitar_tone_gallery.py の番号）
-def guitars(S, vol=0.075, sample=None, gainDb=-11):
+def guitars(S, vol=0.075, sample=None, gainDb=-11, drive=None, fx=None):
     """sample=None: 辞書のクリーン（crystal）。sample=3/11: 見本の歪み（distGuitar・録音のギター emily を通す。曲の js に diGuitar="emily" を書くこと）"""
     if sample:
-        T = lambda v, pn: {"volume": v * 0.8, "pan": pn, "guitarTone": GT_SAMPLE[sample], "ampGate": 0.5, "chorus": 0, "humanPitch": 0, "noScoop": True, "gainDb": gainDb}
+        T = lambda v, pn: {"volume": v * 0.8, "pan": pn, "guitarTone": GT_SAMPLE[sample], "ampGate": 0.5, "chorus": 0, "humanPitch": 0, "noScoop": True, "gainDb": gainDb,
+                             **({"ampDrive": drive} if drive is not None else {}), **({"fx": fx} if fx is not None else {})}   # fx を書くと見本の fx と入れかわる（見本の EQ も書くこと）
         # 見本の音は左右のダブル（double）を持つので、左右とも真ん中に置き、広がりはダブルにまかせる（左右に振ると 15 チャンネルをこえる）
         GL = [S.track(f"Lギター（見本{sample}）{i + 1}弦め", "distGuitar", **T(vol, 0.0)) for i in range(6)]
         GR = [S.track(f"Rギター（見本{sample}）{i + 1}弦め", "distGuitar", **T(vol, 0.0)) for i in range(6)]
