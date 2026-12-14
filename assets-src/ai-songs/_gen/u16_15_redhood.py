@@ -377,7 +377,7 @@ save(path, js)
 if VOCAL:                                                                          # 調声（この曲用）: クリアの声で、明るく大きく。人間らしさ（雪原の地図と同じ考え方）を入れる。サビは高い所で笑うようにのばし、Cメロは低く語る
     from vt3x_lib import backing, remark, vocal_polish, voice_by_scene, sing_ends, harmony
     backing(path, 0.9)
-    js = load(path); js["vocalLevel"] = round(float(js.get("vocalLevel", 0.6)) * 10 ** (-3 / 20), 4); save(path, js)   # v3: ミックスダウンで歌が伴奏より +12.7dB（-3dB しか下げられない）→ 台本で -3dB
+    js = load(path); js["vocalLevel"] = round(float(js.get("vocalLevel", 0.6)) * 10 ** (-8 / 20), 4); save(path, js)   # v5: 見本11の歪みギターを下げたので歌が伴奏より +15.2dB（ミックスダウンは -6dB まで）→ 台本で -8dB に。v3: ミックスダウンで歌が伴奏より +12.7dB（-3dB しか下げられない）→ 台本で -3dB
     # v4: 2026-12-14 人間「緋色のしんがり、もうちょい歌手っぽく歌って欲しいな」→ 歌手の歌い方に寄せる
     #   ・拍の頭の言葉は少し強く、裏の短い音は軽く（言葉のアクセント）。句の頭はしゃくって入る
     #   ・B は長い音をふくらませながらためる（クレッシェンド）。サビの長い音はビブラートを深く、遅めにかける（歌手ののばし方）
