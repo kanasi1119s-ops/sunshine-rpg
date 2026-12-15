@@ -215,7 +215,7 @@ for b in range(S.nb):
         LEAD.bar(b, ln); LEADSP.bar(b, ln)
     if n in ("前奏", "ドロップ1", "ドロップ2"):                  # Kawaii のドロップ: ポンプする和音・声のかけら・低い支え・休符まじりの歪みギター
         held(FB, b, 64, FBR[i % 4]); CHOP.bar(b, CHOPR[i % 4]) if i % 2 == 1 else None; SUB.bar(b, f"{N(bnote(b, 28))}:4")
-        strum(b, ST_DROP[i % 2], ST_DROP[(i + 1) % 2]); bline(b, *BDR[i % 2]); SR.arp(b, ARP[i % 3], sh_open(b))
+        strum(b, ST_ROCK[i % 2], ST_ROCK[(i + 1) % 2], fe=16); bline(b, *BDR[i % 2]); SR.arp(b, ARP[i % 3], sh_open(b))   # v9: 人間「ドロップ時のギターの音が小さいけど？」→ 休符まじりの刻み（ST_DROP）をやめ、左右とも8分で押すかき鳴らしに
         drum(b, "drop", i, L, crash_first=(i % 8 == 0), run=(n == "前奏" and last))
         if i % 8 == 7: WIND.bar(b, "C5:4")
         if i % 4 == 0: glitter(b, 5, 8)
