@@ -228,7 +228,7 @@ FG = {"始まり": 1.9, "前奏": 2.1, "A1": 2.4, "B1": 2.2, "サビ1": 1.85, "�
 FG = {k: v for k, v in FG.items() if k in CH}
 FG.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("FG", "").split(",") if "=" in x)})
 final_gain(path, FG)
-if not PREVIEW: scene_gain(path, S, {"A1": 0.8, "A2": 0.84, "B2": 0.9, "間奏": 0.92, "始まり": 1.15, "サビ1": 1.22, "サビ2": 1.26, "ラスサビ": 1.32}, only=lambda p: "主役" not in p["role"])
+if not PREVIEW: scene_gain(path, S, {"A1": 0.76, "A2": 0.8, "B2": 0.9, "間奏": 0.9, "始まり": 0.98, "サビ1": 1.24, "サビ2": 1.28, "ラスサビ": 1.38}, only=lambda p: "主役" not in p["role"])
 if "間奏" in CH and not PREVIEW:                                                  # 間奏のリードが曲のいちばんの山にならないように（前のナガの曲で起きた）
     js = load(path); a0, aL = S.sc("間奏")[0], 8
     for p_ in js["parts"]:
