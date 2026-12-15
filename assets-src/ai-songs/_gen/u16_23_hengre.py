@@ -270,8 +270,15 @@ for p_ in js["parts"]:
     elif "うしろの広がり" in r:
         p_["fx"] = p_.get("fx", []) + [{"type": "plate", "mix": 0.35, "size": 3.2, "tone": -0.3, "predelay": 15, "lowcut": 250}, {"type": "widen", "mix": 0.75}]
 save(path, js)
+js = load(path)                                                                    # v2: 前奏（フックだけ）が本体より -9.4dB → 前奏の4小節を×1.7（キッカーへはなめらかに）
+if SC[0] == "前奏":
+    for p_ in js["parts"]:
+        g = list(p_.get("barGain", [1] * S.nb)) + [1] * S.nb
+        for k, f in enumerate((1.7, 1.7, 1.6, 1.45)): g[k] = round(g[k] * f, 4)
+        p_["barGain"] = g[:S.nb]
+    save(path, js)
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
-MIXDB = {"指弾き": -4.0, "ピアノ": 0.0, "ギター": -1.5, "主役": 3.0, "うしろ": -1.0, "上がっていく": -0.4, "曲の顔": 3.0, "芯のあるシンセの和音": 0.0, "FX: 落とした": 0.0}
+MIXDB = {"指弾き": -4.0, "ピアノ": 0.0, "ギター": -1.5, "主役": 3.0, "うしろ": -1.0, "上がっていく": -0.4, "曲の顔": 5.0, "芯のあるシンセの和音": 0.0, "FX: 落とした": 0.0}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろ", "芯のあるシンセの和音"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
