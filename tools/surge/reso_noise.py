@@ -37,6 +37,29 @@ def voice(m, dur=4.0, q=28.0):
     y = y * env[:, None]
     return y / (np.abs(y).max() + 1e-9) * 0.8
 
+def heavy(m, dur=4.0):
+    """重く存在感のある版（kfbResoNoiseHeavy・277。2026-12-15 人間「もうちょい存在感ある重いけど高い音も出せる空間系のも欲しいな」）
+    ・その音の高さの共鳴を左右2本（少しずらす）＋1オクターブ下の共鳴（体の重さ）＋1オクターブ上の共鳴（高い所の抜け）
+    ・下に、のこぎり波を丸めた弦のような芯を薄く敷いて、音の高さをはっきりさせる（ノイズだけより前に出る）
+    ・高い音（C6 より上）は下の共鳴を減らし、上の共鳴を増やして、細くならずに抜けるようにする
+    ・ほんの少し飽和させて密度を上げる"""
+    n = int(dur * SR); t = np.arange(n) / SR; f = hz(m); hi = np.clip((m - 84) / 12, 0, 1); out = []
+    for ch, det in ((0, -6), (1, 6)):
+        fd = f * 2 ** (det / 1200); nz = rng.normal(0, 1, n)
+        y = lowpass_q(nz, fd, 24.0)
+        y = y + (0.55 * (1 - 0.7 * hi)) * bandpass(rng.normal(0, 1, n), fd / 2, 20) * 20 ** 0.5     # 1オクターブ下（重さ）
+        y = y + (0.4 + 0.3 * hi) * bandpass(nz, fd * 2, 30) * 30 ** 0.5                             # 1オクターブ上（抜け）
+        ph = np.cumsum(fd * 2 ** (np.array([-9, 0, 9])[:, None] / 1200), axis=1) / SR
+        saw = ((2 * (ph % 1) - 1)).sum(0) / 3                                                        # 3本ユニゾンののこぎり波
+        saw = lowpass_q(lowpass_q(saw, min(fd * 4, 12000), 0.7), min(fd * 6, 15000), 0.7)
+        y = y / (np.abs(y).max() + 1e-9) + 0.22 * saw / (np.abs(saw).max() + 1e-9)
+        y = lowpass_q(y, min(f * 8, 17000), 0.7)
+        out.append(np.tanh(y * 1.6) / 1.6)
+    y = np.stack(out, 1); y -= y.mean(0)
+    env = np.minimum(1, t / 0.05) * (0.9 + 0.1 * np.exp(-t / 0.3))
+    y = y * env[:, None]
+    return y / (np.abs(y).max() + 1e-9) * 0.8
+
 def main(demo_only=False):
     keys = list(range(36, 97, 3)); lines = []
     for k in keys:
@@ -50,6 +73,18 @@ def main(demo_only=False):
     sfz = os.path.join(WORK, "reso-noise.sfz"); open(sfz, "w").write("\n".join(lines) + "\n")
     o = subprocess.run(["node", "tools/soundfont/sfz-to-sf3.mjs", sfz, "kfb-reso-noise", "--program", "276", "--seconds", "4.2", "--rr", "1", "--q", "7",
                         "--release", "0.35", "--fade", "0.05", "--stereo", "--loop"], cwd=ROOT, capture_output=True, text=True)
+    print((o.stdout.strip().splitlines() or [""])[-1], o.stderr.strip()[-300:])
+    lines = []
+    for k in list(range(36, 106, 3)):                                  # 重い版は高い所（A7 あたり）まで録っておく
+        x = heavy(k)
+        ls, le, c = SM.find_loop(x, int(1.2 * SR), int(3.8 * SR), int(1.5 * SR)); x = SM.crossfade_loop(x, ls, le, int(0.2 * SR)); x = x[:le + 2205]
+        x = x / (np.abs(x).max() + 1e-12) * 0.8
+        f = f"heavy_{k}.wav"; sf.write(os.path.join(WORK, f), x.astype(np.float32), SR, subtype="FLOAT")
+        lo = 0 if k == 36 else k - 1; hi = 127 if k == 105 else k + 1
+        lines.append(f"<region> sample={f} pitch_keycenter={k} lokey={lo} hikey={hi} loop_mode=loop_continuous loop_start={ls} loop_end={le}")
+    sfz = os.path.join(WORK, "reso-noise-heavy.sfz"); open(sfz, "w").write("\n".join(lines) + "\n")
+    o = subprocess.run(["node", "tools/soundfont/sfz-to-sf3.mjs", sfz, "kfb-reso-noise-heavy", "--program", "277", "--seconds", "4.2", "--rr", "1", "--q", "7",
+                        "--release", "0.5", "--fade", "0.05", "--stereo", "--loop"], cwd=ROOT, capture_output=True, text=True)
     print((o.stdout.strip().splitlines() or [""])[-1], o.stderr.strip()[-300:])
 
 if __name__ == "__main__": main("--demo-only" in sys.argv)
