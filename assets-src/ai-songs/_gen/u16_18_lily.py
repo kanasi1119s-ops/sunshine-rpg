@@ -25,6 +25,8 @@ CHO = ["Emaj9", "F#", "D#m7", "G#m9", "C#m9", "F#", "Bmaj9", "B7", "Emaj9", "F#"
 CH = {"前奏": HOOKC * 2, "A1": AC, "B1": BC, "サビ1": CHO, "ドロップ1": HOOKC * 2, "A2": A2C, "B2": BC, "サビ2": CHO, "ドロップ2": HOOKC,
       "ソロ": HOOKC * 2, "Cメロ": ["G#m9", "Emaj9", "Bmaj9", "F#/A#", "G#m9", "Emaj9", "C#m9", "F#sus4"], "ため": ["F#sus4", "F#"],
       "ラスサビ": CHO + CHO, "後奏": ["Emaj9", "Emaj9", "F#", "F#", "D#m7", "D#m7", "G#m9", "G#m9", "Gmaj7", "A", "Bmaj9", "Bmaj9"]}
+PREVIEW = _os.environ.get("PREVIEW") == "1"                       # 音の聞きくらべ用: 前奏（8小節）だけ
+if PREVIEW: CH = {"前奏": HOOKC}
 KIND = {"前奏": "intro", "A1": "verse", "B1": "pre", "サビ1": "chorus", "ドロップ1": "solo", "A2": "verse", "B2": "pre", "サビ2": "chorus", "ドロップ2": "solo",
         "ソロ": "solo", "Cメロ": "bridge", "ため": "pre", "ラスサビ": "chorus", "後奏": "outro"}
 SC = list(CH)
@@ -78,8 +80,9 @@ def slow(h):                                                     # 後奏: フ�
     return out
 OUTRO = slow(HOOK[:5]) + ["B5:4", "R:4"]                          # 5小節ぶんを10小節に＋最後の音をのばす
 OUTRO = OUTRO[:12]
-MEL = {"前奏": HOOK * 2, "A1": mel(P_A1, 0), "B1": mel(P_B1, 1), "サビ1": mel(P_C, 2), "ドロップ1": HOOK * 2, "A2": mel(P_A2, 3), "B2": mel(P_B2, 2),
+MEL = {"前奏": HOOK * (1 if PREVIEW else 2), "A1": mel(P_A1, 0), "B1": mel(P_B1, 1), "サビ1": mel(P_C, 2), "ドロップ1": HOOK * 2, "A2": mel(P_A2, 3), "B2": mel(P_B2, 2),
        "サビ2": mel(P_C, 1), "ドロップ2": HOOK, "ソロ": ["R:4"] * 16, "Cメロ": mel(P_CM, 0), "ため": ["R:4"] * 2, "ラスサビ": mel(P_L, 3) + mel(P_C, 0), "後奏": OUTRO}
+MEL = {k: v for k, v in MEL.items() if k in CH}
 for _k, _v in MEL.items():
     assert len(_v) == len(CH[_k]), (_k, len(_v), len(CH[_k]))
     for _j, _l in enumerate(_v): assert abs(sum(float(x.split(":")[1]) for x in _l.split()) - 4) < 1e-6, (_k, _j, _l)
@@ -94,7 +97,7 @@ LYR = {"A1": ["だれよりはやく", "はしりだして", "ふりむきざま
        "B2": ["もしもわたしが", "きえたとしても", "みちしるべは", "のこすから", "しろくひかる", "あしあとが", "きみを", "つれてくる"],
        "Cメロ": ["ほんとうはね", "すこしだけ", "ないたよるも", "あるんだよ", "だけどあさは", "くるから", "もういちど", "まえをむく"],
        "ラスサビ": CH1[:4] + ["そのてをつなぎ", "はなさない"] + CH1[6:] + CH1}
-BAD = [(_k, _j, _w, len(morae(_w)), sum(1 for x in MEL[_k][_j].split() if not x.startswith("R"))) for _k, _v in LYR.items() for _j, _w in enumerate(_v)
+BAD = [(_k, _j, _w, len(morae(_w)), sum(1 for x in MEL[_k][_j].split() if not x.startswith("R"))) for _k, _v in LYR.items() if _k in MEL for _j, _w in enumerate(_v)
        if len(morae(_w)) != sum(1 for x in MEL[_k][_j].split() if not x.startswith("R"))]
 assert not BAD, BAD
 assert not any(("っ" in w or "ー" in w) for v in LYR.values() for w in v)
@@ -102,7 +105,8 @@ assert not any(("しらゆり" in w or "おおばあ" in w) for v in LYR.values(
 V = Voice(S, vol=0.17, delay=0.12, bright=0.0, patch="kfbSineLead", low=False)
 
 # ================= 楽器 =================
-LEAD = S.track("主役 Kawaii のEDMリード", "lead", patch="kfbOdinEdmLead", volume=0.075, pan=0.0, reverb=0.3,
+LEADP = _os.environ.get("LEADP", "surgeTropics")                  # 2026-12-15 人間「最初からあるシンセの音変えたいな」→ 候補11種を聞きくらべて「11で」（南国風のやわらかいシンセ）
+LEAD = S.track("主役 Kawaii のリード", "lead", patch=LEADP, volume=0.075, pan=0.0, reverb=0.3,
                fx=[{"type": "filter", "kind": "highpass", "freq": 250, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 5200, "q": 0.5},
                    {"type": "hshelf", "freq": 6000, "gain": -3}, {"type": "peq", "freq": 3200, "gain": -1.5, "q": 1.4},
                    {"type": "plate", "mix": 0.24, "size": 2.4, "tone": -0.25}, {"type": "widen", "mix": 0.45}])
@@ -119,10 +123,10 @@ BASS = NT.bass(S)
 SUB = S.track("ドロップの低い支え", "bass", patch="kfbSub", volume=0.05, pan=0.0, duck=0.6)
 GL, GR = NT.guitars(S)                                            # 辞書のクリーン（分散和音）
 GSMP = 28                                                         # 2026-12-15 人間「見本の1があってないんだよね。28にしてみよう」→ 見本28（作曲ソフトの内蔵アンプ「オーバードライブ」）
-DL, DR = NT.guitars(S, sample=GSMP, gainDb=-5)     # 内蔵アンプは録音のギター（NAM）より小さく出るので -10 → -5
+DL, DR = NT.guitars(S, sample=GSMP, gainDb=-12)    # v4 で -5 にしたら -21.4dB（ドラムより大きい）→ -12（見本1のときの -28dB くらいへ）
 SL, SR = G2.Strummer(GL, S, 2181), G2.Strummer(GR, S, 2182)
 XL, XR = G2.Strummer(DL, S, 2183), G2.Strummer(DR, S, 2184)
-LG = NT.tech_lead(S, GSMP, gainDb=-5)                                # リードギター（ソロ。TECH ではチョーキングとスライドのフレーズも）
+LG = NT.tech_lead(S, GSMP, gainDb=-10)                                # リードギター（ソロ。TECH ではチョーキングとスライドのフレーズも）
 WIND = S.track("FX: 白い花びらの風", "pad", patch="kfbTransitionFx", volume=0.02, pan=0.0, reverb=0.35,
                fx=[{"type": "filter", "kind": "highpass", "freq": 500, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 6500, "q": 0.5}, {"type": "widen", "mix": 0.8}])
 GLIT = S.track("FX: 光のきらめき", "keys", patch="kfbDxCrystal", volume=0.014, pan=-0.25, reverb=0.5,
@@ -273,7 +277,8 @@ scene_gain(path, S, {"A1": 0.9, "A2": 0.92, "サビ1": 1.15, "サビ2": 1.18, "�
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
 if NT.GT_DI[GSMP]: js["diGuitar"] = "emily"
 # v3: ミックスダウンで測ると和音の楽器が小さすぎた（歪み -33・ポンプ -40.6・クリーン -53.4・ピアノ -45dB、和音の低中域がベースより -8.7dB）→ ロックの壁になるよう上げる
-MIXDB = {"指弾き": -4.5, "ピアノ": 3.0, "ギター（クリーン）": 5.0, "ギター（見本": 0.0, "リードギター": 1.5, "主役": 1.5, "ポンプ": 4.0, "しゃくる": 1.5, "声のかけら": 0.0,
+MIXDB = {"指弾き": -4.5, "ピアノ": 3.0, "ギター（クリーン）": 5.0, "ギター（見本": 0.0, "リードギター": 1.5, "主役": 8.0,   # v6: 人間「さっき音埋もれて聞こえなかったんですよ」→ 主役のシンセ -32.6dB（歪みギター -27.3dB より下）だった → 歪みギターより上（-26dB くらい）へ
+          "ポンプ": 4.0, "しゃくる": 1.5, "声のかけら": 0.0,
          "低い支え": -3.0, "FX: 白い": 0.5, "FX: 光": 0.0}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "ポンプ"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
