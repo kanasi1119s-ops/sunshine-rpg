@@ -270,6 +270,15 @@ if "前奏" in CH and SC[0] == "前奏":
         for k, f in enumerate((2.0, 2.0, 1.4, 1.4)): g[k] = round(g[k] * f, 4)
         p_["barGain"] = g[:S.nb]
     save(path, js)
+js = load(path)                                                                    # v3（2026-12-15 人間「シンセに空間FX入れよう」）: 主役のシンセ2つと、うしろの広がりに空間系の FX（残響＋左右の広がり）
+for p_ in js["parts"]:                                                             #   エコー（主役の pingpong）は外す（空間系＝残響と広がり。2026-12-12 の決まり）
+    r = p_.get("role", "")
+    if "主役" in r:
+        fx = [f for f in p_.get("fx", []) if f.get("type") not in ("pingpong", "delay")]
+        p_["fx"] = fx + [{"type": "plate", "mix": 0.3, "size": 2.6, "tone": -0.25, "predelay": 25, "lowcut": 350}, {"type": "widen", "mix": 0.55}]
+    elif "うしろの広がり" in r:
+        p_["fx"] = p_.get("fx", []) + [{"type": "plate", "mix": 0.38, "size": 3.2, "tone": -0.3, "predelay": 15, "lowcut": 250}, {"type": "widen", "mix": 0.75}]
+save(path, js)
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
 MIXDB = {"指弾き": -4.0, "ピアノ": 0.0, "ギター": -1.5, "主役": 3.4, "うしろ": -1.0, "上がっていく": -0.4, "FX: ボルト": 1.0, "FX: 放熱": 0.0}
 if VOCAL:
