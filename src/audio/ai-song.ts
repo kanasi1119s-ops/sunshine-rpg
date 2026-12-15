@@ -150,6 +150,8 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbResoNoiseSynth: 276,
   //   kfbResoNoiseHeavy＝ノイズを鳴らすシンセの重い版（2026-12-15）。1オクターブ下と上の共鳴・弦のような芯・少しの飽和で前に出る。高い音（〜A7）は上の共鳴を増やして細くならない。空間系の FX と一緒に使う
   kfbResoNoiseHeavy: 277,
+  //   kfbCoreReso＝芯のあるシンセ（根本から作り直した版・2026-12-15）。のこぎり＋矩形の発振器（3本ユニゾン）を24dBのローパスに通し、3倍音あたりを少し持ち上げる。弾いた瞬間だけ明るい。息のノイズを薄く。空間系の FX と一緒に使う
+  kfbCoreReso: 278,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）
