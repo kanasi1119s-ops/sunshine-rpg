@@ -126,6 +126,13 @@ SPACE = lambda mix, size: [{"type": "filter", "kind": "highpass", "freq": 140, "
 HK = S.track("曲の顔: 芯のあるシンセのフック", "lead", patch="kfbCoreReso", volume=0.075, pan=0.0, reverb=0.4, fx=SPACE(0.4, 3.0))
 HKL = S.track("曲の顔: 芯のあるシンセ（1オクターブ下の重ね）", "lead", patch="kfbCoreReso", volume=0.045, pan=0.0, reverb=0.35, fx=SPACE(0.35, 2.8))
 HKP = [S.track(f"芯のあるシンセの和音{i + 1}", "pad", patch="kfbCoreReso", volume=0.016, pan=0.0, reverb=0.5, fx=SPACE(0.5, 3.4)) for i in range(3)]
+EP = [S.track(f"Kawaii のエレピ（12）{i + 1}", "keys", patch="kfbProEP", volume=0.03, pan=(-0.2, 0.0, 0.2)[i], reverb=0.35,        # v3（2026-12-15 人間「グレーテルにkawaiiの12を足してみて」）
+               fx=[{"type": "filter", "kind": "highpass", "freq": 200, "q": 0.6}, {"type": "hshelf", "freq": 6000, "gain": -2},
+                   {"type": "plate", "mix": 0.3, "size": 2.6, "tone": -0.2, "predelay": 20, "lowcut": 300}, {"type": "widen", "mix": 0.6}]) for i in range(3)]
+def ep(b, kind):
+    v = sorted(voice(S.chords[b], 64, 3))
+    pat = {"dot": "R:0.5 ?:0.5 R:0.25 ?:0.5 R:0.25 ?:0.5 R:0.5 ?:1", "push": "?:1.5 R:0.5 ?:0.75 R:0.25 ?:1", "long": "?:4"}[kind]
+    for j, t in enumerate(EP): t.bar(b, pat.replace("?", N(v[j])))
 GLOW = S.track("FX: 落とした光の粒", "keys", patch="kfbOdinGlassybell", volume=0.012, pan=0.3, reverb=0.5,
                fx=[{"type": "filter", "kind": "highpass", "freq": 1200, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 7000, "q": 0.5}, {"type": "hshelf", "freq": 7000, "gain": -4},
                    {"type": "plate", "mix": 0.4, "size": 3.0, "tone": -0.3, "predelay": 20, "lowcut": 800}, {"type": "widen", "mix": 0.85}])
@@ -212,17 +219,21 @@ for b in range(S.nb):
         if n == "A1" and i >= 8: SL.arp(b, ARP[(i + 1) % 3], sh_open(b))
         if n == "A2": held(PAD, b, 64, "?:4")
         if i % 8 == 6: glow(b)
+        if (n == "A1" and i >= 4) or n == "A2": ep(b, "dot")                   # A: エレピが3つ割りで、すき間に答える
     elif n in ("B1", "B2"):                                 # だんだん強く
         strum(b, ST_SP[i % 2] if i < 4 else ST_8[i % 2], ST_8[(i + 1) % 2] if i >= 4 else None); bline(b, *BB[i % 2]); kl(b, "half"); held(PAD, b, 64, "?:4")
         if i == L - 2: RIS.bar(b, "G4:8")
+        ep(b, "push")
     elif n in ("サビ1", "サビ2", "ラスサビ"):                    # 重く広い（キッカーと同じ強さ）。ラスサビの後半はフックが歌のうしろで鳴る
         strum(b, ST_8[i % 2], ST_8[(i + 1) % 2]); bline(b, *BCH[i % 2]); kl(b, "half"); held(PAD, b, 66, "?:4"); held(KR, b, 67, "R:0.5 ?:1, R:0.5 ?:2,")
         if i == 0: put_bar(D, b, crash(DR[n][0]))
         if n == "ラスサビ" and i >= 8: hook(b, i); hk_chords(b)
+        ep(b, "push")
         if i % 8 == 7: glow(b, 1)
     elif n == "ブリッジ":                                     # 前半: いちばん静か（芯のあるシンセの和音と声だけ）→ 後半: フックが戻り、登っていく
         if i < 8:
             held(HKP, b, 55, "?:4"); KL.bar(b, f"{N(bnote(b, 43))}:4") if i >= 4 else None
+            ep(b, "long") if i >= 2 else None
             if i % 4 == 3: glow(b, 1)
         else:
             j = i - 8; hook(b, j, low=j >= 4); hk_chords(b); held(PAD, b, 64, "?:4"); bline(b, *BB[j % 2]); kl(b, "half")
@@ -278,7 +289,7 @@ if SC[0] == "前奏":
         p_["barGain"] = g[:S.nb]
     save(path, js)
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
-MIXDB = {"指弾き": -4.0, "ピアノ": 0.0, "ギター": -1.5, "主役": 3.0, "うしろ": -1.0, "上がっていく": -0.4, "曲の顔": 5.0, "芯のあるシンセの和音": 0.0, "FX: 落とした": 0.0}
+MIXDB = {"エレピ": 1.0, "指弾き": -4.0, "ピアノ": 0.0, "ギター": -1.5, "主役": 3.0, "うしろ": -1.0, "上がっていく": -0.4, "曲の顔": 5.0, "芯のあるシンセの和音": 0.0, "FX: 落とした": 0.0}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろ", "芯のあるシンセの和音"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
 MIXDB.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("MIXDB", "").split(",") if "=" in x)})
@@ -326,6 +337,15 @@ if VOCAL and not PREVIEW:                                                       
     sing_ends(path, S, human=0.6)
     js = load(path)
     for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
+    # v3（2026-12-15 人間「歌声を3つ重ねて、FXもかけて」）: キュートの本線に、同じ旋律のクリア（少し左）とウィスパー（少し右）を小さく重ねる。
+    #   ゆれの速さと人間らしい高さのずれを声ごとに変え、ぴったり重なりすぎないようにする（3人で歌うように）。下の左右分けは3つの声それぞれに行う
+    import copy as _copy
+    from vt3x_lib import TETO_VOICES
+    main = js["vocals"][0]; LAYERS = [(main, 0.0)]
+    for v_, vol_, off_, rate_, hp_ in (("clear", 0.36, -0.18, 5.4, 0.85), ("whisper", 0.3, 0.18, 5.9, 0.95)):
+        lay = _copy.deepcopy(main); lay.update(_copy.deepcopy(TETO_VOICES[v_])); lay.update({"volume": vol_, "vibratoRate": rate_, "humanPitch": hp_, "breaths": 0.0, "reverb": 0.3})
+        LAYERS.append((lay, off_))
+    print("  声の重ね: キュート（本線）＋クリア 0.36（左寄り）＋ウィスパー 0.3（右寄り）")
     # ふたりの声: A の行を、黒（左）と白（右）に分けて交互に歌う。声の種類は同じ（キュート）。左右だけを分ける
     main = js["vocals"][0]; spans = []
     for nm_ in ("A1", "A2"):
@@ -335,15 +355,43 @@ if VOCAL and not PREVIEW:                                                       
         for a, b_, sd in spans:
             if a - 1e-6 <= t < b_ - 1e-6: return sd
         return "C"
-    toks = {"C": [], "L": [], "R": []}; t = 0.0
+    new = []
+    for src, off in LAYERS:
+        toks = {"C": [], "L": [], "R": []}; t = 0.0
+        for tok in src["notes"].split():
+            L_ = float(tok.split(":")[1]); sd = side_of(t) if not tok.startswith("R") else None
+            for k_ in toks: toks[k_].append(tok if (sd == k_) else f"R:{L_:g}")
+            t += L_
+        vC = src if src is main else _copy.deepcopy(src); vL = _copy.deepcopy(src); vR = _copy.deepcopy(src)
+        vC.update(notes=" ".join(toks["C"]), pan=off); vL.update(notes=" ".join(toks["L"]), pan=-0.4 + off * 0.5); vR.update(notes=" ".join(toks["R"]), pan=0.4 + off * 0.5)
+        new += ([] if src is main else [vC]) + [vL, vR]
+    js["vocals"] += new
+    print(f"  ふたりの声（左右に分けた A の行）: 3つの声それぞれを左右に分けた（{len(new) + 1} 本）")
+    # 声の FX: ①ブリッジの前半（「もしもどちらか…」）は、森の遠くから呼ぶ声（低い所と高い所を切り、中域を前に・残響を深く）
+    #          ②サビは1オクターブ下の声（クール）をうすく重ねて土台に　③本線の残響を少し深く（空間系。エコーは使わない）
+    def cut(notes, a, b_, keep):
+        out = []; t = 0.0
+        for tok in notes.split():
+            L_ = float(tok.split(":")[1]); inside = a - 1e-6 <= t < b_ - 1e-6
+            out.append(tok if (inside == keep or tok.startswith("R")) else f"R:{L_:g}"); t += L_
+        return " ".join(out)
+    if "ブリッジ" in CH:
+        br0 = S.sc("ブリッジ")[0] * S.beats; br1 = br0 + 4 * S.beats
+        far = _copy.deepcopy(main); far["notes"] = cut(main["notes"], br0, br1, True)
+        far.update({"eq": [["hp", 380, 0.7, 0], ["peak", 1500, 1.0, 5], ["hshelf", 4500, 0.7, -10]], "reverb": 0.42, "volume": 0.95, "pan": 0.0})
+        for v in js["vocals"]: v["notes"] = cut(v["notes"], br0, br1, False)
+        js["vocals"].append(far)
+    low = _copy.deepcopy(main); low.update(_copy.deepcopy(TETO_VOICES["cool"]))
+    rngs = [(b0 * S.beats, (b0 + L_) * S.beats) for n_, b0, L_, k_ in S.scenes if k_ == "chorus"]
+    out = []; t = 0.0
     for tok in main["notes"].split():
-        L_ = float(tok.split(":")[1]); sd = side_of(t) if not tok.startswith("R") else None
-        for k_ in toks: toks[k_].append(tok if (sd == k_) else f"R:{L_:g}")
+        m = _re.match(r"^([A-G][b#]?)(-?\d)([^:]*):([0-9.]+):(.+)$", tok); L_ = float(tok.split(":")[1])
+        if m and any(a - 1e-6 <= t < b_ for a, b_ in rngs): out.append(f"{m.group(1)}{int(m.group(2)) - 1}{m.group(3).replace('/', '').replace('!', '')}:{m.group(4)}:{m.group(5)}")
+        else: out.append(f"R:{L_:g}")
         t += L_
-    vL = dict(main); vR = dict(main)
-    main["notes"] = " ".join(toks["C"]); vL.update(notes=" ".join(toks["L"]), pan=-0.4); vR.update(notes=" ".join(toks["R"]), pan=0.4)
-    js["vocals"] += [vL, vR]
-    print(f"  ふたりの声（左右に分けた A の行）: 左 {sum(1 for x in toks['L'] if not x.startswith('R'))} 音・右 {sum(1 for x in toks['R'] if not x.startswith('R'))} 音")
+    low.update({"notes": " ".join(out), "volume": 0.2, "pan": 0.0, "reverb": 0.35, "vibrato": 10, "vibratoMap": [], "dynamics": []})
+    js["vocals"].append(low); main["reverb"] = 0.32
+    print("  声の FX: ブリッジ前半は遠くから呼ぶ声・サビは1オクターブ下の声を重ねる・本線の残響を深く")
     save(path, js)
 import tone_lib
 tone_lib.apply(path, _os.environ.get("TONE"))
