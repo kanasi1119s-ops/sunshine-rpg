@@ -189,7 +189,8 @@ for b in range(S.nb):
         LEAD.bar(b, phrase(ln, MODE[kd]))
     if n in DR and not (n == "ラスサビ" and last): put_bar(D, b, DR[n][i])
     if n == "前奏":                                         # ギターの分散和音だけ →「ガチン」でベース → もう一度「ガチン」でドラムと主役
-        SR.arp(b, ARP[i % 3], sh_open(b)); held(PAD, b, 62, "?:4") if i >= 2 else None
+        SR.arp(b, ARP[i % 3], sh_open(b)); held(PAD, b, 62, "?:4")             # v2: 最初の4秒が本体より -10.5dB → 左のギターも分散和音で重ね、広がりを最初から
+        if i < 4: SL.arp(b, ARP[(i + 2) % 3], sh_open(b))
         if i == 0: clank(b, 0)
         if i == 2: clank(b, 0)
         if i >= 2: bline(b, *BA[i % 2])
@@ -220,7 +221,8 @@ for b in range(S.nb):
         if i % 2 == 1: SR.arp(b, ARP[i % 3], TRI[0] or sh_open(b))
         if i == 0: put_bar(D, b, crash(DR[n][0]))
     elif n == "落ち":                                       # 放熱: ドラムとベースが抜けて、ギターの分散和音と歌。頭で蒸気が小さく抜ける
-        SR.arp(b, ARP[i % 3], sh_open(b)); held(PAD, b, 62, "?:4") if i >= 2 else None; kl(b, "long")
+        SR.arp(b, ARP[i % 3], sh_open(b)); held(PAD, b, 62, "?:4")             # v2: 最初の4秒が本体より -10.5dB → 左のギターも分散和音で重ね、広がりを最初から
+        if i < 4: SL.arp(b, ARP[(i + 2) % 3], sh_open(b)); kl(b, "long")
         if i == 0: STEAM.bar(b, "A4:3 R:1")
         if i >= 6: BASS.bar(b, f"{N(bnote(b))}:2 {N(bnote(b))}:2")
     elif n == "登る":                                       # 登る: スネアの8分が詰まっていき、ラスサビへ
@@ -256,11 +258,18 @@ def _vel_safe(st, js):
             p_["notes"] = " ".join(out)
 for _st in (SL, SR): _vel_safe(_st, js)
 save(path, js)
-FG = {"前奏": 2.4, "A1": 2.3, "B1": 2.1, "サビ1": 1.8, "間奏": 1.9, "A2": 2.2, "B2": 2.1, "サビ2": 1.85, "落ち": 2.8, "登る": 2.1, "ラスサビ": 1.9, "終わり": 2.8}
+FG = {"前奏": 3.0, "A1": 2.3, "B1": 2.1, "サビ1": 1.8, "間奏": 1.9, "A2": 2.2, "B2": 2.1, "サビ2": 1.85, "落ち": 2.8, "登る": 2.1, "ラスサビ": 1.9, "終わり": 2.8}
 FG = {k: v for k, v in FG.items() if k in CH}
 FG.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("FG", "").split(",") if "=" in x)})
 final_gain(path, FG)
 if not PREVIEW: scene_gain(path, S, {"A1": 0.88, "サビ1": 1.15, "サビ2": 1.18, "落ち": 0.9, "ラスサビ": 1.25}, only=lambda p: "主役" not in p["role"])
+js = load(path)                                                                    # v2: 前奏の最初（分散和音だけの所）が小さすぎた → 頭の2小節を×2、次の2小節を×1.4（そこからはなめらかにつながる）
+if "前奏" in CH and SC[0] == "前奏":
+    for p_ in js["parts"]:
+        g = list(p_.get("barGain", [1] * S.nb)) + [1] * S.nb
+        for k, f in enumerate((2.0, 2.0, 1.4, 1.4)): g[k] = round(g[k] * f, 4)
+        p_["barGain"] = g[:S.nb]
+    save(path, js)
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
 MIXDB = {"指弾き": -4.0, "ピアノ": 0.0, "ギター": -1.5, "主役": 3.4, "うしろ": -1.0, "上がっていく": -0.4, "FX: ボルト": 1.0, "FX: 放熱": 0.0}
 if VOCAL:
