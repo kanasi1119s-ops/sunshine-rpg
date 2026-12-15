@@ -237,7 +237,15 @@ FG = {"前奏": 2.1, "A1": 2.4, "B1": 2.2, "サビ1": 1.85, "間奏": 1.95, "A2"
 FG = {k: v for k, v in FG.items() if k in CH}
 FG.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("FG", "").split(",") if "=" in x)})
 final_gain(path, FG)
-if not PREVIEW: scene_gain(path, S, {"A1": 0.88, "A2": 0.92, "B2": 0.85, "サビ1": 1.12, "サビ2": 1.16, "ラスサビ": 1.24}, only=lambda p: "主役" not in p["role"])
+if not PREVIEW: scene_gain(path, S, {"A1": 0.8, "A2": 0.84, "B2": 0.85, "間奏": 0.9, "サビ1": 1.22, "サビ2": 1.26, "ラスサビ": 1.32}, only=lambda p: "主役" not in p["role"])
+if "間奏" in CH and not PREVIEW:                                                  # v3: 間奏のリードが曲のいちばんの山になっていたので少し下げる
+    js = load(path); a0, aL = S.sc("間奏")[0], 8
+    for p_ in js["parts"]:
+        if p_.get("role", "").startswith("主役"):
+            g = list(p_.get("barGain", [1] * S.nb)) + [1] * S.nb
+            for k in range(a0, a0 + aL): g[k] = round(g[k] * 0.8, 4)
+            p_["barGain"] = g[:S.nb]
+    save(path, js)
 js = load(path)                                                                    # 主役と広がりも空間系に（エコーは外す）
 for p_ in js["parts"]:
     r = p_.get("role", "")
@@ -280,7 +288,7 @@ if VOCAL and not PREVIEW:                                                       
     remark(path, S, tune)
     vocal_polish(path, S, {"verse": 10, "pre": 12, "chorus": 18, "bridge": 10, "outro": 8, "intro": 10, "solo": 8},
                  scoop=0.18, slash=0.45, vib_min_beats=1.5, vib_start=0.45, auto=0.4, breaths=0.0, head_fade=0.05)
-    base = {"intro": -0.05, "verse": -0.1, "pre": 0.0, "chorus": 0.16, "bridge": -0.26, "outro": -0.14}
+    base = {"intro": 0.04, "verse": -0.1, "pre": 0.0, "chorus": 0.16, "bridge": -0.26, "outro": -0.14}
     dyn = []
     for n_, b0, L_, k_ in S.scenes:
         if k_ not in base or n_ not in LYR: continue
