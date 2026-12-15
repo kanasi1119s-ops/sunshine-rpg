@@ -17,7 +17,7 @@
 設定は DEFAULT の値を JSON で上書きできる（つまみの細かさ: dB は 0.1、Hz は 1、ms は 1）。
 """
 import json, sys, os, argparse, numpy as np, soundfile as sf
-from scipy.signal import butter, sosfilt, sosfiltfilt
+from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve
 
 DEFAULT = {
     "hpf": {"guitar": 90, "keys": 100, "piano": 90, "pad": 150, "lead": 140, "fx": 200, "vocal": 0, "bass": 0, "drums": 0, "other": 80},
@@ -28,6 +28,9 @@ DEFAULT = {
     "vocal_carve_db": 2.5,             # 4: 歌のあいだ伴奏の 1〜4kHz を下げる最大
     "vocal_carve_lo": 1000, "vocal_carve_hi": 4000, "vocal_carve_attack_ms": 10, "vocal_carve_release_ms": 200,
     "drum_bus": {"ratio": 3.0, "attack_ms": 30, "release_ms": 120, "target_gr_db": 2.5},
+    # 7（ためし・2026-12-16 人間「ドラムにラウド感あるエフェクトかけてみて欲しい。試しにね。」）: mix が 0 なら何もしない
+    "drum_loud": {"mix": 0.0, "crush_ratio": 8.0, "crush_attack_ms": 2, "crush_release_ms": 60, "crush_gr_db": 10.0,
+                  "drive": 2.2, "low_db": 3.0, "low_hz": 80, "high_db": 3.0, "high_hz": 7000, "room_mix": 0.35, "room_s": 0.45},
     "mix_bus": {"ratio": 2.0, "attack_ms": 30, "release_ms": 200, "target_gr_db": 1.5, "sc_hpf": 100},
 }
 
@@ -142,6 +145,22 @@ def cmd_stems(a):
         dc = compress(dsum, sr, d["ratio"], d["attack_ms"], d["release_ms"], d["target_gr_db"], log=log, name="ドラムのバス")
         for k in dk[1:]: stems[k] = 0 * stems[k]
         stems[dk[0]] = dc
+    # 7: ラウドなドラム（つぶした並列のドラム）: 元のドラムはそのまま、強くつぶして歪ませ・低音と高音を足し・短い部屋の響きを
+    #    足したドラムを、横から混ぜる（ニューヨーク・コンプレッション。部屋の響きごとつぶすので、鳴りが太く・前に・大きく聞こえる）
+    dl = cfg["drum_loud"]
+    if dk and dl["mix"] > 0:
+        d0 = stems[dk[0]]; rng = np.random.default_rng(7); Lr = int(sr * dl["room_s"])
+        ir = rng.standard_normal((Lr, 2)) * np.exp(-np.arange(Lr) / (sr * dl["room_s"] / 6))[:, None]
+        ir = sosfilt(butter(2, [300, 6000], "bp", fs=sr, output="sos"), ir, axis=0); ir /= np.sqrt((ir ** 2).sum(0, keepdims=True))
+        room = np.stack([fftconvolve(d0[:, c], ir[:, c])[:n] for c in range(2)], 1)
+        p_ = d0 + dl["room_mix"] * room
+        p_ = compress(p_, sr, dl["crush_ratio"], dl["crush_attack_ms"], dl["crush_release_ms"], dl["crush_gr_db"], log=log, name="ラウドなドラム（つぶす）")
+        p_ = np.tanh(dl["drive"] * p_ / (np.abs(p_).max() + 1e-9)) / np.tanh(dl["drive"])
+        p_ = peak_eq(p_, sr, dl["low_hz"], dl["low_db"], 0.7); p_ = peak_eq(p_, sr, dl["high_hz"], dl["high_db"], 0.7)
+        rd = lambda y: np.sqrt((y ** 2).mean())
+        p_ *= rd(d0) / (rd(p_) + 1e-12)                                     # 元と同じ大きさにそろえてから混ぜる
+        stems[dk[0]] = (d0 + dl["mix"] * p_) / (1 + dl["mix"] * 0.5)
+        log.append(f"ラウドなドラム: 部屋の響き {dl['room_mix']}・{dl['crush_ratio']}:1 で {dl['crush_gr_db']}dB つぶす・歪み {dl['drive']}・低 {dl['low_hz']}Hz +{dl['low_db']}dB・高 {dl['high_hz']}Hz +{dl['high_db']}dB を、元に {dl['mix']} 混ぜた")
     acc = sum(stems.values()); pk = np.abs(acc).max()
     if pk > 0.98: acc *= 0.98 / pk
     sf.write(a.out, acc, sr, subtype="PCM_16")
