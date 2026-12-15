@@ -142,6 +142,10 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbDxTineEp: 257, kfbDxGlassEp: 258, kfbDxBell: 259, kfbDxCrystal: 260, kfbDxFmBass: 261, kfbDxPluck: 262, kfbOdinGlassybell: 263, kfbOdinEtherealBells: 264, kfbOdinSawPluck: 265, kfbOdinSynthwavePad: 266, kfbOdinFemaleAah: 267, kfbOdinEdmLead: 268, kfbOdinSquareLead: 269, kfbOdinWobbleBass: 270, kfbOdinToyPiano: 272,
   //   kfbVinylFx＝レコードの効果音（数式で自作・2026-12-03）。C4 ベイビースクラッチ・D4 チャープ・E4 トランスフォーマー・F4 針を落とす・G4 針を上げる・A4 レコードが止まる・B4 フレア・C5 シャッター・D5 写真が出てくる（ジーッ）・E5 コイン・F5 缶が落ちる
   kfbVinylFx: 273,
+  //   kfbHazySinePluck＝ぼやけたサインのプラック（サイン波＋1オクターブ下・左右に少しずらした2本・0.35秒で消える・0.19秒ごとにゆっくり揺れる。数式で自作・2026-12-15）
+  //   kfbVelocityFallPad＝音程が落ちるパッド（7半音上から1秒で本来の高さへ落ちる・柔らかいサイン系4本・押している間は伸びる。数式で自作・2026-12-15）
+  //   ※ この2つは1組。空間系の FX（残響＋広がり）と一緒に使う（hazy_lib.py の hazy_set()。2026-12-15 人間「これセットで使うようにして」）
+  kfbHazySinePluck: 274, kfbVelocityFallPad: 275,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）
