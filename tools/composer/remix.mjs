@@ -38,7 +38,11 @@ const out = path.resolve(o["--out"]);
 
 // 1) ステムを足す
 const use = man.stems.filter((s) => !mute.has(s.key)).map((s) => [s.wav, String(gains[s.key] ?? 0)]);
-execFileSync("python3", ["-c", `
+// 2026-12-15 MIX_ENGINE=1（または設定の JSON）: 大きさだけでなく、ハイパス・低中域・キック→ベース・歌→伴奏のへこませ・ドラムのバスをかけて足す（tools/vt3/mix_engine.py）
+const ENGINE = process.env.MIX_ENGINE; const engCfg = ENGINE && ENGINE !== "1" ? ["--cfg", ENGINE] : [];
+const engRep = process.env.MIX_ENGINE_REPORT ? ["--report", process.env.MIX_ENGINE_REPORT] : [];
+if (ENGINE) execFileSync("python3", [path.join(ROOT, "tools/vt3/mix_engine.py"), "stems", pos[0], out, "--gains", JSON.stringify(gains), "--mute", [...mute].join(","), ...engCfg, ...engRep], { stdio: "inherit", maxBuffer: 1 << 26 });
+else execFileSync("python3", ["-c", `
 import sys, json, soundfile as sf, numpy as np
 items = json.loads(sys.argv[2]); acc = None; sr = None
 for f, g in items:
@@ -71,6 +75,7 @@ if (space && space !== true) {
 // 4) 仕上げ（song-lib.mjs と同じ。プリセットがあれば使う）
 let master = o["--master"] !== undefined ? Number(o["--master"]) : null; let widen = o["--widen"] !== undefined ? Number(o["--widen"]) : null; let pr = null;
 if (o["--master-preset"]) { pr = resolvePreset(o["--master-preset"]); if (master === null) master = pr.lufs; if (widen === null) widen = pr.widen; }
+if (ENGINE) execFileSync("python3", [path.join(ROOT, "tools/vt3/mix_engine.py"), "bus", out, ...engCfg, ...engRep], { stdio: "inherit", maxBuffer: 1 << 26 });   // 全体のバス・コンプ（仕上げの前）
 if (master !== null) {
   const { id: _i, lufs: _l, widen: _w, ...rest } = pr ?? {};
   const mo = { ...rest, lufs: master, widen: widen ?? 1 };

@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""ミックスの処理（2026-12-15）。人間「ミックスダウンのやり方のクオリティ上げるために学習してこよう」。
+これまでのミックスダウン（mixdown.py）は「パートごとの大きさ（dB）」を決めるだけだった。
+調べたプロのやり方（docs/sound/mixdown-learning.md）から、大きさ以外の処理を足す:
+
+  1. いらない低音を切る（ハイパス）… 和音・パッド・リードの低い所はベースとキックの場所。役ごとに 90〜160Hz で切る
+  2. 低中域のこもり取り … 200〜500Hz が自分の中域より 6dB 以上大きいパートだけ、300Hz 付近を少しけずる
+  3. キックが鳴った瞬間だけ、ベースの低い所（180Hz より下）を少し下げる（帯域を分けたサイドチェイン）
+  4. 歌が鳴っている間だけ、伴奏の 1〜4kHz（歌の言葉が聞こえる帯域）を少しへこませる（ダイナミック EQ）
+  5. ドラムのバス・コンプ（のり付け）… アタック遅め・リリース短めで、2〜3dB だけ。アタックを通すのでパンチは残る
+  6. 全体のバス・コンプ（のり付け）… 2:1・アタック 30ms・リリース 200ms・100Hz より下は検出に使わない。1〜2dB だけ
+
+使い方:
+  python3 tools/vt3/mix_engine.py stems <曲.stems.json> <出力.wav> --gains '{"guitar":-1}' [--cfg 設定.json] [--report 記録.txt]
+      … 1〜5 をしてステムを足した伴奏を書く（歌は入れない。歌は sing.py mix がこれまでどおり入れる）
+  python3 tools/vt3/mix_engine.py bus <wav> [--cfg 設定.json] [--report 記録.txt]   … 6 をその場でかける
+設定は DEFAULT の値を JSON で上書きできる（つまみの細かさ: dB は 0.1、Hz は 1、ms は 1）。
+"""
+import json, sys, os, argparse, numpy as np, soundfile as sf
+from scipy.signal import butter, sosfilt, sosfiltfilt
+
+DEFAULT = {
+    "hpf": {"guitar": 90, "keys": 100, "piano": 90, "pad": 150, "lead": 140, "fx": 200, "vocal": 0, "bass": 0, "drums": 0, "other": 80},
+    "lowmid_cut_max_db": 3.0,          # 2: 低中域をけずる最大
+    "lowmid_over_db": 6.0,             #    自分の中域よりこれ以上大きいときだけ
+    "kick_duck_db": 3.0,               # 3: キックの瞬間にベースの低い所を下げる最大
+    "kick_duck_hz": 180, "kick_duck_attack_ms": 1, "kick_duck_release_ms": 45,
+    "vocal_carve_db": 2.5,             # 4: 歌のあいだ伴奏の 1〜4kHz を下げる最大
+    "vocal_carve_lo": 1000, "vocal_carve_hi": 4000, "vocal_carve_attack_ms": 10, "vocal_carve_release_ms": 200,
+    "drum_bus": {"ratio": 3.0, "attack_ms": 30, "release_ms": 120, "target_gr_db": 2.5},
+    "mix_bus": {"ratio": 2.0, "attack_ms": 30, "release_ms": 200, "target_gr_db": 1.5, "sc_hpf": 100},
+}
+
+def role(key):
+    k = key.lower()
+    for r in ("drums", "bass", "vocal", "guitar", "piano", "keys", "pad", "lead", "fx"):
+        if k.startswith(r) or k == r: return r
+    return "other"
+
+def merge(a, b):
+    o = dict(a)
+    for k, v in (b or {}).items(): o[k] = merge(o[k], v) if isinstance(v, dict) and isinstance(o.get(k), dict) else v
+    return o
+
+def db(x): return 20 * np.log10(np.maximum(x, 1e-9))
+
+def env(x, sr, att_ms, rel_ms, hop_ms=1.0):
+    """1ms ごとの大きさ（RMS）を、アタック・リリースで追いかける。返すのは (dB の列, 1こま の長さ)"""
+    mono = x.mean(1) if x.ndim > 1 else x
+    hop = max(1, int(sr * hop_ms / 1000)); m = len(mono) // hop
+    r = np.sqrt((mono[: m * hop].reshape(m, hop) ** 2).mean(1) + 1e-12)
+    a = np.exp(-hop_ms / max(att_ms, 0.01)); rr = np.exp(-hop_ms / max(rel_ms, 0.01))
+    out = np.empty(m); e = r[0] if m else 0.0
+    for i in range(m):                                   # 27 万こまほど。1 秒かからない
+        v = r[i]; c = a if v > e else rr; e = c * e + (1 - c) * v; out[i] = e
+    return db(out), hop
+
+def to_samples(curve_db, hop, n):
+    t = np.arange(len(curve_db)) * hop + hop / 2
+    g = np.interp(np.arange(n), t, curve_db) if len(curve_db) else np.zeros(n)
+    return (10 ** (g / 20))[:, None]
+
+def split(x, sr, lo=None, hi=None):
+    """位相のずれない分け方（ゼロ位相）。band と、残り（x - band）を返す"""
+    if lo and hi: s = butter(4, [lo, hi], "bp", fs=sr, output="sos")
+    elif hi: s = butter(4, hi, "lp", fs=sr, output="sos")
+    else: s = butter(4, lo, "hp", fs=sr, output="sos")
+    b = sosfiltfilt(s, x, axis=0); return b, x - b
+
+def peak_eq(x, sr, f0, gain_db, q=0.9):
+    A = 10 ** (gain_db / 40); w = 2 * np.pi * f0 / sr; al = np.sin(w) / (2 * q)
+    b = np.array([1 + al * A, -2 * np.cos(w), 1 - al * A]); a = np.array([1 + al / A, -2 * np.cos(w), 1 - al / A])
+    sos = np.concatenate([b / a[0], a / a[0]])[None, :]
+    return sosfilt(sos, x, axis=0)
+
+def band_level(x, sr, lo, hi):
+    b, _ = split(x, sr, lo, hi); e, _ = env(b, sr, 5, 5, hop_ms=50)
+    a = e[e > -70]; a = a[a > a.max() - 20] if len(a) else a
+    return float(10 * np.log10(np.mean(10 ** (a / 10)))) if len(a) else -99.0
+
+def compress(x, sr, ratio, att, rel, target_gr, sc=None, sc_hpf=0, log=None, name=""):
+    """フィードフォワードのコンプ。しきい値は「大きい所（上から 5%）で target_gr dB 下がる」ように決める"""
+    k = sc if sc is not None else x
+    if sc_hpf: k = sosfilt(butter(2, sc_hpf, "hp", fs=sr, output="sos"), k, axis=0)
+    e, hop = env(k, sr, att, rel)
+    act = e[e > e.max() - 30]
+    if not len(act): return x
+    hi = np.percentile(act, 95)
+    thr = hi - target_gr / (1 - 1 / ratio)                 # 大きい所で target_gr dB 下がる
+    gr = np.minimum(0, (thr - e) * (1 - 1 / ratio))
+    if log is not None: log.append(f"{name}: {ratio}:1・アタック {att}ms・リリース {rel}ms・しきい値 {thr:.1f}dB → 大きい所で {-np.percentile(gr[e > e.max() - 30], 5):.1f}dB・平均 {-gr[e > e.max() - 30].mean():.1f}dB 下げた")
+    y = x * to_samples(gr, hop, len(x))
+    return y * 10 ** (-np.median(gr[e > e.max() - 30]) / 20)   # 下げた分のふだんの量だけ戻す（メイクアップ）
+
+def cmd_stems(a):
+    cfg = merge(DEFAULT, json.load(open(a.cfg)) if a.cfg else {})
+    man = json.load(open(a.manifest)); gains = json.loads(a.gains or "{}"); log = []
+    stems = {}; sr = None
+    for s in man["stems"]:
+        if s["key"] in (a.mute or "").split(","): continue
+        x, sr = sf.read(s["wav"], dtype="float64", always_2d=True)
+        stems[s["key"]] = x * 10 ** (gains.get(s["key"], 0) / 20)
+    n = max(len(x) for x in stems.values())
+    stems = {k: np.pad(x, ((0, n - len(x)), (0, 0))) for k, x in stems.items()}
+    # 1・2: パートごとのハイパスと低中域
+    for k, x in stems.items():
+        r = role(k); f = cfg["hpf"].get(r, cfg["hpf"]["other"])
+        if f: stems[k] = sosfilt(butter(2, f, "hp", fs=sr, output="sos"), x, axis=0); log.append(f"{k}: {f}Hz より下を切った（12dB/oct）")
+        if r not in ("bass", "drums", "vocal"):
+            lm, md = band_level(stems[k], sr, 200, 500), band_level(stems[k], sr, 1000, 4000)
+            over = lm - md - cfg["lowmid_over_db"]
+            if over > 0 and md > -90:
+                c = min(cfg["lowmid_cut_max_db"], over); stems[k] = peak_eq(stems[k], sr, 300, -c, 0.8)
+                log.append(f"{k}: 低中域が中域より {lm - md:+.1f}dB → 300Hz を {c:.1f}dB けずった")
+    # 3: キック→ベースの低い所
+    dk = [k for k in stems if role(k) == "drums"]; bk = [k for k in stems if role(k) == "bass"]
+    if dk and bk and cfg["kick_duck_db"] > 0:
+        kick, _ = split(sum(stems[k] for k in dk), sr, 40, 110)
+        e, hop = env(kick, sr, cfg["kick_duck_attack_ms"], cfg["kick_duck_release_ms"])
+        top = np.percentile(e[e > e.max() - 40], 90) if (e > e.max() - 40).any() else e.max()
+        amt = np.clip((e - (top - 12)) / 12, 0, 1) * cfg["kick_duck_db"]          # キックの山の上 12dB の間で 0→最大
+        g = to_samples(-amt, hop, n)
+        for k in bk:
+            lo, rest = split(stems[k], sr, hi=cfg["kick_duck_hz"]); stems[k] = lo * g + rest
+        log.append(f"キック→ベース: {cfg['kick_duck_hz']}Hz より下を、キックの瞬間に最大 {cfg['kick_duck_db']}dB（平均 {amt[amt > 0.05].mean() if (amt > 0.05).any() else 0:.1f}dB）・アタック {cfg['kick_duck_attack_ms']}ms・リリース {cfg['kick_duck_release_ms']}ms")
+    # 4: 歌のあいだ、伴奏の 1〜4kHz をへこませる
+    vw = (man.get("vocal") or {}).get("wav")
+    if vw and os.path.exists(vw) and cfg["vocal_carve_db"] > 0 and "vocal" not in (a.mute or ""):
+        v, _ = sf.read(vw, dtype="float64", always_2d=True); v = np.pad(v, ((0, max(0, n - len(v))), (0, 0)))[:n]
+        vb, _ = split(v, sr, cfg["vocal_carve_lo"], cfg["vocal_carve_hi"])
+        e, hop = env(vb, sr, cfg["vocal_carve_attack_ms"], cfg["vocal_carve_release_ms"])
+        act = e[e > e.max() - 35]; top = np.percentile(act, 75) if len(act) else e.max()
+        amt = np.clip((e - (top - 25)) / 15, 0, 1) * cfg["vocal_carve_db"]          # 歌が鳴っているほど深く（無いときは 0）
+        g = to_samples(-amt, hop, n); cnt = 0
+        for k in stems:
+            if role(k) in ("drums", "bass", "vocal"): continue
+            b, rest = split(stems[k], sr, cfg["vocal_carve_lo"], cfg["vocal_carve_hi"]); stems[k] = b * g + rest; cnt += 1
+        log.append(f"歌→伴奏 {cfg['vocal_carve_lo']}〜{cfg['vocal_carve_hi']}Hz: {cnt} パートを、歌の間だけ最大 {cfg['vocal_carve_db']}dB（歌っている所の平均 {amt[amt > 0.1].mean() if (amt > 0.1).any() else 0:.1f}dB）")
+    # 5: ドラムのバス
+    if dk:
+        dsum = sum(stems[k] for k in dk); d = cfg["drum_bus"]
+        dc = compress(dsum, sr, d["ratio"], d["attack_ms"], d["release_ms"], d["target_gr_db"], log=log, name="ドラムのバス")
+        for k in dk[1:]: stems[k] = 0 * stems[k]
+        stems[dk[0]] = dc
+    acc = sum(stems.values()); pk = np.abs(acc).max()
+    if pk > 0.98: acc *= 0.98 / pk
+    sf.write(a.out, acc, sr, subtype="PCM_16")
+    report(a, log)
+
+def cmd_bus(a):
+    cfg = merge(DEFAULT, json.load(open(a.cfg)) if a.cfg else {}); log = []
+    x, sr = sf.read(a.wav, dtype="float64", always_2d=True); b = cfg["mix_bus"]
+    y = compress(x, sr, b["ratio"], b["attack_ms"], b["release_ms"], b["target_gr_db"], sc_hpf=b["sc_hpf"], log=log, name="全体のバス")
+    pk = np.abs(y).max()
+    if pk > 0.98: y *= 0.98 / pk
+    sf.write(a.wav, y, sr, subtype=sf.info(a.wav).subtype); report(a, log)
+
+def report(a, log):
+    for l in log: print("  " + l)
+    if a.report:
+        with open(a.report, "a") as f: f.write("\n".join(log) + "\n")
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(); sp = p.add_subparsers(dest="cmd", required=True)
+    s = sp.add_parser("stems"); s.add_argument("manifest"); s.add_argument("out"); s.add_argument("--gains"); s.add_argument("--mute"); s.add_argument("--cfg"); s.add_argument("--report")
+    b = sp.add_parser("bus"); b.add_argument("wav"); b.add_argument("--cfg"); b.add_argument("--report")
+    a = p.parse_args(); (cmd_stems if a.cmd == "stems" else cmd_bus)(a)
