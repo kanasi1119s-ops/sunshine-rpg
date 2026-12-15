@@ -106,7 +106,7 @@ V = Voice(S, vol=0.17, delay=0.12, bright=0.0, patch="kfbSineLead", low=False)
 
 # ================= 楽器 =================
 LEADP = _os.environ.get("LEADP", "surgeTropics")                  # 2026-12-15 人間「最初からあるシンセの音変えたいな」→ 候補11種を聞きくらべて「11で」（南国風のやわらかいシンセ）
-LEAD = S.track("主役 Kawaii のリード", "lead", patch=LEADP, volume=0.075, pan=0.0, reverb=0.3,
+LEAD = S.track("主役 Kawaii のリード", "lead", patch=LEADP, volume=0.1, pan=0.0, reverb=0.3,
                fx=[{"type": "filter", "kind": "highpass", "freq": 250, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 5200, "q": 0.5},
                    {"type": "hshelf", "freq": 6000, "gain": -3}, {"type": "peq", "freq": 3200, "gain": -1.5, "q": 1.4},
                    {"type": "plate", "mix": 0.24, "size": 2.4, "tone": -0.25}, {"type": "widen", "mix": 0.45}])
@@ -277,7 +277,7 @@ scene_gain(path, S, {"A1": 0.9, "A2": 0.92, "サビ1": 1.15, "サビ2": 1.18, "�
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
 if NT.GT_DI[GSMP]: js["diGuitar"] = "emily"
 # v3: ミックスダウンで測ると和音の楽器が小さすぎた（歪み -33・ポンプ -40.6・クリーン -53.4・ピアノ -45dB、和音の低中域がベースより -8.7dB）→ ロックの壁になるよう上げる
-MIXDB = {"指弾き": -4.5, "ピアノ": 3.0, "ギター（クリーン）": 5.0, "ギター（見本": 0.0, "リードギター": 1.5, "主役": 8.0,   # v6: 人間「さっき音埋もれて聞こえなかったんですよ」→ 主役のシンセ -32.6dB（歪みギター -27.3dB より下）だった → 歪みギターより上（-26dB くらい）へ
+MIXDB = {"指弾き": -4.5, "ピアノ": 3.0, "ギター（クリーン）": 5.0, "ギター（見本": 0.0, "リードギター": 1.5, "主役": 14.0,   # v7: surgeTropics はもとの音が小さく、+8dB でも -33.8dB のまま → 音量 0.075→0.1・+14dB。v6: 人間「さっき音埋もれて聞こえなかったんですよ」→ 主役のシンセ -32.6dB（歪みギター -27.3dB より下）だった → 歪みギターより上（-26dB くらい）へ
           "ポンプ": 4.0, "しゃくる": 1.5, "声のかけら": 0.0,
          "低い支え": -3.0, "FX: 白い": 0.5, "FX: 光": 0.0}
 if VOCAL:
