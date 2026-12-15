@@ -152,6 +152,28 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbResoNoiseHeavy: 277,
   //   kfbCoreReso＝芯のあるシンセ（根本から作り直した版・2026-12-15）。のこぎり＋矩形の発振器（3本ユニゾン）を24dBのローパスに通し、3倍音あたりを少し持ち上げる。弾いた瞬間だけ明るい。息のノイズを薄く。空間系の FX と一緒に使う
   kfbCoreReso: 278,
+  //   ── プロがよく使う Kawaii future bass の音 20種（数式で自作・2026-12-15 人間「プロが良く使うようなkawaiiフューチャーベースの音20種類ぐらい作って欲しいな…」）。響きは曲の中で付ける
+  //   kfbProSupersaw＝広いスーパーソーの和音
+  //   kfbProStab＝のこぎり＋矩形のスタブ和音（短く切る）
+  //   kfbProWobble＝うねる和音（ローパスがゆっくり上下）
+  //   kfbProVowelChord＝母音の和音（あ→お）
+  //   kfbProChipChord＝チップチューンの和音（細い矩形・少しローファイ）
+  //   kfbProSawPluck＝のこぎり波のプラック
+  //   kfbProGlassPluck＝ガラスの FM プラック
+  //   kfbProTriPluck＝三角波のプラック（柔らかい）
+  //   kfbProMallet＝シンセのマリンバ
+  //   kfbProCeleste＝チェレスタのようなベル
+  //   kfbProXylo＝おもちゃの木琴
+  //   kfbProEP＝Kawaii のエレピ（FM）
+  //   kfbProSawLead＝明るいのこぎり波のリード
+  //   kfbProSquareLead＝チップの矩形波リード
+  //   kfbProVoxLead＝声のようなリード（え）
+  //   kfbProPwmLead＝パルス幅が動くリード
+  //   kfbProSub＝サブベース
+  //   kfbProGrowl＝うなるベース（中低域）
+  //   kfbProAirPad＝空気のパッド
+  //   kfbProSweep＝上がっていくきらめき（ライザー・2秒）
+  kfbProSupersaw: 279, kfbProStab: 280, kfbProWobble: 281, kfbProVowelChord: 282, kfbProChipChord: 283, kfbProSawPluck: 284, kfbProGlassPluck: 285, kfbProTriPluck: 286, kfbProMallet: 287, kfbProCeleste: 288, kfbProXylo: 289, kfbProEP: 290, kfbProSawLead: 291, kfbProSquareLead: 292, kfbProVoxLead: 293, kfbProPwmLead: 294, kfbProSub: 295, kfbProGrowl: 296, kfbProAirPad: 297, kfbProSweep: 298,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）

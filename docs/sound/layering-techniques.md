@@ -124,3 +124,31 @@
 
 例: `{"type": "plate", "mix": 0.38, "size": 2.8, "tone": -0.2, "predelay": 25, "lowcut": 300}`
 組の音（`hazy_lib.hazy_set`）は、この2つを最初から付けてある。
+
+
+## プロがよく使う Kawaii future bass の音 20種（2026-12-15）
+
+人間「プロが良く使うようなkawaiiフューチャーベースの音20種類ぐらい作って欲しいな…」。市販のプリセット集のよくある分け方（和音・プラック・ベル／鍵盤・リード・ベース・パッド・FX）にそって、数式で一から作った（`tools/surge/kfb_pro20.py`）。響き（空間系の FX）は曲の中で付ける（`predelay`・`lowcut` のつまみを使う）。
+
+| 音色の名前 | 番号 | 中身 |
+|---|---|---|
+| `kfbProSupersaw` | 279 | 広いスーパーソーの和音 |
+| `kfbProStab` | 280 | のこぎり＋矩形のスタブ和音（短く切る） |
+| `kfbProWobble` | 281 | うねる和音（ローパスがゆっくり上下） |
+| `kfbProVowelChord` | 282 | 母音の和音（あ→お） |
+| `kfbProChipChord` | 283 | チップチューンの和音（細い矩形・少しローファイ） |
+| `kfbProSawPluck` | 284 | のこぎり波のプラック |
+| `kfbProGlassPluck` | 285 | ガラスの FM プラック |
+| `kfbProTriPluck` | 286 | 三角波のプラック（柔らかい） |
+| `kfbProMallet` | 287 | シンセのマリンバ |
+| `kfbProCeleste` | 288 | チェレスタのようなベル |
+| `kfbProXylo` | 289 | おもちゃの木琴 |
+| `kfbProEP` | 290 | Kawaii のエレピ（FM） |
+| `kfbProSawLead` | 291 | 明るいのこぎり波のリード |
+| `kfbProSquareLead` | 292 | チップの矩形波リード |
+| `kfbProVoxLead` | 293 | 声のようなリード（え） |
+| `kfbProPwmLead` | 294 | パルス幅が動くリード |
+| `kfbProSub` | 295 | サブベース |
+| `kfbProGrowl` | 296 | うなるベース（中低域） |
+| `kfbProAirPad` | 297 | 空気のパッド |
+| `kfbProSweep` | 298 | 上がっていくきらめき（ライザー・2秒） |
