@@ -76,6 +76,16 @@ describe("追加のエフェクター（fx-extra）", () => {
     expect(buildExtraFx(ctx as unknown as BaseAudioContext, { type: "delay" }, 0.2)).toBeNull();
   });
 
+  it("響き（plate）に predelay・lowcut を書くと、響きの入口に遅れと低い音を外す部品が入る（書かなければ入らない）", () => {
+    const { ctx, created } = fakeCtx();
+    buildFx(ctx as unknown as BaseAudioContext, { type: "plate", predelay: 25, lowcut: 300 });
+    expect((created.find((n) => n.kind === "delay")!.delayTime as FakeParam).value).toBeCloseTo(0.025, 6);
+    expect(created.some((n) => n.kind === "biquad" && (n.frequency as FakeParam).value === 300)).toBe(true);
+    const plain = fakeCtx();
+    buildFx(plain.ctx as unknown as BaseAudioContext, { type: "plate" });
+    expect(plain.created.some((n) => n.kind === "delay")).toBe(false);
+  });
+
   it("テープディレイは、くり返しの道に高音を丸める部品と飽和の部品を持ち、遅れの時間がゆれる", () => {
     const { ctx, created } = fakeCtx();
     buildFx(ctx as unknown as BaseAudioContext, { type: "tape", ms: 400, feedback: 0.5, tone: 2400 });

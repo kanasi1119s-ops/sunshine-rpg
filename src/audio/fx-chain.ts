@@ -62,6 +62,10 @@ export interface FxSpec {
   size?: number;
   /** delay系・reverb系: 響きの高音の丸め（Hz。小さいほど暗い）。 */
   tone?: number;
+  /** reverb系: 響きが始まるまでの遅れ（ミリ秒・0〜120）。音の頭をにじませずに残す。省略は 0（2026-12-15 人間「つまみ全音源で使えるようにしましょう」）。 */
+  predelay?: number;
+  /** reverb系: 響きに入れない低い音（Hz・20〜2000。これより下は響かせない＝こもらない）。省略は全部響かせる（2026-12-15）。 */
+  lowcut?: number;
 }
 
 /** 日本語の呼び名と、向く場面。 */
@@ -269,7 +273,19 @@ export function buildFx(ctx: BaseAudioContext, spec: FxSpec): BuiltFx {
       const conv = ctx.createConvolver();
       conv.buffer = makeReverbImpulse(ctx, spec.type, num(spec.size, 1), num(spec.tone, 0));
       nodes.push(conv);
-      m.input.connect(conv);
+      // 響きの入口: 低い音を外す（lowcut）→ 響きの始まりを遅らせる（predelay）→ 響き。乾いた音（dry）はそのまま
+      let head: AudioNode = m.input;
+      const lowcut = num(spec.lowcut, 0);
+      if (lowcut > 0) {
+        const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = clamp(lowcut, 20, 2000); hp.Q.value = 0.7;
+        nodes.push(hp); head.connect(hp); head = hp;
+      }
+      const pre = num(spec.predelay, 0);
+      if (pre > 0) {
+        const d = ctx.createDelay(0.2); d.delayTime.value = clamp(pre, 0, 120) / 1000;
+        nodes.push(d); head.connect(d); head = d;
+      }
+      head.connect(conv);
       conv.connect(m.wet);
       return { input: m.input, output: m.output, nodes };
     }

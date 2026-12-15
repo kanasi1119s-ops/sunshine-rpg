@@ -1911,6 +1911,12 @@ const FX_MAIN: Partial<Record<FxType, { key: keyof FxSpec; label: string; min: n
   spring: { key: "size", label: "広さ", min: 0.3, max: 2, step: 0.1, def: 1 },
   room: { key: "size", label: "広さ", min: 0.3, max: 2, step: 0.1, def: 1 },
 };
+/** 響き（reverb系）だけの追加のつまみ（2026-12-15 人間「つまみ全音源で使えるようにしましょう」）。どの楽器の響きにも使える。0 は「使わない」。 */
+const REVERB_MORE: { key: keyof FxSpec; label: string; hint: string; min: number; max: number; step: number }[] = [
+  { key: "predelay", label: "響きの始まりの遅れ(ms)", hint: "音の頭をにじませずに残す（0＝遅らせない）", min: 0, max: 120, step: 1 },
+  { key: "lowcut", label: "響かせない低い音(Hz)", hint: "これより下は響きに入れない＝こもらない（0＝全部響かせる）", min: 0, max: 2000, step: 10 },
+];
+const REVERB_TYPES = new Set<FxType>(["reverb", "plate", "spring", "room"]);
 function renderFx(t: Track): void {
   const fxBtns = h("div", { class: "row" });
   const fxStrips = h("div", { class: "strips" });
@@ -1933,6 +1939,9 @@ function renderFx(t: Track): void {
       fxStrips.append(fader(`${FX_INFO[type].label} 量`, "元の音との混ぜ具合", 0, 1, 0.02, spec.mix ?? FX_INFO[type].mix, (v) => { spec.mix = v; restartSoon(); save(); }));
       const m = FX_MAIN[type];
       if (m) fxStrips.append(fader(`${FX_INFO[type].label} ${m.label}`, m.label, m.min, m.max, m.step, (spec[m.key] as number | undefined) ?? m.def, (v) => { (spec as unknown as Record<string, number>)[m.key] = v; restartSoon(); save(); }));
+      if (REVERB_TYPES.has(type)) for (const k of REVERB_MORE) fxStrips.append(fader(`${FX_INFO[type].label} ${k.label}`, k.hint, k.min, k.max, k.step, (spec[k.key] as number | undefined) ?? 0, (v) => {
+        const r = spec as unknown as Record<string, number | undefined>; r[k.key] = v > 0 ? v : undefined; restartSoon(); save();
+      }));
     }
   }
   mixBox.append(h("div", { class: "muted", style: "margin-top:10px" }, "エフェクター（アンプのあとに、押した順につながります）"), fxBtns, fxStrips);
