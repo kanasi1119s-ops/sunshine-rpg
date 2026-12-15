@@ -118,10 +118,11 @@ KL, KR = NT.piano(S)
 BASS = NT.bass(S)
 SUB = S.track("ドロップの低い支え", "bass", patch="kfbSub", volume=0.05, pan=0.0, duck=0.6)
 GL, GR = NT.guitars(S)                                            # 辞書のクリーン（分散和音）
-DL, DR = NT.guitars(S, sample=1, gainDb=-10)                      # 見本1の歪み（J-POP のギターロック・和音が聞こえる）
+GSMP = 28                                                         # 2026-12-15 人間「見本の1があってないんだよね。28にしてみよう」→ 見本28（作曲ソフトの内蔵アンプ「オーバードライブ」）
+DL, DR = NT.guitars(S, sample=GSMP, gainDb=-5)     # 内蔵アンプは録音のギター（NAM）より小さく出るので -10 → -5
 SL, SR = G2.Strummer(GL, S, 2181), G2.Strummer(GR, S, 2182)
 XL, XR = G2.Strummer(DL, S, 2183), G2.Strummer(DR, S, 2184)
-LG = NT.tech_lead(S, 1, gainDb=-9)                                # リードギター（ソロ。TECH ではチョーキングとスライドのフレーズも）
+LG = NT.tech_lead(S, GSMP, gainDb=-5)                                # リードギター（ソロ。TECH ではチョーキングとスライドのフレーズも）
 WIND = S.track("FX: 白い花びらの風", "pad", patch="kfbTransitionFx", volume=0.02, pan=0.0, reverb=0.35,
                fx=[{"type": "filter", "kind": "highpass", "freq": 500, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 6500, "q": 0.5}, {"type": "widen", "mix": 0.8}])
 GLIT = S.track("FX: 光のきらめき", "keys", patch="kfbDxCrystal", volume=0.014, pan=-0.25, reverb=0.5,
@@ -270,8 +271,9 @@ FG.update({k: float(v) for k, v in (x.split("=") for x in _os.environ.get("FG", 
 final_gain(path, FG)
 scene_gain(path, S, {"A1": 0.9, "A2": 0.92, "サビ1": 1.15, "サビ2": 1.18, "ラスサビ": 1.25}, only=lambda p: "主役" not in p["role"])
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
-js["diGuitar"] = "emily"
-MIXDB = {"指弾き": -4.5, "ピアノ": 0.0, "ギター（クリーン）": -2.0, "ギター（見本": -1.0, "リードギター": 0.5, "主役": 1.5, "ポンプ": -1.0, "しゃくる": -1.5, "声のかけら": 0.0,
+if NT.GT_DI[GSMP]: js["diGuitar"] = "emily"
+# v3: ミックスダウンで測ると和音の楽器が小さすぎた（歪み -33・ポンプ -40.6・クリーン -53.4・ピアノ -45dB、和音の低中域がベースより -8.7dB）→ ロックの壁になるよう上げる
+MIXDB = {"指弾き": -4.5, "ピアノ": 3.0, "ギター（クリーン）": 5.0, "ギター（見本": 0.0, "リードギター": 1.5, "主役": 1.5, "ポンプ": 4.0, "しゃくる": 1.5, "声のかけら": 0.0,
          "低い支え": -3.0, "FX: 白い": 0.5, "FX: 光": 0.0}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "ポンプ"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0

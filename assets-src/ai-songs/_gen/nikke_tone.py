@@ -26,10 +26,13 @@ def bass(S):
     return S.track("指弾きのベース", "bass", **{**rock_bass_spec(0.2), "ampDrive": 0.15})
 
 GT_SAMPLE = {1: "jpop-rock-drive", 3: "melodic-punk", 11: "electro-rock"}   # ギターの音の見本（tools/vt3/guitar_tone_gallery.py の番号）
+# 見本の番号ごとの設定（guitarTone のもの＝録音のギター emily を通す。28〜＝作曲ソフトの内蔵アンプ＝録音のギターなし。曲の js の diGuitar は GT_DI[番号] のときだけ書く）
+GT_SPEC = {**{k: {"guitarTone": v, "ampGate": 0.5} for k, v in GT_SAMPLE.items()}, 28: {"amp": "overdrive"}}
+GT_DI = {1: True, 3: True, 11: True, 28: False}
 def guitars(S, vol=0.075, sample=None, gainDb=-11, drive=None, fx=None):
     """sample=None: 辞書のクリーン（crystal）。sample=3/11: 見本の歪み（distGuitar・録音のギター emily を通す。曲の js に diGuitar="emily" を書くこと）"""
     if sample:
-        T = lambda v, pn: {"volume": v * 0.8, "pan": pn, "guitarTone": GT_SAMPLE[sample], "ampGate": 0.5, "chorus": 0, "humanPitch": 0, "noScoop": True, "gainDb": gainDb,
+        T = lambda v, pn: {"volume": v * 0.8, "pan": pn, **GT_SPEC[sample], "chorus": 0, "humanPitch": 0, "noScoop": True, "gainDb": gainDb,
                              **({"ampDrive": drive} if drive is not None else {}), **({"fx": fx} if fx is not None else {})}   # fx を書くと見本の fx と入れかわる（見本の EQ も書くこと）
         # 見本の音は左右のダブル（double）を持つので、左右とも真ん中に置き、広がりはダブルにまかせる（左右に振ると 15 チャンネルをこえる）
         GL = [S.track(f"Lギター（見本{sample}）{i + 1}弦め", "distGuitar", **T(vol, 0.0)) for i in range(6)]
@@ -57,7 +60,7 @@ def pad(S, lp=4200):
 #   ・スライド: 和音の音へ下から2〜3半音すべりこむ。ビブラートは使わない（人間「ゴムが伸びている音」は嫌い）。高い所は少し低め（〜E5）
 CUT = ("D-x-X--uD-x-X--u", "D-xuX-xuD-x-X-Du")
 def tech_lead(S, sample, gainDb=-9, drive=None, fx=None, vol=0.085, pan=0.0):   # 真ん中（左右のギターと同じ置き方にして、15 チャンネルをこえないように）
-    return S.track(f"リードギター（見本{sample}・チョーキングとスライド）", "distGuitar", volume=vol, pan=pan, guitarTone=GT_SAMPLE[sample], ampGate=0.5, chorus=0, humanPitch=0,
+    return S.track(f"リードギター（見本{sample}・チョーキングとスライド）", "distGuitar", volume=vol, pan=pan, **GT_SPEC[sample], chorus=0, humanPitch=0,
                    noScoop=True, gainDb=gainDb, **({"ampDrive": drive} if drive is not None else {}), **({"fx": fx} if fx is not None else {}))
 def lick(S, b, scale_pcs, k, voice_fn, nm_fn, lo=62, hi=76):
     """1小節のリードギターのフレーズ（スライドで入り、のばす音をチョーキングで上げたまま止める）。k で形を変える"""
