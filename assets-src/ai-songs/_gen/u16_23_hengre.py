@@ -16,6 +16,7 @@ import os as _os, sys as _sys, random as _rnd, re as _re
 import nikke_tone as NT
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
 PREVIEW = _os.environ.get("PREVIEW", "")
+ALT = _os.environ.get("ALT") == "1"      # v5（2026-12-15 人間「辞書を主体にオルタナティブロックな感じにしてみて欲しい」）: 静かな A と、歪んだギターで爆発するサビの差（オルタナの「静→轟」）
 
 S = Song("99", "u16-23-hengre", "パンくずの星座（仮）", "Constellation of Crumbs", 106, 4, "G", "minor", "眠れない辞書の曲調の歌もの（106・ト短調・4つの和音を回す）")
 NT.setup(S)
@@ -121,6 +122,18 @@ PAD = NT.pad(S)
 BASS = NT.bass(S)
 GL, GR = NT.guitars(S)
 SL, SR = G2.Strummer(GL, S, 2231), G2.Strummer(GR, S, 2232)
+if ALT:                                                                            # 歪んだギター（見本3・メロディックパンクの歪み。ラピで使った音作り）を左右に。A は辞書のクリーンのまま
+    GT3_FX = [{"type": "eq", "low": 0, "mid": -2.5, "midHz": 300, "high": 0}, {"type": "eq", "low": 0, "mid": 1.5, "midHz": 1000, "high": -1.5},
+              {"type": "peq", "freq": 3200, "gain": -2.5, "q": 1.4}, {"type": "hshelf", "freq": 5500, "gain": -3}, {"type": "filter", "kind": "lowpass", "freq": 6500, "q": 0.6}]
+    DGL, DGR = NT.guitars(S, sample=3, gainDb=-9, drive=0.22, fx=GT3_FX)
+    DL, DR_ = G2.Strummer(DGL, S, 2235), G2.Strummer(DGR, S, 2236)
+def dist(b, pl, pr):
+    if not ALT: return
+    c = simple(S.chords[b]); shp = G2.low_shape(c, with_third=False)            # パワーコード（3度なし）で太く
+    if pl: DL.bar(b, pl, shp, feel=16)                                          # 8分の全部ダウン（16分の格子で表の音だけ）
+    if pr: DR_.bar(b, pr, shp, feel=16)
+ST_ROCK = ("D-D-D-D-D-D-D-D-", "D-D-D-D-D-D-D-Du")
+BROCK = (("x-x-x-x-x-x-x-x-", "0 0 0 0 0 0 0 0"), ("x-x-x-x-x-x-x-x-", "0 0 0 0 4 4 2 2"))
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.018, pan=0, reverb=0.3)
 SPACE = lambda mix, size: [{"type": "filter", "kind": "highpass", "freq": 140, "q": 0.6}, {"type": "plate", "mix": mix, "size": size, "tone": -0.2, "predelay": 25, "lowcut": 300}, {"type": "widen", "mix": 0.8}]
 HK = S.track("曲の顔: 芯のあるシンセのフック", "lead", patch="kfbCoreReso", volume=0.075, pan=0.0, reverb=0.4, fx=SPACE(0.4, 3.0))
@@ -212,7 +225,8 @@ for b in range(S.nb):
         hook(b, i); held(PAD, b, 62, "?:4") if i >= 2 else None
         if i == 3: RIS.bar(b, "G4:4")
     elif n in ("キッカー", "キッカー2"):                         # 全員で4小節（フックを1オクターブ下でも重ね、3つ割りでかき鳴らす）
-        hook(b, i, low=True); hk_chords(b); strum(b, ST_DOT[i % 2], ST_8[i % 2]); bline(b, *BCH[i % 2]); kl(b, "dot"); held(PAD, b, 64, "?:4")
+        hook(b, i, low=True); hk_chords(b); strum(b, ST_DOT[i % 2], ST_8[i % 2]); bline(b, *(BROCK if ALT else BCH)[i % 2]); kl(b, "dot"); held(PAD, b, 64, "?:4")
+        dist(b, ST_ROCK[i % 2], ST_ROCK[(i + 1) % 2])
         put_bar(D, b, KICK_BAR[i])
     elif n in ("A1", "A2"):                                 # 引いて近い: 分散和音・ベースはまばら。光の粒がぽつぽつ
         SR.arp(b, ARP[i % 3], sh_open(b)); bline(b, *BA[i % 2]); kl(b, "long" if n == "A1" and i < 8 else "half")
@@ -224,8 +238,10 @@ for b in range(S.nb):
         strum(b, ST_SP[i % 2] if i < 4 else ST_8[i % 2], ST_8[(i + 1) % 2] if i >= 4 else None); bline(b, *BB[i % 2]); kl(b, "half"); held(PAD, b, 64, "?:4")
         if i == L - 2: RIS.bar(b, "G4:8")
         ep(b, "push")
+        if i >= 4: dist(b, "D-------D-------", "D-------D---D---")             # B の後半: 歪みがのばしで入ってためる
     elif n in ("サビ1", "サビ2", "ラスサビ"):                    # 重く広い（キッカーと同じ強さ）。ラスサビの後半はフックが歌のうしろで鳴る
-        strum(b, ST_8[i % 2], ST_8[(i + 1) % 2]); bline(b, *BCH[i % 2]); kl(b, "half"); held(PAD, b, 66, "?:4"); held(KR, b, 67, "R:0.5 ?:1, R:0.5 ?:2,")
+        strum(b, ST_8[i % 2], ST_8[(i + 1) % 2]); bline(b, *(BROCK if ALT else BCH)[i % 2]); kl(b, "half"); held(PAD, b, 66, "?:4"); held(KR, b, 67, "R:0.5 ?:1, R:0.5 ?:2,")
+        dist(b, ST_ROCK[i % 2], ST_ROCK[(i + 1) % 2])                           # サビ: 歪んだギターの8分で爆発（辞書のクリーンは上で鳴りつづける）
         if i == 0: put_bar(D, b, crash(DR[n][0]))
         if n == "ラスサビ" and i >= 8: hook(b, i); hk_chords(b)
         ep(b, "push")
@@ -243,10 +259,11 @@ for b in range(S.nb):
                            dict(k="X...X...X...X...", s="..X...X...X...X.", h="x.x.x.x.x.x.x.x.", t=NO, c=NO), dict(k="X...X...X...X...", s="X.X.X.X.X.X.X.X.", h=NO, t=NO, c=NO),
                            dict(k="X...X...X...X...", s="XXXXXXXXXXXXXXXX", h=NO, t=NO, c=NO), dict(k="X...............", s="X.X.X.X.X.X.X.XX", h=NO, t="........1.2.3.4.", c=NO)][j])
             if j == 6: RIS.bar(b, "G4:8")
+            if j >= 4: dist(b, ST_ROCK[j % 2], ST_ROCK[(j + 1) % 2] if j >= 6 else None)
     elif n == "終わり":                                     # 前奏の音に戻り、短く止める（フェードアウトしない）
         if i < 3: hook(b, i); held(PAD, b, 62, "?:4")
         else: HK.bar(b, LAST); HKL.bar(b, down(LAST)); held(HKP, b, 55, "?:3 R:1")
-for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
+for _st in (SL, SR) + ((DL, DR_) if ALT else ()): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.desc = ("仮: 眠れない辞書の曲調の NIKKE の曲の13曲め（ヘンゼル＆グレーテル）。106・ト短調・4つの和音（Gm9 E♭maj7 Cm9 D7）を最後まで回す。"
           "辞書の音色に、根本から作った芯のあるシンセ（空間系の FX）を曲の顔に。前奏はフックだけ → 全員で4小節 → 引いた A → 重いサビ。ブリッジで落として登り、最後のサビが最大。"
           "A は左右に分けて交互に歌う（黒＝左・白＝右）。終わりは前奏の音に戻って短く止める。自作")
@@ -266,7 +283,7 @@ def _vel_safe(st, js):
                 if t.startswith("R") or "%" in t: out.append(t); continue
                 out.append(f"{t}%{want[k]}"); k += 1
             p_["notes"] = " ".join(out)
-for _st in (SL, SR): _vel_safe(_st, js)
+for _st in (SL, SR) + ((DL, DR_) if ALT else ()): _vel_safe(_st, js)
 save(path, js)
 FG = {"前奏": 2.6, "キッカー": 1.8, "A1": 2.4, "B1": 2.1, "サビ1": 1.8, "キッカー2": 1.85, "A2": 2.2, "B2": 2.1, "サビ2": 1.85, "ブリッジ": 2.4, "ラスサビ": 1.9, "終わり": 2.4}
 FG = {k: v for k, v in FG.items() if k in CH}
@@ -289,6 +306,7 @@ if SC[0] == "前奏":
         p_["barGain"] = g[:S.nb]
     save(path, js)
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
+if ALT: js["diGuitar"] = "emily"
 MIXDB = {"エレピ": 1.0, "指弾き": -4.0, "ピアノ": 0.0, "ギター": -1.5, "主役": 3.0, "うしろ": -1.0, "上がっていく": -0.4, "曲の顔": 5.0, "芯のあるシンセの和音": 0.0, "FX: 落とした": 0.0}
 if VOCAL:
     for _k in ("ギター", "ピアノ", "うしろ", "芯のあるシンセの和音"): MIXDB[_k] = MIXDB.get(_k, 0) - 1.0
