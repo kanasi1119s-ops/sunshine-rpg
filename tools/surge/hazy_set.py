@@ -1,69 +1,79 @@
 # 2つで1組の音源を数式で作り、作曲ソフトの音源にする（2026-12-15）
 #   kfbHazySinePluck（番号 274）: ぼやけたサインのプラック
 #   kfbVelocityFallPad（番号 275）: 音程が落ちるパッド
-#   人間が「学習ページ」のチャットで作らせた2つの音（「これセットで使うようにして」）を、こちらの作曲ソフトにも入れる。
-#   2026-12-15 人間が試聴の録音2本（空間FXあり）を「音源素材」として渡した。録音そのものは使わず、同じ作り方（下）で一から合成し、
-#   録音とくらべて音の明るさ・消え方・落ち方をそろえた。番号はあちらと同じ 274・275。
-#   プラック: サイン波＋1オクターブ下のサイン波。左右に少しずらした2本。弾いた瞬間に立ち上がり、0.35秒ほどで消える。0.19秒ごとに音程がゆっくり揺れる。
-#   パッド: 弾くと7半音上から始まり、1秒かけて本来の高さまで落ちる。柔らかいサイン系の音を4本重ね、押している間は伸び続ける（ループ）。
-#   使い方: python3 tools/surge/hazy_set.py [--demo-only]   → assets-src/soundfont/extra/kfb-hazy-sine-pluck.sf3・kfb-velocity-fall-pad.sf3・見本 /tmp/kfbm/demo/
+#   人間が「学習ページ」のチャットで作らせた2つの音（「つめて」で詰めた版。「これセットで使うようにして」）を、こちらの作曲ソフトにも入れる。
+#   2026-12-15 人間が、その音の録音2本（空間FXあり）を渡し「録音と同じ音になるよう作り直す」を選んだ。
+#   あちらのチャットの作り方（詰めた版の数値）をそのまま写し、渡された録音と測りくらべて合わせる。番号もあちらと同じ 274・275。
+#   プラック: サイン＋控えめな1オクターブ下のサイン・2本のユニゾン（±10セント・左右に少し広げる）・短く減ったあとに長い余韻が残る・
+#             0.186秒ごとに新しい値へなめらかに移るゆっくりした音程のゆれ・鳴らした直後に少し高く、1秒かけて落ち着く
+#   パッド: 押している間は音程がまっすぐ。離したときに約0.3秒で落ちる。落ち幅は強さで変わる（強さ0で約2.5半音・127で1オクターブ。
+#           音源の設定でやる: sfz-to-sf3.mjs の --fall）。7本ユニゾンのやわらかいサイン系。重ねた音どうしの打ち消し（音が痩せる）はならす
+#   使い方: python3 tools/surge/hazy_set.py [--demo-only]   → assets-src/soundfont/extra/kfb-hazy-sine-pluck.sf3・kfb-velocity-fall-pad.sf3
 #   曲の台本では hazy_lib.hazy_set(S) で、2つを空間系の FX（残響＋広がり）と一緒に作る（片方だけ・FX なしでは使わない）。
 import os, sys, subprocess
 import numpy as np, soundfile as sf
+from scipy.ndimage import uniform_filter1d
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sample as SM
 
-SR = 44100; ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-WORK = "/tmp/kfbm/hazy"; os.makedirs(WORK, exist_ok=True); os.makedirs("/tmp/kfbm/demo", exist_ok=True)
-hz = lambda m: 440.0 * 2 ** ((m - 69) / 12)
+SR = 44100; ROOT = SM.ROOT; WORK = "/tmp/kfbm/hazy"; os.makedirs(WORK, exist_ok=True)
+rng = np.random.default_rng(1215)
+def hz(m): return 440.0 * 2 ** ((m - 69) / 12)
+def smooth_rand(n, step_s, depth):
+    """一定の間かくで新しい値を選び、サインの形でなめらかにつなぐゆれ（RAND・Sine Interpolate）"""
+    k = int(step_s * SR); pts = rng.uniform(-1, 1, n // k + 3) * depth; i = np.arange(n); j, f = np.divmod(i, k)
+    w = 0.5 - 0.5 * np.cos(np.pi * f / k); return pts[j] * (1 - w) + pts[j + 1] * w
+def osc(freq_curve, detune_c, phase=0.0, harm=None):
+    ph = 2 * np.pi * np.cumsum(freq_curve * 2 ** (detune_c / 1200)) / SR + phase
+    y = np.sin(ph)
+    if harm: y = y + sum(a * np.sin(h * ph) for h, a in harm)
+    return y
 
-def pluck(m, sec=1.4):
-    n = int(sec * SR); t = np.arange(n) / SR; f = hz(m)
-    wob = 1 + (2 ** (8 / 1200) - 1) * np.sin(2 * np.pi * t / 0.19 * 0.5) * np.minimum(1, t / 0.08)   # 0.19秒ごとの山と谷で、ゆっくり揺れる（±8セント）
-    env = np.minimum(1, t / 0.0025) * np.exp(-t / 0.115)                                             # 0.35秒で約 -26dB
-    out = []
-    for det, dl in ((-7, 0), (7, 0.004)):                                                           # 左右に少しずらした2本
-        fr = f * 2 ** (det / 1200) * wob; ph = 2 * np.pi * np.cumsum(fr) / SR
-        y = np.sin(ph) + 0.42 * np.sin(ph * 0.5) + 0.06 * np.sin(ph * 2) * np.exp(-t / 0.05)      # 体＋1オクターブ下＋ほんの少しの頭の明るさ
-        y = y * env; k = int(dl * SR); y = np.concatenate([np.zeros(k), y[:n - k]]); out.append(y)
-    st = np.stack(out, 1); return st / np.abs(st).max() * 0.8
+PL = dict(drift=7.0, settle=14.0, sub=0.32, tau=0.22, tail=0.28, tail_tau=0.9)   # 詰めた版の数値（録音の音を測って: 短い減衰のあと長い余韻・下のオクターブは控えめ）
+def pluck(m, dur=2.4):
+    n = int(dur * SR); t = np.arange(n) / SR
+    drift = smooth_rand(n, 0.186, PL["drift"]) + PL["settle"] * np.exp(-t / 0.35)
+    f = hz(m) * 2 ** (drift / 1200); L = np.zeros(n); R = np.zeros(n)
+    for det, pan in ((-10, 0.25), (10, 0.75)):
+        a = osc(f, det, rng.uniform(0, 6.28)) + PL["sub"] * osc(f / 2, -det * 0.6, rng.uniform(0, 6.28))
+        L += a * (1 - pan); R += a * pan
+    env = np.minimum(1, t / 0.002) * (np.where(t < 0.02, 1.0, np.exp(-(t - 0.02) / PL["tau"])) * (1 - PL["tail"]) + PL["tail"] * np.exp(-t / PL["tail_tau"]))
+    y = np.stack([L, R], 1) * env[:, None]; y = y / (np.abs(y).max() + 1e-9); y = np.tanh(y * 0.7) / 0.7       # ほんの少しあたたかく（倍音はわずか）
+    fade = int(0.05 * SR); y[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    return y
 
-LOOP = (2.0, 4.0)                                                                                     # 伸ばす所（2秒）。音の高さを 0.5Hz 刻みにそろえ、ループのつなぎ目で切れないようにする
-def fallpad(m, sec=4.2):
-    n = int(sec * SR); t = np.arange(n) / SR; f_true = hz(m)
-    f = round(f_true * 2) / 2; cents = 1200 * np.log2(f_true / f)                                    # 刻みに丸めたずれは、音源の tune で直す
-    fall = 7 * np.exp(-t / 0.28) * (t < 1.0) + 7 * np.exp(-1 / 0.28) * np.clip(1 - (t - 1) / 0.05, 0, 1) * (t >= 1.0)   # 7半音上 → 1秒でもとの高さへ
-    env = np.minimum(1, t / 0.12) ** 1.5
-    layers = ((0.0, 1.0, 1), (0.5, 0.9, 1), (-0.5, 0.15, 2), (0.0, 0.12, 0.5))                         # （ずらし Hz, 大きさ, 倍音）: 2本の体・1オクターブ上・1オクターブ下
+def pad(m, dur=5.0):
+    n = int(dur * SR); t = np.arange(n) / SR
+    f = hz(m) * 2 ** (smooth_rand(n, 0.5, 4.0) / 1200)                # 音程は鳴らしている間はまっすぐ。落ちるのは離したとき（音源の設定）
     L = np.zeros(n); R = np.zeros(n)
-    for j, (dhz, a, mult) in enumerate(layers):
-        fr = (f * mult + dhz) * 2 ** (fall / 12); ph = 2 * np.pi * np.cumsum(fr) / SR + j * 1.1
-        y = (np.sin(ph) + 0.08 * np.sin(3 * ph)) * a                                                  # 柔らかい三角寄りのサイン
-        pan = (-0.5, 0.5, -0.25, 0.25)[j]; L += y * (1 - pan) / 2 * 2; R += y * (1 + pan) / 2 * 2
-    st = np.stack([L, R], 1) * env[:, None]; return st / np.abs(st).max() * 0.7, cents
+    for det, pan in ((-15, 0.05), (-10, 0.2), (-4, 0.38), (0, 0.5), (4, 0.62), (10, 0.8), (15, 0.95)):     # 7本ユニゾン
+        a = osc(f, det, rng.uniform(0, 6.28), harm=[(2, 0.12), (3, 0.05)])
+        L += a * (1 - pan); R += a * pan
+    for ch in (L, R):                                                  # うなりで音量が上下しすぎないよう、なめらかな音量（80ms）でならす
+        lv = np.sqrt(uniform_filter1d(ch ** 2, int(0.08 * SR)) + 1e-9); ch *= (np.sqrt((ch ** 2).mean()) / lv) ** 0.85
+    env = np.minimum(1, t / 0.06) * (0.75 + 0.25 * np.exp(-t / 0.5))
+    return np.stack([L, R], 1) * env[:, None] * 0.5
 
-KEYS = list(range(36, 97, 3))                                                                         # C2〜C7 を3半音ごと
+def build(name, fn, sustain, keys):
+    d = os.path.join(WORK, name); os.makedirs(d, exist_ok=True); lines = []
+    for k in keys:
+        x = fn(k)
+        if sustain:
+            ls, le, c = SM.find_loop(x, int(2.0 * SR), int(4.6 * SR), int(1.2 * SR)); x = SM.crossfade_loop(x, ls, le, int(0.12 * SR)); x = x[:le + 2205]; loop = (ls, le)
+        else: loop = None
+        x = x / (np.abs(x).max() + 1e-12) * 0.8
+        f = f"{name}_{k}.wav"; sf.write(os.path.join(d, f), x.astype(np.float32), SR, subtype="FLOAT")
+        lo = 0 if k == keys[0] else k - 1; hi = 127 if k == keys[-1] else k + 1
+        lines.append(f"<region> sample={f} pitch_keycenter={k} lokey={lo} hikey={hi}" + (f" loop_mode=loop_continuous loop_start={loop[0]} loop_end={loop[1]}" if loop else ""))
+    return d, lines
 
-def main(demo_only=False):
-    pl, pd = [], []
-    for k in KEYS:
-        a = pluck(k); fa = f"pluck_{k}.wav"; sf.write(os.path.join(WORK, fa), a.astype(np.float32), SR, subtype="FLOAT")
-        lo, hi = (0 if k == KEYS[0] else k - 1), (127 if k == KEYS[-1] else k + 1)
-        pl.append(f"<region> sample={fa} pitch_keycenter={k} lokey={lo} hikey={hi}")
-        b, c = fallpad(k); fb = f"pad_{k}.wav"; sf.write(os.path.join(WORK, fb), b.astype(np.float32), SR, subtype="FLOAT")
-        pd.append(f"<region> sample={fb} pitch_keycenter={k} lokey={lo} hikey={hi} tune={c:.2f} loop_mode=loop_continuous loop_start={int(LOOP[0] * SR)} loop_end={int(LOOP[1] * SR)}")
-    # 見本: プラックは16分の分散和音、パッドは和音を4拍ずつ（Am7・Fmaj7・C・G の形）
-    bpm = 100; q = 60 / bpm; prog = [(57, 60, 64, 67), (53, 57, 60, 64), (48, 52, 55, 60), (55, 59, 62, 67)]
-    tot = int((len(prog) * 4 * q + 3) * SR); dp = np.zeros((tot, 2)); dd = np.zeros((tot, 2))
-    for ci, ch in enumerate(prog):
-        for s in range(16):
-            mm = ch[(0, 1, 2, 3, 2, 1)[s % 6]] + 12; x = pluck(mm); i = int((ci * 4 + s / 4) * q * SR); j = min(tot, i + len(x)); dp[i:j] += x[:j - i] * 0.5
-        for mm in ch:
-            x, _ = fallpad(mm); i = int(ci * 4 * q * SR); ln = int(4 * q * SR); x = x[:ln] * np.minimum(1, (ln - np.arange(ln)) / (0.15 * SR))[:, None]; dd[i:i + ln] += x * 0.3
-    sf.write("/tmp/kfbm/demo/hazy-sine-pluck.wav", dp / np.abs(dp).max() * 0.8, SR); sf.write("/tmp/kfbm/demo/velocity-fall-pad.wav", dd / np.abs(dd).max() * 0.8, SR)
-    if demo_only: return
-    for name, lines, prog_no, secs, extra in (("kfb-hazy-sine-pluck", pl, 274, 1.4, []), ("kfb-velocity-fall-pad", pd, 275, 4.2, ["--loop"])):
-        sfz = os.path.join(WORK, name + ".sfz"); open(sfz, "w").write("\n".join(lines) + "\n")
-        o = subprocess.run(["node", "tools/soundfont/sfz-to-sf3.mjs", sfz, name, "--program", str(prog_no), "--seconds", f"{secs:.2f}", "--rr", "1", "--q", "7",
-                            "--release", "0.25" if prog_no == 274 else "0.9", "--fade", "0.1", "--stereo"] + extra, cwd=ROOT, capture_output=True, text=True)
-        print(name, (o.stdout.strip().splitlines() or [""])[-1], o.stderr.strip()[-300:])
-
-if __name__ == "__main__": main("--demo-only" in sys.argv)
+if __name__ == "__main__":
+    keys = list(range(24, 109, 3))
+    for name, prog, fn, sus in (("hazy-sine-pluck", 274, pluck, False), ("velocity-fall-pad", 275, pad, True)):
+        d, lines = build(name, fn, sus, keys)
+        if "--demo-only" in sys.argv: continue
+        sfz = os.path.join(d, name + ".sfz"); open(sfz, "w").write("\n".join(lines) + "\n")
+        secs = (5.0 if sus else 2.4) + 0.2
+        cmd = ["node", "tools/soundfont/sfz-to-sf3.mjs", sfz, f"kfb-{name}", "--program", str(prog), "--seconds", f"{secs:.2f}", "--rr", "1", "--q", "7",
+               "--release", "1.6" if sus else "2.2", "--fade", "0.05" if sus else "0.3", "--stereo"] + (["--loop", "--fall", "1200", "--fall-min", "250", "--fall-time", "0.28"] if sus else [])
+        o = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True); print(name, (o.stdout.strip().splitlines() or [""])[-1], o.stderr.strip()[-300:])

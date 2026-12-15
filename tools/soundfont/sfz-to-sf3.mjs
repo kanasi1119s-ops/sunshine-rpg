@@ -19,7 +19,7 @@ import fs from "fs";
 import path from "path";
 import { execFileSync } from "child_process";
 import { loadBank, compressBank, timecents, BasicSoundBank, GeneratorTypes, emptyPresetFrom, SR } from "./lib.mjs";
-import { BasicSample, SampleTypes } from "spessasynth_core";
+import { BasicSample, SampleTypes, Modulator, ModulatorSource } from "spessasynth_core";
 
 const args = process.argv.slice(2);
 const flags = new Set(["--stereo", "--loop"]);
@@ -36,6 +36,11 @@ const KEEP_LOOP = args.includes("--loop");
 const FADE = Number(opt("--fade", 0.6));
 const RELEASE = Number(opt("--release", 0.5));
 const GAIN = Number(opt("--gain", 0));
+// --fall 1200 --fall-min 250 --fall-time 0.28: 離したときに音程が落ちる（強さ0で --fall-min セント、強さ127で --fall セント・--fall-time 秒かけて）。
+//   押している間は「モジュレーションの包絡（ピーク）× 音程」で上がった分を fineTune で打ち消し、離すと包絡が0へ戻る分だけ下がる（2026-12-15 kfbVelocityFallPad）。
+const FALL = Number(opt("--fall", 0));
+const FALL_MIN = Number(opt("--fall-min", 0));
+const FALL_TIME = Number(opt("--fall-time", 0.3));
 const SHIFT = Number(opt("--shift", 0)); // 半音。キー範囲と根音キーを一緒にずらす（ベースのように SFZ が「1オクターブ上の記譜」で書いてあるとき --shift -12）
 const ONLY = opt("--only") ? new RegExp(opt("--only"), "i") : null;
 const EXCLUDE = opt("--exclude") ? new RegExp(opt("--exclude"), "i") : null;
@@ -182,6 +187,19 @@ const setupZone = (z, cell, looped) => {
   z.setGenerator(GeneratorTypes.releaseVolEnv, timecents(RELEASE));
   z.setGenerator(GeneratorTypes.overridingRootKey, cell.center);
   if (looped) z.setGenerator(GeneratorTypes.sampleModes, 1);
+  if (FALL) {
+    z.setGenerator(GeneratorTypes.attackModEnv, timecents(0.001));
+    z.setGenerator(GeneratorTypes.holdModEnv, timecents(0.001));
+    z.setGenerator(GeneratorTypes.decayModEnv, timecents(1));
+    z.setGenerator(GeneratorTypes.sustainModEnv, 0);          // 押している間はピークのまま
+    z.setGenerator(GeneratorTypes.releaseModEnv, timecents(FALL_TIME));
+    z.setGenerator(GeneratorTypes.modEnvToPitch, FALL_MIN);
+    z.setGenerator(GeneratorTypes.fineTune, -FALL_MIN);
+    const vel = () => new ModulatorSource(2, 0, false, false, false);   // 強さ（0〜1・正・直線）
+    const d = FALL - FALL_MIN;
+    if (d) z.addModulators(new Modulator(vel(), new ModulatorSource(), GeneratorTypes.modEnvToPitch, d, 0),
+                           new Modulator(vel(), new ModulatorSource(), GeneratorTypes.fineTune, -d, 0));
+  }
 };
 const lows = [...cells.values()].reduce((a, c) => Math.min(a, c.lo), 127);
 const highs = [...cells.values()].reduce((a, c) => Math.max(a, c.hi), 0);
