@@ -147,6 +147,7 @@ DGL, DGR = NT.guitars(S, sample=3, gainDb=-9, drive=0.22, fx=GT3_FX)
 DL, DR_ = G2.Strummer(DGL, S, 2245), G2.Strummer(DGR, S, 2246)
 SPACE = lambda mix, size, hp=140: [{"type": "filter", "kind": "highpass", "freq": hp, "q": 0.6}, {"type": "plate", "mix": mix, "size": size, "tone": -0.2, "predelay": 30, "lowcut": 400}, {"type": "widen", "mix": 0.8}]
 BEL = S.track("チャイムの鐘（シンセの鐘）", "keys", patch="kfbProMallet", volume=0.05, pan=0.1, reverb=0.45, fx=SPACE(0.45, 3.4, 300) + [{"type": "hshelf", "freq": 6500, "gain": -3}])
+BEL0 = S.track("チャイムの鐘（前奏の3回）", "keys", patch="kfbProMallet", volume=0.13, pan=0.0, reverb=0.5, fx=SPACE(0.5, 3.8, 250) + [{"type": "hshelf", "freq": 6500, "gain": -3}])
 RIS = S.track("効果音（上がっていく音）", "pad", patch="fxRiser", volume=0.018, pan=0, reverb=0.3)
 def simple(ch):
     m = _re.match(r"([A-G][b#]?)(.*)", ch.split("/")[0]); r, rest = m[1], m[2]
@@ -209,7 +210,8 @@ for b in range(S.nb):
         LEAD.bar(b, phrase(ln, MODE[kd]))
     if n in DR: put_bar(D, b, DR[n][i])
     if n == "前奏":                                         # 鐘が3回 → 辞書のアルペジオが鐘の音から → スネアのロールで、ベースとドラム
-        if i < 2: BEL.bar(b, ["F5:2%115 F5:2%95", "F5:2%110 R:2"][i])
+        if i < 2:                                           # v2: 鐘だけだと前奏の最初が -15dB・すき間に「サー」→ 大きい鐘（前奏用）と、低い広がり・ピアノの低い音を下に敷く
+            BEL0.bar(b, ["F5:2%115 F5:2%100", "F5:2%110 C5:2%90"][i]); held(PAD, b, 57, "?:4"); KL.bar(b, "F2:4")
         elif i < 4: bell(b, i); SR.arp(b, ARP[i % 3], sh_open(b)); held(PAD, b, 62, "?:4") if i == 3 else None
         else:
             j = i - 4; bell(b, j); SR.arp(b, ARP[j % 3], sh_open(b)); SL.arp(b, ARP[(j + 1) % 3], sh_open(b)); held(PAD, b, 64, "?:4"); bline(b, *BA[j % 2]); kl(b, "half")
@@ -291,7 +293,7 @@ js = load(path)                                                                 
 if SC[0] == "前奏":
     for p_ in js["parts"]:
         g = list(p_.get("barGain", [1] * S.nb)) + [1] * S.nb
-        for k, f in enumerate((2.0, 2.0, 1.6, 1.4)): g[k] = round(g[k] * f, 4)
+        for k, f in enumerate((2.0, 2.0, 1.7, 1.5)): g[k] = round(g[k] * f, 4)
         p_["barGain"] = g[:S.nb]
     save(path, js)
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0; js["diGuitar"] = "emily"
