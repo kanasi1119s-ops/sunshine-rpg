@@ -110,6 +110,10 @@ LEAD = S.track("主役 Kawaii のリード", "lead", patch=LEADP, volume=0.1, pa
                fx=[{"type": "filter", "kind": "highpass", "freq": 250, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 5200, "q": 0.5},
                    {"type": "hshelf", "freq": 6000, "gain": -3}, {"type": "peq", "freq": 3200, "gain": -1.5, "q": 1.4},
                    {"type": "plate", "mix": 0.24, "size": 2.4, "tone": -0.25}, {"type": "widen", "mix": 0.45}])
+# 2026-12-15 人間「南国シンセに空間シンセを入れてください」→ 主役と同じ音を、ゆっくり立ち上がるきらめく広がりの音で重ね、大きな残響と左右の広がりで包む（空間系＝残響と広がり。エコーは使わない）
+LEADSP = S.track("空間シンセ（主役に重ねる・きらめく広がり）", "pad", patch="kfbShimmerPad", volume=0.03, pan=0.0, reverb=0.6,
+                 fx=[{"type": "filter", "kind": "highpass", "freq": 300, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 5200, "q": 0.5},
+                     {"type": "hshelf", "freq": 6000, "gain": -3}, {"type": "plate", "mix": 0.5, "size": 3.6, "tone": -0.3}, {"type": "widen", "mix": 0.9}])
 FB = [S.track(f"Kawaii のポンプする和音{i + 1}", "lead", patch="kfbSupersawWide", volume=0.016, pan=0.0, reverb=0.2, duck=0.62,
               fx=[{"type": "filter", "kind": "highpass", "freq": 220, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": 4600, "q": 0.5},
                   {"type": "hshelf", "freq": 5500, "gain": -3}, {"type": "plate", "mix": 0.22, "size": 2.4, "tone": -0.3}, {"type": "widen", "mix": 0.75}]) for i in range(3)]
@@ -208,7 +212,7 @@ for b in range(S.nb):
     if VOCAL and n in LYR:
         V.bar(b, ln); LY.bar(b, ln, LYR[n][i])
     elif ln != "R:4":
-        LEAD.bar(b, ln)
+        LEAD.bar(b, ln); LEADSP.bar(b, ln)
     if n in ("前奏", "ドロップ1", "ドロップ2"):                  # Kawaii のドロップ: ポンプする和音・声のかけら・低い支え・休符まじりの歪みギター
         held(FB, b, 64, FBR[i % 4]); CHOP.bar(b, CHOPR[i % 4]) if i % 2 == 1 else None; SUB.bar(b, f"{N(bnote(b, 28))}:4")
         strum(b, ST_DROP[i % 2], ST_DROP[(i + 1) % 2]); bline(b, *BDR[i % 2]); SR.arp(b, ARP[i % 3], sh_open(b))
@@ -277,7 +281,7 @@ scene_gain(path, S, {"A1": 0.9, "A2": 0.92, "サビ1": 1.15, "サビ2": 1.18, "�
 js = load(path); drum_center(js); js["human"] = 0.35; js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0
 if NT.GT_DI[GSMP]: js["diGuitar"] = "emily"
 # v3: ミックスダウンで測ると和音の楽器が小さすぎた（歪み -33・ポンプ -40.6・クリーン -53.4・ピアノ -45dB、和音の低中域がベースより -8.7dB）→ ロックの壁になるよう上げる
-MIXDB = {"指弾き": -4.5, "ピアノ": 3.0, "ギター（クリーン）": 5.0, "ギター（見本": 0.0, "リードギター": 1.5, "主役": 14.0,   # v7: surgeTropics はもとの音が小さく、+8dB でも -33.8dB のまま → 音量 0.075→0.1・+14dB。v6: 人間「さっき音埋もれて聞こえなかったんですよ」→ 主役のシンセ -32.6dB（歪みギター -27.3dB より下）だった → 歪みギターより上（-26dB くらい）へ
+MIXDB = {"指弾き": -4.5, "ピアノ": 3.0, "ギター（クリーン）": 5.0, "ギター（見本": 0.0, "リードギター": 1.5, "空間シンセ": 0.0, "主役": 14.0,   # v7: surgeTropics はもとの音が小さく、+8dB でも -33.8dB のまま → 音量 0.075→0.1・+14dB。v6: 人間「さっき音埋もれて聞こえなかったんですよ」→ 主役のシンセ -32.6dB（歪みギター -27.3dB より下）だった → 歪みギターより上（-26dB くらい）へ
           "ポンプ": 4.0, "しゃくる": 1.5, "声のかけら": 0.0,
          "低い支え": -3.0, "FX: 白い": 0.5, "FX: 光": 0.0}
 if VOCAL:
