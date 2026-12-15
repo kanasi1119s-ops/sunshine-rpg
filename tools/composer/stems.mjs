@@ -113,7 +113,19 @@ try {
     const vf = path.join(out, `${name}-stem-vocal.wav`);
     const songFile = path.join(out, `${name}.vocals.json`);
     fs.writeFileSync(songFile, JSON.stringify({ bpm: song.bpm, tempo: song.tempo, beats: song.beats, title: song.title, vocals: song.vocals, vocalLevel: song.vocalLevel, vocalDuck: song.vocalDuck, vocalDouble: song.vocalDouble }));
-    execFileSync("python3", [path.join(ROOT, "tools/singer/sing.py"), "vocalraw", songFile, mixFile, vf], { stdio: "inherit", maxBuffer: 1 << 26 });
+    // 2026-12-15 人間「こういう部分調整する時、時間がかからないようにできないかな？」: 歌が前回と同じ（歌の設定と曲の長さが同じ）なら、
+    //   描いておいた歌を使い回す（歌を描くのが書き出しの半分くらいの時間）。置き場は SUNSHINE_VOCAL_CACHE（既定 /tmp/vp25/vcache）に FLAC で
+    const crypto = await import("node:crypto");
+    const vkey = crypto.createHash("sha1").update(fs.readFileSync(songFile)).update(String(fs.statSync(mixFile).size)).update(process.env.SUNSHINE_VOICEBANKS ?? "").digest("hex").slice(0, 16);
+    const vdir = process.env.SUNSHINE_VOCAL_CACHE ?? "/tmp/vp25/vcache"; fs.mkdirSync(vdir, { recursive: true });
+    const vcache = path.join(vdir, `${vkey}.flac`);
+    if (fs.existsSync(vcache)) {
+      console.error("歌は前回と同じなので、描いておいた歌を使います");
+      execFileSync("ffmpeg", ["-v", "error", "-y", "-i", vcache, "-c:a", "pcm_s24le", vf]);
+    } else {
+      execFileSync("python3", [path.join(ROOT, "tools/singer/sing.py"), "vocalraw", songFile, mixFile, vf], { stdio: "inherit", maxBuffer: 1 << 26 });
+      try { execFileSync("ffmpeg", ["-v", "error", "-y", "-i", vf, "-c:a", "flac", vcache]); } catch { /* 置けなくても書き出しは続ける */ }
+    }
     man.vocal = { wav: vf, song: songFile };
   }
   const manFile = path.join(out, `${name}.stems.json`);
