@@ -164,6 +164,7 @@ def ohat(bar):
     for k in (6, 14): h[k] = "o"
     return {**bar, "h": "".join(h)}
 def kime(b, last=False):                                                     # 全員が同じリズム（ドラム・ベース・ギター2本・ピアノ・パッド）
+    SL.tight = SR.tight = 7                                                  # キメは弦をほぼ同時に（かき鳴らしの幅 12〜28ms → 7ms）
     SL.bar(b, KIME_ST, sh_open(b), feel=16); SR.bar(b, KIME_ST, G2.triad(simple(S.chords[b]), None, top_lo=64, top_hi=76, groups=((2, 3, 4), (3, 4, 5))), feel=16)
     r = bnote(b); BASS.bar(b, grid(KIME_PAT, lambda i: r))
     pos = [k for k, c in enumerate(KIME_PAT) if c == "x"] + [16]
@@ -175,7 +176,7 @@ def kime(b, last=False):                                                     # �
     v = sorted(voice(S.chords[b], 67, len(KR)))
     for j, t in enumerate(KR): t.bar(b, hits(N(v[j])))
     put_bar(D, b, dict(k=KIME_K, s="......X.....X..." if not last else "......X.....XXXX", h=NO, t=NO, c="c..c..c...c.c..."))
-    held(PAD, b, 64, "?:4")
+    held(PAD, b, 64, "?:4"); SL.tight = SR.tight = None
 RIFF_L = ["E6:0.5 G6:0.5 E6:0.25 D6:0.25 C6:0.5 G5:1 A5:0.5 C6:0.5", "D6:0.5 F6:0.5 D6:0.5 Bb5:0.5 G5:2", "A5:0.5 C6:0.5 F6:0.25 E6:0.25 C6:0.5 A5:1 G5:1", "F5:0.5 G5:0.5 C6:0.5 D6:0.5 F6:1 D6:1"]
 SOLO = ["G5:0.5 G5:0.5 G5:0.5 E6:1 D6:0.5 C6:1", "F#5:0.5 A5:0.5 D6:1 C6:0.5 A5:0.5 F#5:1", "A5:0.5 C6:0.5 E6:0.25 F6:0.25 E6:0.5 C6:1 A5:1", "G5:0.75 C6:0.25 E6:1 D6:0.5 C6:0.5 G5:1",
         "Eb6:0.5 C6:0.5 Ab5:0.5 C6:0.5 Eb6:1 F6:1", "F6:0.5 D6:0.5 Bb5:1 C6:0.5 D6:0.5 F6:1", "E6:0.5 G5:0.5 C6:0.5 E6:0.5 G6:2", "F6:1 E6:0.5 D6:0.5 C6:2",
@@ -336,6 +337,16 @@ if VOCAL and not PREVIEW:                                                       
     js["vocals"].append(low); main["reverb"] = 0.32
     print("  声の FX: サビは1オクターブ下の声を重ねる・本線の残響を深く")
     save(path, js)
+# 音をまとめる（2026-12-16 人間「最初の音がまとまってなかった」）。測ったら、キメの所でドラムは ±5ms なのに、ギターは ±53ms・ピアノ ±31ms・ベースは平均 28ms おくれていた。
+#   原因: ギターは弦ごと・ピアノと広がりは和音の音ごとに別のパートで、「人間らしいゆれ」が音ごとに別々にかかり、1つの和音がばらけていた。
+#   → 和音の楽器はゆれのタイミングを 0 に（ギターのかき鳴らしの幅は Strummer が別に付けている）。ベースは立ち上がりが遅いので 22ms 早め、キックに合わせる。
+js = load(path)
+for p_ in js["parts"]:
+    r = p_.get("role", "")
+    if "ギター" in r or r.startswith("ピアノ") or "うしろの広がり" in r: p_["humanTiming"] = 0.0
+    elif "ベース" in r: p_["humanTiming"] = 0.3; p_["pushMs"] = -22; p_["lockToKick"] = True
+    elif p_.get("instrument") in ("kick", "snare", "hihat", "crash", "tom"): p_["humanTiming"] = 0.5      # ドラムのゆれは半分に（強さのゆれはそのまま）
+save(path, js)
 import tone_lib
 tone_lib.apply(path, _os.environ.get("TONE"))
 js = load(path)
