@@ -41,6 +41,9 @@ const GAIN = Number(opt("--gain", 0));
 const FALL = Number(opt("--fall", 0));
 const FALL_MIN = Number(opt("--fall-min", 0));
 const FALL_TIME = Number(opt("--fall-time", 0.3));
+// --vel-atten 480: 強さ→大きさの効き方（センチベル。SoundFont の既定は 960＝強さ 22 と 70 で 20dB の差）。480 なら差が半分（10dB）。
+//   強さで音色が変わる音（段のある音）は、大きさの差を小さくして音色で表情を出す（2026-12-16・kfbLiveLead）。0＝既定のまま
+const VEL_ATTEN = Number(opt("--vel-atten", 0));
 const SHIFT = Number(opt("--shift", 0)); // 半音。キー範囲と根音キーを一緒にずらす（ベースのように SFZ が「1オクターブ上の記譜」で書いてあるとき --shift -12）
 const ONLY = opt("--only") ? new RegExp(opt("--only"), "i") : null;
 const EXCLUDE = opt("--exclude") ? new RegExp(opt("--exclude"), "i") : null;
@@ -176,7 +179,10 @@ const addSmp = (alt, cell) => {
   cache.set(k, res);
   return res;
 };
-const setupZone = (z, cell, looped) => {
+const setupZone = (z, cell, looped, side = 0) => {
+  // 2026-12-16: ステレオの左右のサンプルに、左右の位置（pan）を付ける。付けないと spessasynth は左右とも真ん中で鳴らし、ステレオで作った広がりが消えていた（左右の相関 1.000）
+  if (side) z.setGenerator(GeneratorTypes.pan, side);
+  if (VEL_ATTEN) z.addModulators(new Modulator(ModulatorSource.fromSourceEnum(0x0502), new ModulatorSource(), GeneratorTypes.initialAttenuation, VEL_ATTEN, 0));   // 既定（強さ・逆向き・凹カーブ → 960）と同じ入力なので、既定を置きかえる
   z.setGenerator(GeneratorTypes.attackVolEnv, timecents(0.002));
   z.setGenerator(GeneratorTypes.holdVolEnv, timecents(0.001));
   z.setGenerator(GeneratorTypes.decayVolEnv, timecents(1));
@@ -208,21 +214,21 @@ for (const cell of cells.values()) {
   const keyRange = { min: cell.lo === lows && cell.lo > 28 ? 28 : cell.lo, max: cell.hi === highs && cell.hi < 96 ? 96 : cell.hi };
   if (alts.length === 1) {
     const { smp, looped } = addSmp(alts[0], cell);
-    for (const s of smp) {
+    for (const [si, s] of smp.entries()) {
       const z = inst.createZone(s);
       z.keyRange = keyRange;
       z.velRange = { min: Math.max(cell.lv, 0), max: Math.min(cell.hv, 127) };
-      setupZone(z, cell, looped);
+      setupZone(z, cell, looped, smp.length === 2 ? (si === 0 ? -500 : 500) : 0);
       nZones++;
     }
   } else {
     for (let v = Math.max(cell.lv, 1); v <= Math.min(cell.hv, 127); v++) {
       const { smp, looped } = addSmp(alts[v % alts.length], cell);
-      for (const s of smp) {
+      for (const [si, s] of smp.entries()) {
         const z = inst.createZone(s);
         z.keyRange = keyRange;
         z.velRange = { min: v, max: v };
-        setupZone(z, cell, looped);
+        setupZone(z, cell, looped, smp.length === 2 ? (si === 0 ? -500 : 500) : 0);
         nZones++;
       }
     }

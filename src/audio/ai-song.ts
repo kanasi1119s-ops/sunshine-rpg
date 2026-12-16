@@ -174,6 +174,13 @@ export const SYNTH_PATCHES: Record<string, number> = {
   //   kfbProAirPad＝空気のパッド
   //   kfbProSweep＝上がっていくきらめき（ライザー・2秒）
   kfbProSupersaw: 279, kfbProStab: 280, kfbProWobble: 281, kfbProVowelChord: 282, kfbProChipChord: 283, kfbProSawPluck: 284, kfbProGlassPluck: 285, kfbProTriPluck: 286, kfbProMallet: 287, kfbProCeleste: 288, kfbProXylo: 289, kfbProEP: 290, kfbProSawLead: 291, kfbProSquareLead: 292, kfbProVoxLead: 293, kfbProPwmLead: 294, kfbProSub: 295, kfbProGrowl: 296, kfbProAirPad: 297, kfbProSweep: 298,
+  // 弾き方にこたえるシンセ（2026-12-16・tools/surge/live_lead.py。人間「既存のシンセの音プロみたいに使うの無理に感じる」「曲関係なく新しいシンセを作りましょう」）
+  //   kfbLiveLead＝強さで3段に音色が変わる主役（弱＝暗くやわらかい／中／強＝明るく出だしがはっきり）。段ごとに2通りの録音があり、弾くたびに少しちがう。
+  //     のびている間も、7本のユニゾンの音程と明るさがゆっくり不規則にただよう（ビブラートではない）。胴の響き（850Hz・2.6kHz）は音の高さで動かない。
+  //     使い方（プロのように鳴らすために）: ① noRestrike: true を付ける（「lead」には付点8分・付点4分の打ち直し＝自動のエコーが付く。これがゲームの音に聞こえる）
+  //       ② volume は 0.15、大きさは gainDb で ③ 音ごとに %数字（50＝弱の段・90＝中の段・125＝強の段）か ! , で強弱を書く（段の境は強さ 38・62。dynamics: natural のとき）
+  //   kfbBloomLayer＝うしろに広がる層（9本を左右いっぱいに・ゆっくり立ち上がる・暗め）。kfbLiveLead と同じ旋律を小さく重ねると、芯は真ん中・広がりは左右になる
+  kfbLiveLead: 299, kfbBloomLayer: 300,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）
