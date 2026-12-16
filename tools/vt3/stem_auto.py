@@ -4,19 +4,28 @@
   大きさだけを場面ごとに動かしたい時は、書き出したステムの音にじかに掛ける（ミックスのフェーダーを動かすのと同じ）。
 使い方: python3 tools/vt3/stem_auto.py <曲.stems.json> <計画.json> --bpm 162
   計画: {"ステムの key": [[はじめの小節, おわりの小節（含まない）, dB], …]}。小節は 0 から。[null, null, dB] は曲全体。境目は 40 ミリ秒でなめらかにつなぐ。
-  同じ計画を2回かけないよう、かけたら <曲>.auto-applied.json を置く（もう一度かけるには、ステムを書き出し直す）。"""
+  同じ計画を2回かけないよう、かけたら ステムのフォルダに <計画の名前>.applied を置く（別の名前の計画は、あとから足せる）。
+  計画の値が {"eq": [["hshelf", Hz, dB], ["peak", Hz, Q, dB]], "gain": [[…]]} の形なら、EQ（ステムの音色）もかける。"""
 import json, sys, os
 import numpy as np, soundfile as sf
 a = sys.argv[1:]; sj, pj = a[0], a[1]; bpm = float(a[a.index("--bpm") + 1]); beats = 4
-man = json.load(open(sj)); plan = json.load(open(pj)); d = os.path.dirname(sj); mark = sj.replace(".stems.json", ".auto-applied.json")
+man = json.load(open(sj)); plan = json.load(open(pj)); d = os.path.dirname(sj); mark = os.path.join(d, os.path.basename(pj) + ".applied")          # 計画ごとに印を置く（同じ計画を2回かけない。別の計画は足せる）
 if os.path.exists(mark): print("× もうかけてあります:", mark); sys.exit(1)
 bar = beats * 60 / bpm
-for st in man["stems"]:
+for st in man["stems"] + ([{"key": "vocal", "wav": man["vocal"]["wav"]}] if man.get("vocal") else []):      # 歌のステムは key「vocal」
     key = st["key"]
     if key not in plan: continue
     f = st["wav"]
-    x, sr = sf.read(f, always_2d=True); info = sf.info(f); g = np.zeros(len(x)); fade = int(0.04 * sr)
-    for b0, b1, db in plan[key]:
+    x, sr = sf.read(f, always_2d=True); info = sf.info(f); g = np.zeros(len(x)); fade = int(0.04 * sr); x0 = x
+    spec = plan[key]; eqs = spec.get("eq", []) if isinstance(spec, dict) else []; gains = spec.get("gain", []) if isinstance(spec, dict) else spec
+    for e in eqs:                                                               # RBJ の式（ハイシェルフ・ピーク）
+        kind, f0 = e[0], float(e[1]); q = 0.7 if kind == "hshelf" else float(e[2]); dbv = float(e[-1]); A = 10 ** (dbv / 40); w = 2 * np.pi * f0 / sr; al = np.sin(w) / (2 * q); c = np.cos(w)
+        if kind == "hshelf":
+            sq = 2 * np.sqrt(A) * al; bb = [A * ((A + 1) + (A - 1) * c + sq), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - sq)]; aa = [(A + 1) - (A - 1) * c + sq, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - sq]
+        else: bb = [1 + al * A, -2 * c, 1 - al * A]; aa = [1 + al / A, -2 * c, 1 - al / A]
+        from scipy.signal import lfilter
+        x = lfilter(np.array(bb) / aa[0], np.array(aa) / aa[0], x, axis=0)
+    for b0, b1, db in gains:
         i0 = 0 if b0 is None else int(b0 * bar * sr); i1 = len(x) if b1 is None else min(len(x), int(b1 * bar * sr))
         seg = np.full(i1 - i0, float(db))
         if b0 is not None: seg[:fade] = np.linspace(0, db, min(fade, len(seg)))[:len(seg[:fade])]
@@ -24,5 +33,5 @@ for st in man["stems"]:
         g[i0:i1] += seg
     y = x * (10 ** (g / 20))[:, None]
     sf.write(f, y, sr, subtype=info.subtype, format=info.format)
-    print(f"  {key}: {plan[key]} 山 {np.abs(x).max():.2f} → {np.abs(y).max():.2f}")
+    print(f"  {key}: {json.dumps(plan[key], ensure_ascii=False)} 山 {np.abs(x0).max():.2f} → {np.abs(y).max():.2f}")
 json.dump(plan, open(mark, "w"), ensure_ascii=False)

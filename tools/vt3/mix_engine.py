@@ -34,8 +34,16 @@ DEFAULT = {
     "mix_bus": {"ratio": 2.0, "attack_ms": 30, "release_ms": 200, "target_gr_db": 1.5, "sc_hpf": 100},
 }
 
+ROLES = {}                                                # 設定の "roles": {"ステムの key": "役"} で、役をじかに決められる
+# 自作のシンセ（kfb〜）は全部 楽器 lead で鳴らすので、名前（音色）から役を決める（2026-12-16: サブベースが「主役」あつかいで 140Hz より下を切られ、低音がなくなった）
+PATCH_ROLE = (("sub", "bass"), ("bass", "bass"), ("growl", "bass"), ("pad", "pad"), ("swell", "pad"), ("air", "pad"), ("sticker", "other"), ("fx", "fx"), ("star", "fx"), ("sparkle", "fx"),
+              ("celesta", "keys"), ("bell", "keys"), ("musicbox", "keys"), ("toypiano", "keys"), ("keys", "keys"), ("pluck", "keys"), ("chord", "keys"), ("bend", "keys"), ("stab", "keys"), ("super", "keys"))
 def role(key):
+    if key in ROLES: return ROLES[key]
     k = key.lower()
+    if k.startswith("lead-kfb"):
+        for s_, r in PATCH_ROLE:
+            if s_ in k[8:]: return r
     for r in ("drums", "bass", "vocal", "guitar", "piano", "keys", "pad", "lead", "fx"):
         if k.startswith(r) or k == r: return r
     return "other"
@@ -97,6 +105,7 @@ def compress(x, sr, ratio, att, rel, target_gr, sc=None, sc_hpf=0, log=None, nam
 
 def cmd_stems(a):
     cfg = merge(DEFAULT, json.load(open(a.cfg)) if a.cfg else {})
+    ROLES.update(cfg.get("roles", {}))
     man = json.load(open(a.manifest)); gains = json.loads(a.gains or "{}"); log = []
     stems = {}; sr = None
     for s in man["stems"]:
@@ -168,6 +177,7 @@ def cmd_stems(a):
 
 def cmd_bus(a):
     cfg = merge(DEFAULT, json.load(open(a.cfg)) if a.cfg else {}); log = []
+    ROLES.update(cfg.get("roles", {}))
     x, sr = sf.read(a.wav, dtype="float64", always_2d=True); b = cfg["mix_bus"]
     y = compress(x, sr, b["ratio"], b["attack_ms"], b["release_ms"], b["target_gr_db"], sc_hpf=b["sc_hpf"], log=log, name="全体のバス")
     pk = np.abs(y).max()
