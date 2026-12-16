@@ -1,0 +1,300 @@
+# U17-01「ぬれた導火線」（仮）Wet Fuse — 『チェンソーマン』のレゼを題材にした、オリジナルの歌（名前・作中のせりふ・作中や映画の曲は使わない）。
+#   Kawaii future bass × ロック × ヒップホップ。4分の4・148・ト短調・162小節・約4分23秒。歌は重音テト（クリアが本線・3つ重ね＋声の FX）。
+# 2026-12-17 人間「チェーンソーマンのレゼをkawaiiフューチャーベースロックにヒップホップを混ぜて作りましょう。テトボイスは3重FXで」→ 歌詞と表を見せて「とりあえず、参考を1回作って」。
+#   ★ いまは「参考」（ためし聞き）まで: フック1・A1・ラップ1・サビ1・サビH1 の5場面（54小節・約1分28秒）だけ中身がある。ほかの場面はこれから書く。
+# 物語: 雨・夜のプール・海。水のそばにいる間だけ火がつかない女の子。任務で近づいたはずなのに、うその笑顔の下で胸が鳴る。
+# 形: くじ（tools/vt3/form_dice.py --skeleton 121701 262 148 --min-chorus 3 → 種 121702）。15場面はくじのまま。
+#   始まり＝最後のサビ（別の和音）の旋律を、クリーンのギターで先に聞かせる（雨の中）／終わり＝テンポを落として終わる（最後の言葉を言い切らない）
+#   リズム: 主＝前のめりの8ビート（drive）。ラップとサビ（半分の速さ）は、ヒップホップの半分の速さ（スネアは3拍め・808・細かいハイハット）
+#   旋律の芯: 休みから入って、高い音を1つだけ強く鳴らす ／ 崩し: 6度以上跳んでのばす・いちばん高い音（F5）は曲の中で1回だけ・句の終わりを次の句の頭に食いこませる
+# この曲だけのもの: ①ピンを抜く音「かちっ」（自作）がサビの合図 ②プールの場面は伴奏が水の中にもぐる ③最後の言葉を歌わない
+#   ラップの和音は、ベースが半音ずつ下がる線（ソ→ファ#→ファ→ミ）。サビは、ベースが ミ♭→ファ→ファ#→ソ と上がっていく（火が走る）。
+from kp10_lib import *
+from groove_lib import Groove
+import gtr2_lib as G2
+import nikke_tone as NT
+import os as _os, sys as _sys, re as _re, copy as _copy
+VOCAL = _os.environ.get("VB_VOCAL") == "1"
+PREVIEW = _os.environ.get("PREVIEW", "")
+DONE = ("フック1", "A1", "ラップ1", "サビ1", "サビH1")           # 中身を書き終えた場面
+BPM = 148
+
+S = Song("99", "u17-01-reze-fuse", "ぬれた導火線（仮）", "Wet Fuse", BPM, 4, "G", "minor", "Kawaii future bass × ロック × ヒップホップ（148・ト短調）")
+NT.setup(S)
+KA = Key("G", "minor")
+SB8 = ["Cm9", "Bb/D", "Ebmaj7", "F", "Cm9", "Bb/D", "Am7b5", "D7"]                                  # サビ（別の和音）: ベースが ド→レ→ミ♭→ファ と上がる（打ち上がる）
+CH16 = ["Eb", "Bb/D", "Cm7", "D7sus4", "D7", "Eb", "F", "D7/F#", "Gm", "Gm/F", "Eb", "Bb/D", "Cm7", "Am7b5", "D7", "Gm"]
+CHH = ["Gm9", "Gm9", "Ebmaj7", "D7", "Cm9", "Cm9", "Am7b5", "D7", "Gm9", "Gm9/F", "Ebmaj7", "D7sus4"]
+RAPC = ["Gm", "D7/F#", "Gm7/F", "Em7b5", "Gm", "D7/F#", "Gm7/F", "Em7b5", "Ebmaj7", "D7"]             # ベースが半音ずつ下がる線
+CH = [("フック1", "intro", SB8 + ["Gm", "Gm"]),
+      ("A1", "verse", ["Gm9", "Ebmaj7", "Bb", "F/A", "Gm9", "D7sus4"]),
+      ("ラップ1", "pre", RAPC),
+      ("サビ1", "chorus", CH16),
+      ("サビH1", "chorus", CHH),
+      ("B", "bridge", ["Ebmaj7"] * 8), ("フック2", "drop", SB8), ("ソロ", "drop", SB8), ("A2", "verse", ["Gm9"] * 16), ("ラップ2", "pre", RAPC[:8]),
+      ("サビH2", "chorus", CHH), ("サビ別", "chorus", SB8), ("フック3", "drop", SB8 + SB8[:4]), ("ドロップ", "drop", SB8 + SB8[:4]), ("おわり", "outro", ["Gm9"] * 16)]
+if PREVIEW: CH = [c for c in CH if c[0] in PREVIEW.split(",")]
+assert PREVIEW and all(c[0] in DONE for c in CH), "まだ参考（ためし聞き）の5場面しか書いていない。PREVIEW=フック1,A1,ラップ1,サビ1,サビH1 で作る"
+SC = [c[0] for c in CH]
+for n_, k_, c_ in CH: S.scene(n_, len(c_), k_, c_)
+S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.26; S.plain_scenes = tuple(SC); S.keep_vocal_notes = True
+D = S.drumkit(); LY = Lyrics(S); NO = "." * 16
+GD = Groove("drive")
+
+# ================= 歌（1＝G4。A3〜F5。いちばん高い F5 は「サビ別」で1回だけ） =================
+V = Voice(S, vol=0.17, delay=0.12, bright=0.0, patch="kfbSineLead", low=False)
+SG = Singer(S, KA, V, LY, oct=4); R_ = ("R", "", "")
+class _Flow:
+    """歌詞を、旋律の休み（0.45拍以上）で区切り直して渡す（句が小節をまたぐため）"""
+    def __init__(self, LY): self.LY = LY
+    def flow(self, bars, ml, text, tag=""):
+        ks = [k for p_ in text.split("/") for k in morae(p_)]; out = []; cur = []; k = 0; end = None
+        for b, line in zip(bars, ml):
+            t = b * S.beats
+            for x in line.split():
+                L_ = float(x.split(":")[1])
+                if not x.startswith("R"):
+                    if end is not None and t - end >= 0.45 and cur: out.append("".join(cur)); cur = []
+                    cur.append(ks[k] if k < len(ks) else "あ"); k += 1; end = t + L_
+                t += L_
+        if cur: out.append("".join(cur))
+        assert k == len(ks), (tag, k, len(ks))
+        self.LY.flow(bars, ml, "/".join(out), tag)
+SG.LY = _Flow(LY)
+_sing = SG.sing
+SG.sing = lambda name, rows, start=0: _sing(name, rows, start) if name in SC else None
+# サビ別（最後のサビ）の旋律: 高い音から下りてくる。フック1 では、これを1オクターブ下のクリーンのギターで先に聞かせる
+SBROWS = [("x-x.x-..x-x.x-..", "5 4 3 6 5 4", "さいたさいた"), ("x.x.x.x.x.x.x---", "7 6 5 4 3 4 5", "よぞらいちめん"), ("..x.x.x...x.x.x.", "6 5 4 5 4 3", "きみをまきこ"), ("x.x.x.x.x.x.x---", "2 4 4 5 4 2 1", "むひかりとおと"),
+          ("x-x.x-..x-x.x-..", "5 4 3 4 3 1", "すきもうそも"), ("..x.x.x.x.x.x---", "1 1 3 4 5 5", "ふきとばして"), ("x.x.x.x.x-......", "6 5 4 3 2", "のこるのは"), ("..x.x.x.x.x.x---", "2 2 #7, 2 4 2", "みみなりだけ")]
+SG.sing("A1", [("..x.x.x.x.x.x...", "5, 1 2 3 2 1", "あまやどりの"), ("x.x.x.x.x.x.x---", "3 4 5 5 4 3 1", "しかくいはこで"), ("..x.x.x...x.x.x.", "3 4 5 5 4 3", "きみはへたな"), ("x.x.x.x.x.x.x---", "4 4 5 6 5 4 2", "てじなをみせた"),
+               ("..x.x.x.x.x.x.x.", "1 1 3 4 5 4 3", "くちからはなを"), ("x.x.x...x.x.x---", "4 4 5 5, 5, 4", "ひとつだして")])
+# ラップ: 2〜3つの音で刻む（和音に合わせて音を選ぶ）。8分が中心で、16分は少しだけ。3小節の句 ×3 ＋ 1小節（ピンを抜く）
+SG.sing("ラップ1", [("x.x.xxx.x.x.xxx.", "1 1 1 3 1 1 1 3 3 1", "いつものせきにがいく"), ("x.x.xxx.x.x.xxx.", "2 2 4 2 #7, 2 2 4 2 2", "ろいみずさとうさんば"), ("x.xxxxx.x.x.x...", "1 3 3 3 1 1 3 1 5,", "いまだたりないかお"),
+                    ("x.xxxxx.x.x.x...", "1 1 3 3 1 1 3 1 1", "きょうしつもしらない"), ("x.x.xxx.x.x.xx..", "3 3 1 1 3 4 3 1 1", "きみにおしえてあげ"), ("x..xx.x.x.x.x.x.", "2 #7, 2 4 2 4 5 4", "るうそもまじえて"),
+                    ("x.x.xxx.x.x.xxx.", "3 3 3 4 3 1 3 3 3 4", "わたしのなまえわたし"), ("x.x.xxx.x.x.xxx.", "3 1 1 3 1 1 3 3 4 3", "のえがおぜんぶおぼえ"), ("x.x.x.x.x.x.x-x-", "5 5 4 4 3 3 1 1", "たとおりのかくど"), R_])
+# サビ: 休みから入って、高い音を1つだけ強く（「な」）。5小節の句 ＋ 5小節の句 ＋ 6小節の句。句の終わりの音が、次の小節の頭に食いこむ
+SG.sing("サビ1", [("..x.x.x-x...x.x.", "1 1 5 4 1 1", "つかないつか"), ("x-x...x.x.x.x.x.", "6 5 3 4 5 4 3", "ないひがつかな"), ("x-..x.x.x.x.x...", "1 3 4 5 4 3", "いあめのひは"), ("..x.x.x.x.x.x.x.", "2 2 4 5 4 2 2,", "ただのおんなの"), ("x-----------....", "#7,", "こ"),
+                  ("..x.x.x-x...x.x.", "1 1 5 4 3 4", "ひきぬくはず"), ("x-x.x.x.x.x-....", "6 5 4 5 4 2", "のくびのわを"), ("..x.x.x.x.x.x...", "2 2 #7, 2 4 5", "きみのゆびが"), ("x-x.x.x.x.x-----", "6 5 3 4 3 1", "くすぐるから"), ("............x-x-", "4 5", "ねえ"),
+                  ("x-x.x.x-..x.x.x.", "6 5 4 5 3 4 5", "このままふりや"), ("x---x.x.x-......", "6 5 4 5", "まないで"), ("x.x.x.x.x.x.x.x.", "1 1 3 4 5 4 3 4", "しずくのなかなら"), ("....x.x.x.x.x.x.", "5 6 5 4 3 2", "すきでいられ"), ("x-----------....", "2", "る"), R_])
+# サビ（半分の速さ）: ヒップホップ。ゆったり歌う。おわりの4小節は「つかない」の合いの手
+SG.sing("サビH1", [("x.x.x-..x.x.x.x.", "5 5 4 1 1 3 4", "ばんとはじける"), ("x.x.x.x.x---....", "5 4 3 1 2", "そのまえに"), ("..x.x.x.x.x.x.x.", "1 1 3 4 5 4 3", "もうすこしだけ"), ("x.x.x-.xx.x.x.x.", "2 2 #7, 2 4 5 4 2", "うそをつづけさせ"),
+                   ("x-......x.x.x.x.", "1 3 3 4 5", "てきみがわ"), ("x.x.x-..x.x.x.x.", "5 4 3 1 1 3 4", "らうとよていが"), ("x---x---x-------", "6 5 4", "くるう"), R_,
+                   ("..x.x.x-x.......", "1 1 5 4", "つかない"), ("..x.x.x-x.......", "1 1 6 5", "つかない"), ("x...x...x.x.x.x-", "3 4 5 4 3 1", "ひがつかない"), R_])
+assert not SG.BAD, SG.BAD
+
+# ================= 楽器 =================
+PL = lambda mix, size, hp=160, wide=0.4: [{"type": "filter", "kind": "highpass", "freq": hp, "q": 0.6}, {"type": "plate", "mix": mix, "size": size, "tone": -0.2, "predelay": 25, "lowcut": 350}, {"type": "widen", "mix": wide}]
+NEW = lambda role, patch, gain, pan=0.0, fx=None, **k: S.track(role, "lead", patch=patch, volume=0.15, gainDb=gain, pan=pan, reverb=0.0, noRestrike=True, fx=fx if fx is not None else PL(0.26, 2.6), **k)
+BEND = [NEW(f"曲がって入る和音{i + 1}", "kfbKawaiiBend", 0, (-0.3, 0.3, -0.15, 0.15)[i], PL(0.3, 3.0, 180, 0.5), duck=0.15, humanTiming=0.0) for i in range(4)]
+CHD = [NEW(f"きらきらした広い和音{i + 1}", "kfbKawaiiChord", -2, (0.25, -0.25, 0.1, -0.1)[i], PL(0.26, 2.6, 200, 0.5), duck=0.2, humanTiming=0.0) for i in range(4)]
+PADS = [NEW(f"ベルとパッド{i + 1}", "kfbKawaiiBellPad", -8, (-0.2, 0.2, 0.0)[i], PL(0.32, 3.2, 200, 0.6), humanTiming=0.0) for i in range(3)]
+CEL = NEW("チェレスタ", "kfbKawaiiCelesta", -3, 0.25, PL(0.26, 2.6, 250))
+CHOP = NEW("声の切れはし「な」", "kfbKawaiiChopNa", 3, -0.1, PL(0.3, 2.8, 220))
+STAR = NEW("流れ星", "kfbKawaiiStar", 1, 0.0, PL(0.34, 3.2, 400, 0.6))
+SUB = NEW("サブベース", "kfbKawaiiSub", 0, 0.0, [], humanTiming=0.3)
+B808 = NEW("808（すべるベース）", "kfb808Slide", 2, 0.0, [{"type": "filter", "kind": "lowpass", "freq": 2400, "q": 0.6}], humanTiming=0.2)
+FX = NEW("効果音（雨・ピンを抜く音・火花）", "kfbRainPinFx", 0, 0.0, [{"type": "plate", "mix": 0.1, "size": 1.6, "tone": 0.0, "predelay": 5, "lowcut": 300}], humanTiming=0.0)
+BASS = NT.bass(S)
+GL, GR = NT.guitars(S)                                                              # クリーン（crystal）: 左＝和音・右＝旋律
+SL, SR = G2.Strummer(GL, S, 1701), G2.Strummer(GR, S, 1702)
+GT3_FX = [{"type": "eq", "low": 0, "mid": -2.5, "midHz": 300, "high": 0}, {"type": "eq", "low": 0, "mid": 1.5, "midHz": 1000, "high": -1.5},
+          {"type": "peq", "freq": 3200, "gain": -2.5, "q": 1.4}, {"type": "hshelf", "freq": 5500, "gain": -3}, {"type": "filter", "kind": "lowpass", "freq": 6500, "q": 0.6}]
+DGL, DGR = NT.guitars(S, sample=3, gainDb=-9, drive=0.22, fx=GT3_FX)                # 歪み（見本3）を左右に
+DL, DR_ = G2.Strummer(DGL, S, 1705), G2.Strummer(DGR, S, 1706)
+FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "guitar", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
+FXB = FxBus([FXT("効果音の重ね1（上がる・当たる・低く落ちる・下がる）", 0.05, 0.1, 0.3), FXT("効果音の重ね2（きらめき・逆回し）", 0.04, -0.15, 0.4)])
+VEL = {"X": 110, "x": 72, "o": 46, "R": 100, "r": 66}                                # 強い段・中の段・弱い段（docs/sound/layering-techniques.md「強さの数字と段」）
+RAIN, PIN, FUSE = "C4", "D4", "E4"
+
+
+def vg(pat, pitch_of):
+    assert len(pat) == 16, pat; out = []; i = 0
+    while i < 16:
+        c = pat[i]; L = 1
+        if c in VEL:
+            while i + L < 16 and pat[i + L] == "-": L += 1
+            out.append(f"{N(pitch_of(i))}:{L * 0.25:g}%{VEL[c]}"); i += L
+        else:
+            while i + L < 16 and pat[i + L] not in VEL: L += 1
+            out.append(f"R:{L * 0.25:g}"); i += L
+    return " ".join(out)
+def chord(tracks, b, pat, center):
+    n = len(tracks); va = sorted(voice(S.chords[b], center, n))
+    for j, t in enumerate(tracks): t.bar(b, vg(pat, lambda i, j=j: va[j]))
+def bass_pc(ch): return PCX[ch.split("/")[1]] if "/" in ch else PCX[root(ch)]
+def low(b, lo): return lo + ((bass_pc(S.chords[b]) - lo) % 12)
+def sub(b, pat, lo=31): SUB.bar(b, vg(pat, lambda i: low(b, lo) + (12 if pat[i] in "Rr" else 0)))
+def b808(b, pat, lo=36): B808.bar(b, vg(pat, lambda i: low(b, lo) + (12 if pat[i] in "Rr" else 0)))
+def bass(b, pat, lo=31): BASS.bar(b, grid(pat, lambda i: low(b, lo) + (12 if pat[i] in "Rr" else 0)))
+def mv(line, oct=4, vel=72):
+    toks = line.split(); marks = [("!" if t.endswith("!") else "?" if t.endswith("?") else "") for t in toks]
+    out = KA.mel(" ".join(t.rstrip("!?") for t in toks), oct=oct).split(); assert len(out) == len(toks), line
+    assert abs(sum(float(t.split(":")[1]) for t in out) - 4) < 1e-6, line
+    return " ".join(t if t.startswith("R") else f"{t}%{110 if m == '!' else 46 if m == '?' else vel}" for t, m in zip(out, marks))
+def simple(ch):
+    m = _re.match(r"([A-G][#b]?)(.*)", ch.split("/")[0]); r, rest = m[1], m[2]
+    return r + ("sus4" if "sus4" in rest else "m" if (rest.startswith("m") and not rest.startswith("maj")) else "")
+def dist(b, pl, pr):
+    """歪んだギター: パワーコード（3度なし）の8分。♭5 の和音では5度をぬく（にごるため）"""
+    ch = S.chords[b]; shp = G2.low_shape(simple(ch), with_third=False)
+    if "b5" in ch: r_ = PCX[root(ch)]; shp = [(s_, m_) for s_, m_ in shp if (m_ - r_) % 12 != 7]
+    if pl: DL.bar(b, pl, shp, feel=16)
+    if pr: DR_.bar(b, pr, shp, feel=16)
+TRI = [None]
+def clean(b, pat, fe=8):
+    c = simple(S.chords[b]); SL.bar(b, pat, G2.open_shape(c) or G2.low_shape(c, with_third=True), feel=fe)
+def row_line(row, oct):
+    """歌の行（型・度数）を、ギターの単音の線（音名:拍）にする"""
+    pat, degs = row[0], row[1].split(); out = []; i = 0; k = 0
+    while i < 16:
+        L = 1
+        if pat[i] == "x":
+            while i + L < 16 and pat[i + L] == "-": L += 1
+            out.append(f"{degs[k]}:{L * 0.25:g}"); k += 1
+        else:
+            while i + L < 16 and pat[i + L] != "x": L += 1
+            out.append(f"R:{L * 0.25:g}")
+        i += L
+    return KA.mel(" ".join(out), oct=oct)
+def fx_ev(b, at, key, L, vel): FX.ev.append((b * 4 + at, L, f"{key}:{L:g}%{vel}"))   # 小節をまたいで鳴らす音（雨など）
+
+ST_ROCK = ("D-D-D-D-D-D-D-D-", "D-D-D-D-D-D-D-Du")
+PD = ("X--X--X-..x-X---", "X--X--X-x--X--x-", "X--X--X-..x-X---", "X-x-..X-X--X-x--")
+KR = ("X.....X...X.....", "X.........X..X..", "X.....X...X.....", "X..X......X.....")           # ヒップホップ（半分の速さ）
+SR_ = ("........X.......", "........X......o", "........X.......", "........X.....o.")
+HR = ("x.x.x.x.x.x.x.x.", "x.x.x.xxx.x.x.x.", "x.x.x.x.x.xxxxx.", "x.x.xxx.x.x.x.O.")
+R808 = ("X-----x---x-----", "X---------x-x---", "X-----x-----x---", "X-------x-x-----")
+
+for b in range(S.nb):
+    n, i, L, kind = S.scene_of(b); last = i == L - 1
+    if n == "フック1":                                                # 雨。最後のサビの旋律を、クリーンのギターで先に（1オクターブ下）
+        if i == 0: fx_ev(b, 0, RAIN, 40, 60)
+        if i < 8: SR.line(3, b * 4, row_line(SBROWS[i], 3), strong=100, mid=86)
+        chord(PADS, b, "o---------------" if i < 8 else "x---------------", 62)
+        if i >= 4: sub(b, "x---------------")
+        if i == 8: clean(b, "D---------------"); D.set(b, "X.......x.......", NO, "..x...x...x...x.")
+        if i == 9: clean(b, "D-------d---d-u-"); D.set(b, "X.......x...x...", "............x.xX", "..x...x...x.....")
+        if i == 7: FXB.add(b, 2, "rev", 2)
+    elif n == "A1":                                                  # 雨やどり: 歌・クリーンのギター・パッド・小さな4つ打ち
+        if i == 0: fx_ev(b, 0, RAIN, 24, 50)
+        clean(b, ("D-----u-d---d-u-", "D---d-u---u-d---")[i % 2]); chord(PADS, b, "o---------------", 62); sub(b, "x---------------")
+        if not last: D.set(b, "X.......x.......", NO, "..x...x...x...x.")
+        else: D.set(b, "X...............", "............x.xX", "..x...x.........")
+    elif n == "ラップ1":                                              # 喫茶店: 半分の速さ。808 が半音ずつ下がる。ドラムと 808 と声だけに近い
+        if i < 9:
+            D.set(b, KR[i % 4], SR_[i % 4], HR[i % 4]); b808(b, R808[i % 4])
+            if i % 3 == 2: CEL.bar(b, mv(("R:3 5,:0.5? 3:0.5", "R:3 1:0.5? 5:0.5", "R:2.5 5:0.5? 3:0.5 1:0.5")[i // 3], 5, 72))     # 句の終わりに、チェレスタがひとこと
+            if i in (0, 4): chord(CHD, b, "o---------------", 67)
+        else:                                                         # 10小節め: 2拍で止まり、火花が走って、ピンを抜く「かちっ」
+            D.set(b, "X...X...........", "....X...........", "x.x.x...........")
+            b808(b, "X-----.........."); FX.bar(b, f"R:1 {FUSE}:2.5%85 {PIN}:0.5%105")
+    elif n == "サビ1":                                                # ロック × Kawaii: 歪んだギターの8分・指弾きのベース・曲がって入る和音
+        GD.drums(D, b, i)
+        if i % 4 == 0 or i in (5, 10): put_bar(D, b, dict(k=D.K[b], s=D.S[b], h=D.H[b], t=NO, c="c" + "." * 15))
+        if i in (4, 9): D.S[b] = "....X.......X.XX"
+        hold = i in (4, 14); stop = i in (9, 15)
+        if hold: dist(b, "D---------------", "D---------------"); bass(b, "X-------x---x-x-")
+        elif stop: dist(b, "D-D-D-D-........", "D-D-D-D-........"); bass(b, "x-x-x-x-........")
+        else: dist(b, ST_ROCK[i % 2], ST_ROCK[(i + 1) % 2]); bass(b, "X-x-x-x-x-x-x-x-")
+        chord(BEND, b, "X-------X-------" if not (hold or stop) else "X---------------", 64)
+        if not (hold or stop): chord(CHD, b, PD[i % 4], 69)
+        if i == 0: STAR.bar(b, "D6:2%110 R:2"); FXB.add(b, 0, "impact", 2); FXB.add(b, 0, "subdrop", 2)
+        if i == 4: CHOP.bar(b, mv("R:1.5 5:0.5 3:0.5 5:0.5! R:1", 4, 72))                # のばす音のうしろで「な・な・な」
+        if i == 9: CHOP.bar(b, mv("5:0.5! R:0.5 5:0.5 3:0.5 R:2", 4, 72))
+        if i == 14: CHOP.bar(b, mv("R:1.5 2:0.5 4:0.5 5:0.5! R:1", 4, 72))
+        if i == 15: put_bar(D, b, dict(k="X...X...X.......", s="....X...X.X.....", h="x.x.x.x.........", t="..........12.3.4", c=NO)); FXB.add(b, 2, "down", 2)
+    elif n == "サビH1":                                               # ヒップホップ（半分の速さ）: 808・細かいハイハット・曲がって入る和音・クリーンのギター
+        if i < 11:
+            D.set(b, ("X.....X...X.....", "X...X.....X..X..")[i % 2], SR_[i % 4], HR[(i + 1) % 4]); b808(b, R808[(i + 2) % 4]); sub(b, "X---------------")
+            chord(BEND, b, "X---------x-----" if i % 2 == 0 else "X-----x---------", 64); clean(b, "D-------....d-u-" if i % 2 == 0 else "D-------........")
+            if i == 0: put_bar(D, b, dict(k=D.K[b], s=D.S[b], h=D.H[b], t=NO, c="c" + "." * 15)); FXB.add(b, 0, "impact", 2)
+            if i in (1, 5): CHOP.bar(b, mv("R:3 5:0.5 1':0.5!", 4, 72))
+            if i == 7: CHOP.bar(b, mv("5:0.5! R:0.5 5:0.5 3:0.5 R:0.5 5:0.5 1':1!", 4, 72)); CEL.bar(b, mv("R:2 5,:0.5? 1:0.5 3:0.5 5:0.5", 5, 72))
+        else:                                                         # おわり（参考はここで終わる）: 1拍めだけ鳴らして、のばす
+            D.set(b, "X...............", NO, NO); b808(b, "X-----------...."); chord(BEND, b, "X-----------....", 64); clean(b, "D---------------")
+FXB.write()
+for _st in (SL, SR, DL, DR_): _st.end(min(S.nb, (_st.last or 0) + 1))
+S.fade_out = 0
+S.desc = ("仮・参考（ためし聞き）: Kawaii future bass × ロック × ヒップホップ（148・ト短調）。重音テト（クリアが本線・3つ重ね＋声の FX）。"
+          "雨の中、最後のサビの旋律をクリーンのギターで先に聞かせて始まる。ラップは半分の速さで、808 が半音ずつ下がる。ピンを抜く音を合図に、歪んだギターのサビへ。"
+          "場面の並び・長さ・句の形は、くじ（form_dice.py・種 121702）。シンセと効果音（雨・ピンを抜く音・火花）は自作")
+finish(S, LY, V, 0, flat=True)
+
+# ================= 仕上げ =================
+from vt3x_lib import load, save, backing, remark, vocal_polish, voice_by_scene, sing_ends, TETO_VOICES
+path = _sys.argv[1]
+js = load(path)
+def _vel_safe(st, js):
+    for s_, tr in enumerate(st.tr):
+        want = [v for _, v in sorted(st.vel[s_], key=lambda x: x[0])]
+        for p_ in js["parts"]:
+            if p_.get("role") != tr.role or not want: continue
+            nn = [t for t in p_["notes"].split() if not t.startswith("R") and "%" not in t]
+            if len(nn) != len(want): print(f"  強さを付けなかった弦: {tr.role}（{len(nn)} 音 / {len(want)}）"); continue
+            out, k = [], 0
+            for t in p_["notes"].split():
+                if t.startswith("R") or "%" in t: out.append(t); continue
+                out.append(f"{t}%{want[k]}"); k += 1
+            p_["notes"] = " ".join(out)
+for _st in (SL, SR, DL, DR_): _vel_safe(_st, js)
+save(path, js)
+if VOCAL:
+    backing(path, 0.9)
+    def tune(x):                                                       # 調声（この曲用）: ラップは飾らずまっすぐ・短く。サビは頭をしゃくって、のばす音をゆらす
+        mk = x["mark"].replace("!", "").replace("?", "").replace("~", "").replace("\\", "").replace("/", ""); k = x["kind"]; L_ = x["len"]
+        up = x["prev"] is not None and x["midi"] > x["prev"]
+        if k == "pre": return mk + ("!" if x["head"] else "")
+        if k == "verse":
+            if x["head"]: mk += "/"
+            if x["tail"] and L_ >= 0.75: mk += "~"
+        elif k == "chorus":
+            if x["head"]: mk += "/"
+            if up and x["midi"] >= x["prev"] + 7: mk += "!/"              # 高い音を1つだけ強く
+            if L_ >= 1: mk += "~"
+        return mk
+    remark(path, S, tune)
+    vocal_polish(path, S, {"verse": 8, "pre": 0, "chorus": 16, "bridge": 8, "outro": 10, "intro": 8, "drop": 8, "break": 8},
+                 scoop=0.14, slash=0.4, vib_min_beats=1.0, vib_start=0.4, auto=0.45, breaths=0.0, head_fade=0.05)
+    base = {"verse": -0.06, "pre": -0.02, "chorus": 0.14, "bridge": -0.2, "outro": -0.14}
+    dyn = []
+    for n_, b0, L_, k_ in S.scenes:
+        if k_ not in base or n_.startswith("フック"): continue
+        for q in range(0, L_, 2):
+            st = (b0 + q) * S.beats; bs = base[k_] - (0.05 if n_.startswith("サビH") else 0)
+            dyn += [[st, bs - 0.04], [st + 3, bs + 0.05], [st + 7.5, bs]]
+    js = load(path); js["vocals"][0]["dynamics"] = dyn
+    js["vocalDouble"] = [{"from": b0 * S.beats, "to": (b0 + L_) * S.beats, "amount": 0.24} for n_, b0, L_, k_ in S.scenes if k_ == "chorus"]
+    save(path, js)
+    voice_by_scene(path, S, {}, default="clear")
+    sing_ends(path, S, human=0.5)
+    js = load(path)
+    for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
+    # 声の3つ重ね（2026-12-17 人間「テトボイスは3重FXで」。パンくずの星座と同じやり方）: クリアの本線に、同じ旋律のキュート（少し左）とウィスパー（少し右）を小さく重ねる。
+    #   ゆれの速さと人間らしい高さのずれを声ごとに変えて、ぴったり重なりすぎないようにする
+    main = js["vocals"][0]; new = []
+    for v_, vol_, pan_, rate_, hp_ in (("cute", 0.36, -0.2, 5.4, 0.85), ("whisper", 0.3, 0.2, 5.9, 0.95)):
+        lay = _copy.deepcopy(main); lay.update(_copy.deepcopy(TETO_VOICES[v_])); lay.update({"volume": vol_, "vibratoRate": rate_, "humanPitch": hp_, "breaths": 0.0, "reverb": 0.3, "pan": pan_}); new.append(lay)
+    # 声の FX: ①サビは1オクターブ下の声（クール）をうすく重ねて土台に ②本線の残響を少し深く（空間系。エコーは使わない）
+    lowv = _copy.deepcopy(main); lowv.update(_copy.deepcopy(TETO_VOICES["cool"]))
+    rngs = [(b0 * S.beats, (b0 + L_) * S.beats) for n_, b0, L_, k_ in S.scenes if k_ == "chorus"]
+    out = []; t = 0.0
+    for tok in main["notes"].split():
+        m = _re.match(r"^([A-G][b#]?)(-?\d)([^:]*):([0-9.]+):(.+)$", tok); L_ = float(tok.split(":")[1])
+        if m and any(a - 1e-6 <= t < b_ for a, b_ in rngs): out.append(f"{m.group(1)}{int(m.group(2)) - 1}{m.group(3).replace('/', '').replace('!', '')}:{m.group(4)}:{m.group(5)}")
+        else: out.append(f"R:{L_:g}")
+        t += L_
+    lowv.update({"notes": " ".join(out), "volume": 0.2, "pan": 0.0, "reverb": 0.35, "vibrato": 10, "vibratoMap": [], "dynamics": []})
+    js["vocals"] += new + [lowv]; main["reverb"] = 0.32
+    print("  声の重ね: クリア（本線）＋キュート 0.36（左寄り）＋ウィスパー 0.3（右寄り）＋サビだけ1オクターブ下のクール 0.2")
+    save(path, js)
+js = load(path); drum_center(js)
+GD.apply(js); js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0; js["diGuitar"] = "emily"
+for p_ in js["parts"]:
+    p_["notes"] = " ".join(x for x in p_.get("notes", "").split() if not _re.match(r"^[^:]+:0(\.0*)?([%!,].*)?$", x))
+    if p_.get("patch") in ("kfbKawaiiSub", "kfb808Slide"): p_["lockToKick"] = True
+    if p_.get("noRestrike") and abs(p_.get("volume", 0.15) - 0.15) > 1e-6:
+        p_["gainDb"] = round(p_.get("gainDb", 0) + 20 * __import__("math").log10(p_["volume"] / 0.15), 2); p_["volume"] = 0.15
+js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and (not VOCAL or p_.get("patch") != "kfbSineLead")]
+save(path, js)
+import tone_lib
+tone_lib.apply(path, _os.environ.get("TONE"))

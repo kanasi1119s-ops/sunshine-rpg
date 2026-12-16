@@ -219,6 +219,8 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbKawaiiBend: 321, kfbKawaiiCelesta: 322, kfbKawaiiToyPiano: 323, kfbKawaiiVoxPad: 324, kfbKawaiiChopNa: 325, kfbKawaiiBrightLead: 326, kfbKawaiiBellPad: 327, kfbKawaiiStar: 328, kfbKawaiiPluckBass: 329, kfbKawaiiHum: 330,
   // この曲だけの効果音（2026-12-16・tools/surge/sticker_fx.py。ナガ「はなまる係」）: シールをはがす音（C4）・貼る音（D4＝2回おさえる／E4＝1回）
   kfbStickerFx: 331,
+  // この曲だけの効果音（2026-12-17・tools/surge/rain_pin_fx.py。「ぬれた導火線」）: 雨（C4）・ピンを抜く音（D4）・火花が走る音（E4）
+  kfbRainPinFx: 332,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）
