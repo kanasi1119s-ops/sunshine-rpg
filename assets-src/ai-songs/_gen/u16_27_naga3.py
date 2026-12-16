@@ -106,7 +106,17 @@ def phrase(s, mode):
     return " ".join(out)
 
 # ================= 楽器（辞書の音色） =================
-LEAD = NT.lead(S, lp=4800, bright=0.4)
+# 主役のシンセ（2026-12-16 人間「ちょっとシンセの音がゲームっぽいんだよね」）: 辞書の主役（modernLead＝単純な波形 ＋ 丸いパルス ＋ やまびこ）は、
+#   パルスの波形とやまびこがゲームの音に聞こえる。LEADSET で、自作の新しいシンセ（kfbCoreReso・kfbPro*）に入れかえる。やまびこは使わず、空間系だけ（下の仕上げで付く）。
+LEADSET = _os.environ.get("LEADSET", "")
+_LS = {"core": (("主役（芯のあるシンセ）", "kfbCoreReso", 0.075, 5200), ("主役の重ね（声のようなシンセ）", "kfbProVoxLead", 0.035, 4200)),
+       "saw": (("主役（ノコギリ波のリード）", "kfbProSawLead", 0.07, 5600), ("主役の重ね（重ねたノコギリ波）", "kfbProSupersaw", 0.03, 4800)),
+       "vox": (("主役（声のようなシンセ）", "kfbProVoxLead", 0.075, 5000), ("主役の重ね（ガラスのプラック）", "kfbProGlassPluck", 0.04, 6500))}
+if LEADSET:
+    (r1, p1, v1, f1), (r2, p2, v2, f2) = _LS[LEADSET]
+    LEAD = NT.Dual(S.track(r1, "lead", patch=p1, volume=v1, pan=0.0, reverb=0.3, fx=[{"type": "filter", "kind": "highpass", "freq": 160, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": f1, "q": 0.6}]),
+                   S.track(r2, "lead", patch=p2, volume=v2, pan=0.0, reverb=0.3, fx=[{"type": "filter", "kind": "highpass", "freq": 220, "q": 0.6}, {"type": "filter", "kind": "lowpass", "freq": f2, "q": 0.6}]))
+else: LEAD = NT.lead(S, lp=4800, bright=0.4)
 KL, KR = NT.piano(S)
 PAD = NT.pad(S)
 BASS = NT.bass(S)
