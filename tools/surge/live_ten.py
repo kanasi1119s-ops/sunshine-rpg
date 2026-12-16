@@ -150,8 +150,9 @@ SPEC = {"keys":  (301, keys,     K_KEYS,  V3, False, 0.35, 3.6), "pluck": (302, 
         "bass":  (309, bass,     K_BASS,  V3, True,  0.15, 5.0), "air":   (310, air,   K_CHORD, V2, True, 0.7, 5.0)}
 
 RMS = {"super": 0.11, "vox": 0.115, "sync": 0.12}                # のびる音の大きさ（ふつうは 0.16）。山が 1 を超えて割れる音は下げる
+PREFIX = "kfb-live-"                                             # 書き出すファイル名の頭（kawaii_ten.py は "kfb-kawaii-" に変えて同じ build を使う）
 def build(name):
-    program, fn, keys_, vels, loop, release, secs = SPEC[name]; work = f"/tmp/kfbm/live-{name}"; os.makedirs(work, exist_ok=True); lines = []; pk = 0
+    program, fn, keys_, vels, loop, release, secs = SPEC[name]; work = f"/tmp/kfbm/{PREFIX}{name}"; os.makedirs(work, exist_ok=True); lines = []; pk = 0
     for k in keys_:
         lo = 0 if k == keys_[0] else k - (keys_[1] - keys_[0]) // 2; hi = 127 if k == keys_[-1] else k + (keys_[1] - keys_[0] - 1) // 2
         for li, (lv, hv) in enumerate(vels):
@@ -163,7 +164,7 @@ def build(name):
                 pk = max(pk, np.abs(x).max()); f = f"{name}_{k}_{li}_{take}.wav"; sf.write(os.path.join(work, f), x.astype(np.float32), SR, subtype="FLOAT")
                 lines.append(f"<region> sample={f} pitch_keycenter={k} lokey={lo} hikey={hi} lovel={lv} hivel={hv}{tail}")
     sfz = os.path.join(work, f"{name}.sfz"); open(sfz, "w").write("\n".join(lines) + "\n")
-    o = subprocess.run(["node", "tools/soundfont/sfz-to-sf3.mjs", sfz, f"kfb-live-{name}", "--program", str(program), "--seconds", str(secs), "--rr", "2", "--q", "5",
+    o = subprocess.run(["node", "tools/soundfont/sfz-to-sf3.mjs", sfz, f"{PREFIX}{name}", "--program", str(program), "--seconds", str(secs), "--rr", "2", "--q", "5",
                         "--release", str(release), "--fade", "0.05" if loop else "0.3", "--stereo", "--vel-atten", "480"] + (["--loop"] if loop else []), cwd=ROOT, capture_output=True, text=True)
     print(name, f"山 {pk:.2f}", (o.stdout.strip().splitlines() or [""])[-1].split("assets-src/")[-1], o.stderr.strip()[-300:], flush=True)
     shutil.rmtree(work, ignore_errors=True)

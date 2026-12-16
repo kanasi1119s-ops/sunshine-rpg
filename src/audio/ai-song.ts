@@ -193,6 +193,18 @@ export const SYNTH_PATCHES: Record<string, number> = {
   //   kfbLiveBass＝シンセベース（弱＝丸い、強＝歪んでうなる）
   //   kfbLiveAir＝息のような層（音の高さのあるノイズ。主役やパッドのうしろに重ねる。段は2つ）
   kfbLiveKeys: 301, kfbLivePluck: 302, kfbLiveBell: 303, kfbLivePad: 304, kfbLiveSuper: 305, kfbLiveStab: 306, kfbLiveVox: 307, kfbLiveSync: 308, kfbLiveBass: 309, kfbLiveAir: 310,
+  // Kawaii future bass の音を、弾き方にこたえる作りで10種類（2026-12-16・tools/surge/kawaii_ten.py。人間「kawaiiフューチャーベース系も10種類作りましょう」）。使い方は kfbLiveLead と同じ
+  //   kfbKawaiiChord＝きらきらした広い和音（1オクターブ上も重ねる。強いほど明るく、下から少ししゃくって入る）
+  //   kfbKawaiiSwell＝ふくらむ和音（弾いたあとに音量とフィルターが開いてくる。のばす和音に）
+  //   kfbKawaiiPluck＝きらっとはじく音（上のオクターブがきらめく。短い）
+  //   kfbKawaiiMusicBox＝オルゴール（強いほどきらっと）
+  //   kfbKawaiiChop＝声の切れはし（「や」。口が「い→あ」と動いて短く消える）
+  //   kfbKawaiiLead＝まるくて明るい主役（正弦波の芯＋ノコギリ波。上からほんの少し落ちて入る）
+  //   kfbKawaiiSparkle＝きらきら（1音ごとに高い粒がいくつか散る。弾くたびに散り方がちがう）
+  //   kfbKawaiiSub＝サブベース（正弦波。強いほど倍音が増える。出だしだけ高い所から落ちてはずむ）
+  //   kfbKawaiiPad＝透明なパッド（倍音がそれぞれゆっくり出入りする＋空気。段は2つ・境は強さ 50）
+  //   kfbKawaiiGrowl＝うなるベース（口の形が「お→あ→え」と動く。強いほど大きく動いて歪む）
+  kfbKawaiiChord: 311, kfbKawaiiSwell: 312, kfbKawaiiPluck: 313, kfbKawaiiMusicBox: 314, kfbKawaiiChop: 315, kfbKawaiiLead: 316, kfbKawaiiSparkle: 317, kfbKawaiiSub: 318, kfbKawaiiPad: 319, kfbKawaiiGrowl: 320,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）
