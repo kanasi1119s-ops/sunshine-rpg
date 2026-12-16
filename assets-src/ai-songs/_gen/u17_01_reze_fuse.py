@@ -4,7 +4,7 @@
 #   ★ いまは「参考」（ためし聞き）まで: フック1・A1・ラップ1・サビ1・サビH1 の5場面（54小節・約1分28秒）だけ中身がある。ほかの場面はこれから書く。
 # 物語: 雨・夜のプール・海。水のそばにいる間だけ火がつかない女の子。任務で近づいたはずなのに、うその笑顔の下で胸が鳴る。
 # 形: くじ（tools/vt3/form_dice.py --skeleton 121701 262 148 --min-chorus 3 → 種 121702）。15場面はくじのまま。
-#   始まり＝最後のサビ（別の和音）の旋律を、クリーンのギターで先に聞かせる（雨の中）／終わり＝テンポを落として終わる（最後の言葉を言い切らない）
+#   始まり＝最後のサビ（別の和音）の旋律を、シンセの主役で先に聞かせる（雨の中。2026-12-17 人間「最初のギターかな？リードの音シンセに変えようか」→ ギターの単音からシンセへ）／終わり＝テンポを落として終わる（最後の言葉を言い切らない）
 #   リズム: 主＝前のめりの8ビート（drive）。ラップとサビ（半分の速さ）は、ヒップホップの半分の速さ（スネアは3拍め・808・細かいハイハット）
 #   旋律の芯: 休みから入って、高い音を1つだけ強く鳴らす ／ 崩し: 6度以上跳んでのばす・いちばん高い音（F5）は曲の中で1回だけ・句の終わりを次の句の頭に食いこませる
 # この曲だけのもの: ①ピンを抜く音「かちっ」（自作）がサビの合図 ②プールの場面は伴奏が水の中にもぐる ③最後の言葉を歌わない
@@ -63,7 +63,7 @@ class _Flow:
 SG.LY = _Flow(LY)
 _sing = SG.sing
 SG.sing = lambda name, rows, start=0: _sing(name, rows, start) if name in SC else None
-# サビ別（最後のサビ）の旋律: 高い音から下りてくる。フック1 では、これを1オクターブ下のクリーンのギターで先に聞かせる
+# サビ別（最後のサビ）の旋律: 高い音から下りてくる。フック1 では、これをシンセの主役（kfbLiveLead＋うしろに広がる層）で先に聞かせる
 SBROWS = [("x-x.x-..x-x.x-..", "5 4 3 6 5 4", "さいたさいた"), ("x.x.x.x.x.x.x---", "7 6 5 4 3 4 5", "よぞらいちめん"), ("..x.x.x...x.x.x.", "6 5 4 5 4 3", "きみをまきこ"), ("x.x.x.x.x.x.x---", "2 4 4 5 4 2 1", "むひかりとおと"),
           ("x-x.x-..x-x.x-..", "5 4 3 4 3 1", "すきもうそも"), ("..x.x.x.x.x.x---", "1 1 3 4 5 5", "ふきとばして"), ("x.x.x.x.x-......", "6 5 4 3 2", "のこるのは"), ("..x.x.x.x.x.x---", "2 2 #7, 2 4 2", "みみなりだけ")]
 SG.sing("A1", [("..x.x.x.x.x.x...", "5, 1 2 3 2 1", "あまやどりの"), ("x.x.x.x.x.x.x---", "3 4 5 5 4 3 1", "しかくいはこで"), ("..x.x.x...x.x.x.", "3 4 5 5 4 3", "きみはへたな"), ("x.x.x.x.x.x.x---", "4 4 5 6 5 4 2", "てじなをみせた"),
@@ -90,6 +90,8 @@ CHD = [NEW(f"きらきらした広い和音{i + 1}", "kfbKawaiiChord", -2, (0.25
 PADS = [NEW(f"ベルとパッド{i + 1}", "kfbKawaiiBellPad", -8, (-0.2, 0.2, 0.0)[i], PL(0.32, 3.2, 200, 0.6), humanTiming=0.0) for i in range(3)]
 CEL = NEW("チェレスタ", "kfbKawaiiCelesta", -3, 0.25, PL(0.26, 2.6, 250))
 CHOP = NEW("声の切れはし「な」", "kfbKawaiiChopNa", 3, -0.1, PL(0.3, 2.8, 220))
+LEAD = NEW("主役のシンセ", "kfbLiveLead", 1, 0.05, PL(0.3, 3.0, 200, 0.5), humanTiming=0.4)      # 強さで音色が3段に変わる。エコーなし（残響と広がりだけ）
+BLOOM = NEW("主役のうしろに広がる層", "kfbBloomLayer", -7, 0.0, PL(0.36, 3.4, 200, 0.7), humanTiming=0.4)
 STAR = NEW("流れ星", "kfbKawaiiStar", 1, 0.0, PL(0.34, 3.2, 400, 0.6))
 SUB = NEW("サブベース", "kfbKawaiiSub", 0, 0.0, [], humanTiming=0.3)
 B808 = NEW("808（すべるベース）", "kfb808Slide", 2, 0.0, [{"type": "filter", "kind": "lowpass", "freq": 2400, "q": 0.6}], humanTiming=0.2)
@@ -156,6 +158,28 @@ def row_line(row, oct):
             out.append(f"R:{L * 0.25:g}")
         i += L
     return KA.mel(" ".join(out), oct=oct)
+_PCN = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+def _midi(t): m = _re.match(r"([A-G])([#b]?)(-?\d)", t); return _PCN[m[1]] + (1 if m[2] == "#" else -1 if m[2] == "b" else 0) + 12 * (int(m[3]) + 1)
+def row_lead(row, oct, flat=False):
+    """歌の行（型・度数）を、シンセの主役の線にする。
+    のばし方: 次の音がすぐ（16分1つ先）ならつなげる（8分のレガート）。句の切れめの休みは残す（間）。16分だけの音は8分までのばす（ぷつっと切らない）。
+    強さ: 小節の頭と、その小節でいちばん高い音＝強い段 ／ 裏で下がっていく音＝弱い段 ／ ほか＝中の段（flat=True は全部 中の段）"""
+    pat, degs = row[0], row[1].split(); ons = [i for i in range(16) if pat[i] == "x"]; out = []; pos = 0; at = []
+    for k, i in enumerate(ons):
+        L = 1
+        while i + L < 16 and pat[i + L] == "-": L += 1
+        nxt = ons[k + 1] if k + 1 < len(ons) else 16
+        if nxt - (i + L) <= 1: L = nxt - i
+        elif L == 1: L = 2
+        if i > pos: out.append(f"R:{(i - pos) * 0.25:g}")
+        at.append((len(out), i)); out.append(f"{degs[k]}:{L * 0.25:g}"); pos = i + L
+    if pos < 16: out.append(f"R:{(16 - pos) * 0.25:g}")
+    toks = KA.mel(" ".join(out), oct=oct).split(); assert len(toks) == len(out), row
+    mids = [_midi(toks[j]) for j, _ in at]; top = max(mids)
+    for k, (j, i) in enumerate(at):
+        v = 110 if (i == 0 or mids[k] == top) else 46 if (i % 4 == 2 and k > 0 and mids[k] < mids[k - 1] and k < len(at) - 1) else 72
+        toks[j] += f"%{72 if flat else v}"
+    return " ".join(toks)
 def fx_ev(b, at, key, L, vel): FX.ev.append((b * 4 + at, L, f"{key}:{L:g}%{vel}"))   # 小節をまたいで鳴らす音（雨など）
 
 ST_ROCK = ("D-D-D-D-D-D-D-D-", "D-D-D-D-D-D-D-Du")
@@ -167,9 +191,10 @@ R808 = ("X-----x---x-----", "X---------x-x---", "X-----x-----x---", "X-------x-x
 
 for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1
-    if n == "フック1":                                                # 雨。最後のサビの旋律を、クリーンのギターで先に（1オクターブ下）
+    if n == "フック1":                                                # 雨。最後のサビの旋律を、シンセの主役で先に（歌と同じ高さ。うしろに広がる層を小さく重ねる）
         if i == 0: fx_ev(b, 0, RAIN, 40, 60)
-        if i < 8: SR.line(3, b * 4, row_line(SBROWS[i], 3), strong=100, mid=86)
+        if i < 8: LEAD.bar(b, row_lead(SBROWS[i], 4)); BLOOM.bar(b, row_lead(SBROWS[i], 4, flat=True))
+        if i == 8: LEAD.bar(b, mv("1:3 R:1", 4, 72)); BLOOM.bar(b, mv("1:3.5 R:0.5", 4, 72))      # のこった音を、主音に下ろして A1 へ
         chord(PADS, b, "o---------------" if i < 8 else "x---------------", 62)
         if i >= 4: sub(b, "x---------------")
         if i == 8: clean(b, "D---------------"); D.set(b, "X.......x.......", NO, "..x...x...x...x.")
@@ -216,7 +241,7 @@ FXB.write()
 for _st in (SL, SR, DL, DR_): _st.end(min(S.nb, (_st.last or 0) + 1))
 S.fade_out = 0
 S.desc = ("仮・参考（ためし聞き）: Kawaii future bass × ロック × ヒップホップ（148・ト短調）。重音テト（クリアが本線・3つ重ね＋声の FX）。"
-          "雨の中、最後のサビの旋律をクリーンのギターで先に聞かせて始まる。ラップは半分の速さで、808 が半音ずつ下がる。ピンを抜く音を合図に、歪んだギターのサビへ。"
+          "雨の中、最後のサビの旋律をシンセの主役で先に聞かせて始まる。ラップは半分の速さで、808 が半音ずつ下がる。ピンを抜く音を合図に、歪んだギターのサビへ。"
           "場面の並び・長さ・句の形は、くじ（form_dice.py・種 121702）。シンセと効果音（雨・ピンを抜く音・火花）は自作")
 finish(S, LY, V, 0, flat=True)
 

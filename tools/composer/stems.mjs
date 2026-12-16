@@ -41,7 +41,9 @@ try {
   let fine = true;
   const keyOf = (p) => (DRUMS.has(p.instrument) ? "drums" : fine ? `${p.instrument}${p.patch ? "-" + p.patch : ""}` : p.instrument);
   const extraCh = song.parts.filter((p) => p.doubleDetune).length;
-  if (new Set(song.parts.map(keyOf)).size + extraCh > 14) fine = false;
+  // 2026-12-17: 音色の種類が 14 をこえても、束に分けて描ける（下の batches）ので、音色ごとのステムのままにする。
+  //   楽器名だけでまとめると、シンセ（lead）が1つの束に 15 チャンネルをこえて入り、描き出せずに止まった（「ぬれた導火線」: lead が 19 パート）。まとめるのは種類が 24 をこえたときだけ
+  if (new Set(song.parts.map(keyOf)).size + extraCh > 24) fine = false;
   const groups = new Map();
   song.parts.forEach((p, i) => {
     const k = keyOf(p);
