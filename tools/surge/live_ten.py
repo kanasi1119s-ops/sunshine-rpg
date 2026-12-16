@@ -151,6 +151,7 @@ SPEC = {"keys":  (301, keys,     K_KEYS,  V3, False, 0.35, 3.6), "pluck": (302, 
 
 RMS = {"super": 0.11, "vox": 0.115, "sync": 0.12}                # のびる音の大きさ（ふつうは 0.16）。山が 1 を超えて割れる音は下げる
 PREFIX = "kfb-live-"                                             # 書き出すファイル名の頭（kawaii_ten.py は "kfb-kawaii-" に変えて同じ build を使う）
+BODY = {}   # 名前 → (中身の大きさ, 測る区間のはじめ秒, おわり秒)。のびない音で、段ごとの大きさを中身でそろえたいときに入れる
 def build(name):
     program, fn, keys_, vels, loop, release, secs = SPEC[name]; work = f"/tmp/kfbm/{PREFIX}{name}"; os.makedirs(work, exist_ok=True); lines = []; pk = 0
     for k in keys_:
@@ -160,6 +161,8 @@ def build(name):
             for take in (0, 1):
                 x = fn(k, li, np.random.default_rng(program * 1000 + k * 13 + li * 101 + take * 7))
                 if loop: x, ls, le = finish(x, gdb, RMS.get(name, 0.16)); tail = f" loop_mode=loop_continuous loop_start={ls} loop_end={le}"
+                elif name in BODY:                                                                                             # 鳴りはじめの中身の大きさでそろえる（出だしの「かちっ」が大きい段ほど中身が小さくなるのを防ぐ）
+                    r_, t0_, t1_ = BODY[name]; x = x * (r_ / (np.sqrt((x[int(t0_ * SR):int(t1_ * SR)] ** 2).mean()) + 1e-9)) * 10 ** (gdb / 20); tail = ""
                 else: x = norm(x) * 0.7 * 10 ** (gdb / 20); tail = ""
                 pk = max(pk, np.abs(x).max()); f = f"{name}_{k}_{li}_{take}.wav"; sf.write(os.path.join(work, f), x.astype(np.float32), SR, subtype="FLOAT")
                 lines.append(f"<region> sample={f} pitch_keycenter={k} lokey={lo} hikey={hi} lovel={lv} hivel={hv}{tail}")

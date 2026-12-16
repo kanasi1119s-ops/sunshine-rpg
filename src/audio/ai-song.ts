@@ -205,6 +205,18 @@ export const SYNTH_PATCHES: Record<string, number> = {
   //   kfbKawaiiPad＝透明なパッド（倍音がそれぞれゆっくり出入りする＋空気。段は2つ・境は強さ 50）
   //   kfbKawaiiGrowl＝うなるベース（口の形が「お→あ→え」と動く。強いほど大きく動いて歪む）
   kfbKawaiiChord: 311, kfbKawaiiSwell: 312, kfbKawaiiPluck: 313, kfbKawaiiMusicBox: 314, kfbKawaiiChop: 315, kfbKawaiiLead: 316, kfbKawaiiSparkle: 317, kfbKawaiiSub: 318, kfbKawaiiPad: 319, kfbKawaiiGrowl: 320,
+  // Kawaii future bass の音をさらに10種類（2026-12-16・tools/surge/kawaii_ten2.py。人間「もう10種類作りましょう」）
+  //   kfbKawaiiBend＝音程が下から曲がって入る和音（future bass の看板。強いほど大きく曲がる）
+  //   kfbKawaiiCelesta＝チェレスタ（やわらかいハンマーの金属の板。まるくて甘い）
+  //   kfbKawaiiToyPiano＝トイピアノ（金属の棒。少し調子っぱずれで、かちっと鳴る）
+  //   kfbKawaiiVoxPad＝声のパッド（「あー」。口の形がゆっくり動く。段は2つ・境は強さ 50）
+  //   kfbKawaiiChopNa＝声の切れはし「な」（鼻にかかった音から口が開く）
+  //   kfbKawaiiBrightLead＝明るく厚い主役（5本のノコギリ波＋1オクターブ上）
+  //   kfbKawaiiBellPad＝ベルが鳴って、パッドがのこる音
+  //   kfbKawaiiStar＝流れ星（高い粒が上から下へ、左右に流れる。オクターブと5度だけ）
+  //   kfbKawaiiPluckBass＝はじくベース（出だしでフィルターが開いてすぐ閉じる。はずむ）
+  //   kfbKawaiiHum＝鼻歌のような主役（「ん〜」。やわらかい）
+  kfbKawaiiBend: 321, kfbKawaiiCelesta: 322, kfbKawaiiToyPiano: 323, kfbKawaiiVoxPad: 324, kfbKawaiiChopNa: 325, kfbKawaiiBrightLead: 326, kfbKawaiiBellPad: 327, kfbKawaiiStar: 328, kfbKawaiiPluckBass: 329, kfbKawaiiHum: 330,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）
