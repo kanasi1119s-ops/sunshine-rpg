@@ -5,7 +5,9 @@
 使い方: python3 tools/vt3/stem_auto.py <曲.stems.json> <計画.json> --bpm 162
   計画: {"ステムの key": [[はじめの小節, おわりの小節（含まない）, dB], …]}。小節は 0 から。[null, null, dB] は曲全体。境目は 40 ミリ秒でなめらかにつなぐ。
   同じ計画を2回かけないよう、かけたら ステムのフォルダに <計画の名前>.applied を置く（別の名前の計画は、あとから足せる）。
-  計画の値が {"eq": [["hshelf", Hz, dB], ["peak", Hz, Q, dB]], "gain": [[…]]} の形なら、EQ（ステムの音色）もかける。"""
+  計画の値が {"eq": [["hshelf", Hz, dB], ["peak", Hz, Q, dB]], "gain": [[…]]} の形なら、EQ（ステムの音色）もかける。
+  2026-12-17: "lowpass": [[はじめの小節, おわりの小節, Hz, 入りの小節数, 出の小節数]] ＝ その場面だけ、高い所を切る（水の中にもぐったように、こもらせる）。入りと出は、元の音となめらかに入れかえる。
+  key "*" は全部のステムにかける（"skip": ["vocal", …] に書いた key は除く）。"*" と、そのステムの計画の両方がある時は、両方かける。"""
 import json, sys, os
 import numpy as np, soundfile as sf
 a = sys.argv[1:]; sj, pj = a[0], a[1]; bpm = float(a[a.index("--bpm") + 1]); beats = 4
@@ -14,10 +16,12 @@ if os.path.exists(mark): print("× もうかけてあります:", mark); sys.exi
 bar = beats * 60 / bpm
 for st in man["stems"] + ([{"key": "vocal", "wav": man["vocal"]["wav"]}] if man.get("vocal") else []):      # 歌のステムは key「vocal」
     key = st["key"]
-    if key not in plan: continue
+    star = plan.get("*") if key not in (plan.get("*") or {}).get("skip", []) else None
+    if key not in plan and not star: continue
     f = st["wav"]
     x, sr = sf.read(f, always_2d=True); info = sf.info(f); g = np.zeros(len(x)); fade = int(0.04 * sr); x0 = x
-    spec = plan[key]; eqs = spec.get("eq", []) if isinstance(spec, dict) else []; gains = spec.get("gain", []) if isinstance(spec, dict) else spec
+    spec = plan.get(key, {}); spec = spec if isinstance(spec, dict) else {"gain": spec}
+    eqs = spec.get("eq", []) + (star or {}).get("eq", []); gains = spec.get("gain", []) + (star or {}).get("gain", []); lows = spec.get("lowpass", []) + (star or {}).get("lowpass", [])
     for e in eqs:                                                               # RBJ の式（ハイシェルフ・ピーク）
         kind, f0 = e[0], float(e[1]); q = 0.7 if kind == "hshelf" else float(e[2]); dbv = float(e[-1]); A = 10 ** (dbv / 40); w = 2 * np.pi * f0 / sr; al = np.sin(w) / (2 * q); c = np.cos(w)
         if kind == "hshelf":
@@ -31,7 +35,16 @@ for st in man["stems"] + ([{"key": "vocal", "wav": man["vocal"]["wav"]}] if man.
         if b0 is not None: seg[:fade] = np.linspace(0, db, min(fade, len(seg)))[:len(seg[:fade])]
         if b1 is not None: seg[-fade:] = np.linspace(db, 0, min(fade, len(seg)))[-len(seg[-fade:]):]
         g[i0:i1] += seg
+    for b0, b1, hz, fin, fout in lows:                                            # 場面だけのローパス（4次）。1秒前から回して、フィルターの立ち上がりを場面の外に出す
+        from scipy.signal import butter, sosfilt
+        i0 = int(b0 * bar * sr); i1 = len(x) if b1 is None else min(len(x), int(b1 * bar * sr))
+        if i1 <= i0: continue
+        a0 = max(0, i0 - sr); lp = sosfilt(butter(4, float(hz), "lowpass", fs=sr, output="sos"), x[a0:i1], axis=0)[i0 - a0:]
+        w = np.ones(i1 - i0); nf = min(len(w), int(fin * bar * sr)); no = min(len(w), int(fout * bar * sr))
+        if nf: w[:nf] = np.linspace(0, 1, nf)
+        if no: w[-no:] = np.minimum(w[-no:], np.linspace(1, 0, no))
+        x = np.array(x); x[i0:i1] = x[i0:i1] * (1 - w)[:, None] + lp * w[:, None]
     y = x * (10 ** (g / 20))[:, None]
     sf.write(f, y, sr, subtype=info.subtype, format=info.format)
-    print(f"  {key}: {json.dumps(plan[key], ensure_ascii=False)} 山 {np.abs(x0).max():.2f} → {np.abs(y).max():.2f}")
+    print(f"  {key}: {json.dumps({**spec, **({'*': True} if star else {})}, ensure_ascii=False)[:150]} 山 {np.abs(x0).max():.2f} → {np.abs(y).max():.2f}")
 json.dump(plan, open(mark, "w"), ensure_ascii=False)
