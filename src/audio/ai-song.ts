@@ -181,6 +181,18 @@ export const SYNTH_PATCHES: Record<string, number> = {
   //       ② volume は 0.15、大きさは gainDb で ③ 音ごとに %数字（50＝弱の段・90＝中の段・125＝強の段）か ! , で強弱を書く（段の境は強さ 38・62。dynamics: natural のとき）
   //   kfbBloomLayer＝うしろに広がる層（9本を左右いっぱいに・ゆっくり立ち上がる・暗め）。kfbLiveLead と同じ旋律を小さく重ねると、芯は真ん中・広がりは左右になる
   kfbLiveLead: 299, kfbBloomLayer: 300,
+  // 弾き方にこたえるシンセをもう10種類（2026-12-16・tools/surge/live_ten.py。人間「もう10種類作って」）。使い方は kfbLiveLead と同じ（noRestrike: true・volume 0.15・%数字で段を選ぶ）
+  //   kfbLiveKeys＝エレピのようなキーボード（強く弾くと出だしがうなる・のびずに減っていく）
+  //   kfbLivePluck＝はじく音（強いほど明るく長い）
+  //   kfbLiveBell＝ガラスのベル（左右でゆっくりうなる）
+  //   kfbLivePad＝あたたかいパッド（ゆっくり立ち上がり、明るさがただよう。段は2つ・境は強さ 50）
+  //   kfbLiveSuper＝和音用の厚いノコギリ波
+  //   kfbLiveStab＝和音を短く打つ音
+  //   kfbLiveVox＝声のようなリード（弱＝お、中＝あ、強＝あ〜え。出だしで口が開く）
+  //   kfbLiveSync＝シンクのリード（するどく、出だしで音色がぐっと動く）
+  //   kfbLiveBass＝シンセベース（弱＝丸い、強＝歪んでうなる）
+  //   kfbLiveAir＝息のような層（音の高さのあるノイズ。主役やパッドのうしろに重ねる。段は2つ）
+  kfbLiveKeys: 301, kfbLivePluck: 302, kfbLiveBell: 303, kfbLivePad: 304, kfbLiveSuper: 305, kfbLiveStab: 306, kfbLiveVox: 307, kfbLiveSync: 308, kfbLiveBass: 309, kfbLiveAir: 310,
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）
