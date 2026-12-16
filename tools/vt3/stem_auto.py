@@ -14,6 +14,7 @@ a = sys.argv[1:]; sj, pj = a[0], a[1]; bpm = float(a[a.index("--bpm") + 1]); bea
 man = json.load(open(sj)); plan = json.load(open(pj)); d = os.path.dirname(sj); mark = os.path.join(d, os.path.basename(pj) + ".applied")          # 計画ごとに印を置く（同じ計画を2回かけない。別の計画は足せる）
 if os.path.exists(mark): print("× もうかけてあります:", mark); sys.exit(1)
 bar = beats * 60 / bpm
+bad = False
 for st in man["stems"] + ([{"key": "vocal", "wav": man["vocal"]["wav"]}] if man.get("vocal") else []):      # 歌のステムは key「vocal」
     key = st["key"]
     star = plan.get("*") if key not in (plan.get("*") or {}).get("skip", []) else None
@@ -41,10 +42,13 @@ for st in man["stems"] + ([{"key": "vocal", "wav": man["vocal"]["wav"]}] if man.
         if i1 <= i0: continue
         a0 = max(0, i0 - sr); lp = sosfilt(butter(4, float(hz), "lowpass", fs=sr, output="sos"), x[a0:i1], axis=0)[i0 - a0:]
         w = np.ones(i1 - i0); nf = min(len(w), int(fin * bar * sr)); no = min(len(w), int(fout * bar * sr))
-        if nf: w[:nf] = np.linspace(0, 1, nf)
-        if no: w[-no:] = np.minimum(w[-no:], np.linspace(1, 0, no))
+        nf = max(nf, min(len(w) // 2, int(0.02 * sr))); no = max(no, min(len(w) // 2, int(0.02 * sr)))     # 入りと出は、0 と書いても 20 ミリ秒はかけて入れかえる（急に切りかえると「プチッ」と鳴る。2026-12-17）
+        w[:nf] = np.linspace(0, 1, nf); w[-no:] = np.minimum(w[-no:], np.linspace(1, 0, no))
         x = np.array(x); x[i0:i1] = x[i0:i1] * (1 - w)[:, None] + lp * w[:, None]
     y = x * (10 ** (g / 20))[:, None]
+    if np.abs(y).max() > 0.999 and "FLOAT" not in info.subtype:               # 整数の形式（WAV 16bit・FLAC）は 1.0 で切れて音が割れる。書かずに知らせる（2026-12-17: 歌のステムで起きた）
+        print(f"× {key}: 山が {np.abs(y).max():.2f} になり、音が割れます（{info.subtype}）。このステムは書きかえていません。上げる量をへらすか、先にステム全体を下げてください"); bad = True; continue
     sf.write(f, y, sr, subtype=info.subtype, format=info.format)
     print(f"  {key}: {json.dumps({**spec, **({'*': True} if star else {})}, ensure_ascii=False)[:150]} 山 {np.abs(x0).max():.2f} → {np.abs(y).max():.2f}")
 json.dump(plan, open(mark, "w"), ensure_ascii=False)
+if bad: sys.exit(2)
