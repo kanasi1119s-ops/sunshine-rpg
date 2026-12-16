@@ -123,7 +123,9 @@ PLH = [S.track(f"ピアノ（左手）{i + 1}", "piano", volume=0.15, pan=-0.12,
 STAR = NEW("流れ星", "kfbKawaiiStar", 1, 0.0, PL(0.34, 3.2, 400, 0.6))
 SUB = NEW("サブベース", "kfbKawaiiSub", 0, 0.0, [], humanTiming=0.3)
 B808 = NEW("808（すべるベース）", "kfb808Slide", 2, 0.0, [{"type": "filter", "kind": "lowpass", "freq": 2400, "q": 0.6}], humanTiming=0.2)
-FX = NEW("効果音（雨・ピンを抜く音・火花）", "kfbRainPinFx", 0, 0.0, [{"type": "plate", "mix": 0.1, "size": 1.6, "tone": 0.0, "predelay": 5, "lowcut": 300}], humanTiming=0.0)
+# keepBreak: 場面の種類が drop の前は、作曲ソフトが直前の1拍を全パート止める（stopBeat。src/audio/arrangement.ts）。ピンを抜く音はその1拍に置くので、止めさせない。
+#   （2026-12-17 の書き出しは keepBreak を付ける前だったので、ドロップ前のピンの音は、ステムに同じ音を写して入れた）
+FX = NEW("効果音（雨・ピンを抜く音・火花）", "kfbRainPinFx", 0, 0.0, [{"type": "plate", "mix": 0.1, "size": 1.6, "tone": 0.0, "predelay": 5, "lowcut": 300}], humanTiming=0.0, keepBreak=True)
 FX2 = NEW("効果音（雨の2本め）", "kfbRainPinFx", 0, 0.03, [{"type": "plate", "mix": 0.1, "size": 1.6, "tone": 0.0, "predelay": 5, "lowcut": 300}], humanTiming=0.0)   # 雨を重ねてつなぐ時だけ（pan を変えて別のチャンネルに）
 BASS = NT.bass(S)
 GL, GR = NT.guitars(S)                                                              # クリーン（crystal）: 左＝和音・右＝旋律
