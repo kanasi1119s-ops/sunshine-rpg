@@ -385,10 +385,26 @@ if VOCAL:                                                                # 調�
     sing_ends(path, S, human=0.5)
     js = load(path)
     for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
-    main = js["vocals"][0]; new = []                                     # 声の3つ重ね: ウィスパーの本線に、クリア（少し左）とキュート（少し右）を小さく
-    for v_, vol_, pan_, rate_, hp_ in (("clear", 0.3, -0.2, 5.6, 0.9), ("cute", 0.24, 0.2, 5.9, 0.95)):
-        lay = _copy.deepcopy(main); lay.update(_copy.deepcopy(TETO_VOICES[v_])); lay.update({"volume": vol_, "vibratoRate": rate_, "humanPitch": hp_, "breaths": 0.0, "reverb": 0.3, "pan": pan_}); new.append(lay)
-    js["vocals"] = [main] + new + js["vocals"][1:]; main["reverb"] = 0.26
+    # 2026-12-17 人間「テトさんの声3重にして、調声して」: 重ねを小さな飾りから、聞いて分かる3つの声にする。
+    #   真ん中＝ウィスパー（本線）・左＝クリア・右＝キュートを、ほぼ同じ大きさで重ねる。
+    #   3つの声のビブラートの速さをそろえて、深さは重ねの2つを浅くする（速さがちがうと音がうねり、コーラスを掛けたような「きゅいんきゅいん」になる）。
+    #   声ごとに音程のゆれ（humanPitch）を変えて、同じ人が3回歌ったような少しのずれを残す。
+    #   語りと「静か」は、ささやきが主役なので重ねを引っこめる。サビは重ねを少し前に。
+    main = js["vocals"][0]; new = []
+    main["volume"] = 0.72; main["pan"] = 0.0; main["reverb"] = 0.24
+    rng = {n_: (b0 * S.beats, (b0 + L_) * S.beats, k_) for n_, b0, L_, k_ in S.scenes}
+    def lay_dyn(d0):
+        out = []
+        for t_, g_ in d0:
+            k_ = next((k for a_, b_, k in rng.values() if a_ <= t_ < b_), "")
+            out.append([t_, round(g_ + (-0.22 if k_ in ("intro", "bridge") else 0.05 if k_ == "chorus" else 0.0), 3)])
+        return out
+    for v_, vol_, pan_, hp_ in (("clear", 0.56, -0.32, 0.8), ("cute", 0.5, 0.32, 1.0)):
+        lay = _copy.deepcopy(main); lay.update(_copy.deepcopy(TETO_VOICES[v_]))
+        lay.update({"volume": vol_, "pan": pan_, "vibratoRate": main["vibratoRate"], "vibrato": 22, "humanPitch": hp_, "breaths": 0.0, "reverb": 0.28,
+                    "scoop": 0.08, "dynamics": lay_dyn(main["dynamics"])}); new.append(lay)
+    js["vocals"] = [main] + new + js["vocals"][1:]
+    js["vocalDouble"] = [{"from": a_, "to": b_, "amount": 0.12} for a_, b_, k_ in rng.values() if k_ == "chorus"]   # 3つ重ねたので、自動の二重は弱める
     save(path, js)
 js = load(path); drum_center(js)
 js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.0; js["grooveFeel"] = "tight"; js["human"] = 0.3; js["lockToKick"] = True
