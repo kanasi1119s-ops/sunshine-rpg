@@ -5,7 +5,9 @@
 # 使い方: python3 u17_drake_sketch.py out.json
 from kp10_lib import *
 import os as _os, sys as _sys
-DARK = _os.environ.get("DARK") in ("1", "3", "4", "5", "6"); V3 = _os.environ.get("DARK") in ("3", "4", "5", "6"); V4 = _os.environ.get("DARK") in ("4", "5", "6"); V5 = _os.environ.get("DARK") in ("5", "6"); V6 = _os.environ.get("DARK") == "6"   # 2026-12-17 直し: 5・6 でダーク版の設定が効いていなかった（スケッチ5・6はスケッチ1を156にしただけになっていた）
+DARK = _os.environ.get("DARK") in ("1", "3", "4", "5", "6", "7"); V3 = _os.environ.get("DARK") in ("3", "4", "5", "6", "7"); V4 = _os.environ.get("DARK") in ("4", "5", "6", "7"); V5 = _os.environ.get("DARK") in ("5", "6", "7"); V6 = _os.environ.get("DARK") in ("6", "7"); V7 = _os.environ.get("DARK") == "7"
+# V7（2026-12-17 人間「これ足せるものないの？強弱とか伸ばしとか。」「伸ばしながら小さくするとか。」）: 音ごとの表情。のばす音は「伸ばしながら小さく」（>）、
+#   句の頭ののばす音と空間系のパッドは「ふくらませて入る」（<）、速い上り下りはつなげる（_）、はじく音のアクセントはより強く   # 2026-12-17 直し: 5・6 でダーク版の設定が効いていなかった（スケッチ5・6はスケッチ1を156にしただけになっていた）
 # V6（2026-12-17 人間「空間系の音入れよう」）: 空間系（残響と広がり。やまびこは使わない）: 音程が落ちるパッドとぼやけたサインのプラックをセットで（深い残響・広く）・息の層・主役に少し深い残響
 # V5（2026-12-17 人間「これにさらにアレンジ入れて」）: 対旋律（オルゴールが旋律の休みに答える）・エレピの裏打ち・旋律の32分のつっかかり（グリッチ）・逆回し・
 #   ドロップ前のタムとスネアのフィル・ドロップのきらめき（16分・順番を跳ばす）・声の切れはしの左右ピンポン・最後は全員止まって「ふふ」だけ
@@ -14,7 +16,7 @@ DARK = _os.environ.get("DARK") in ("1", "3", "4", "5", "6"); V3 = _os.environ.ge
 # V3（2026-12-17 人間「キレが足りない。あと出だしもっと高い音でいい。音の種類も違うかも。なんか物語の合間のバッグBGMみたいに聞こえる。」）:
 #   出だしを1オクターブ上に／主役はシンクのリード＋明るく厚い主役の2枚重ね／和音は厚いノコギリ波を16分で細かく切る（音の長さ 35%）／キックで和音が大きく沈む／
 #   4・8 小節めは全員が同じ所を打つキメ／ドラムは並列でつぶした音を足し、アタックを強く（前に出す）
-S = Song("99", "u17-drake-v6" if V6 else "u17-drake-v5" if V5 else "u17-drake-v4" if V4 else "u17-drake-v3" if V3 else "u17-drake-dark" if DARK else "u17-drake-sketch", "ドレイクのサビのスケッチ（仮）", "Villain Sketch", 156 if _os.environ.get("DARK") in ("4", "5", "6") else 128, 4, "C", "minor", "Kawaii future bass のサビのスケッチ（悪の幹部）")
+S = Song("99", "u17-drake-v7" if V7 else "u17-drake-v6" if V6 else "u17-drake-v5" if V5 else "u17-drake-v4" if V4 else "u17-drake-v3" if V3 else "u17-drake-dark" if DARK else "u17-drake-sketch", "ドレイクのサビのスケッチ（仮）", "Villain Sketch", 156 if _os.environ.get("DARK") in ("4", "5", "6", "7") else 128, 4, "C", "minor", "Kawaii future bass のサビのスケッチ（悪の幹部）")
 S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.08"
 KA = Key("C", "minor")
 CH8 = ["Cm9", "F9", "Abmaj7", "Bb6", "Cm9", "F9", "Dbmaj7", "G7"]
@@ -25,7 +27,7 @@ S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.3
 D = S.drumkit(); NO = "." * 16
 PL = lambda mix, size, hp=160, wide=0.4: [{"type": "filter", "kind": "highpass", "freq": hp, "q": 0.6}, {"type": "plate", "mix": mix, "size": size, "tone": -0.2, "predelay": 25, "lowcut": 350}, {"type": "widen", "mix": wide}]
 NEW = lambda role, patch, gain, pan=0.0, fx=None, **k: S.track(role, "lead", patch=patch, volume=0.15, gainDb=gain, pan=pan, reverb=0.0, noRestrike=True, fx=fx if fx is not None else PL(0.26, 2.6), **k)
-MEL = NEW("旋律（主役）", "kfbLiveSync" if V3 else "kfbLiveVox", 3, 0.0, [{"type": "filter", "kind": "highpass", "freq": 200, "q": 0.6}, {"type": "plate", "mix": 0.3, "size": 3.4, "tone": -0.2, "predelay": 35, "lowcut": 400}, {"type": "widen", "mix": 0.35}] if _os.environ.get("DARK") == "6" else PL(0.26, 2.6, 200, 0.3), humanTiming=0.1)
+MEL = NEW("旋律（主役）", "kfbLiveSync" if V3 else "kfbLiveVox", 3, 0.0, [{"type": "filter", "kind": "highpass", "freq": 200, "q": 0.6}, {"type": "plate", "mix": 0.3, "size": 3.4, "tone": -0.2, "predelay": 35, "lowcut": 400}, {"type": "widen", "mix": 0.35}] if _os.environ.get("DARK") in ("6", "7") else PL(0.26, 2.6, 200, 0.3), humanTiming=0.1)
 CHD = [NEW(f"和音{i + 1}", "kfbLiveSuper" if V3 else "kfbLiveStab" if DARK else "kfbKawaiiChord", -5 if V3 else -7, (0.3, -0.3, 0.12, -0.12)[i], PL(0.2, 2.0, 200, 0.7 if V3 else 0.5), duck=0.8 if V3 else 0.45, humanTiming=0.0) for i in range(4)]
 STB = [NEW(f"スタブ{i + 1}", "kfbLiveStab", -8, (-0.3, 0.3, 0.0)[i], PL(0.2, 2.0, 220, 0.4), duck=0.3, humanTiming=0.0) for i in range(3)]
 PLK = NEW("はじく音（ほくそ笑む刻み）", "kfbKawaiiPluck" if V3 else "kfbLivePluck", -4, 0.3, PL(0.24, 2.4, 250, 0.4))
@@ -205,6 +207,25 @@ if DARK:                                                   # 2026-12-17 人間�
             ev(AIR, bb * 4, 4, sorted(voice(S.chords[bb], 72, 3))[-1], 50)             # 息の層: 和音のいちばん上の音を、うすく長く
         for tr in FP + [HZ, AIR]:
             tr.ev[:] = [e_ for e_ in tr.ev if not (15 * 4 + 2 <= e_[0])]
+if V7:
+    def mark(tr, fn):
+        evs = sorted(tr.ev, key=lambda e_: e_[0]); out = []
+        for k, (t0, L, x) in enumerate(evs):
+            nxt = evs[k + 1][0] if k + 1 < len(evs) else 1e9; prv = evs[k - 1] if k else None
+            mk = fn(t0, L, nxt, prv)
+            if mk: nm, rest = x.split(":", 1); d, v = (rest.split("%") + ["76"])[:2]; x = f"{nm}:{d}{mk}%{v}"
+            out.append((t0, L, x))
+        tr.ev[:] = out
+    def mel_mark(t0, L, nxt, prv):
+        head = prv is None or t0 - (prv[0] + prv[1]) >= 0.25
+        if L >= 0.75 and nxt - (t0 + L) >= 0.25: return ">"                    # 句の終わりの、のばす音: 伸ばしながら小さく
+        if L >= 0.75 and head: return "<"                                          # 句の頭の、のばす音: ふくらませて入る
+        if L <= 0.125 and nxt - (t0 + L) < 0.01: return "_"                        # 32分の上り下り: つなげる
+        return ""
+    for tr in [MEL, L2]: mark(tr, mel_mark)
+    for tr in FP + [AIR]: mark(tr, lambda t0, L, nxt, prv: "<")                   # 空間系のパッド: ふくらませて入る
+    mark(HZ, lambda t0, L, nxt, prv: ">")                                          # ぼやけたプラック: 鳴らしてから小さく
+    mark(GRW, lambda t0, L, nxt, prv: "!" if t0 % 4 in (0, 1.5) else "")          # うなるベース: 3・3・2 の頭を強く
 S.fade_out = 0; S.desc = "仮: ドレイクのサビのスケッチ（楽しそうな悪の幹部・ダークだけど明るい）"
 LY = Lyrics(S); V = Voice(S, vol=0.0, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
