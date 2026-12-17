@@ -1,4 +1,5 @@
-# U17-04「窓から来た朝」（仮）Morning Through the Window — NIKKE のラプラスの曲（名前・ゲームの言葉は歌詞に入れない）。ポップな Kawaii future bass。
+# U17-04「Shatter Call」（仮・はじめの名前は「窓から来た朝」。2026-12-17 人間「曲名変えようか、英語がいいな」→ 案から選んだ） — NIKKE のラプラスの曲（名前・ゲームの言葉は歌詞に入れない）。ポップな Kawaii future bass。
+#   2026-12-17 人間「声がちょっと小さいかな。」→ ミックスダウンが歌を -2.3dB 下げていたので、歌は +0.2dB（2.5dB 上げ）で混ぜ直した（v3_remix.sh --gain vocal=+0.2 --gain lead-kfbLiveSync=-0.5 --gain lead-kfbGlassFx=-2.0）。
 # 2026-12-17 人間「次ミシリスの主要部隊」→（メティスの3人の情報）→「作ろう。ポップなkawaiiフューチャーベースで」→ 1人1曲。歌詞と表を見せて「良い」。
 #   歌詞の「てっぺん」「決めポーズ」「間に合わなかった」「こわくないって」「鳴ってる」「届かなくなったら」「英雄だって」「つかまって」「きっと」「しかられたって」「笑ってる」は
 #   小さい「っ」や「ー」が入るので「屋根の上」「決めのしぐさ」「おそすぎた」「こわくないと」「鳴りやまない」「届かなくなれば」「英雄でも」「にぎりしめて」「かならず」「しかられても」「笑うから」に直した。
@@ -18,7 +19,7 @@ VOCAL = _os.environ.get("VB_VOCAL") == "1"
 PREVIEW = _os.environ.get("PREVIEW", "")
 BPM = 150
 
-S = Song("99", "u17-04-laplace-window", "窓から来た朝（仮）", "Morning Through the Window", BPM, 4, "D", "major", "ポップな Kawaii future bass（150・ニ長調）")
+S = Song("99", "u17-04-laplace-window", "Shatter Call（仮）", "Shatter Call", BPM, 4, "D", "major", "ポップな Kawaii future bass（150・ニ長調）")
 S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.08"
 KA = Key("D", "major")
 CHO8 = ["Dmaj7", "A/C#", "Bm7", "Bbmaj7", "G6", "F#m7", "Em9", "A7sus4"]
