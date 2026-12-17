@@ -33,12 +33,20 @@ def chord_xml(name):
         b = re.match(r"([A-G])([#b]?)", name.split("/")[1]); bal = {"#": 1, "b": -1}.get(b[2], 0)
         bass = f"<bass><bass-step>{b[1]}</bass-step>{f'<bass-alter>{bal}</bass-alter>' if bal else ''}</bass>"
     return f'<harmony><root><root-step>{m[1]}</root-step>{f"<root-alter>{al}</root-alter>" if al else ""}</root><kind text="{escape(q)}">{kind}</kind>{bass}</harmony>'
+OKL = (3, 4, 6, 8, 9, 12, 16, 18, 24, 36, 48, 72, 96)
+def snap_l(x):
+    """楽譜に書ける長さに丸める（いちばん短いのは32分。短く切った音（0.12拍など）は32分か16分になる）"""
+    return min(OKL, key=lambda v: (abs(v - x), -v)) if x < 96 else int(round(x / 3) * 3)
+def snap_t(x):
+    """位置は 32分（3）か 3連（4）のマスへ"""
+    a, b = round(x / 3) * 3, round(x / 4) * 4
+    return int(a if abs(a - x) <= abs(b - x) else b)
 def notes_of(parts):
     ev = collections.defaultdict(set)
     for p in parts:
         for t, L, m in SC.events(p["notes"]):
             if m is None: continue
-            ev[(round(t * DIV), max(1, round(L * DIV)))].add(m)
+            ev[(snap_t(t * DIV), snap_l(L * DIV))].add(m)
     return sorted((t, L, sorted(ms)) for (t, L), ms in ev.items())
 def voice_line(evs, nbar):
     """重なる音を1つの声部に（あとから始まる音で前の音を切る）"""
@@ -46,6 +54,9 @@ def voice_line(evs, nbar):
     for k, (t, L, ms) in enumerate(evs):
         if out and t < out[-1][0] + out[-1][1]: out[-1] = (out[-1][0], max(1, t - out[-1][0]), out[-1][2])
         out.append((t, L, ms))
+    for k in range(len(out) - 1):                          # 3 より小さいすき間（32分より短い）は、前の音をのばしてうめる
+        t, L, ms = out[k]; g = out[k + 1][0] - (t + L)
+        if 0 < g < 3: out[k] = (t, L + g, ms)
     return [(t, min(L, nbar * 96 - t), ms) for t, L, ms in out if t < nbar * 96]
 def measures(evs, nbar, drum=False):
     bars = [[] for _ in range(nbar)]; cur = 0
