@@ -5,8 +5,9 @@
 # 使い方: python3 u17_rhythm_sketch.py out.json
 from kp10_lib import *
 import os as _os, sys as _sys
-V2 = _os.environ.get("V2") == "1"
-S = Song("99", "u17-rhythm-b" if V2 else "u17-rhythm-a", "リズムとアレンジの試し（Shatter Call のサビ）（仮）", "Rhythm Sketch", 150, 4, "D", "major", "Kawaii future bass のサビのスケッチ")
+V2 = _os.environ.get("V2") == "1"; ADD = _os.environ.get("ADD", "")
+if ADD: V2 = True
+S = Song("99", (f"u17-rhythm-{ADD}" if ADD else "u17-rhythm-b") if V2 else "u17-rhythm-a", "リズムとアレンジの試し（Shatter Call のサビ）（仮）", "Rhythm Sketch", 150, 4, "D", "major", "Kawaii future bass のサビのスケッチ")
 S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.08"
 KA = Key("D", "major")
 CHO8 = ["Dmaj7", "A/C#", "Bm7", "Bbmaj7", "G6", "F#m7", "Em9", "A7sus4"]
@@ -16,7 +17,7 @@ D = S.drumkit(); NO = "." * 16
 PL = lambda mix, size, hp=160, wide=0.4: [{"type": "filter", "kind": "highpass", "freq": hp, "q": 0.6}, {"type": "plate", "mix": mix, "size": size, "tone": -0.2, "predelay": 25, "lowcut": 350}, {"type": "widen", "mix": wide}]
 NEW = lambda role, patch, gain, pan=0.0, fx=None, **k: S.track(role, "lead", patch=patch, volume=0.15, gainDb=gain, pan=pan, reverb=0.0, noRestrike=True, fx=fx if fx is not None else PL(0.26, 2.6), **k)
 MEL = NEW("旋律（声のようなリード）", "kfbLiveVox", 3, 0.0, PL(0.28, 2.8, 200, 0.3), humanTiming=0.1)
-CHD = [NEW(f"和音{i + 1}", "kfbKawaiiChord", -7, (0.25, -0.25, 0.1, -0.1)[i], PL(0.26, 2.6, 200, 0.5), duck=0.35, humanTiming=0.0) for i in range(4)]
+CHD = [NEW(f"和音{i + 1}", "kfbKawaiiChord", -7, (0.25, -0.25, 0.1, -0.1)[i], PL(0.26, 2.6, 200, 0.5), duck=0.7 if ADD == "pump" else 0.35, humanTiming=0.0) for i in range(4)]
 BEND = [NEW(f"曲がって入る和音{i + 1}", "kfbKawaiiBend", -9, (-0.3, 0.3, 0.0)[i], PL(0.3, 3.0, 180, 0.5), duck=0.3, humanTiming=0.0) for i in range(3)]
 PLK = NEW("はじく音（すき間の16分）", "kfbLivePluck", -3, 0.3, PL(0.26, 2.6, 250, 0.4))
 CHOP = NEW("声の切れはし", "kfbKawaiiChop", 0, -0.2, PL(0.3, 2.8, 220))
@@ -122,11 +123,30 @@ for b in range(16):
         # 同じ音の刻み3: ドロップ前の声の切れはしを、同じ音で 16分×4
         if i == 6:
             for k in range(4): ev(CHOP, b * 4 + 2 + k * 0.25, 0.25, "D5", 60 + 10 * k)
+if ADD:                                                    # 2026-12-17 人間「なんか足りないんだよな…」→ 足りないものの候補を1つずつ足して、聞きくらべる
+    if ADD == "fx":                                       # 1 動き: 上がる・当たる・落ちる・逆回し・きらめき・旋律の32分のつっかかり
+        FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "guitar", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
+        FXB = FxBus([FXT("効果音の重ね1", 0.06, 0.1, 0.3), FXT("効果音の重ね2", 0.05, -0.15, 0.4)])
+        FXB.add(0, 0, "impact", 2); FXB.add(0, 0, "subdrop", 2); FXB.add(3, 2, "rev", 2); FXB.add(4, 0, "kira", 2); FXB.add(6, 0, "riser", 4); FXB.add(7, 0, "riser", 4)
+        FXB.add(8, 0, "impact", 2); FXB.add(8, 0, "subdrop", 2); FXB.add(11, 2, "rev", 2); FXB.add(12, 0, "kira", 2); FXB.add(14, 0, "riser", 4); FXB.add(15, 2, "down", 2)
+        FXB.write()
+        for k in range(8): ev(MEL, 7 * 4 + 3 + k * 0.125, 0.125, "D5", 50 + 6 * k)          # 8小節めの最後: 旋律を32分でつっかからせて、後半へ
+    if ADD == "layer":                                    # 2 厚み: のこぎり波の和音・うなるベース（後半）・旋律の1オクターブ上
+        SUP = [NEW(f"厚いノコギリ波{i + 1}", "kfbLiveSuper", -9, (-0.35, 0.35, 0.0)[i], PL(0.24, 2.4, 220, 0.7), duck=0.4, humanTiming=0.0) for i in range(3)]
+        GRW = NEW("うなるベース", "kfbKawaiiGrowl", -6, 0.0, PL(0.1, 1.2, 120, 0.2), humanTiming=0.0)
+        OCT = NEW("旋律の1オクターブ上（きらめき）", "kfbKawaiiSparkle", -10, 0.1, PL(0.3, 3.0, 400, 0.6))
+        for b in range(16):
+            i = b % 8; steps(SUP, b, ("X--x--x-x--x--x-", "x---------x-----")[i % 2], 64, L16=None)
+            if b >= 8:
+                for st in (0, 3, 6, 10, 13): ev(GRW, b * 4 + st * 0.25, 0.25, subn(b) + 12, 92 if st in (0, 6) else 70)
+        for t0, L, x in [e_ for e_ in list(MEL.ev)]:
+            nm = x.split(":")[0]; m = __import__("re").match(r"([A-G][#b]?)(-?\d)", nm)
+            if m: OCT.ev.append((t0, L, f"{m[1]}{int(m[2]) + 1}:{L:g}%55"))
 S.fade_out = 0; S.desc = "仮: リズムとアレンジだけを変える試し（Shatter Call のサビ・和音はそのまま）"
 LY = Lyrics(S); V = Voice(S, vol=0.0, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
 from vt3x_lib import load, save
 path = _sys.argv[1]; js = load(path); drum_center(js)
-js["swing"] = 0.0; js["swing16"] = 0.08; js["grooveFeel"] = "tight"; js["human"] = 0.3
+js["swing"] = 0.0; js["swing16"] = 0.16 if ADD == "pump" else 0.08; js["grooveFeel"] = "tight"; js["human"] = 0.3
 js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
 save(path, js)
