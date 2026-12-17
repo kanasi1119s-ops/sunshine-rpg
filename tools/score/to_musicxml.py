@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""作曲ソフトの曲（.json）を、楽譜（MusicXML）にする（2026-12-17 人間「一回楽譜にして」）。MuseScore などで開ける。
+使い方: python3 tools/score/to_musicxml.py <曲.json> <出力.musicxml> [--parts 役の名前の一部,…]
+  ・同じ名前の役（和音1〜4 など）は1段にまとめて和音で書く。ドラム（キック・スネア・ハイハット）は打楽器の段に。
+  ・長さは 1拍を 24 に分けて表す（16分＝6・32分＝3・3連の16分＝4・3連の8分＝8）。小節をまたぐ音はタイでつなぐ。"""
+import sys, json, re, collections, os
+from xml.sax.saxutils import escape
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vt3"))
+import similar_check as SC
+DIV = 24
+TYPES = {96: ("whole", 0, None), 72: ("half", 1, None), 48: ("half", 0, None), 36: ("quarter", 1, None), 24: ("quarter", 0, None), 18: ("eighth", 1, None),
+         12: ("eighth", 0, None), 9: ("16th", 1, None), 6: ("16th", 0, None), 3: ("32nd", 0, None), 16: ("quarter", 0, 3), 8: ("eighth", 0, 3), 4: ("16th", 0, 3)}
+def split_dur(d):
+    """長さ（24分の1拍の数）を、書ける長さの組に分ける"""
+    out = []
+    for v in (96, 72, 48, 36, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1):
+        while d >= v and (v in TYPES or v <= 2):
+            out.append(v); d -= v
+    return out
+STEP = [("C", 0), ("C", 1), ("D", 0), ("E", -1), ("E", 0), ("F", 0), ("F", 1), ("G", 0), ("A", -1), ("A", 0), ("B", -1), ("B", 0)]   # 調号が♭3つの曲向け（E♭・A♭・B♭）
+def pitch_xml(m):
+    st, al = STEP[m % 12]; oc = m // 12 - 1
+    return f"<pitch><step>{st}</step>{f'<alter>{al}</alter>' if al else ''}<octave>{oc}</octave></pitch>"
+def chord_xml(name):
+    m = re.match(r"([A-G])([#b]?)(.*)", name.split("/")[0]); al = {"#": 1, "b": -1}.get(m[2], 0); q = m[3]
+    kind = "minor" if q.startswith("m") and not q.startswith("maj") else "diminished" if "dim" in q else "augmented" if "aug" in q else "major"
+    if "7" in q and kind == "major" and "maj" not in q: kind = "dominant"
+    if "maj7" in q: kind = "major-seventh"
+    if kind == "minor" and ("7" in q or "9" in q): kind = "minor-seventh"
+    if "dim7" in q: kind = "diminished-seventh"
+    bass = ""
+    if "/" in name:
+        b = re.match(r"([A-G])([#b]?)", name.split("/")[1]); bal = {"#": 1, "b": -1}.get(b[2], 0)
+        bass = f"<bass><bass-step>{b[1]}</bass-step>{f'<bass-alter>{bal}</bass-alter>' if bal else ''}</bass>"
+    return f'<harmony><root><root-step>{m[1]}</root-step>{f"<root-alter>{al}</root-alter>" if al else ""}</root><kind text="{escape(q)}">{kind}</kind>{bass}</harmony>'
+def notes_of(parts):
+    ev = collections.defaultdict(set)
+    for p in parts:
+        for t, L, m in SC.events(p["notes"]):
+            if m is None: continue
+            ev[(round(t * DIV), max(1, round(L * DIV)))].add(m)
+    return sorted((t, L, sorted(ms)) for (t, L), ms in ev.items())
+def voice_line(evs, nbar):
+    """重なる音を1つの声部に（あとから始まる音で前の音を切る）"""
+    out = []
+    for k, (t, L, ms) in enumerate(evs):
+        if out and t < out[-1][0] + out[-1][1]: out[-1] = (out[-1][0], max(1, t - out[-1][0]), out[-1][2])
+        out.append((t, L, ms))
+    return [(t, min(L, nbar * 96 - t), ms) for t, L, ms in out if t < nbar * 96]
+def measures(evs, nbar, drum=False):
+    bars = [[] for _ in range(nbar)]; cur = 0
+    def put(t, L, ms):
+        while L > 0:
+            b = t // 96; room = 96 - t % 96; l = min(L, room)
+            bars[b].append((t % 96, l, ms, L > room))
+            t += l; L -= l
+    for t, L, ms in evs:
+        if t > cur: put(cur, t - cur, None)
+        put(t, L, ms); cur = t + L
+    if cur < nbar * 96: put(cur, nbar * 96 - cur, None)
+    return bars
+def note_xml(d, ms, tie_start, tie_stop, drum=False, last_in_tuplet=None):
+    xs = []
+    for j, m in enumerate(ms if ms else [None]):
+        x = "<note>" + ("<chord/>" if j else "")
+        if m is None: x += "<rest/>"
+        elif drum: x += f"<unpitched><display-step>{m[0]}</display-step><display-octave>{m[1]}</display-octave></unpitched>"
+        else: x += pitch_xml(m)
+        x += f"<duration>{d}</duration>"
+        if tie_stop and m is not None: x += '<tie type="stop"/>'
+        if tie_start and m is not None: x += '<tie type="start"/>'
+        ty, dot, tup = TYPES.get(d, ("32nd", 0, None))
+        x += f"<type>{ty}</type>" + ("<dot/>" * dot)
+        if tup: x += "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>"
+        if drum and m is not None and m[2]: x += "<notehead>x</notehead>"
+        nots = []
+        if tie_stop and m is not None: nots.append('<tied type="stop"/>')
+        if tie_start and m is not None: nots.append('<tied type="start"/>')
+        if nots: x += "<notations>" + "".join(nots) + "</notations>"
+        xs.append(x + "</note>")
+    return "".join(xs)
+def part_xml(pid, bars, chords=None, drum=False, clef="G", first=False, bpm=120, title=""):
+    xml = [f'<part id="{pid}">']; prev_tie = False
+    for b, items in enumerate(bars):
+        xml.append(f'<measure number="{b + 1}">')
+        if b == 0:
+            xml.append(f'<attributes><divisions>{DIV}</divisions><key><fifths>-3</fifths><mode>minor</mode></key><time><beats>4</beats><beat-type>4</beat-type></time>'
+                       + ('<clef><sign>percussion</sign></clef>' if drum else f'<clef><sign>{clef}</sign><line>{2 if clef == "G" else 4}</line></clef>') + '</attributes>')
+            if first: xml.append(f'<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>{bpm}</per-minute></metronome></direction-type><sound tempo="{bpm}"/></direction>')
+        if chords: xml.append(chord_xml(chords[b % len(chords)]))
+        for pos, l, ms, cont in items:
+            for k, d in enumerate(split_dur(l)):
+                last = k == len(split_dur(l)) - 1
+                xml.append(note_xml(d, ms, tie_start=(not last) or cont, tie_stop=prev_tie, drum=drum)); prev_tie = (not last) or cont
+            if ms is None: prev_tie = False
+        xml.append("</measure>")
+    xml.append("</part>")
+    return "".join(xml)
+def main():
+    a = sys.argv[1:]; js = json.load(open(a[0])); out = a[1]
+    beats = js.get("beats", 4); chords = js["chords"].split() if isinstance(js.get("chords"), str) else js.get("chords", [])
+    allp = js["parts"]
+    def end_of(p):
+        if p["notes"].startswith("g:"): return len(p["notes"]) - 2
+        e = [t + L for t, L, m in SC.events(p["notes"])]; return max(e) if e else 0
+    nbar = max(1, round(max((end_of(p) if not p["notes"].startswith("g:") else end_of(p) / 4 for p in allp), default=4) / beats))
+    groups = collections.OrderedDict()
+    for p in allp:
+        if p.get("instrument") in ("kick", "snare", "hihat", "crash", "tom"): continue
+        nm = re.sub(r"\d+$", "", p.get("role", "?")).strip()
+        if "効果音" in nm: continue
+        groups.setdefault(nm, []).append(p)
+    parts = []
+    for i, (nm, ps) in enumerate(groups.items()):
+        evs = voice_line(notes_of(ps), nbar)
+        low = sum(ms[0] for _, _, ms in evs) / max(1, len(evs)) < 55 if evs else False
+        parts.append((f"P{i + 1}", nm, measures(evs, nbar), "F" if low else "G", False))
+    DR = {"kick": ("F", 4, False), "snare": ("C", 5, False), "hihat": ("G", 5, True)}
+    dev = collections.defaultdict(list)
+    for p in allp:
+        ins = p.get("instrument")
+        if ins in DR and p["notes"].startswith("g:"):                     # ドラムは16分のマス（g:）で書いてある
+            for q, c in enumerate(p["notes"][2:]):
+                if c not in ".-": dev[q * 6].append(DR[ins])
+    devs = sorted((t, 6, sorted(set(v))) for t, v in dev.items())
+    if devs: parts.append((f"P{len(parts) + 1}", "ドラム", measures(voice_line(devs, nbar), nbar, True), "perc", True))
+    head = f'<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd"><score-partwise version="4.0"><work><work-title>{escape(js.get("title", ""))}</work-title></work><part-list>'
+    head += "".join(f'<score-part id="{pid}"><part-name>{escape(nm)}</part-name></score-part>' for pid, nm, _, _, _ in parts) + "</part-list>"
+    body = "".join(part_xml(pid, bars, chords if k == 0 else None, drum, clef, k == 0, js.get("bpm", 120)) for k, (pid, nm, bars, clef, drum) in enumerate(parts))
+    open(out, "w", encoding="utf-8").write(head + body + "</score-partwise>")
+    print(f"○ 楽譜: {out}（{len(parts)} 段・{nbar} 小節）")
+main()
