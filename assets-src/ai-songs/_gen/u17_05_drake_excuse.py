@@ -1,4 +1,4 @@
-# U17-05「わるものの言いわけ」（仮）A Villain's Excuse — NIKKE のドレイクの曲（名前・ゲームの言葉は歌詞に入れない）。ポップな Kawaii future bass（ダークで、楽しそうな悪の幹部）。
+# U17-05「ヴィランズ・パレード」（仮）Villains' Parade — NIKKE のドレイクの曲（2026-12-18 人間「曲名を変えよう。カタカナが良い」→「ヴィランズ・パレード」。もとは「わるものの言いわけ」）。名前・ゲームの言葉は歌詞に入れない。ポップな Kawaii future bass（ダークで、楽しそうな悪の幹部）。
 # 2026-12-17 人間「次ミシリスの主要部隊」→「作ろう。ポップなkawaiiフューチャーベースで」→ 旋律・アレンジ・ミックスの見直し（スケッチ1〜7）→「これで作ろう」→「作り始めて」
 #   スケッチ7（u17_drake_sketch.py DARK=7）の音・テンポ・表情で1曲にする。歌詞の「発表します」は小さい「っ」が入るので「お知らせします」に直した。
 # 物語: 悪役になりたくて黒いマントで街を見おろす。でも作戦は、いつも誰かを助けて終わる。仲間の記憶を消されそうになったとき、悪い子は言うことをきかずに、二人を忘れなかった。
@@ -14,7 +14,7 @@ from expr_lib import mark, chain, LONG_DIM, SWELL_IN, RUN_LEGATO
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
 PREVIEW = _os.environ.get("PREVIEW", "")
 BPM = 156
-S = Song("99", "u17-05-drake-excuse", "わるものの言いわけ（仮）", "A Villain's Excuse", BPM, 4, "C", "minor", "ポップな Kawaii future bass（156・ハ短調・悪の幹部）")
+S = Song("99", "u17-05-drake-excuse", "ヴィランズ・パレード（仮）", "Villains' Parade", BPM, 4, "C", "minor", "ポップな Kawaii future bass（156・ハ短調・悪の幹部）")
 S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.06"
 KA = Key("C", "minor")
 D8 = ["Cm9", "Db/C", "Bdim7", "Abmaj7#11", "Cm9", "Db/C", "Fm6", "G7b9"]
