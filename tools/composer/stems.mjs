@@ -1,6 +1,9 @@
 // ステムの書き出し（2026-12-01、人間「いらないもの抜くのに時間かかるよね」→「作りましょう」）
 //
 //   node tools/composer/stems.mjs <曲.json> --out <フォルダ> [書き出しと同じ引数: --drums naked --piano salamander --bass finger ...]
+//   node tools/composer/stems.mjs <曲.json> --out <フォルダ> --only distGuitar,lead-kfbRainPinFx --fixed-gain -4.51 [同じ引数]
+//     … 2026-12-17: 決めたステムだけを描き直す（全体の音と歌は描かない）。--fixed-gain には、前に描いた .stems.json の gainDb を書く（同じ大きさになる）。
+//       ギターだけを変えた版（テクニック版など）で、ほかのステムを使い回すため。できたステムは <フォルダ>/<名前>.only.json に書く
 //
 // 1 回の描き出しで、楽器の種類ごと（同じ楽器・同じ音色のパートは 1 つ。ドラムは全部で 1 つ）の音を WAV に分けて取り出す。
 // 歌（vocals）がある曲は、歌だけの WAV も作る（伴奏に混ぜるときと同じ大きさ）。
@@ -61,12 +64,41 @@ try {
   const tapsOf = (sc) => new Set(Object.values(midi.scoreToMidiInfo({ ...sc, loop: false }).stemChannels).flat()).size;
   const drumIdx = gid.indexOf("drums");
   const fileOf = (k) => path.join(out, `${name}-stem-${k.replace(/[^a-zA-Z0-9-]+/g, "_")}.wav`);
+  // 2026-12-17: ディスクが少ないので、書いたステムはすぐ FLAC にして WAV を消す（SUNSHINE_STEM_FLAC=0 で WAV のまま）。FLAC は 24bit（あとで上げ下げしても細かさが残る）
+  const toFlac = (f) => {
+    if (process.env.SUNSHINE_STEM_FLAC === "0" || !fs.existsSync(f)) return f;
+    const g = f.replace(/\.wav$/, ".flac");
+    try { execFileSync("ffmpeg", ["-v", "error", "-y", "-i", f, "-c:a", "flac", "-sample_fmt", "s32", g]); fs.unlinkSync(f); return g; } catch { return f; }
+  };
   const mixFile = path.join(out, `${name}-mix.wav`);
   // 2026-12-15 人間「上限確か20にしたはずじゃ…」: 曲を鳴らすのは 15 チャンネルをこえても組に分けて鳴らせる（2026-12-04）が、
   //   パート別の書き出しは 15 チャンネルまでで止まっていた。→ 全体の音は1回で描き、パートは 15 チャンネルに収まる束に分けて、同じ大きさ（fixedGainDb）で描く
   const over = !!midi.channelGroups({ ...keyed, loop: false }) || tapsOf(keyed) > 15;
   let man;
-  if (over) {
+  if (val["--only"]) {
+    if (val["--fixed-gain"] === undefined) throw new Error("--only には --fixed-gain（前に描いた .stems.json の gainDb）が要ります");
+    const want = val["--only"].split(","); const fg = Number(val["--fixed-gain"]);
+    man = { song: songPath, name, title: song.title, flags: argv.slice(1).join(" "), gainDb: fg, stems: [] };
+    const subset = (keys) => ({ ...keyed, tracks: keyed.tracks.filter((t) => keys.includes(t.stemKey)) });
+    const fits = (keys) => { const sc = subset(keys); return !midi.channelGroups({ ...sc, loop: false }) && tapsOf(sc) <= 15; };
+    const batches = []; let cur = [];
+    for (const i of gid.keys()) {
+      if (!want.includes(gid[i])) continue;
+      const k = `g${i}`;
+      if (cur.length && !fits([...cur, k])) { batches.push(cur); cur = []; }
+      cur.push(k);
+    }
+    if (cur.length) batches.push(cur);
+    for (const [bi, keys] of batches.entries()) {
+      console.error(`  ${bi + 1}/${batches.length}: ${keys.map((k) => gid[+k.slice(1)]).join("・")}`);
+      if (bi > 0) { await session.close(); session = await openStemSession(html, overlays); }
+      await session.render(subset(keys), edition, { keepStems: true, fixedGainDb: fg, timeoutMs: 2400000 });
+      for (const k of keys) { const i = +k.slice(1), key = gid[i], f = fileOf(key); if (await session.writeStem(k, f)) man.stems.push({ key, names: groups.get(key).names, wav: toFlac(f) }); }
+    }
+    fs.writeFileSync(path.join(out, `${name}.only.json`), JSON.stringify(man, null, 1));
+    console.log(`○ ${man.stems.length} 本を描き直しました: ${man.stems.map((x) => x.key).join("・")}`);
+    process.exit(0);
+  } else if (over) {
     const plain = { ...keyed, tracks: keyed.tracks.map((t) => ({ ...t, stemKey: undefined })) };
     const main = await session.render(plain, edition, { busFile: mixFile, keepStems: false, timeoutMs: 2400000 });
     man = { song: songPath, name, title: song.title, flags: argv.slice(1).join(" "), gainDb: main.gainDb, seconds: main.seconds, mix: mixFile, stems: [] };
@@ -87,7 +119,7 @@ try {
       await session.render(subset(keys), edition, { keepStems: true, fixedGainDb: main.gainDb, timeoutMs: 2400000 });
       for (const k of keys) {
         const i = +k.slice(1), key = gid[i], f = fileOf(key);
-        if (await session.writeStem(k, f)) man.stems.push({ key, names: groups.get(key).names, wav: f });
+        if (await session.writeStem(k, f)) man.stems.push({ key, names: groups.get(key).names, wav: toFlac(f) });
       }
     }
   } else {
@@ -98,14 +130,14 @@ try {
   for (const [i, k] of gid.entries()) {
     if (split && i === drumIdx) continue;
     const f = fileOf(k);
-    if (await session.writeStem(`g${i}`, f)) man.stems.push({ key: k, names: groups.get(k).names, wav: f });
+    if (await session.writeStem(`g${i}`, f)) man.stems.push({ key: k, names: groups.get(k).names, wav: toFlac(f) });
   }
   if (split) {
     console.error("ドラムだけを描き出し中…");
     const only = { ...keyed, tracks: keyed.tracks.filter((t) => t.stemKey === `g${drumIdx}`) };
     await session.render(only, edition, { keepStems: true, fixedGainDb: main.gainDb, timeoutMs: 2400000 });
     const f = fileOf("drums");
-    if (await session.writeStem(`g${drumIdx}`, f)) man.stems.push({ key: "drums", names: groups.get("drums").names, wav: f });
+    if (await session.writeStem(`g${drumIdx}`, f)) man.stems.push({ key: "drums", names: groups.get("drums").names, wav: toFlac(f) });
   }
   }
   await session.close(); session = null;
