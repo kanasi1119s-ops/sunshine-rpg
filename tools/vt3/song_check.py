@@ -87,6 +87,26 @@ def main():
             if secs[i]["t"] <= t + 1e-6: return i
         return 0
 
+    # ===== 0. 楽器の表情（2026-12-17 人間「これわりと普通のことじゃない？」「今後は必ず使う用に記録残して」） =====
+    #   打ち込んだ音をそのまま鳴らさない。のばす音の「伸ばしながら小さく（>）・ふくらませて入る（<）」、速い音の「つなげる（_）」、刻みの「短く切る（'）」、
+    #   ベンド・しゃくり・落とし・ゆれ、強さのばらつき。楽器の音（ドラム・効果音・歌の目安の音をのぞく）で数える
+    C0 = "0 楽器の表情"; n_all = n_mk = n_long = n_long_sw = 0; vels = []
+    for p_ in js.get("parts", []):
+        nt = p_.get("notes", "")
+        if nt.startswith("g:") or p_.get("instrument") in ("kick", "snare", "hihat", "crash", "tom") or "効果音" in p_.get("role", "") or p_.get("patch") == "kfbSineLead": continue
+        for tok in nt.split():
+            if tok.startswith("R") or ":" not in tok: continue
+            d = tok.split(":", 1)[1]; m_ = re.match(r"([0-9.]+)([^%]*)(?:%(\d+))?", d)
+            if not m_: continue
+            L_ = float(m_[1]); mk = re.sub(r">[A-G].*$", "", m_[2]); n_all += 1
+            if any(c in mk for c in "<>_'^/\\~"): n_mk += 1
+            if L_ >= 1: n_long += 1; n_long_sw += any(c in mk for c in "<>~")
+            if m_[3]: vels.append(int(m_[3]))
+    if n_all:
+        R.add(C0, "×" if n_mk == 0 else "△" if n_mk / n_all < 0.05 else "○", f"表情の記号が付いた楽器の音: {n_mk} / {n_all}（{n_mk / n_all:.0%}。0 なら送らない）")
+        if n_long: R.add(C0, "△" if n_long_sw / n_long < 0.3 else "○", f"1拍以上のばす音のうち、小さくしていく・ふくらませる・ゆれのある音: {n_long_sw} / {n_long}（目安 30% 以上）")
+        if len(vels) > 20: R.add(C0, "△" if np.std(vels) < 8 else "○", f"強さのばらつき（標準偏差）: {np.std(vels):.1f}（目安 8 以上。同じ強さばかりだと機械的）")
+
     # ---- 2小節ごとの大きさ（K 特性） ----
     kw = kweight(mono, SR); W = 2 * BAR
     wins = []
