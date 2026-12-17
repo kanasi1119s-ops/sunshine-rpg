@@ -9,12 +9,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import similar_check as SC
 DIV = 24
 TYPES = {96: ("whole", 0, None), 72: ("half", 1, None), 48: ("half", 0, None), 36: ("quarter", 1, None), 24: ("quarter", 0, None), 18: ("eighth", 1, None),
-         12: ("eighth", 0, None), 9: ("16th", 1, None), 6: ("16th", 0, None), 3: ("32nd", 0, None), 16: ("quarter", 0, 3), 8: ("eighth", 0, 3), 4: ("16th", 0, 3)}
+         12: ("eighth", 0, None), 9: ("16th", 1, None), 6: ("16th", 0, None), 3: ("32nd", 0, None), 16: ("quarter", 0, 3), 8: ("eighth", 0, 3), 4: ("16th", 0, 3), 2: ("32nd", 0, 3), 1: ("64th", 0, 3)}   # 2・1 は3連の32分・64分（丸めの端数）
 def split_dur(d):
     """長さ（24分の1拍の数）を、書ける長さの組に分ける"""
     out = []
     for v in (96, 72, 48, 36, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1):
-        while d >= v and (v in TYPES or v <= 2):
+        while d >= v:
             out.append(v); d -= v
     return out
 STEP = [("C", 0), ("C", 1), ("D", 0), ("E", -1), ("E", 0), ("F", 0), ("F", 1), ("G", 0), ("A", -1), ("A", 0), ("B", -1), ("B", 0)]   # 調号が♭3つの曲向け（E♭・A♭・B♭）
