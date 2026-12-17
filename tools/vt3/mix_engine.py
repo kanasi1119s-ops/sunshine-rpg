@@ -32,6 +32,25 @@ DEFAULT = {
     "drum_loud": {"mix": 0.0, "crush_ratio": 8.0, "crush_attack_ms": 2, "crush_release_ms": 60, "crush_gr_db": 10.0,
                   "drive": 2.2, "low_db": 3.0, "low_hz": 80, "high_db": 3.0, "high_hz": 7000, "room_mix": 0.35, "room_s": 0.45},
     "mix_bus": {"ratio": 2.0, "attack_ms": 30, "release_ms": 200, "target_gr_db": 1.5, "sc_hpf": 100},
+    # 8（2026-12-17 人間「ミックスダウン、まだそこにあるってレベルなの。そこに存在感があるレベルに調整出来るようになって欲しい。」）
+    #   大きさを上げずに「前に出る・太い・はっきり」させる。調べたこと（docs/sound/mixdown-learning.md「存在感」）:
+    #   ・並列のコンプ（強くつぶした音を、元に少し混ぜる）… 小さい所が持ち上がり、音が途切れず太く・近く聞こえる。アタックは元のまま残る
+    #   ・帯域をしぼった並列のサチュレーション（倍音を足す）… 中高域に倍音が増え、同じ大きさでも前に出る。耳が痛くならないよう帯域と量をしぼる
+    #   ・ベースの倍音 … 低い所だけを歪ませて 200Hz より上の倍音だけを足す。小さなスピーカーでもベースの音程が聞こえる
+    #   ・前後（奥行き）… 前に出す役（主役・歌）は乾いたまま、後ろの役（パッド）は高域を少し落とす。大きさ・明るさ・響きの3つで前後が決まる
+    #   ・アタック（トランジェント）… 和音のはじく音・ドラムの頭を少し強めると、輪郭がはっきりする
+    "presence": {
+        "on": 1,
+        "par_comp": {"keys": 0.22, "lead": 0.28, "guitar": 0.25, "piano": 0.18, "pad": 0.12, "bass": 0.25, "drums": 0.0, "fx": 0.0, "other": 0.12},
+        "par_comp_ratio": 8.0, "par_comp_attack_ms": 3, "par_comp_release_ms": 80, "par_comp_gr_db": 10.0,
+        "sat": {"keys": 0.18, "lead": 0.25, "guitar": 0.15, "piano": 0.12, "pad": 0.08, "fx": 0.0, "other": 0.1},
+        "sat_lo": 700, "sat_hi": 5000, "sat_drive": 2.5,
+        "bass_harm": 0.22, "bass_harm_lp": 160, "bass_harm_hp": 220, "bass_harm_drive": 3.0,
+        "transient": {"keys": 2.0, "drums": 2.5, "piano": 1.5},          # dB（アタックを強める最大）
+        "transient_fast_ms": 1, "transient_slow_ms": 25,
+        "back_lpf": {"pad": 9000},                                       # 後ろに置く役の高域を少し落とす（Hz・6dB/oct）
+        "vocal": {"par_comp": 0.3, "sat": 0.15, "sat_lo": 800, "sat_hi": 3000, "presence_hz": 4500, "presence_db": 1.5, "air_hz": 11000, "air_db": 1.0},
+    },
 }
 
 ROLES = {}                                                # 設定の "roles": {"ステムの key": "役"} で、役をじかに決められる
@@ -69,7 +88,7 @@ def env(x, sr, att_ms, rel_ms, hop_ms=1.0):
 def to_samples(curve_db, hop, n):
     t = np.arange(len(curve_db)) * hop + hop / 2
     g = np.interp(np.arange(n), t, curve_db) if len(curve_db) else np.zeros(n)
-    return (10 ** (g / 20))[:, None]
+    return (10 ** (g / 20)).astype(np.float32)[:, None]
 
 def split(x, sr, lo=None, hi=None):
     """位相のずれない分け方（ゼロ位相）。band と、残り（x - band）を返す"""
@@ -103,6 +122,65 @@ def compress(x, sr, ratio, att, rel, target_gr, sc=None, sc_hpf=0, log=None, nam
     y = x * to_samples(gr, hop, len(x))
     return y * 10 ** (-np.median(gr[e > e.max() - 30]) / 20)   # 下げた分のふだんの量だけ戻す（メイクアップ）
 
+def par_comp(x, sr, mix, P, log=None, name=""):
+    """並列のコンプ: 強くつぶした音を元に mix だけ混ぜる。混ぜたあと、元と同じ大きさ（RMS）にそろえる"""
+    if mix <= 0: return x
+    c = compress(x, sr, P["par_comp_ratio"], P["par_comp_attack_ms"], P["par_comp_release_ms"], P["par_comp_gr_db"])
+    rd = lambda y: float(np.sqrt((y.astype(np.float64) ** 2).mean()) + 1e-12)
+    c = c * (rd(x) / rd(c)); y = x + mix * c; y = y * (rd(x) / rd(y))
+    if log is not None: log.append(f"{name}: 並列のコンプ（{P['par_comp_ratio']}:1 で {P['par_comp_gr_db']}dB つぶした音を {mix:.2f}）")
+    return y.astype(np.float32)
+def par_sat(x, sr, mix, lo, hi, drive, log=None, name=""):
+    """帯域をしぼった並列のサチュレーション: lo〜hi Hz だけを tanh で歪ませ、倍音を足す（元の大きさにそろえる）"""
+    if mix <= 0: return x
+    b, _ = split(x, sr, lo, hi); pk = np.abs(b).max() + 1e-9
+    h = np.tanh(drive * b / pk) * pk / np.tanh(drive) - b                    # 歪みで生まれた分（倍音）だけ
+    h = sosfilt(butter(2, lo, "hp", fs=sr, output="sos"), h, axis=0)
+    rd = lambda y: float(np.sqrt((y.astype(np.float64) ** 2).mean()) + 1e-12)
+    y = x + mix * h * (rd(b) / (rd(h) + 1e-12)); y = y * (rd(x) / rd(y))
+    if log is not None: log.append(f"{name}: 倍音を足した（{lo}〜{hi}Hz を歪ませ {mix:.2f}）")
+    return y.astype(np.float32)
+def transient(x, sr, amt_db, fast, slow, log=None, name=""):
+    """アタックを強める: 速い追いかけと遅い追いかけの差（音の立ち上がり）の所だけ、最大 amt_db 上げる"""
+    if amt_db <= 0: return x
+    ef, hop = env(x, sr, fast, 60); es, _ = env(x, sr, slow, 60)
+    d = np.clip(ef - es, 0, 6) / 6 * amt_db
+    if log is not None: log.append(f"{name}: アタックを最大 {amt_db}dB 強めた")
+    return (x * to_samples(d, hop, len(x))).astype(np.float32)
+def presence(stems, sr, cfg, log):
+    P = cfg["presence"]
+    if not P.get("on"): return stems
+    for k, x in list(stems.items()):
+        r = role(k)
+        if r == "bass":
+            lo, _ = split(x, sr, hi=P["bass_harm_lp"]); pk = np.abs(lo).max() + 1e-9
+            h = np.tanh(P["bass_harm_drive"] * lo / pk) * pk; h = sosfilt(butter(4, P["bass_harm_hp"], "hp", fs=sr, output="sos"), h, axis=0)
+            rd = lambda y: float(np.sqrt((y.astype(np.float64) ** 2).mean()) + 1e-12)
+            x = x + P["bass_harm"] * h * (rd(lo) / (rd(h) + 1e-12)) * 0.5; log.append(f"{k}: ベースの倍音（{P['bass_harm_lp']}Hz より下を歪ませ、{P['bass_harm_hp']}Hz より上だけ {P['bass_harm']}）")
+        x = transient(x, sr, P["transient"].get(r, 0), P["transient_fast_ms"], P["transient_slow_ms"], log, k)
+        x = par_comp(x, sr, P["par_comp"].get(r, 0), P, log, k)
+        x = par_sat(x, sr, P["sat"].get(r, 0), P["sat_lo"], P["sat_hi"], P["sat_drive"], log, k)
+        if r in P["back_lpf"]: x = sosfilt(butter(1, P["back_lpf"][r], "lp", fs=sr, output="sos"), x, axis=0).astype(np.float32); log.append(f"{k}: 後ろに置く（{P['back_lpf'][r]}Hz より上を少し落とす）")
+        stems[k] = x.astype(np.float32)
+    return stems
+
+def cmd_vocal(a):
+    """歌の存在感: 並列のコンプ・言葉の帯域の倍音・はっきりさせる帯域（4.5kHz）と空気感（11kHz）を少し。別のファイルに書く"""
+    cfg = merge(DEFAULT, json.load(open(a.cfg)) if a.cfg else {}); P = cfg["presence"]; V = P["vocal"]; log = []
+    x, sr = sf.read(a.wav, dtype="float32", always_2d=True)
+    if P.get("on"):
+        x = par_comp(x, sr, V["par_comp"], P, log, "歌")
+        x = par_sat(x, sr, V["sat"], V["sat_lo"], V["sat_hi"], P["sat_drive"], log, "歌")
+        x = peak_eq(x, sr, V["presence_hz"], V["presence_db"], 0.8)
+        A = 10 ** (V["air_db"] / 40); w = 2 * np.pi * V["air_hz"] / sr; al = np.sin(w) / 2 * np.sqrt(2)
+        cw = np.cos(w); b = np.array([A * ((A + 1) + (A - 1) * cw + 2 * np.sqrt(A) * al), -2 * A * ((A - 1) + (A + 1) * cw), A * ((A + 1) + (A - 1) * cw - 2 * np.sqrt(A) * al)])
+        ad = np.array([(A + 1) - (A - 1) * cw + 2 * np.sqrt(A) * al, 2 * ((A - 1) - (A + 1) * cw), (A + 1) - (A - 1) * cw - 2 * np.sqrt(A) * al])
+        x = sosfilt(np.concatenate([b / ad[0], ad / ad[0]])[None, :], x, axis=0)
+        log.append(f"歌: {V['presence_hz']}Hz +{V['presence_db']}dB・{V['air_hz']}Hz より上 +{V['air_db']}dB")
+    pk = np.abs(x).max()
+    if pk > 0.98: x = x * (0.98 / pk)
+    sf.write(a.out, x, sr, subtype="FLOAT"); report(a, log)
+
 def cmd_stems(a):
     cfg = merge(DEFAULT, json.load(open(a.cfg)) if a.cfg else {})
     ROLES.update(cfg.get("roles", {}))
@@ -110,20 +188,21 @@ def cmd_stems(a):
     stems = {}; sr = None
     for s in man["stems"]:
         if s["key"] in (a.mute or "").split(","): continue
-        x, sr = sf.read(s["wav"], dtype="float64", always_2d=True)
-        stems[s["key"]] = x * 10 ** (gains.get(s["key"], 0) / 20)
+        x, sr = sf.read(s["wav"], dtype="float32", always_2d=True)          # float32: 16本でもメモリが足りるように（64bit だと 2〜3GB）
+        stems[s["key"]] = x * np.float32(10 ** (gains.get(s["key"], 0) / 20))
     n = max(len(x) for x in stems.values())
     stems = {k: np.pad(x, ((0, n - len(x)), (0, 0))) for k, x in stems.items()}
     # 1・2: パートごとのハイパスと低中域
     for k, x in stems.items():
         r = role(k); f = cfg["hpf"].get(r, cfg["hpf"]["other"])
-        if f: stems[k] = sosfilt(butter(2, f, "hp", fs=sr, output="sos"), x, axis=0); log.append(f"{k}: {f}Hz より下を切った（12dB/oct）")
+        if f: stems[k] = sosfilt(butter(2, f, "hp", fs=sr, output="sos"), x, axis=0).astype(np.float32); log.append(f"{k}: {f}Hz より下を切った（12dB/oct）")
         if r not in ("bass", "drums", "vocal"):
             lm, md = band_level(stems[k], sr, 200, 500), band_level(stems[k], sr, 1000, 4000)
             over = lm - md - cfg["lowmid_over_db"]
             if over > 0 and md > -90:
-                c = min(cfg["lowmid_cut_max_db"], over); stems[k] = peak_eq(stems[k], sr, 300, -c, 0.8)
+                c = min(cfg["lowmid_cut_max_db"], over); stems[k] = peak_eq(stems[k], sr, 300, -c, 0.8).astype(np.float32)
                 log.append(f"{k}: 低中域が中域より {lm - md:+.1f}dB → 300Hz を {c:.1f}dB けずった")
+    stems = presence(stems, sr, cfg, log)                               # 8: 存在感（並列のコンプ・倍音・アタック・前後）
     # 3: キック→ベースの低い所
     dk = [k for k in stems if role(k) == "drums"]; bk = [k for k in stems if role(k) == "bass"]
     if dk and bk and cfg["kick_duck_db"] > 0:
@@ -133,7 +212,7 @@ def cmd_stems(a):
         amt = np.clip((e - (top - 12)) / 12, 0, 1) * cfg["kick_duck_db"]          # キックの山の上 12dB の間で 0→最大
         g = to_samples(-amt, hop, n)
         for k in bk:
-            lo, rest = split(stems[k], sr, hi=cfg["kick_duck_hz"]); stems[k] = lo * g + rest
+            lo, rest = split(stems[k], sr, hi=cfg["kick_duck_hz"]); stems[k] = (lo * g + rest).astype(np.float32)
         log.append(f"キック→ベース: {cfg['kick_duck_hz']}Hz より下を、キックの瞬間に最大 {cfg['kick_duck_db']}dB（平均 {amt[amt > 0.05].mean() if (amt > 0.05).any() else 0:.1f}dB）・アタック {cfg['kick_duck_attack_ms']}ms・リリース {cfg['kick_duck_release_ms']}ms")
     # 4: 歌のあいだ、伴奏の 1〜4kHz をへこませる
     vw = (man.get("vocal") or {}).get("wav")
@@ -146,7 +225,7 @@ def cmd_stems(a):
         g = to_samples(-amt, hop, n); cnt = 0
         for k in stems:
             if role(k) in ("drums", "bass", "vocal"): continue
-            b, rest = split(stems[k], sr, cfg["vocal_carve_lo"], cfg["vocal_carve_hi"]); stems[k] = b * g + rest; cnt += 1
+            b, rest = split(stems[k], sr, cfg["vocal_carve_lo"], cfg["vocal_carve_hi"]); stems[k] = (b * g + rest).astype(np.float32); cnt += 1
         log.append(f"歌→伴奏 {cfg['vocal_carve_lo']}〜{cfg['vocal_carve_hi']}Hz: {cnt} パートを、歌の間だけ最大 {cfg['vocal_carve_db']}dB（歌っている所の平均 {amt[amt > 0.1].mean() if (amt > 0.1).any() else 0:.1f}dB）")
     # 5: ドラムのバス
     if dk:
@@ -193,4 +272,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(); sp = p.add_subparsers(dest="cmd", required=True)
     s = sp.add_parser("stems"); s.add_argument("manifest"); s.add_argument("out"); s.add_argument("--gains"); s.add_argument("--mute"); s.add_argument("--cfg"); s.add_argument("--report")
     b = sp.add_parser("bus"); b.add_argument("wav"); b.add_argument("--cfg"); b.add_argument("--report")
-    a = p.parse_args(); (cmd_stems if a.cmd == "stems" else cmd_bus)(a)
+    v = sp.add_parser("vocal"); v.add_argument("wav"); v.add_argument("out"); v.add_argument("--cfg"); v.add_argument("--report")
+    a = p.parse_args(); {"stems": cmd_stems, "bus": cmd_bus, "vocal": cmd_vocal}[a.cmd](a)

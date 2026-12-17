@@ -60,8 +60,11 @@ if (man.vocal && !mute.has("vocal")) {
   const sj = JSON.parse(fs.readFileSync(man.vocal.song, "utf8"));
   if (gains.vocal) sj.vocalLevel = (sj.vocalLevel ?? 1) * Math.pow(10, gains.vocal / 20);
   const tmp = out + ".song.json"; fs.writeFileSync(tmp, JSON.stringify(sj));
-  execFileSync("python3", [path.join(ROOT, "tools/singer/sing.py"), "mix", tmp, out, "--vocal-wav", man.vocal.wav], { stdio: "inherit", maxBuffer: 1 << 26 });
-  fs.rmSync(tmp, { force: true });
+  // 2026-12-17 MIX_ENGINE: 歌の存在感（並列のコンプ・言葉の帯域の倍音・4.5kHz と空気感）をかけた歌を、別のファイルにして混ぜる
+  let vw = man.vocal.wav; const vtmp = out + ".vocal.wav";
+  if (ENGINE) { execFileSync("python3", [path.join(ROOT, "tools/vt3/mix_engine.py"), "vocal", vw, vtmp, ...engCfg, ...engRep], { stdio: "inherit", maxBuffer: 1 << 26 }); vw = vtmp; }
+  execFileSync("python3", [path.join(ROOT, "tools/singer/sing.py"), "mix", tmp, out, "--vocal-wav", vw], { stdio: "inherit", maxBuffer: 1 << 26 });
+  fs.rmSync(tmp, { force: true }); fs.rmSync(vtmp, { force: true });
 }
 // 3) 残響（song-lib.mjs と同じ）
 const space = o["--space"]; const spaceWet = o["--space-wet"] !== undefined ? Number(o["--space-wet"]) : 0.25;

@@ -36,3 +36,14 @@ MIX_ENGINE=1 MIX_ENGINE_REPORT=/tmp/記録.txt python3 tools/vt3/mixdown.py <曲
 ```
 
 つまみは `mix_engine.py` の `DEFAULT` を JSON で上書きできる（`MIX_ENGINE=/path/設定.json`）。dB は 0.1、Hz は 1、ms は 1 の細かさで決められる。
+
+## 存在感（2026-12-17 人間「ミックスダウン、まだそこにあるってレベルなの。そこに存在感があるレベルに調整出来るようになって欲しい。」）
+
+大きさだけでは「そこにある」止まり。プロは、大きさを上げずに前に出す処理を重ねる（調べたこと: Native Instruments「definition with effects」・Sonarworks「six elements of a pro mix」・MusicRadar「punch and power」・Vintage King「space」）:
+- 並列のコンプ（強くつぶした音を元に混ぜる）: アタックを残したまま、小さい所が上がって太く・近くなる。
+- 帯域をしぼったサチュレーション（倍音）: 中高域に倍音が増え、同じ大きさでも前に出る。1〜4kHz を足しすぎると耳が痛い。
+- ベースの倍音: 低音だけを歪ませ、上の倍音だけ足す → 小さなスピーカーでも聞こえる。
+- アタックを強める（トランジェント）: ドラム・はじく音の輪郭。
+- 前後は「大きさ・明るさ・響き」で決まる: 主役は乾いて明るく、パッドは高域を少し落として後ろへ。
+- 歌: 並列の強いコンプ（Jaycen Joshua のやり方）・言葉の帯域に少し倍音・4.5kHz と空気感。
+→ tools/vt3/mix_engine.py の 8「presence」と「vocal」（MIX_ENGINE=1 で使う）。量はすべて設定の JSON でつまみのように変えられる。
