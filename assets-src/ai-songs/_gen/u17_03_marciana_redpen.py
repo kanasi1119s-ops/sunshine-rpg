@@ -2,7 +2,8 @@
 # 2026-12-17 人間「眠れない辞書要素にkawaiiフューチャーベースとヒップホップ混ぜましょうか。」→ 1人1曲 → 歌詞と表を見せて「良い。」
 #   こわい先生と誤解されても、夜おそくまで生徒ひとりひとりを見ている人。保健室のように、泣きたい子をむかえる。
 #   （歌詞の「出席」「ノート」「ベッド」「迷った」「結果」は「っ」「ー」が入るので「教室」「答案」「まくら」「迷えば」「背中で」に直した）
-# 眠れない辞書の形とバンド（左右のクリーンギター・指弾きのベース・ピアノ）＋ 自作の Kawaii（ベルとパッド・チェレスタ・声のパッド・弾き方にこたえるエレピ）
+# 眠れない辞書の形とバンド（左右のクリーンギター・指弾きのベース・ピアノ）＋ 自作の Kawaii（オルゴールの子守歌のフック・はじく和音・きらきらした和音の刻み・曲がって入る和音・
+#   声のようなリードの答え・間奏は鼻歌のシンセ・ベルとパッド・声のパッド・弾き方にこたえるエレピ。1音ずつ強い弱いを付ける）
 #   ＋ lo-fi のヒップホップ（ラップの A は、ゆったり少し跳ねる16分・低くのびるベース・わざと入れるレコードのかすかなノイズ）。サビは辞書のまっすぐな8ビート。
 # 84・嬰ト短調（サビはロ長調の和音）・102小節（約4分51秒）。
 # この曲だけの音（自作 kfbTeacherFx）: ①ドローンの羽音 ②赤ペンの「キュッ」③保健室のカーテン ④あかりを消す「カチ」⑤ドローンが机に下りる
@@ -97,6 +98,14 @@ PADS = [NEW(f"ベルとパッド{i + 1}", "kfbKawaiiBellPad", -8, (-0.2, 0.2, 0.
 VOX = [NEW(f"声のパッド{i + 1}", "kfbKawaiiVoxPad", -6, (-0.25, 0.25)[i], PL(0.34, 3.4, 220, 0.7), humanTiming=0.0) for i in range(2)]
 CEL = NEW("チェレスタ", "kfbKawaiiCelesta", -2, 0.2, PL(0.28, 2.8, 250))
 SUB = NEW("サブベース", "kfbKawaiiSub", 0, 0.0, [], humanTiming=0.3)
+# 2026-12-17 人間「赤ペンのシンセの使い方、新しシンセ導入する前に戻ってない。」→ 作り直し:
+#   新しいシンセに役（曲の顔のフック・刻む和音・歌への答え・間奏の主役）を持たせ、1音ずつ強い弱いを付けて音色を変える
+MBOX = NEW("オルゴール（子守歌のフック）", "kfbKawaiiMusicBox", 0, 0.15, PL(0.3, 3.0, 250, 0.4))
+PLK = [NEW(f"はじく和音{i + 1}", "kfbLivePluck", -5, (-0.3, 0.3, 0.0)[i], PL(0.26, 2.6, 200, 0.5), humanTiming=0.3) for i in range(3)]
+CHD = [NEW(f"きらきらした和音{i + 1}", "kfbKawaiiChord", -8, (0.25, -0.25, 0.1, -0.1)[i], PL(0.26, 2.6, 200, 0.5), duck=0.2, humanTiming=0.0) for i in range(4)]
+BEND = [NEW(f"曲がって入る和音{i + 1}", "kfbKawaiiBend", -7, (-0.3, 0.3, -0.15, 0.15)[i], PL(0.3, 3.0, 180, 0.5), duck=0.15, humanTiming=0.0) for i in range(4)]
+VOXL = NEW("声のようなリード（歌への答え）", "kfbLiveVox", -3, -0.12, PL(0.3, 3.0, 220, 0.4), humanTiming=0.3)
+HUM = NEW("鼻歌のような主役（間奏）", "kfbKawaiiHum", 0, 0.05, PL(0.3, 3.0, 200, 0.5), humanTiming=0.3)
 FX = NEW("効果音（羽音・赤ペン・カーテン・あかり）", "kfbTeacherFx", 0, 0.0, [{"type": "plate", "mix": 0.14, "size": 2.0, "tone": 0.0, "predelay": 10, "lowcut": 250}], humanTiming=0.0, keepBreak=True)
 FX2 = NEW("効果音（羽音の2本め）", "kfbTeacherFx", 0, 0.04, [{"type": "plate", "mix": 0.14, "size": 2.0, "tone": 0.0, "predelay": 10, "lowcut": 250}], humanTiming=0.0, keepBreak=True)
 BASS = NT.bass(S)
@@ -108,13 +117,14 @@ FXB = FxBus([FXT("効果音の重ね1（上がる・当たる・下がる）", 0
 VEL = {"X": 110, "x": 72, "o": 46, "R": 100, "r": 66}
 DRONE, PEN, CURTAIN, CLICK, LAND = "C4", "D4", "E4", "F4", "G4"
 
+_J = [0]
 def vg(pat, pitch_of):
     assert len(pat) == 16, pat; out = []; i = 0
     while i < 16:
         c = pat[i]; L = 1
         if c in VEL:
             while i + L < 16 and pat[i + L] == "-": L += 1
-            out.append(f"{N(pitch_of(i))}:{L * 0.25:g}%{VEL[c]}"); i += L
+            _J[0] += 1; out.append(f"{N(pitch_of(i))}:{L * 0.25:g}%{max(30, min(120, VEL[c] + (_J[0] * 7 % 9 - 4) * 2))}"); i += L      # 1音ずつ少し強さをゆらす（弾き方にこたえるシンセの音色が変わる）
         else:
             while i + L < 16 and pat[i + L] not in VEL: L += 1
             out.append(f"R:{L * 0.25:g}"); i += L
@@ -177,56 +187,79 @@ BC = ("X-x-x-x-x-x-x-x-", "X-x-o-x-x-x-f-a-", "X-x-x-f-o-x-x-x-", "X-x-o-x-f-x-x
 # 間奏のチェレスタの旋律（休みから入って、上の音を1つ強く）
 CELM = ["R:0.5 5:0.5 1':0.5 3':0.5! 2':1 1':1", "R:0.5 6:0.5 1':0.5 3':0.5! 2':0.5 1':0.5 5:1", "R:0.5 4:0.5 6:0.5 1':0.5! 7:1 6:1", "5:1.5 R:0.5 2:0.5 5:0.5 7:0.5! R:0.5"]
 
+# 子守歌のフック（オルゴール）: 上から1段ずつ揺れながら下りる「ゆりかご」の形。4小節めは1つ止めて、休んでから答える。1＝G#4（高い所で尖らないように）
+HK = ["1':0.75! 7:0.25 5:1 R:0.5 3:0.5? 5:1", "6:0.75! 5:0.25 3:1 R:0.5 1:0.5? 3:1", "4:0.75! 3:0.25 1:1 R:0.5 6,:0.5? 1:1", "2:1.5! R:0.5 5,:0.5? 2:0.5 5:1"]
+# 間奏の主役（鼻歌のシンセ）: フックを長くのばして歌い直す形。1＝G#4
+HKV = ["1':1.5! 7:0.5 5:1 3:1", "6:1.5! 5:0.5 3:1 1:1", "4:1! 3:0.5 1:0.5 R:0.5 6,:0.5? 1:1", "2:2! R:1 5,:0.5? 2:0.5"]
+# サビで歌に答える（声のようなリード）: 歌がのばす2小節めのうしろだけ、3つの音で下りる。1＝G#4
+VXA = ["R:4", "R:2.5 3':0.5? 2':0.5 1':0.5!", "R:4", "R:2.5 1':0.5? 7:0.5 5:0.5!"]
+KP = ("X-----o-..x-o---", "x--o----X-----o-", "X-----o-..x---o-", "o-x-----X--o-o--")      # エレピ（ラップの下・lo-fi の刻み）
+PP = ("......x.....o...", "....o.....x.o...", "......x...o.....", "..o.....x.....o.")      # はじく和音（ラップのすき間）
+PCH = ("X--x--o-x--x--o-", "X--x--o-x-o-x---", "X--x--o-x--x--o-", "X--x--o-..x-X-o-")    # きらきらした和音（3・3・2・強い弱い）
+def hook(b, k, oct=4, vel=72, tr=None): (tr or MBOX).bar(b, mv(HK[k % 4], oct, vel))
+def keysp(b, pat, center=64): chord(KEYS, b, pat, center)
+
 for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1
-    if n == "前奏":                                                    # 羽音と赤ペン（2小節）→ エレピの和音（2小節）→ 全員（2小節）
+    if n == "前奏":                                                    # 羽音と赤ペン（2小節）→ エレピとオルゴールのフック（2小節）→ 全員（6小節）
         if i == 0: drone(b, 24, 54); FX2.ev.append((b * 4 + 6, 0.5, f"{PEN}:0.5%86"))
         if i == 1: FX2.ev.append((b * 4 + 0.5, 0.5, f"{PEN}:0.5%80")); FX2.ev.append((b * 4 + 2.5, 0.5, f"{PEN}:0.5%92"))
-        if i >= 2: keys(b, ((0, 16),) if i < 4 else ((0, 6), (6, 10)), 58)
+        if i in (2, 3): keys(b, ((0, 16),), 52); hook(b, i - 2, 4, 60)
         if i >= 4:
-            D.set(b, KL_[i % 4], SL_[i % 4], HL_[i % 4]); bl(b, BR[i % 4]); sub(b, "x---------------"); arp(b, i)
+            keysp(b, KP[i % 4]); hook(b, i, 4, 74 if i < 8 else 66)
+            D.set(b, KL_[i % 4], SL_[i % 4], HL_[i % 4]); bl(b, BR[i % 4]); sub(b, "x---------------")
+            if i % 2: chord(PLK, b, PP[i % 4], 67)
             if i == 4: CRASH(b)
             FXB.add(b, 0, "vinyl", 4)
         if i == 3: D.set(b, NO, "............o.oX", NO)
-    elif n in ("A1", "A2"):                                           # ラップ（lo-fi）: エレピ・ギターの分散和音・低くのびるベース・レコードのノイズ
-        D.set(b, KL_[i % 4], SL_[i % 4], HL_[i % 4]); bl(b, BR[i % 4]); keys(b); sub(b, "x-------x-------" if i % 2 else "x---------------")
-        if i % 2 == 1: arp(b, i)
+    elif n in ("A1", "A2"):                                           # ラップ（lo-fi）: エレピの刻み・すき間をはじく和音・低くのびるベース・レコードのノイズ
+        D.set(b, KL_[i % 4], SL_[i % 4], HL_[i % 4]); bl(b, BR[i % 4]); keysp(b, KP[i % 4]); sub(b, "x-------x-------" if i % 2 else "x---------------")
+        chord(PLK, b, PP[i % 4], 67)
+        if i % 2 == 1 and n == "A2": arp(b, i)
+        if i == 7: hook(b, 3, 4, 54)                                    # A の終わり: フックの最後の小節だけ、小さく
         FXB.add(b, 0, "vinyl", 4)
-        if n == "A2" and i == 0: drone(b, 8, 50, FX2)                    # A2: 羽音の相棒が近くを回る
+        if n == "A2" and i == 0: drone(b, 8, 50, FX2)
         if n == "A1" and i == 4: FX2.ev.append((b * 4 + 3.5, 0.5, f"{PEN}:0.5%84"))
         if last: put_bar(D, b, dict(k="X.......X.......", s="....X.....X.XXXX", h="x.x.x.x.........", t=NO, c=NO))
-    elif n in ("B1", "B2"):                                           # B: ドラムが軽くなり、ギターの和音とピアノで歌を前に
+    elif n in ("B1", "B2"):                                           # B: 辞書のギターの和音とピアノで歌を前に。最後の小節で曲がって入る和音がふくらむ
         clean(b, ("D-----u-d---d-u-", "D---d-u---u-d---")[i % 2]); piano(b); bl(b, "X-------x---x---" if i % 2 == 0 else "X-----x-x---o---"); chord(PADS, b, "o---------------", 62)
         D.set(b, "X.......X.......", "....X.......X...", "..x...x...x...x.")
-        if last: put_bar(D, b, dict(k="X.......X.......", s="....X...X.X.XXXX", h="x.x.x.x.........", t="..........12.3.4" if n == "B1" else NO, c=NO)); FXB.add(b, 2, "riser", 2)
-    elif n in ("サビ1", "サビ2", "ラスサビ"):                          # サビ: 辞書のまっすぐな8ビート・左右のギター・ピアノ・声のパッドで包む
+        if i % 2 == 1: chord(PLK, b, "......o.....o...", 66)
+        if last:
+            put_bar(D, b, dict(k="X.......X.......", s="....X...X.X.XXXX", h="x.x.x.x.........", t="..........12.3.4" if n == "B1" else NO, c=NO)); FXB.add(b, 2, "riser", 2)
+            chord(BEND, b, "........X-------", 64)
+    elif n in ("サビ1", "サビ2", "ラスサビ"):                          # サビ: 辞書の8ビート・左右のギター・ピアノ ＋ きらきらした和音の刻み・曲がって入る和音・歌への答え
         D.set(b, KC[i % 4], SC_[i % 4], HC[i % 4])
         if i % 4 == 0: CRASH(b)
         clean(b, ("D-D-D-DuD-D-D-Du", "D-D-D-D-D-D-DuD-")[i % 2], fe=16); arp(b, i); bl(b, BC[i % 4]); sub(b, "X---------------")
-        piano(b, ((0, 8), (8, 8)), 54); chord(VOX, b, "x---------------", 64); keys(b, ((0, 16),), 50, 68)
-        if i == 0 and n == "サビ1": FX2.ev.append((b * 4, 1, f"{CURTAIN}:1%80"))       # 保健室のカーテンを引いて、むかえる
-        if n == "ラスサビ" and i >= 12: chord(PADS, b, "x---------------", 64)
+        piano(b, ((0, 8), (8, 8)), 50); chord(VOX, b, "o---------------", 64)
+        chord(CHD, b, PCH[i % 4], 69)
+        if i % 2 == 0: chord(BEND, b, "X-------o-------" if i % 4 == 0 else "X---------------", 64)
+        if i % 4 in (1, 3) and not (n == "ラスサビ" and i >= 12): VOXL.bar(b, mv(VXA[i % 4], 4, 70))
+        if i == 0 and n == "サビ1": FX2.ev.append((b * 4, 1, f"{CURTAIN}:1%80"))
+        if n == "ラスサビ" and i >= 12: chord(PADS, b, "x---------------", 64); hook(b, i, 4, 80)        # 最後に、子守歌のフックが上で鳴る
         if i == 11 and n != "ラスサビ": put_bar(D, b, dict(k="X...X...X.......", s="....X...X.X.....", h="x.x.x.x.........", t="..........12.3.4", c=NO))
-    elif n == "間奏":                                                  # Kawaii: チェレスタの旋律・ベルとパッド・エレピ。lo-fi のドラム。羽音が近づいて離れる
-        D.set(b, KL_[i % 4], SL_[i % 4], HL_[(i + 1) % 4]); bl(b, BR[(i + 2) % 4]); sub(b, "X---------x-----"); keys(b, ((0, 6), (6, 10)), 56)
-        chord(PADS, b, "x---------------", 62); CEL.bar(b, mv(CELM[i % 4], 5 if i < 4 else 4, 72))
+    elif n == "間奏":                                                  # 鼻歌のシンセがフックを歌い直す → 後半はオルゴールが上で重なる。羽音が近づいて離れる
+        D.set(b, KL_[i % 4], SL_[i % 4], HL_[(i + 1) % 4]); bl(b, BR[(i + 2) % 4]); sub(b, "X---------x-----"); keysp(b, KP[(i + 1) % 4])
+        HUM.bar(b, mv(HKV[i % 4], 4, 74 if i < 4 else 82)); chord(CHD, b, PCH[i % 4].replace("X", "x").replace("x", "o", 1), 69)
+        if i >= 4: hook(b, i, 4, 62)
         if i == 0: CRASH(b); FXB.add(b, 0, "impact", 2); drone(b, 8, 52, FX2)
-        if i == 4: FXB.add(b, 0, "kira", 2)
+        if i == 4: FXB.add(b, 0, "kira", 2); chord(BEND, b, "X---------------", 64)
         FXB.add(b, 0, "vinyl", 4)
         if last: put_bar(D, b, dict(k="X...X...X.......", s="....X...X.X.XXXX", h="x.x.x.x.........", t=NO, c=NO))
-    elif n == "落ち":                                                  # 夜の教室: エレピと歌だけ → 後半にベルとパッド
-        keys(b, ((0, 16),), 52, 62)
-        if i >= 4: chord(PADS, b, "o---------------", 60); sub(b, "x---------------")
+    elif n == "落ち":                                                  # 夜の教室: エレピと歌だけ → 後半、オルゴールが小さく子守歌を思い出す
+        keysp(b, ("o-------o-------", "o-----o---------")[i % 2], 62)
+        if i >= 4: chord(PADS, b, "o---------------", 60); sub(b, "x---------------"); hook(b, i, 4, 48)
         if i == 0: FX2.ev.append((b * 4 + 0.5, 0.5, f"{PEN}:0.5%60"))
         if i == 7: D.set(b, NO, "........o.o.x.xX", NO); FXB.add(b, 2, "riser", 2)
-    elif n == "登る":                                                  # ラップで一気に登る: ベースが1段ずつ上がる・ドラムが細かく
+    elif n == "登る":                                                  # ラップで一気に登る: ベースが1段ずつ上がる・和音の刻みが強くなっていく
         D.set(b, KL_[i % 4] if i < 4 else KC[i % 4], SL_[i % 4] if i < 6 else ("....X...X...X.X.", "x.x.x.x.X.X.XXXX")[i - 6], HL_[i % 4] if i < 4 else "x.x.x.x.x.x.x.x.")
-        bl(b, BR[i % 4] if i < 4 else BC[i % 4]); keys(b); arp(b, i); chord(VOX, b, "x---------------", 64) if i >= 4 else None
-        if i >= 4: clean(b, "D-D-D-D-D-D-D-D-", fe=16)
+        bl(b, BR[i % 4] if i < 4 else BC[i % 4]); keysp(b, KP[i % 4]); arp(b, i); chord(PLK, b, PP[i % 4], 67)
+        if i >= 4: clean(b, "D-D-D-D-D-D-D-D-", fe=16); chord(VOX, b, "x---------------", 64); chord(CHD, b, ("o--o--o-o--o--o-", "o--o--x-o--x--x-", "x--x--x-x--x--x-", "X--X--X-X--X--X-")[i - 4], 69)
         if i == 7: FXB.add(b, 0, "riser", 4)
-    elif n == "終わり":                                                 # 「おやすみなさい」とエレピ → ドローンが机に下りる → あかりを消す「カチ」
+    elif n == "終わり":                                                 # 「おやすみなさい」とエレピ → オルゴールが小さく1小節 → ドローンが机に下りる → 「カチ」
         if i == 0: keys(b, ((0, 16),), 50); chord(PADS, b, "o---------------", 60)
-        if i == 1: FX.bar(b, f"{DRONE}:4%46"); FX2.bar(b, f"R:1 {LAND}:3%70")
+        if i == 1: FX.bar(b, f"{DRONE}:4%46"); FX2.bar(b, f"R:1 {LAND}:3%70"); hook(b, 0, 4, 44)
         if i == 3: FX.bar(b, f"R:1 {CLICK}:0.5%90 R:2.5")
 FXB.write()
 for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
