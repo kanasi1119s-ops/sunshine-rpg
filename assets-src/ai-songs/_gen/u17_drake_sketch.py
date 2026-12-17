@@ -1,0 +1,99 @@
+# ドレイクの曲のサビのスケッチ（2026-12-17）: 楽しそうな悪の幹部。ダークだけど明るい。
+# 人間「旋律はもっと楽しそうな悪の幹部感は欲しいな。ダークだけど明るい感じな」
+#   ダーク: ハ短調・半音下から忍び寄る音（#7,→1・#4→5）・♭II（D♭maj7）のきらっとした暗さ・最後は G7 で下へ一気に落ちる。
+#   明るい: ドリアンの明るい6（ラ♮）と、F9（明るい IV）・A♭maj7・B♭6 の明るい和音／はずむ 3・3・2 と少しはねた16分／「は・は・は」と3連で笑うように下りる／同じ音の刻み（ほくそ笑む）／下から一気にかけ上がる
+# 使い方: python3 u17_drake_sketch.py out.json
+from kp10_lib import *
+import os as _os, sys as _sys
+S = Song("99", "u17-drake-sketch", "ドレイクのサビのスケッチ（仮）", "Villain Sketch", 128, 4, "C", "minor", "Kawaii future bass のサビのスケッチ（悪の幹部）")
+S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.08"
+KA = Key("C", "minor")
+CH8 = ["Cm9", "F9", "Abmaj7", "Bb6", "Cm9", "F9", "Dbmaj7", "G7"]
+S.scene("サビ", 16, "chorus", CH8 + CH8)
+S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.3; S.plain_scenes = ("サビ",)
+D = S.drumkit(); NO = "." * 16
+PL = lambda mix, size, hp=160, wide=0.4: [{"type": "filter", "kind": "highpass", "freq": hp, "q": 0.6}, {"type": "plate", "mix": mix, "size": size, "tone": -0.2, "predelay": 25, "lowcut": 350}, {"type": "widen", "mix": wide}]
+NEW = lambda role, patch, gain, pan=0.0, fx=None, **k: S.track(role, "lead", patch=patch, volume=0.15, gainDb=gain, pan=pan, reverb=0.0, noRestrike=True, fx=fx if fx is not None else PL(0.26, 2.6), **k)
+MEL = NEW("旋律（声のようなリード）", "kfbLiveVox", 3, 0.0, PL(0.26, 2.6, 200, 0.3), humanTiming=0.1)
+CHD = [NEW(f"和音{i + 1}", "kfbKawaiiChord", -7, (0.25, -0.25, 0.1, -0.1)[i], PL(0.24, 2.4, 200, 0.5), duck=0.45, humanTiming=0.0) for i in range(4)]
+STB = [NEW(f"スタブ{i + 1}", "kfbLiveStab", -8, (-0.3, 0.3, 0.0)[i], PL(0.2, 2.0, 220, 0.4), duck=0.3, humanTiming=0.0) for i in range(3)]
+PLK = NEW("はじく音（ほくそ笑む刻み）", "kfbLivePluck", -4, 0.3, PL(0.24, 2.4, 250, 0.4))
+CHOP = NEW("声の切れはし", "kfbKawaiiChop", 0, -0.2, PL(0.28, 2.6, 220))
+SUB = NEW("サブベース", "kfbKawaiiSub", 0, 0.0, [], humanTiming=0.0)
+GRW = NEW("うなるベース", "kfbKawaiiGrowl", -7, 0.0, PL(0.08, 1.0, 120, 0.2), humanTiming=0.0)
+
+def ev(tr, t, L, note, vel): tr.ev.append((t, L, f"{N(note) if isinstance(note, int) else note}:{L:g}%{vel}"))
+def line(tr, t, s, oct=4, vel=76):
+    toks = s.split(); marks = [("!" if x.endswith("!") else "?" if x.endswith("?") else "") for x in toks]
+    out = KA.mel(" ".join(x.rstrip("!?") for x in toks), oct=oct).split(); tot = 0
+    for x, m in zip(out, marks):
+        nm, L = x.split(":")[0], float(x.split(":")[1]); tot += L
+        if nm != "R": tr.ev.append((t, L, f"{nm}:{L:g}%{110 if m == '!' else 46 if m == '?' else vel}"))
+        t += L
+    assert abs(tot - 4) < 0.01, (s, tot)
+    return t
+def steps(trs, b, pat, center, vmap={"X": 104, "x": 70, "o": 44}):
+    va = sorted(voice(S.chords[b], center, len(trs))); i = 0
+    while i < 16:
+        c = pat[i]
+        if c in vmap:
+            L = 1
+            while i + L < 16 and pat[i + L] == "-": L += 1
+            for j, tr in enumerate(trs): ev(tr, b * 4 + i * 0.25, L * 0.25, va[j], vmap[c] - 3 * j)
+            i += L
+        else: i += 1
+def bpc(ch): return PCX[ch.split("/")[1]] if "/" in ch else PCX[root(ch)]
+def subn(b): return 36 + ((bpc(S.chords[b]) - 36) % 12)
+
+# ================= 旋律（1＝C4。#7＝シ♮・#4＝ファ#・#6＝ラ♮（明るい6）） =================
+M = ["R:0.25 #7,:0.25 1:0.25 1:0.25 R:0.25 1:0.25 b3:0.5! R:0.5 5:0.25 #4:0.25 5:0.5 R:0.5",          # 1 Cm9: 半音下から忍び寄って、同じ音をほくそ笑むように刻む
+     "#6:0.75! 5:0.25 4:0.5 b3:0.5 R:0.25 4:0.25 5:0.25 #6:0.25 1':1",                                # 2 F9: 明るいラ♮
+     "1:0.125 b3:0.125 5:0.125 b6:0.125 1':0.125 b3':0.125 5':0.25! R:0.5 b3':0.25 b3':0.25 R:0.25 b3':0.25 1':1.5",   # 3 A♭maj7: 下から一気にかけ上がり、上で同じ音を刻む
+     "b7:0.333! 1':0.333 b7:0.334 5:0.333 #4:0.333 5:0.334 b3:2",                                     # 4 B♭6: 3連で「は・は・は」と笑って下りる
+     "R:0.25 #4:0.25 5:0.25 5:0.25 R:0.25 5:0.25 b7:0.5! R:0.5 1':0.25 #7:0.25 1':0.5 R:0.5",           # 5: 1 を高い所で
+     "2':0.75! 1':0.25 #6:0.5 5:0.5 R:0.25 4:0.25 5:0.25 #6:0.25 1':1",
+     "b2':1.5! 1':0.25 b7:0.25 b6:0.5 4:0.5 b2:1",                                                     # 7 D♭maj7（♭II）: 暗いきらめき
+     "5':0.25! 4':0.25 2':0.25 #7:0.25 b6:0.25 5:0.25 4:0.25 2:0.25 #7,:0.5 1:0.5 R:1"]               # 8 G7: 上から一気に落ちる
+M2 = M[:7] + ["R:0.5 5:0.25 5:0.25 R:0.25 5:0.25 1':0.5! R:2"]                                       # 16: ほくそ笑んで、止まる
+t = 0
+for s in M + M2: t = line(MEL, t, s)
+
+# ================= 伴奏（3・3・2 ではずむ。パートどうしが同じ所を打たない） =================
+CP = ["X..x..x.........", "x..x..X...x.x...", "X..x..x...o.o...", "x--x--x-........",
+      "X..x..x.........", "x..x..X...x.x...", "X-----x-----x---", "x..x..x.X..X..X."]
+KP = ["X..X..X...X.....", "X..X..X...X..X..", "X..X..X...X.....", "X..X..X.X.X.X...",
+      "X..X..X...X.....", "X..X..X...X..X..", "X.....X.....X...", "X..X..X...X.XXXX"]
+for b in range(16):
+    i = b % 8; second = b >= 8
+    steps(CHD, b, CP[i], 67)
+    if i in (0, 4): steps(STB, b, "........x.x...x.", 72)                                         # 和音のすき間に、短いスタブで「ちょん・ちょん」
+    if i == 3:                                                                                     # 4小節め: 和音を3連で連打（笑い声のように）
+        va = sorted(voice(S.chords[b], 67, 4))
+        for k in range(12):
+            for j, tr in enumerate(CHD): ev(tr, b * 4 + 2 + k / 6, 1 / 6, va[j], 44 + 5 * k)
+    kp = KP[i]; j = 0
+    while j < 16:
+        if kp[j] == "X":
+            L = 1
+            while j + L < 16 and kp[j + L] == ".": L += 1
+            ev(SUB, b * 4 + j * 0.25, min(L, 3) * 0.25, subn(b), 100); j += L
+        else: j += 1
+    if second:                                                                                     # 後半: うなるベースが 3・3・2 でうなる
+        for st in (0, 3, 6, 10, 13): ev(GRW, b * 4 + st * 0.25, 0.25, subn(b) + 12, 90 if st in (0, 6) else 66)
+    # ほくそ笑む刻み: はじく音が同じ高い音（ソ）を、強い・弱いを付けて16分で。旋律がのばす所では止まる
+    for st, v in zip(range(16), "x.oox.oo..x.oo.o"):
+        if v != "." and not (i in (2, 7) and st >= 8): ev(PLK, b * 4 + st * 0.25, 0.25, "G5", {"x": 70, "o": 42}[v])
+    if i in (1, 5):                                                                                 # 声の切れはし: 旋律の休みに「ふふ」（同じ音×2）
+        for st in (8, 9): ev(CHOP, b * 4 + st * 0.25, 0.25, "Eb5", 70)
+    if not second: D.set(b, kp, "....X.......X...", "x.x.x.x.x.x.x.x." if i % 2 == 0 else "x.xox.xox.xox.O.")
+    else: D.set(b, kp, "....X.......X..o", "x.xox.xox.xox.xo")
+    if i == 0: put_bar(D, b, dict(k=D.K[b], s=D.S[b], h=D.H[b], t=NO, c="c" + "." * 15))
+    if i == 7: put_bar(D, b, dict(k=D.K[b], s="....X...X.X.XXXX", h=D.H[b], t=NO, c=NO))
+S.fade_out = 0; S.desc = "仮: ドレイクのサビのスケッチ（楽しそうな悪の幹部・ダークだけど明るい）"
+LY = Lyrics(S); V = Voice(S, vol=0.0, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
+finish(S, LY, V, 0, flat=True)
+from vt3x_lib import load, save
+path = _sys.argv[1]; js = load(path); drum_center(js)
+js["swing"] = 0.0; js["swing16"] = 0.14; js["grooveFeel"] = "tight"; js["human"] = 0.3
+js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
+save(path, js)
