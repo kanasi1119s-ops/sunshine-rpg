@@ -176,8 +176,8 @@ INTRO = ["R:1.5 3:0.25 2:0.25 3:0.25 5:0.25 2:1.5", "R:4"]
 for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1
     if n == "A1":                                                     # 無音から右手だけ → 5小節めから左手をのばす → 10小節めから息の層
-        if i == 0: line(PR, b * 4, INTRO[0], vel=58)
-        else: rhc(b, "x-------o-------" if i % 3 != 0 else "........x-------", 72, 46)
+        if i == 0: line(PR, b * 4, INTRO[0], vel=42)                       # 2026-12-18 前奏の右手が大きく、次の和音で急に小さく聞こえた（-3.9dB）→ 弱くして和音を少し強く
+        else: rhc(b, "x-------o-------" if i % 3 != 0 else "........x-------", 72, 54)
         if i >= 4: lh(b, "hold", 52)
         if i >= 9: air(b, 40)
         if i in (6, 12): hazy(b, (1.0,), 46)
