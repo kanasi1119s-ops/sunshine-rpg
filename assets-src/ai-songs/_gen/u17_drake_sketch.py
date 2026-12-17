@@ -5,7 +5,7 @@
 # 使い方: python3 u17_drake_sketch.py out.json
 from kp10_lib import *
 import os as _os, sys as _sys
-DARK = _os.environ.get("DARK") in ("1", "3", "4"); V3 = _os.environ.get("DARK") in ("3", "4"); V4 = _os.environ.get("DARK") in ("4", "5"); V5 = _os.environ.get("DARK") in ("5", "6"); V6 = _os.environ.get("DARK") == "6"
+DARK = _os.environ.get("DARK") in ("1", "3", "4", "5", "6"); V3 = _os.environ.get("DARK") in ("3", "4", "5", "6"); V4 = _os.environ.get("DARK") in ("4", "5", "6"); V5 = _os.environ.get("DARK") in ("5", "6"); V6 = _os.environ.get("DARK") == "6"   # 2026-12-17 直し: 5・6 でダーク版の設定が効いていなかった（スケッチ5・6はスケッチ1を156にしただけになっていた）
 # V6（2026-12-17 人間「空間系の音入れよう」）: 空間系（残響と広がり。やまびこは使わない）: 音程が落ちるパッドとぼやけたサインのプラックをセットで（深い残響・広く）・息の層・主役に少し深い残響
 # V5（2026-12-17 人間「これにさらにアレンジ入れて」）: 対旋律（オルゴールが旋律の休みに答える）・エレピの裏打ち・旋律の32分のつっかかり（グリッチ）・逆回し・
 #   ドロップ前のタムとスネアのフィル・ドロップのきらめき（16分・順番を跳ばす）・声の切れはしの左右ピンポン・最後は全員止まって「ふふ」だけ
@@ -157,13 +157,12 @@ if DARK:                                                   # 2026-12-17 人間�
         mel_on = sorted((a_, a_ + b_) for a_, b_, c_ in MEL.ev)
         def free(t0, t1): return not any(x0 < t1 and t0 < x1 for x0, x1 in mel_on)
         MB = NEW("オルゴール（対旋律）", "kfbKawaiiMusicBox", -3, 0.35, PL(0.3, 3.0, 300, 0.5))
-        for bb in range(8):                                # 前半: 旋律が休む1拍に、オルゴールが和音の上の音で「ちろ・り・ら」と答える（順番は上・下・中）
-            va = sorted(voice(S.chords[bb], 84, 4))
-            for beat in (1, 2, 3):
-                t0 = bb * 4 + beat
-                if free(t0, t0 + 1):
-                    for k, idx in enumerate((3, 1, 2)): ev(MB, t0 + k * 0.25, 0.25, va[idx], 70 - 8 * k)
-                    break
+        def slots(bb, w, ok):                              # その小節で、旋律が w 拍だけ休んでいる所（16分の位置）
+            return [bb * 4 + q * 0.25 for q in range(16) if ok(bb * 4 + q * 0.25, bb * 4 + q * 0.25 + w)]
+        for bb in range(16):                               # 旋律が休む半拍に、オルゴールが和音の上の音で「ち・ろ」と答える（上・下）。1小節に1回
+            va = sorted(voice(S.chords[bb], 84, 4)); sl = slots(bb, 0.5, free)
+            if sl and bb % 8 not in (3, 7):
+                for k, idx in enumerate((3, 1)): ev(MB, sl[0] + k * 0.25, 0.25, va[idx], 70 - 10 * k)
         EP = [NEW(f"エレピ（裏打ち）{i + 1}", "kfbLiveKeys", -8, (-0.2, 0.2, 0.0)[i], PL(0.2, 2.0, 200, 0.4)) for i in range(3)]
         for bb in range(8):
             if bb % 8 in (3, 7): continue
@@ -181,7 +180,7 @@ if DARK:                                                   # 2026-12-17 人間�
         CHL = NEW("声の切れはし（左）", "kfbKawaiiChop", -2, -0.55, PL(0.25, 2.4, 220, 0.2)); CHR = NEW("声の切れはし（右）", "kfbKawaiiChop", -2, 0.55, PL(0.25, 2.4, 220, 0.2))
         for bb in (2, 6, 10, 14):                                                   # 左右に跳ねる「ふ・ふ・ふ・ふ」
             for k in range(4): ev(CHL if k % 2 == 0 else CHR, bb * 4 + 3 + k * 0.25, 0.2, "C5" if k < 3 else "G5", 66 + 8 * k)
-        FXB2 = FxBus([FXT("効果音の重ね3（逆回し）", 0.05, 0.0, 0.3)])
+        FXB2 = FxBus([FXT("効果音の重ね3（逆回し）", 0.05, 0.0, 0.3), FXT("効果音の重ね4", 0.04, 0.0, 0.3)])
         for bb in (2, 6, 10): FXB2.add(bb, 2, "rev", 2)
         FXB2.write()
         put_bar(D, 7, dict(k="X..X..X...X.X...", s="X..X..X...X.X.XX", h=NO, t="..............12", c=NO))      # ドロップの前: キメの最後にタム
@@ -201,9 +200,8 @@ if DARK:                                                   # 2026-12-17 人間�
             if i_ in (0, 4) or (bb >= 8 and i_ in (2, 6)): steps(FP, bb, "x---------------", 64)      # 4小節ごと（ドロップは2小節ごと）に、音程が落ちるパッドが空間を広げる
             if i_ not in (3, 7):
                 va = sorted(voice(S.chords[bb], 79, 4))
-                for beat, idx in ((0.5, 3), (2.75, 1)):                               # ぼやけたプラック: 旋律のすき間にだけ、遠くで2つ
-                    t0 = bb * 4 + beat
-                    if free2(t0, t0 + 0.5): ev(HZ, t0, 1.5, va[idx], 58)
+                sl = [bb * 4 + q * 0.25 for q in range(16) if free2(bb * 4 + q * 0.25, bb * 4 + q * 0.25 + 0.25)]
+                for t0, idx in zip(sl[::3][:2], (3, 1)): ev(HZ, t0, 1.5, va[idx], 58)          # ぼやけたプラック: 旋律のすき間にだけ、遠くで2つ
             ev(AIR, bb * 4, 4, sorted(voice(S.chords[bb], 72, 3))[-1], 50)             # 息の層: 和音のいちばん上の音を、うすく長く
         for tr in FP + [HZ, AIR]:
             tr.ev[:] = [e_ for e_ in tr.ev if not (15 * 4 + 2 <= e_[0])]
