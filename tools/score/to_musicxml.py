@@ -8,6 +8,7 @@ from xml.sax.saxutils import escape
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vt3"))
 import similar_check as SC
 DIV = 24
+ONLY = None
 TYPES = {96: ("whole", 0, None), 72: ("half", 1, None), 48: ("half", 0, None), 36: ("quarter", 1, None), 24: ("quarter", 0, None), 18: ("eighth", 1, None),
          12: ("eighth", 0, None), 9: ("16th", 1, None), 6: ("16th", 0, None), 3: ("32nd", 0, None), 16: ("quarter", 0, 3), 8: ("eighth", 0, 3), 4: ("16th", 0, 3), 2: ("32nd", 0, 3), 1: ("64th", 0, 3)}   # 2・1 は3連の32分・64分（丸めの端数）
 def split_dur(d):
@@ -28,11 +29,18 @@ def chord_xml(name):
     if "maj7" in q: kind = "major-seventh"
     if kind == "minor" and ("7" in q or "9" in q): kind = "minor-seventh"
     if "dim7" in q: kind = "diminished-seventh"
+    for pat, k in (("maj9", "major-ninth"), ("m9", "minor-ninth"), ("m11", "minor-11th"), ("m6", "minor-sixth")):
+        if q.startswith(pat): kind = k
+    if q in ("9",): kind = "dominant-ninth"
+    if q == "6": kind = "major-sixth"
+    deg = ""
+    for alt, val, typ in (("b9", 9, -1), ("#11", 11, 1)):
+        if alt in q: deg += f"<degree><degree-value>{val}</degree-value><degree-alter>{typ}</degree-alter><degree-type>add</degree-type></degree>"
     bass = ""
     if "/" in name:
         b = re.match(r"([A-G])([#b]?)", name.split("/")[1]); bal = {"#": 1, "b": -1}.get(b[2], 0)
         bass = f"<bass><bass-step>{b[1]}</bass-step>{f'<bass-alter>{bal}</bass-alter>' if bal else ''}</bass>"
-    return f'<harmony><root><root-step>{m[1]}</root-step>{f"<root-alter>{al}</root-alter>" if al else ""}</root><kind text="{escape(q)}">{kind}</kind>{bass}</harmony>'
+    return f'<harmony><root><root-step>{m[1]}</root-step>{f"<root-alter>{al}</root-alter>" if al else ""}</root><kind text="{escape(q)}">{kind}</kind>{bass}{deg}</harmony>'
 OKL = (3, 4, 6, 8, 9, 12, 16, 18, 24, 36, 48, 72, 96)
 def snap_l(x):
     """楽譜に書ける長さに丸める（いちばん短いのは32分。短く切った音（0.12拍など）は32分か16分になる）"""
@@ -108,7 +116,10 @@ def part_xml(pid, bars, chords=None, drum=False, clef="G", first=False, bpm=120,
     xml.append("</part>")
     return "".join(xml)
 def main():
+    global ONLY
     a = sys.argv[1:]; js = json.load(open(a[0])); out = a[1]
+    ONLY = a[a.index("--parts") + 1].split(",") if "--parts" in a else None
+    nodrum = "--no-drums" in a
     beats = js.get("beats", 4); chords = js["chords"].split() if isinstance(js.get("chords"), str) else js.get("chords", [])
     allp = js["parts"]
     def end_of(p):
@@ -120,6 +131,7 @@ def main():
         if p.get("instrument") in ("kick", "snare", "hihat", "crash", "tom"): continue
         nm = re.sub(r"\d+$", "", p.get("role", "?")).strip()
         if "効果音" in nm: continue
+        if ONLY and not any(w in nm for w in ONLY): continue
         groups.setdefault(nm, []).append(p)
     parts = []
     for i, (nm, ps) in enumerate(groups.items()):
@@ -134,7 +146,7 @@ def main():
             for q, c in enumerate(p["notes"][2:]):
                 if c not in ".-": dev[q * 6].append(DR[ins])
     devs = sorted((t, 6, sorted(set(v))) for t, v in dev.items())
-    if devs: parts.append((f"P{len(parts) + 1}", "ドラム", measures(voice_line(devs, nbar), nbar, True), "perc", True))
+    if devs and not nodrum: parts.append((f"P{len(parts) + 1}", "ドラム", measures(voice_line(devs, nbar), nbar, True), "perc", True))
     head = f'<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd"><score-partwise version="4.0"><work><work-title>{escape(js.get("title", ""))}</work-title></work><part-list>'
     head += "".join(f'<score-part id="{pid}"><part-name>{escape(nm)}</part-name></score-part>' for pid, nm, _, _, _ in parts) + "</part-list>"
     body = "".join(part_xml(pid, bars, chords if k == 0 else None, drum, clef, k == 0, js.get("bpm", 120)) for k, (pid, nm, bars, clef, drum) in enumerate(parts))
