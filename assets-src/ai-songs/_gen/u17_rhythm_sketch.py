@@ -5,7 +5,8 @@
 # 使い方: python3 u17_rhythm_sketch.py out.json
 from kp10_lib import *
 import os as _os, sys as _sys
-S = Song("99", "u17-rhythm-a", "リズムとアレンジの試し（Shatter Call のサビ）（仮）", "Rhythm Sketch", 150, 4, "D", "major", "Kawaii future bass のサビのスケッチ")
+V2 = _os.environ.get("V2") == "1"
+S = Song("99", "u17-rhythm-b" if V2 else "u17-rhythm-a", "リズムとアレンジの試し（Shatter Call のサビ）（仮）", "Rhythm Sketch", 150, 4, "D", "major", "Kawaii future bass のサビのスケッチ")
 S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.08"
 KA = Key("D", "major")
 CHO8 = ["Dmaj7", "A/C#", "Bm7", "Bbmaj7", "G6", "F#m7", "Em9", "A7sus4"]
@@ -60,6 +61,11 @@ M = ["R:0.25 3:0.25 5:0.25 1':0.75! 7:0.5 R:0.5 6:0.333 5:0.333 3:0.334 R:0.5",
      "R:0.5 2:0.25 4:0.25 6:0.5 1':0.25 2':0.75! 1':0.5 R:1",
      "1':0.333 2':0.333 1':0.334 5:2.5 R:0.5"]
 M2 = M[:7] + ["5:0.25 5:0.25 R:0.5 2':0.5 1':2.5!"]
+if V2:                                                    # 2026-12-17 人間「同じ音の刻みとかも欲しいよね。」: 同じ音を16分で刻んでから動く句を、1・3・5・7小節めに
+    M[0] = "R:0.25 1':0.25 1':0.25 1':0.25? 1':0.5! 7:0.5 R:0.5 6:0.333 5:0.333 3:0.334 R:0.5"
+    M[2] = "R:0.5 2':0.25 2':0.25 2':0.25? 2':0.25 1':0.5! 6:0.5 R:0.5 4:0.333 6:0.333 1':0.334"
+    M2[0] = "5:0.25 5:0.25 R:0.25 5:0.25 5:0.25 R:0.25 5:0.25 1':0.75! 7:0.5 R:0.5 6:0.25 5:0.25"
+    M2[4] = "3:0.25 3:0.25 R:0.25 3:0.25 3:0.25 R:0.25 3:0.25 1':0.75! 7:0.25 6:0.25 R:0.5 5:0.5"
 t = 0
 for s in M + M2: t = line(MEL, t, s)
 
@@ -104,6 +110,18 @@ for b in range(16):
     if i in (3,):                                                                             # ガラスのかけら: 3連で落ちる
         va = sorted(voice(S.chords[b], 81, 4), reverse=True)
         for k in range(6): ev(GLS, b * 4 + 2 + k / 3, 0.5, va[k % 4] - (12 if k >= 4 else 0), 70 - 5 * k)
+    if V2:
+        # 同じ音の刻み1: はじく音が、和音が変わっても同じ高い音（A5＝5）を、強い・弱いを付けて16分で刻む（ペダルの刻み）
+        for st, v in zip(range(16), "X.xoX.xox.X.xoxo"):
+            if v != "." and not (i in (1, 3, 5, 7) and st >= 8): ev(PLK, b * 4 + st * 0.25, 0.25, "A5", {"X": 96, "x": 66, "o": 42}[v])
+        # 同じ音の刻み2: 4・8小節めの終わりで、和音を32分で8回刻んで次へ飛びこむ
+        if i in (3, 7):
+            va = sorted(voice(S.chords[b], 69, 4))
+            for k in range(8):
+                for j, tr in enumerate(CHD): ev(tr, b * 4 + 3 + k * 0.125, 0.125, va[j], 50 + 7 * k)
+        # 同じ音の刻み3: ドロップ前の声の切れはしを、同じ音で 16分×4
+        if i == 6:
+            for k in range(4): ev(CHOP, b * 4 + 2 + k * 0.25, 0.25, "D5", 60 + 10 * k)
 S.fade_out = 0; S.desc = "仮: リズムとアレンジだけを変える試し（Shatter Call のサビ・和音はそのまま）"
 LY = Lyrics(S); V = Voice(S, vol=0.0, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
