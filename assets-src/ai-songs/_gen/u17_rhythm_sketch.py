@@ -1,0 +1,114 @@
+# リズムとアレンジだけを変える試し（2026-12-17）。Shatter Call のサビ（和音はそのまま）を 16 小節。
+# 人間「コードは良いのかも。曲にオリジナリティないのはアレンジが出てないからかも。なんか、8分音符ばかりな気がする。」
+#   測った（Shatter Call）: 歌の 88%・和音 76%・サブベース 93%・ピアノ 100%・エレピ 90% が 8分のグリッドの上。和音の4本は全部同じリズム。3連は 0。
+#   → 和音は変えず、リズムの言葉を増やす: 16分の食い・付点・3連・32分の刻み・休み。パートどうしが同じ所を打たない（かみ合わせる）。
+# 使い方: python3 u17_rhythm_sketch.py out.json
+from kp10_lib import *
+import os as _os, sys as _sys
+S = Song("99", "u17-rhythm-a", "リズムとアレンジの試し（Shatter Call のサビ）（仮）", "Rhythm Sketch", 150, 4, "D", "major", "Kawaii future bass のサビのスケッチ")
+S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.08"
+KA = Key("D", "major")
+CHO8 = ["Dmaj7", "A/C#", "Bm7", "Bbmaj7", "G6", "F#m7", "Em9", "A7sus4"]
+S.scene("サビ", 16, "chorus", CHO8 + CHO8)
+S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.3; S.plain_scenes = ("サビ",)
+D = S.drumkit(); NO = "." * 16
+PL = lambda mix, size, hp=160, wide=0.4: [{"type": "filter", "kind": "highpass", "freq": hp, "q": 0.6}, {"type": "plate", "mix": mix, "size": size, "tone": -0.2, "predelay": 25, "lowcut": 350}, {"type": "widen", "mix": wide}]
+NEW = lambda role, patch, gain, pan=0.0, fx=None, **k: S.track(role, "lead", patch=patch, volume=0.15, gainDb=gain, pan=pan, reverb=0.0, noRestrike=True, fx=fx if fx is not None else PL(0.26, 2.6), **k)
+MEL = NEW("旋律（声のようなリード）", "kfbLiveVox", 3, 0.0, PL(0.28, 2.8, 200, 0.3), humanTiming=0.1)
+CHD = [NEW(f"和音{i + 1}", "kfbKawaiiChord", -7, (0.25, -0.25, 0.1, -0.1)[i], PL(0.26, 2.6, 200, 0.5), duck=0.35, humanTiming=0.0) for i in range(4)]
+BEND = [NEW(f"曲がって入る和音{i + 1}", "kfbKawaiiBend", -9, (-0.3, 0.3, 0.0)[i], PL(0.3, 3.0, 180, 0.5), duck=0.3, humanTiming=0.0) for i in range(3)]
+PLK = NEW("はじく音（すき間の16分）", "kfbLivePluck", -3, 0.3, PL(0.26, 2.6, 250, 0.4))
+CHOP = NEW("声の切れはし", "kfbKawaiiChop", 0, -0.2, PL(0.3, 2.8, 220))
+SUB = NEW("サブベース", "kfbKawaiiSub", 0, 0.0, [], humanTiming=0.0)
+GLS = NEW("ガラスのかけら", "kfbGlassFx", -2, 0.0, [{"type": "plate", "mix": 0.18, "size": 2.4, "tone": 0.0, "predelay": 10, "lowcut": 300}, {"type": "widen", "mix": 0.5}], humanTiming=0.0)
+
+def ev(tr, t, L, note, vel): tr.ev.append((t, L, f"{N(note) if isinstance(note, int) else note}:{L:g}%{vel}"))
+def line(tr, t, s, oct=4, vel=76):
+    toks = s.split(); marks = [("!" if x.endswith("!") else "?" if x.endswith("?") else "") for x in toks]
+    out = KA.mel(" ".join(x.rstrip("!?") for x in toks), oct=oct).split()
+    for x, m in zip(out, marks):
+        nm, L = x.split(":")[0], float(x.split(":")[1])
+        if nm != "R": tr.ev.append((t, L, f"{nm}:{L:g}%{110 if m == '!' else 46 if m == '?' else vel}"))
+        t += L
+    return t
+def steps(tr_list, b, pat, center, vmap={"X": 104, "x": 70, "o": 44}, L16=None):
+    """16分の型（X/x/o＝強さ、-＝のばす）。和音の音を割り振る"""
+    va = sorted(voice(S.chords[b], center, len(tr_list))); i = 0
+    while i < 16:
+        c = pat[i]
+        if c in vmap:
+            L = 1
+            while i + L < 16 and pat[i + L] == "-": L += 1
+            for j, tr in enumerate(tr_list): ev(tr, b * 4 + i * 0.25, (L16 or L) * 0.25, va[j], vmap[c] - 3 * j)
+            i += L
+        else: i += 1
+def trip_roll(tr_list, b, beat, n, center, v0=50, v1=100):
+    """3連の16分（1拍に6つ）で、和音を強くしながら連打する"""
+    va = sorted(voice(S.chords[b], center, len(tr_list)))
+    for k in range(n):
+        for j, tr in enumerate(tr_list): ev(tr, b * 4 + beat + k / 6, 1 / 6, va[j], int(v0 + (v1 - v0) * k / max(1, n - 1)))
+def bpc(ch): return PCX[ch.split("/")[1]] if "/" in ch else PCX[root(ch)]
+def subn(b): return 33 + ((bpc(S.chords[b]) - 33) % 12)
+
+# ================= 旋律（音の高さは今の Shatter Call のサビに近く、リズムだけ変える: 16分の食い・付点・3連・休み） =================
+M = ["R:0.25 3:0.25 5:0.25 1':0.75! 7:0.5 R:0.5 6:0.333 5:0.333 3:0.334 R:0.5",
+     "5:1.5 R:0.25 5:0.25 6:0.5 5:0.25 3:1.25",
+     "R:0.5 4:0.25 6:0.25 2':0.75! 1':0.25 6:0.5 R:0.5 4:0.333 6:0.333 1':0.334",
+     "b6:1.5! 1':0.25 2':0.25 1':2",
+     "R:0.25 3:0.25 5:0.25 1':0.75! 7:0.25 6:0.25 R:0.5 5:0.333 3:0.333 5:0.334 R:0.5",
+     "6:1 5:0.5 3:0.25 2:0.25 3:2",
+     "R:0.5 2:0.25 4:0.25 6:0.5 1':0.25 2':0.75! 1':0.5 R:1",
+     "1':0.333 2':0.333 1':0.334 5:2.5 R:0.5"]
+M2 = M[:7] + ["5:0.25 5:0.25 R:0.5 2':0.5 1':2.5!"]
+t = 0
+for s in M + M2: t = line(MEL, t, s)
+
+# ================= 伴奏: パートどうしが同じ所を打たないように =================
+CP = ["X..x..x...x..x..", "..x..x.-x...x.x.", "X..x..x...x..x..", "x-----..........",          # 和音: 16分の食い。4小節め（B♭）は1つ鳴らして、後半は3連の連打
+      "X..x..x...x..x..", "..x..x.-x...x.x.", "X..x...x..x.x...", "x--x--x-........"]
+KP = ["X.....X...X.....", "X.....X.X.....X.", "X.....X...X..X..", "X.......X.X.X...",          # キック（半分の速さの感じ。3拍めはスネア）
+      "X.....X...X.....", "X.....X.X.....X.", "X.....X...X..X..", "X...X...X...X..."]
+for b in range(16):
+    i = b % 8; second = b >= 8
+    steps(CHD, b, CP[i], 69)
+    if i == 3: trip_roll(CHD, b, 2.0, 12, 69)                                                # B♭: 3連の連打で、ガラスが割れる前のふるえ
+    if i == 7: trip_roll(CHD, b, 2.0, 12, 69, 40, 96)
+    if i in (0, 4): steps(BEND, b, "X---------------", 64, L16=8)
+    # サブベース: キックと同じ所＋16分の食い（休みも）
+    kp = KP[i]; sp = "".join("X" if c == "X" else "." for c in kp)
+    if i in (1, 5): sp = sp[:13] + "x.."
+    j = 0
+    while j < 16:
+        if sp[j] in "Xx":
+            L = 1
+            while j + L < 16 and sp[j + L] == ".": L += 1
+            ev(SUB, b * 4 + j * 0.25, min(L, 3) * 0.25, subn(b) + (12 if sp[j] == "x" else 0), 100 if sp[j] == "X" else 70)
+            j += L
+        else: j += 1
+    # はじく音: 旋律がのばす所（2・4・6・8小節め）のすき間だけ、16分で和音の音を「上・下・中」と跳ばして
+    if i in (1, 3, 5, 7):
+        va = sorted(voice(S.chords[b], 76, 4)); order = (3, 0, 2, 1, 3, 1, 0, 2)
+        for k, st in enumerate((8, 9, 11, 12, 13, 14, 15) if i != 3 else (4, 5, 6, 7)):
+            ev(PLK, b * 4 + st * 0.25, 0.25, va[order[k % 8]], 60 + 6 * (k % 3))
+    # 声の切れはし: 旋律の休みに 16分の答え
+    if i in (2, 6):
+        for k, (st, nt) in enumerate(((13, "A5"), (14, "F#5"), (15, "D5"))): ev(CHOP, b * 4 + st * 0.25, 0.25, nt, 74)
+    # ドラム: 前半は半分の速さ（スネア3拍め・16分のハイハット・3連のハイハット）、後半はキックが増えて前に進む
+    if not second:
+        hat = "x.xox.xox.xox.xo" if i % 2 == 0 else "x.xox.xoxxxox.O."
+        D.set(b, kp, "........X.......", hat)
+    else:
+        D.set(b, kp if i % 2 else "X..X..X...X..X..", "....X.......X...", "x.xox.xox.xox.xo")
+    if i == 0: put_bar(D, b, dict(k=D.K[b], s=D.S[b], h=D.H[b], t=NO, c="c" + "." * 15))
+    if i == 7: put_bar(D, b, dict(k=D.K[b], s="....X...X.XXXXXX", h=D.H[b], t=NO, c=NO))
+    if i in (3,):                                                                             # ガラスのかけら: 3連で落ちる
+        va = sorted(voice(S.chords[b], 81, 4), reverse=True)
+        for k in range(6): ev(GLS, b * 4 + 2 + k / 3, 0.5, va[k % 4] - (12 if k >= 4 else 0), 70 - 5 * k)
+S.fade_out = 0; S.desc = "仮: リズムとアレンジだけを変える試し（Shatter Call のサビ・和音はそのまま）"
+LY = Lyrics(S); V = Voice(S, vol=0.0, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
+finish(S, LY, V, 0, flat=True)
+from vt3x_lib import load, save
+path = _sys.argv[1]; js = load(path); drum_center(js)
+js["swing"] = 0.0; js["swing16"] = 0.08; js["grooveFeel"] = "tight"; js["human"] = 0.3
+js["parts"] = [p_ for p_ in js["parts"] if p_.get("notes", "").replace("R:", "").strip() and p_.get("patch") != "kfbSineLead"]
+save(path, js)
