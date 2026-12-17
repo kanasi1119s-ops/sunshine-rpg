@@ -5,11 +5,13 @@
 # 使い方: python3 u17_drake_sketch.py out.json
 from kp10_lib import *
 import os as _os, sys as _sys
-DARK = _os.environ.get("DARK") in ("1", "3"); V3 = _os.environ.get("DARK") == "3"
+DARK = _os.environ.get("DARK") in ("1", "3", "4"); V3 = _os.environ.get("DARK") in ("3", "4"); V4 = _os.environ.get("DARK") == "4"
+# V4（2026-12-17 人間「これはこれであり。では今まで言ったやつのかっこいいバージョンでテンポ早めにして」）: 156・半分の速さのドラム（スネア3拍め）と細かいハイハット／
+#   後半はドロップ: うなるベースが16分で切れて動き、声の切れはしと主役が1オクターブで重なる／ハイハットは強弱で転がす
 # V3（2026-12-17 人間「キレが足りない。あと出だしもっと高い音でいい。音の種類も違うかも。なんか物語の合間のバッグBGMみたいに聞こえる。」）:
 #   出だしを1オクターブ上に／主役はシンクのリード＋明るく厚い主役の2枚重ね／和音は厚いノコギリ波を16分で細かく切る（音の長さ 35%）／キックで和音が大きく沈む／
 #   4・8 小節めは全員が同じ所を打つキメ／ドラムは並列でつぶした音を足し、アタックを強く（前に出す）
-S = Song("99", "u17-drake-v3" if V3 else "u17-drake-dark" if DARK else "u17-drake-sketch", "ドレイクのサビのスケッチ（仮）", "Villain Sketch", 128, 4, "C", "minor", "Kawaii future bass のサビのスケッチ（悪の幹部）")
+S = Song("99", "u17-drake-v4" if V4 else "u17-drake-v3" if V3 else "u17-drake-dark" if DARK else "u17-drake-sketch", "ドレイクのサビのスケッチ（仮）", "Villain Sketch", 156 if _os.environ.get("DARK") == "4" else 128, 4, "C", "minor", "Kawaii future bass のサビのスケッチ（悪の幹部）")
 S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.08"
 KA = Key("C", "minor")
 CH8 = ["Cm9", "F9", "Abmaj7", "Bb6", "Cm9", "F9", "Dbmaj7", "G7"]
@@ -133,6 +135,21 @@ if DARK:                                                   # 2026-12-17 人間�
         FXB = FxBus([FXT("効果音の重ね1", 0.06, 0.1, 0.25), FXT("効果音の重ね2", 0.05, -0.15, 0.3)])
         for bb in (0, 4, 8, 12): FXB.add(bb, 0, "impact", 2)
         FXB.add(0, 0, "subdrop", 2); FXB.add(8, 0, "subdrop", 2); FXB.add(6, 0, "riser", 4); FXB.add(14, 0, "riser", 4); FXB.write()
+    if V4:
+        HR = ("x.xox.xoxxxox.xo", "x.xox.xox.xoxxxx", "x.xox.xoxxxox.xo", "xxxxxxxxXxXxXXXX")       # 転がるハイハット（強弱つき）
+        for bb in range(16):
+            i_ = bb % 8
+            if i_ in (3, 7): continue
+            k_ = "X.........X....." if i_ % 2 == 0 else "X.........X..X.."
+            if bb >= 8: k_ = "X..X......X..X.." if i_ % 2 == 0 else "X..X......X...X."
+            D.set(bb, k_, "........X......." if i_ % 4 != 2 else "........X.....o.", HR[i_ % 4])
+        GRW.ev[:] = [e_ for e_ in GRW.ev if e_[0] < 32]                                  # 後半のドロップ: うなるベースを16分で切って、オクターブを動かす
+        for bb in range(8, 16):
+            if bb % 8 in (3, 7): continue
+            for st, oc, v in ((0, 0, 110), (2, 12, 80), (3, 0, 90), (6, 12, 100), (8, 0, 110), (10, 12, 80), (11, 0, 90), (14, 7, 100)):
+                ev(GRW, bb * 4 + st * 0.25, 0.14, subn(bb) + 12 + oc, v)
+        CH2 = NEW("声の切れはし（ドロップ）", "kfbKawaiiChopNa", -2, 0.15, PL(0.26, 2.4, 220, 0.3))
+        CH2.ev[:] = [(a_, min(b_, 0.5), c_.split(":")[0] + ":" + f"{min(b_, 0.5):g}" + "%" + c_.split("%")[1]) for a_, b_, c_ in MEL.ev if a_ >= 32]
 S.fade_out = 0; S.desc = "仮: ドレイクのサビのスケッチ（楽しそうな悪の幹部・ダークだけど明るい）"
 LY = Lyrics(S); V = Voice(S, vol=0.0, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
