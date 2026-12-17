@@ -5,9 +5,12 @@
 # 使い方: python3 u17_rhythm_sketch.py out.json
 from kp10_lib import *
 import os as _os, sys as _sys
-V2 = _os.environ.get("V2") == "1"; ADD = _os.environ.get("ADD", "")
-if ADD: V2 = True
-S = Song("99", (f"u17-rhythm-{ADD}" if ADD else "u17-rhythm-b") if V2 else "u17-rhythm-a", "リズムとアレンジの試し（Shatter Call のサビ）（仮）", "Rhythm Sketch", 150, 4, "D", "major", "Kawaii future bass のサビのスケッチ")
+V2 = _os.environ.get("V2") == "1"; ADD = _os.environ.get("ADD", ""); PAL = _os.environ.get("PAL", ""); MRUN = _os.environ.get("MRUN") == "1"
+# 2026-12-17 人間「音の種類なのが、この旋律だからなのか分からない。あと旋律の下から一気に上がるとか、その逆とかも試して欲しい」
+#   PAL=2: 旋律は試し2のまま、音の種類だけ変える／MRUN=1: 音は試し2のまま、旋律だけ変える（下から一気にかけ上がる・上から一気に落ちる）
+if ADD or PAL or MRUN: V2 = True
+P_ = (lambda a, b: b if PAL == "2" else a)
+S = Song("99", (f"u17-rhythm-{ADD}" if ADD else "u17-rhythm-pal2" if PAL == "2" else "u17-rhythm-run" if MRUN else "u17-rhythm-b") if V2 else "u17-rhythm-a", "リズムとアレンジの試し（Shatter Call のサビ）（仮）", "Rhythm Sketch", 150, 4, "D", "major", "Kawaii future bass のサビのスケッチ")
 S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.08"
 KA = Key("D", "major")
 CHO8 = ["Dmaj7", "A/C#", "Bm7", "Bbmaj7", "G6", "F#m7", "Em9", "A7sus4"]
@@ -16,12 +19,12 @@ S.keep_old_synth = True; S.no_depth = True; S.keepers = {}; S.open_hat_vol = 0.3
 D = S.drumkit(); NO = "." * 16
 PL = lambda mix, size, hp=160, wide=0.4: [{"type": "filter", "kind": "highpass", "freq": hp, "q": 0.6}, {"type": "plate", "mix": mix, "size": size, "tone": -0.2, "predelay": 25, "lowcut": 350}, {"type": "widen", "mix": wide}]
 NEW = lambda role, patch, gain, pan=0.0, fx=None, **k: S.track(role, "lead", patch=patch, volume=0.15, gainDb=gain, pan=pan, reverb=0.0, noRestrike=True, fx=fx if fx is not None else PL(0.26, 2.6), **k)
-MEL = NEW("旋律（声のようなリード）", "kfbLiveVox", 3, 0.0, PL(0.28, 2.8, 200, 0.3), humanTiming=0.1)
-CHD = [NEW(f"和音{i + 1}", "kfbKawaiiChord", -7, (0.25, -0.25, 0.1, -0.1)[i], PL(0.26, 2.6, 200, 0.5), duck=0.7 if ADD == "pump" else 0.35, humanTiming=0.0) for i in range(4)]
-BEND = [NEW(f"曲がって入る和音{i + 1}", "kfbKawaiiBend", -9, (-0.3, 0.3, 0.0)[i], PL(0.3, 3.0, 180, 0.5), duck=0.3, humanTiming=0.0) for i in range(3)]
-PLK = NEW("はじく音（すき間の16分）", "kfbLivePluck", -3, 0.3, PL(0.26, 2.6, 250, 0.4))
+MEL = NEW("旋律（声のようなリード）", P_("kfbLiveVox", "kfbLiveSync"), 3, 0.0, PL(0.28, 2.8, 200, 0.3), humanTiming=0.1)
+CHD = [NEW(f"和音{i + 1}", P_("kfbKawaiiChord", "kfbLiveStab"), -7, (0.25, -0.25, 0.1, -0.1)[i], PL(0.26, 2.6, 200, 0.5), duck=0.7 if ADD == "pump" else 0.35, humanTiming=0.0) for i in range(4)]
+BEND = [NEW(f"曲がって入る和音{i + 1}", P_("kfbKawaiiBend", "kfbLivePad"), -9, (-0.3, 0.3, 0.0)[i], PL(0.3, 3.0, 180, 0.5), duck=0.3, humanTiming=0.0) for i in range(3)]
+PLK = NEW("はじく音（すき間の16分）", P_("kfbLivePluck", "kfbKawaiiMusicBox"), -3, 0.3, PL(0.26, 2.6, 250, 0.4))
 CHOP = NEW("声の切れはし", "kfbKawaiiChop", 0, -0.2, PL(0.3, 2.8, 220))
-SUB = NEW("サブベース", "kfbKawaiiSub", 0, 0.0, [], humanTiming=0.0)
+SUB = NEW("サブベース", P_("kfbKawaiiSub", "kfbLiveBass"), 0, 0.0, [], humanTiming=0.0)
 GLS = NEW("ガラスのかけら", "kfbGlassFx", -2, 0.0, [{"type": "plate", "mix": 0.18, "size": 2.4, "tone": 0.0, "predelay": 10, "lowcut": 300}, {"type": "widen", "mix": 0.5}], humanTiming=0.0)
 
 def ev(tr, t, L, note, vel): tr.ev.append((t, L, f"{N(note) if isinstance(note, int) else note}:{L:g}%{vel}"))
@@ -67,6 +70,16 @@ if V2:                                                    # 2026-12-17 人間「
     M[2] = "R:0.5 2':0.25 2':0.25 2':0.25? 2':0.25 1':0.5! 6:0.5 R:0.5 4:0.333 6:0.333 1':0.334"
     M2[0] = "5:0.25 5:0.25 R:0.25 5:0.25 5:0.25 R:0.25 5:0.25 1':0.75! 7:0.5 R:0.5 6:0.25 5:0.25"
     M2[4] = "3:0.25 3:0.25 R:0.25 3:0.25 3:0.25 R:0.25 3:0.25 1':0.75! 7:0.25 6:0.25 R:0.5 5:0.5"
+if MRUN:                                                   # 下から一気にかけ上がって強く着地／上から一気に落ちる。分散和音でかけ上がる所と、音階で落ちる所
+    M = ["5,:0.125 6,:0.125 7,:0.125 1:0.125 2:0.125 3:0.125 5:0.125 6:0.125 1':1! 7:0.5 R:0.5 6:0.25 5:0.25 3:0.5",
+         "5:1.5 R:0.5 3:0.25 5:0.25 6:0.25 5:0.25 3:1",
+         "R:0.5 2:0.25 4:0.25 6:0.25 1':0.25 2':1! 1':0.25 6:0.25 4:0.25 2:0.25 R:0.5",
+         "b3':0.25! 2':0.25 1':0.25 b7:0.25 b6:0.25 4:0.25 b3:0.25 2:0.25 1:2",
+         "5,:0.125 7,:0.125 2:0.125 3:0.125 5:0.125 7:0.125 2':0.125 3':0.125 2':1.5! R:0.5 6:0.25 5:0.25 3:0.5",
+         "3:1 5:0.5 3:0.25 2:0.25 3:2",
+         "R:0.5 2:0.25 4:0.25 6:0.25 2':0.25 4':0.5! 2':0.25 1':0.25 6:0.25 4:0.25 2:1",
+         "5':0.25! 4':0.25 2':0.25 1':0.25 6:0.25 5:0.25 4:0.25 2:0.25 1:1 R:1"]
+    M2 = M[:7] + ["1:0.125 2:0.125 3:0.125 5:0.125 6:0.125 1':0.125 2':0.125 3':0.125 5':3!"]
 t = 0
 for s in M + M2: t = line(MEL, t, s)
 
