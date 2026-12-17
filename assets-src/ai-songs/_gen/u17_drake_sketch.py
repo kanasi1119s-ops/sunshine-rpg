@@ -5,13 +5,15 @@
 # 使い方: python3 u17_drake_sketch.py out.json
 from kp10_lib import *
 import os as _os, sys as _sys
-DARK = _os.environ.get("DARK") in ("1", "3", "4"); V3 = _os.environ.get("DARK") in ("3", "4"); V4 = _os.environ.get("DARK") == "4"
+DARK = _os.environ.get("DARK") in ("1", "3", "4"); V3 = _os.environ.get("DARK") in ("3", "4"); V4 = _os.environ.get("DARK") in ("4", "5"); V5 = _os.environ.get("DARK") == "5"
+# V5（2026-12-17 人間「これにさらにアレンジ入れて」）: 対旋律（オルゴールが旋律の休みに答える）・エレピの裏打ち・旋律の32分のつっかかり（グリッチ）・逆回し・
+#   ドロップ前のタムとスネアのフィル・ドロップのきらめき（16分・順番を跳ばす）・声の切れはしの左右ピンポン・最後は全員止まって「ふふ」だけ
 # V4（2026-12-17 人間「これはこれであり。では今まで言ったやつのかっこいいバージョンでテンポ早めにして」）: 156・半分の速さのドラム（スネア3拍め）と細かいハイハット／
 #   後半はドロップ: うなるベースが16分で切れて動き、声の切れはしと主役が1オクターブで重なる／ハイハットは強弱で転がす
 # V3（2026-12-17 人間「キレが足りない。あと出だしもっと高い音でいい。音の種類も違うかも。なんか物語の合間のバッグBGMみたいに聞こえる。」）:
 #   出だしを1オクターブ上に／主役はシンクのリード＋明るく厚い主役の2枚重ね／和音は厚いノコギリ波を16分で細かく切る（音の長さ 35%）／キックで和音が大きく沈む／
 #   4・8 小節めは全員が同じ所を打つキメ／ドラムは並列でつぶした音を足し、アタックを強く（前に出す）
-S = Song("99", "u17-drake-v4" if V4 else "u17-drake-v3" if V3 else "u17-drake-dark" if DARK else "u17-drake-sketch", "ドレイクのサビのスケッチ（仮）", "Villain Sketch", 156 if _os.environ.get("DARK") == "4" else 128, 4, "C", "minor", "Kawaii future bass のサビのスケッチ（悪の幹部）")
+S = Song("99", "u17-drake-v5" if V5 else "u17-drake-v4" if V4 else "u17-drake-v3" if V3 else "u17-drake-dark" if DARK else "u17-drake-sketch", "ドレイクのサビのスケッチ（仮）", "Villain Sketch", 156 if _os.environ.get("DARK") in ("4", "5") else 128, 4, "C", "minor", "Kawaii future bass のサビのスケッチ（悪の幹部）")
 S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.08"
 KA = Key("C", "minor")
 CH8 = ["Cm9", "F9", "Abmaj7", "Bb6", "Cm9", "F9", "Dbmaj7", "G7"]
@@ -150,6 +152,42 @@ if DARK:                                                   # 2026-12-17 人間�
                 ev(GRW, bb * 4 + st * 0.25, 0.14, subn(bb) + 12 + oc, v)
         CH2 = NEW("声の切れはし（ドロップ）", "kfbKawaiiChopNa", -2, 0.15, PL(0.26, 2.4, 220, 0.3))
         CH2.ev[:] = [(a_, min(b_, 0.5), c_.split(":")[0] + ":" + f"{min(b_, 0.5):g}" + "%" + c_.split("%")[1]) for a_, b_, c_ in MEL.ev if a_ >= 32]
+    if V5:
+        mel_on = sorted((a_, a_ + b_) for a_, b_, c_ in MEL.ev)
+        def free(t0, t1): return not any(x0 < t1 and t0 < x1 for x0, x1 in mel_on)
+        MB = NEW("オルゴール（対旋律）", "kfbKawaiiMusicBox", -3, 0.35, PL(0.3, 3.0, 300, 0.5))
+        for bb in range(8):                                # 前半: 旋律が休む1拍に、オルゴールが和音の上の音で「ちろ・り・ら」と答える（順番は上・下・中）
+            va = sorted(voice(S.chords[bb], 84, 4))
+            for beat in (1, 2, 3):
+                t0 = bb * 4 + beat
+                if free(t0, t0 + 1):
+                    for k, idx in enumerate((3, 1, 2)): ev(MB, t0 + k * 0.25, 0.25, va[idx], 70 - 8 * k)
+                    break
+        EP = [NEW(f"エレピ（裏打ち）{i + 1}", "kfbLiveKeys", -8, (-0.2, 0.2, 0.0)[i], PL(0.2, 2.0, 200, 0.4)) for i in range(3)]
+        for bb in range(8):
+            if bb % 8 in (3, 7): continue
+            steps(EP, bb, "..x...x...x...x.", 64)                                  # 前半: 8分ウラにエレピ（ノコギリ波の和音とずらす）
+        for bb in (1, 5, 9, 13):                                                    # グリッチ: 旋律の小節の最後の音を32分で6回つっかからせる
+            last = [e_ for e_ in MEL.ev if bb * 4 <= e_[0] < bb * 4 + 4]
+            if last:
+                nm = last[-1][2].split(":")[0]
+                for k in range(6): MEL.ev.append((bb * 4 + 3.25 + k * 0.125, 0.1, f"{nm}:0.1%{60 + 8 * k}"))
+        SP = NEW("きらめき（ドロップ）", "kfbKawaiiSparkle", -6, -0.25, PL(0.3, 3.0, 400, 0.7))
+        for bb in range(8, 16):
+            if bb % 8 in (3, 7): continue
+            va = sorted(voice(S.chords[bb], 86, 4))
+            for st, idx in zip((1, 4, 7, 9, 12, 15), (3, 0, 2, 1, 3, 2)): ev(SP, bb * 4 + st * 0.25, 0.25, va[idx], 62)
+        CHL = NEW("声の切れはし（左）", "kfbKawaiiChop", -2, -0.55, PL(0.25, 2.4, 220, 0.2)); CHR = NEW("声の切れはし（右）", "kfbKawaiiChop", -2, 0.55, PL(0.25, 2.4, 220, 0.2))
+        for bb in (2, 6, 10, 14):                                                   # 左右に跳ねる「ふ・ふ・ふ・ふ」
+            for k in range(4): ev(CHL if k % 2 == 0 else CHR, bb * 4 + 3 + k * 0.25, 0.2, "C5" if k < 3 else "G5", 66 + 8 * k)
+        FXB2 = FxBus([FXT("効果音の重ね3（逆回し）", 0.05, 0.0, 0.3)])
+        for bb in (2, 6, 10): FXB2.add(bb, 2, "rev", 2)
+        FXB2.write()
+        put_bar(D, 7, dict(k="X..X..X...X.X...", s="X..X..X...X.X.XX", h=NO, t="..............12", c=NO))      # ドロップの前: キメの最後にタム
+        for tr in [t_ for t_ in S.tr if t_ is not MEL and t_ not in (CHL, CHR)] if hasattr(S, "tr") else []: pass
+        for tr in CHD + STB + [PLK, GRW, SUB, LB, CH2, SP, MB, L2] + EP:                # 最後の小節の後半: 全員止まって、主役の最後の音と「ふふ」だけ
+            tr.ev[:] = [e_ for e_ in tr.ev if not (15 * 4 + 2 <= e_[0])]
+        ev(CHL, 15 * 4 + 3, 0.2, "C5", 80); ev(CHR, 15 * 4 + 3.25, 0.25, "C5", 70)
 S.fade_out = 0; S.desc = "仮: ドレイクのサビのスケッチ（楽しそうな悪の幹部・ダークだけど明るい）"
 LY = Lyrics(S); V = Voice(S, vol=0.0, delay=0.0, bright=0.0, patch="kfbSineLead", low=False)
 finish(S, LY, V, 0, flat=True)
