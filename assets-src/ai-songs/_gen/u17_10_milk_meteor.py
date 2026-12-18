@@ -60,18 +60,18 @@ def stab(b, pat, v, center=74, L=None):
             i += n
         else: i += 1
 def trem(b, v, center=76, upto=4.0):
-    """ドロップ: 和音を32分で細かくゆらす（下の2音と上の2音を交互に）。拍の頭で弱く、拍の終わりへ強く（ポンプ）。3・3・2 の頭はもう一段強く"""
-    t4 = tones(b, center, 4); k = 0
-    while k * 0.125 < upto - 1e-6:
-        pr = (t4[0], t4[2]) if k % 2 == 0 else (t4[1], t4[3]); ph = (k % 8) / 7
-        acc = 1.12 if k in (0, 12, 24) else 1.0
-        for j, x in enumerate(pr): ev(PA[j], b * 4 + k * 0.125, 0.125, x, v * (0.5 + 0.42 * ph) * acc - 2 * j)
+    """ドロップ: 和音の音を16分で1つずつゆらす（2つのトラックで交互に）。拍の頭で弱く、拍の終わりへ強く（ポンプ）。旋律の下で小さく
+    2026-12-18 人間「ミルクちょっと、中ごちゃごちゃしすぎかも」→ 32分で2音ずつ鳴らしていたのを、16分で1音ずつにした"""
+    t4 = tones(b, center, 4); seq = (0, 2, 1, 3); k = 0
+    while k * 0.25 < upto - 1e-6:
+        ph = (k % 4) / 3
+        ev(PA[k % 2], b * 4 + k * 0.25, 0.25, t4[seq[k % 4]], v * (0.42 + 0.33 * ph))
         k += 1
 def bounce(b, v):
-    """ドロップの左手: オクターブが 3・3・2 で弾み、あいだに5度を短く"""
+    """ドロップの左手: オクターブが 3・3・2 で弾む（あいだの5度は入れない。2026-12-18 ごちゃごちゃしすぎの直し）"""
     r = lo(b)
-    for st, L, k in ((0, 0.5, 1.0), (3, 0.25, 0.7), (6, 0.5, 0.92), (8, 0.25, 0.66), (10, 0.25, 0.8), (12, 0.5, 0.95), (15, 0.25, 0.7)):
-        ev(PL[0], b * 4 + st * 0.25, L, r, v * k); ev(PL[1], b * 4 + st * 0.25, L, r + (12 if st in (0, 6, 12) else 7), v * k * 0.78)
+    for st, L, k in ((0, 0.75, 1.0), (6, 0.75, 0.9), (12, 0.75, 0.95)):
+        ev(PL[0], b * 4 + st * 0.25, L, r, v * k); ev(PL[1], b * 4 + st * 0.25, L, r + 12, v * k * 0.78)
 def mel(tr, b, s, oct=4, v=80, ob=None):
     toks = s.split(); mk = [("!" if x.endswith("!") else "?" if x.endswith("?") else "") for x in toks]
     out = KA.mel(" ".join(x.rstrip("!?") for x in toks), oct=oct).split(); t = b * 4; tot = 0
@@ -111,10 +111,10 @@ for b in range(S.nb):
             for st in range(8): ev(PL[st % 2], b * 4 + st * 0.5, 0.25, lo(b) + (0, 12)[st % 2], 60 + 4 * st)
     elif n == "ドロップ":                                              # いちばんの早弾き: 32分のゆらし・オクターブの弾み・フックをオクターブで
         last_bar = i == 7
-        trem(b, 82 if i < 4 else 90, upto=3.0 if i == 3 else 4.0)
+        trem(b, 70 if i < 4 else 76, upto=3.0 if i == 3 else 4.0)
         bounce(b, 88)
-        mel(PR, b, HK[i % 4] if not last_bar else "3':0.5! 2':0.25 1':0.25 6:0.25 5:0.25 3:0.25 2:0.25 1:2!", 4, 92 if i < 4 else 98, PO)
-        stab(b, "X.........x....." if i % 2 == 0 else "X.....x.........", 82)
+        mel(PR, b, HK[i % 4] if not last_bar else "3':0.5! 2':0.25 1':0.25 6:0.25 5:0.25 3:0.25 2:0.25 1:2!", 4, 92 if i < 4 else 98, PO if i >= 4 else None)   # オクターブ重ねは後半だけ
+        if i in (0, 4): stab(b, "X---------------", 78)                               # 和音は4小節ごとの頭だけ
         if i == 3: swoosh(b, 3.0, 8, 86, 86)                                            # 後半の前にもう一度「シュワッ」
     elif n == "トンネル":                                              # 一瞬まっくら: 高い単音だけ（ペダルで残る）
         mel(PR, b, "R:0.5 5':0.5? R:1 3':0.5? R:0.5 2':1", 4, 60)
