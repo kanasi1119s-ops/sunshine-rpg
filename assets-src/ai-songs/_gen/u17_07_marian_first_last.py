@@ -214,10 +214,11 @@ for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1; v = SV[n]
     if n == "静か1":                                                                     # 右手のソロ → 5小節めから左手 → 9小節めから歌の下で弱い分散
         if i < 8:
-            mel(PR, b, SOLO[i], v=v + 10 + 2 * i)
+            mel(PR, b, SOLO[i], v=v + 2 + i)                                        # 2026-12-18 確認: ソロのあと急に小さくなった（-9.6dB）→ ソロを控えめに
             if i >= 4: lh(b, "hold", v)
         else:
-            lh(b, "tres" if i >= 12 else "hold", v + (i - 8)); arp(b, v - 8 + (i - 8), "wave", 68, rest=(0,) if i % 3 == 0 else ())
+            lh(b, "tres" if i >= 12 else "hold", v + 6 + (i - 8)); arp(b, v - 2 + (i - 8), "wave", 68)
+            if i == 8: run(b, 0, 6, v + 8)                                              # 歌が入るまでの半小節をつなぐ
             if i % 3 == 2: run(b, 10, 6, v + 6)                                          # 歌の休みに短い駆け上がり
         if last: FXB.add(b, 2, "riser", 2)
     elif n == "サビ別":                                                                   # 1小節の短い句の下で、左手が3・3・2で歩き出す。右手は弱拍に和音
@@ -227,22 +228,26 @@ for b in range(S.nb):
         if i >= 10: arp(b, v - 4, "up", 72)
         if last: FXB.add(b, 0, "riser", 4)
     elif n == "ドロップ":                                                                 # 歌なし。右手の旋律をオクターブで、左手は16分の分散。4小節ごとに駆け上がり・3連
-        mel(PR, b, (SOLO + SOLO2)[i], v=v + (6 if i % 4 == 0 else 0), ob=PO); lh(b, "roll", v - 6 + (i % 4) * 2)
+        vd = v - (14 if last else 0)                                                   # 最後の小節は小さくしていって静か2へ
+        mel(PR, b, (SOLO + SOLO2)[i], v=vd + (6 if i % 4 == 0 else 0), ob=PO); lh(b, "roll", vd - 6 + (i % 4) * 2)
         chords(b, "X.......o.......", v - 14, 64)
         if i % 4 == 3 and i < 15: run(b, 12, 4, v)
         if i == 0: FXB.add(b, 0, "impact", 2)
         if i == 8: FXB.add(b, 0, "impact", 2)
         if last: FXB.add(b, 2, "down", 2)
     elif n == "静か2":                                                                   # 休みから入る歌の下で、のばす和音（小さくしていく）と弱い分散。3小節めごとに下る分散
-        lh(b, "hold", v); chords(b, "x---------------", v - 4, 70)
+        vq = v + (8 if i == 0 else 0)
+        lh(b, "hold", vq); chords(b, "x---------------", vq - 4, 70)
         if i % 3 == 2: arp(b, v - 6, "fall", 74)
         else: arp(b, v - 14, "wave", 66, rest=tuple(range(0, 4)))
     elif n in ("にせ1", "にせ2"):                                                         # 盛り上がりかけて、1音だけ残して落とす
-        peak = L - 2; vv = v + (i * 5 if i < peak else -30)
-        if i < peak:
-            lh(b, "roll" if i >= 2 else "tres16", vv); arp(b, vv - 4, "up", 72 + 2 * i); chords(b, "x.x.x.x.x.x.x.xX", vv - 8, 74)
-            if i == peak - 1: run(b, 8, 8, vv + 6); FXB.add(b, 0, "riser", 2)
-        elif i == peak: ev(PR, b * 4, 8, tones(b, 82, 3)[2], 42); FXB.add(b, 0, "down", 2)  # 1音だけ残す（2小節のばす）
+        top = L - 3; vv = v + min(i, top) * 5 - max(0, i - top + 1) * 12               # 2026-12-18 確認: 急に小さくなった → 2小節かけて小さくしていく
+        if i < L - 1:
+            lh(b, "roll" if 2 <= i < top else "tres16" if i < 2 else "tres", vv); arp(b, vv - 4, "up" if i <= top else "fall", 72 + 2 * min(i, top))
+            if i < top: chords(b, "x.x.x.x.x.x.x.xX", vv - 8, 74)
+            if i == top - 1: run(b, 8, 8, vv + 6); FXB.add(b, 0, "riser", 2)
+            if i == top + 1: FXB.add(b, 0, "down", 2)
+        else: ev(PR, b * 4, 4, tones(b, 82, 3)[2], 40); ev(PL[0], b * 4, 4, lo(b), 40)     # 1音（と根音）だけ残す
     elif n == "静か3":                                                                   # 記憶をなくしても名前を呼ぶ: 右手の高い単音と左手の根音だけ
         ev(PL[0], b * 4, 4, lo(b), v); ev(PR, b * 4 + (0 if i % 2 else 2), 2, tones(b, 84, 3)[2], v - 4)
         if i % 2 == 1: trip(b, 3, v - 6, 84)
@@ -252,11 +257,12 @@ for b in range(S.nb):
     elif n == "A2":                                                                      # 5小節の句。句のあいだ（休み）で右手が答える
         lh(b, "tres16" if i < 10 else "roll", v + (2 if i >= 10 else 0))
         sing = i in (0, 1, 2, 3, 5, 6, 7, 8)
-        if sing: arp(b, v - 12, "wave", 68)
-        else: mel(PR, b, SOLO2[(i - 4) % 8] if i >= 10 else SOLO[(i + 3) % 8], v=v + 4)
+        if sing: arp(b, v - 6, "wave", 68)
+        else: mel(PR, b, SOLO2[(i - 4) % 8] if i >= 10 else SOLO[(i + 3) % 8], v=v - 4)
         if i in (4, 9): run(b, 8, 8, v)
     elif n == "A倍":                                                                     # 倍の速さ: 左手16分、右手は和音を細かく
-        lh(b, "roll", v); chords(b, "x.xx.x.xx.x.xx.x", v - 12, 72, L=0.2)
+        va = v - (12 if last else 0)
+        lh(b, "roll", va); chords(b, "x.xx.x.xx.x.xx.x", va - 12, 72, L=0.2)
         if i % 2 == 1: run(b, 12, 4, v - 4, up=False, center=80)
     elif n == "新しい歌":                                                                # 決意: 少しずつ厚く。最初は3・3・2、後半は16分の分散と和音
         vv = v + int(i * 1.6)
