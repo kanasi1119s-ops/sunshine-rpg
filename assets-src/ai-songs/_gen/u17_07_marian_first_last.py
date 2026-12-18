@@ -135,7 +135,10 @@ PA = [PT(f"ピアノ（右手の分散{i + 1}）", (0.16, 0.12)[i]) for i in ran
 PC = [PT(f"ピアノ（右手の和音{i + 1}）", (0.14, 0.08, 0.02)[i], ht=0.3) for i in range(3)]
 PL = [PT(f"ピアノ（左手{i + 1}）", (-0.12, -0.08)[i], hp=35) for i in range(2)]
 FXT = lambda name, v, pn=0.0, rv=0.35: S.track(name, "guitar", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
-FXB = FxBus([FXT("効果音の重ね1（上がる・当たる・下がる）", 0.045, 0.1, 0.4), FXT("効果音の重ね2（逆回し・きらめき）", 0.04, -0.15, 0.45)])
+class _NoFx:                                                                             # 2026-12-18 人間「曲にFXはいらない。声にFXかけて欲しい。」→ 曲の効果音は入れない
+    def add(self, *a, **k): pass                                                         #   声の FX は書き出したあとに tools/vt3/vocal_fx.py で歌のステムにかける（残響・きらめき・響きの広がり）
+    def write(self): pass
+FXB = _NoFx()
 
 def ev(tr, t, L, note, vel): tr.ev.append((t, L, f"{N(note) if isinstance(note, int) else note}:{L:g}%{max(1, min(127, int(round(vel))))}"))
 def bpc(ch): return PCX[ch.split("/")[1]] if "/" in ch else PCX[root(ch)]
@@ -241,13 +244,14 @@ for b in range(S.nb):
         if i % 3 == 2: arp(b, v - 6, "fall", 74)
         else: arp(b, v - 14, "wave", 66, rest=tuple(range(0, 4)))
     elif n in ("にせ1", "にせ2"):                                                         # 盛り上がりかけて、1音だけ残して落とす
-        top = L - 3; vv = v + min(i, top) * 5 - max(0, i - top + 1) * 12               # 2026-12-18 確認: 急に小さくなった → 2小節かけて小さくしていく
+        top = L - 3; vv = v + min(i, top) * 5 - max(0, i - top + 1) * 8               # 2026-12-18 確認: 急に小さくなった → 2小節かけて小さくしていく
         if i < L - 1:
             lh(b, "roll" if 2 <= i < top else "tres16" if i < 2 else "tres", vv); arp(b, vv - 4, "up" if i <= top else "fall", 72 + 2 * min(i, top))
             if i < top: chords(b, "x.x.x.x.x.x.x.xX", vv - 8, 74)
             if i == top - 1: run(b, 8, 8, vv + 6); FXB.add(b, 0, "riser", 2)
             if i == top + 1: FXB.add(b, 0, "down", 2)
-        else: ev(PR, b * 4, 4, tones(b, 82, 3)[2], 40); ev(PL[0], b * 4, 4, lo(b), 40)     # 1音（と根音）だけ残す
+        else:                                                                             # 1音（と根音）を残し、弱い分散で次の静かな場面へつなぐ（FX をなくしたので急に小さくならないように）
+            ev(PR, b * 4, 4, tones(b, 82, 3)[2], 46); ev(PL[0], b * 4, 4, lo(b), 46); arp(b, vv, "fall", 70)
     elif n == "静か3":                                                                   # 記憶をなくしても名前を呼ぶ: 右手の高い単音と左手の根音だけ
         ev(PL[0], b * 4, 4, lo(b), v); ev(PR, b * 4 + (0 if i % 2 else 2), 2, tones(b, 84, 3)[2], v - 4)
         if i % 2 == 1: trip(b, 3, v - 6, 84)
@@ -257,8 +261,8 @@ for b in range(S.nb):
     elif n == "A2":                                                                      # 5小節の句。句のあいだ（休み）で右手が答える
         lh(b, "tres16" if i < 10 else "roll", v + (2 if i >= 10 else 0))
         sing = i in (0, 1, 2, 3, 5, 6, 7, 8)
-        if sing: arp(b, v - 6, "wave", 68)
-        else: mel(PR, b, SOLO2[(i - 4) % 8] if i >= 10 else SOLO[(i + 3) % 8], v=v - 4)
+        if sing: arp(b, v - 2, "wave", 68)
+        else: mel(PR, b, SOLO2[(i - 4) % 8] if i >= 10 else SOLO[(i + 3) % 8], v=v - 8)
         if i in (4, 9): run(b, 8, 8, v)
     elif n == "A倍":                                                                     # 倍の速さ: 左手16分、右手は和音を細かく
         va = v - (12 if last else 0)
