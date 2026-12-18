@@ -13,7 +13,12 @@
     ・スペクトログラム: 周波数と時間の目盛り
     ・リズムゲームの道: 長い音は尾をひく、判定（PERFECT / GREAT）、正確さ%
     ・88鍵: 鳴っている鍵が光る（旋律は青・ほかは青緑）
-使い方: python3 dash_mv.py <曲.json> <音.mp3> <女の子の映像.mp4> <出力.mp4> [--start 0] [--dur 60] [--title …] [--en …] [--credit ARK_songs] [--key "B♭ MINOR"]
+  v3（2026-12-18 人間がインサイトを見せて「作り直してみて。」）: 平均再生時間 12 秒・スキップ率 66% だったので、入口を直した。
+    ・Instagram の表示（上の名前と音源の文字・下のアイコンと説明文）にかぶる上の約13%と下の約10%には、大事なものを置かない（曲名・窓・時計は真ん中へ）
+    ・最初の 1.8 秒に、大きな一言（--hook「日本語|日本語の2行め」 --hook-en 英語）を出してから計器の画面へ
+    ・--start auto で、曲のいちばん盛り上がる 30 秒（4小節の頭から）を自動で選ぶ
+    ・女の子の映像はコマを全部ためずに、読みながら使う（メモリを使いすぎない）
+使い方: python3 dash_mv.py <曲.json> <音.mp3> <女の子の映像.mp4> <出力.mp4> [--start 0|auto] [--dur 30] [--title …] [--en …] [--credit ARK_songs] [--key "B♭ MINOR"]
 """
 import argparse, json, re, subprocess, math
 import numpy as np, cv2, librosa
@@ -21,7 +26,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 ap = argparse.ArgumentParser()
 ap.add_argument("json"); ap.add_argument("mp3"); ap.add_argument("girl"); ap.add_argument("out")
-ap.add_argument("--start", type=float, default=0.0); ap.add_argument("--dur", type=float, default=60.0)
+ap.add_argument("--start", default="0"); ap.add_argument("--dur", type=float, default=30.0)
+ap.add_argument("--hook", default=""); ap.add_argument("--hook-en", default=""); ap.add_argument("--hook-dur", type=float, default=1.8)
 ap.add_argument("--title", default="最初で最後"); ap.add_argument("--en", default="First and Last"); ap.add_argument("--credit", default="ARK_songs")
 ap.add_argument("--key", default="B♭ MINOR"); ap.add_argument("--inst", default="PIANO")
 a = ap.parse_args()
@@ -48,7 +54,16 @@ for p in song["parts"]:
             v = re.search(r"%(\d+)", tok); NOTES.append((t * SPB, L * SPB, midi(nm), int(v[1]) if v else 80, g))
         t += L
 NOTES.sort(); NS = np.array([n[0] for n in NOTES])
-T0 = a.start
+if a.start == "auto":                                                                    # いちばん盛り上がる所: 4小節の頭から a.dur 秒の大きさの平均がいちばん大きい所
+    ya, sra = librosa.load(a.mp3, sr=8000, mono=True); ra = librosa.feature.rms(y=ya, frame_length=2048, hop_length=400)[0]; fps_a = sra / 400; tot = len(ya) / sra
+    best = (-1, 0.0)
+    for b4 in range(0, 400, 4):
+        st = b4 * BEATS * SPB
+        if st + a.dur > tot - 2: break
+        v = float(np.mean(ra[int(st * fps_a):int((st + a.dur) * fps_a)]))
+        if v > best[0]: best = (v, st)
+    T0 = best[1]; print(f"いちばん盛り上がる所: {T0:.2f} 秒から（{int(T0 / SPB / BEATS) + 1} 小節め）"); del ya, ra
+else: T0 = float(a.start)
 y, sr = librosa.load(a.mp3, sr=22050, mono=False, offset=T0, duration=a.dur + 1)
 if y.ndim == 1: y = np.stack([y, y])
 mono = y.mean(0); hop = sr // FPS; MX = np.abs(mono).max() + 1e-9
@@ -77,19 +92,19 @@ def box(d, r, s=None, fill=PANEL, ol=LINE, w=2):
     d.rounded_rectangle(r, 5, fill=fill, outline=ol, width=w)
     if s: label(d, (r[0] + 8, r[1] + 8), s)
 TOP = (0, 0, W, 54)
-WIN = (36, 210, 596, 760); CLK = (838, 486, 190)
-ROLL = (28, 790, 1052, 1250); KB = 46; VEL = 58; PED = 16
-WAVE = (28, 1268, 520, 1420)
-SCOPE = (28, 1436, 182, 1612); SPEC = (194, 1436, 360, 1612); VEC = (372, 1436, 520, 1612)
-MIXR = (534, 1268, 790, 1612); SGRAM = (802, 1268, 1052, 1612)
-HWY = (100, 1640, 980, 1786); PIANO = (28, 1806, 1052, 1904)
+WIN = (36, 430, 596, 930); CLK = (838, 682, 172)
+ROLL = (28, 950, 1052, 1330); KB = 46; VEL = 44; PED = 14
+WAVE = (28, 1345, 520, 1497)
+SCOPE = (28, 1505, 182, 1681); SPEC = (194, 1505, 360, 1681); VEC = (372, 1505, 520, 1681)
+MIXR = (534, 1345, 790, 1681); SGRAM = (802, 1345, 1052, 1681)
+HWY = (100, 1712, 980, 1820); PIANO = (28, 1834, 1052, 1914)
 base = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(base)
 d.rectangle(TOP, fill=(30, 34, 42))
-d.text((36, 62), a.title, font=F(JP, 46), fill=INK); d.text((38, 126), a.en.upper(), font=F(INTERB, 24), fill=BLUE)
-d.text((38, 158), f"{a.inst} · {BPM} BPM · {a.key}", font=F(SANSB, 16), fill=SUB)
+d.text((36, 262), a.title, font=F(JP, 62), fill=INK); d.text((38, 348), a.en.upper(), font=F(INTERB, 28), fill=BLUE)
+d.text((38, 386), f"{a.inst} · {BPM} BPM · {a.key}", font=F(SANSB, 16), fill=SUB)
 for k, (nm, c) in enumerate((("LEAD", BLUE), ("PIANO", TEAL))):
-    d.rectangle((W - 220 + k * 106, 72, W - 204 + k * 106, 88), fill=c); d.text((W - 198 + k * 106, 70), nm, font=F(MONOB, 17), fill=INK)
-d.text((W - 36, 104), "CHORD", font=F(MONO, 15), fill=SUB, anchor="ra")
+    d.rectangle((W - 220 + k * 106, 392, W - 204 + k * 106, 408), fill=c); d.text((W - 198 + k * 106, 390), nm, font=F(MONOB, 17), fill=INK)
+d.text((W - 36, 266), "CHORD", font=F(MONO, 15), fill=SUB, anchor="ra")
 d.rounded_rectangle(WIN, 4, fill=(16, 18, 22), outline=INK, width=3); label(d, (WIN[0], WIN[1] - 26), "WINDOW / CAM 01")
 cx, cy, R = CLK
 d.ellipse((cx - R - 30, cy - R - 30, cx + R + 30, cy + R + 30), fill=(232, 235, 238), outline=GRID, width=1)
@@ -128,21 +143,28 @@ RX0, RX1 = ROLL[0] + KB + 6, ROLL[2] - 8; RY0, RY1 = ROLL[1] + 30, ROLL[3] - VEL
 VIEW = 4 * BEATS; PX = (RX1 - RX0) / VIEW; LO, HI = 33, 98
 def ry(m): return RY1 - (m - LO + 0.5) / (HI - LO + 1) * (RY1 - RY0)
 wav_w = WAVE[2] - WAVE[0] - 120; wav_seg = np.array_split(np.abs(mono[:int(a.dur * sr)]), wav_w); wav_pk = np.array([s.max() for s in wav_seg]) / MX
-cap = cv2.VideoCapture(a.girl); GF = []; WW, WH = WIN[2] - WIN[0] - 6, WIN[3] - WIN[1] - 6
+WW, WH = WIN[2] - WIN[0] - 6, WIN[3] - WIN[1] - 6
 scan = np.ones((WH, WW, 1), np.float32); scan[::3] = 0.9
-while True:
-    ok, fr_ = cap.read()
-    if not ok: break
-    h0, w0 = fr_.shape[:2]; y0, y1 = int(h0 * 0.06), int(h0 * 0.395)                     # 上の見出しの文字と、まん中の歌詞の文字を外す
-    crop = fr_[y0:y1]; cw = int(crop.shape[0] * WW / WH); x0 = max(0, (w0 - cw) // 2); crop = crop[:, x0:x0 + cw]
-    GF.append((cv2.cvtColor(cv2.resize(crop, (WW, WH), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB).astype(np.float32) * scan).astype(np.uint8))
-GF = [g for g in GF if g.mean() > 28] or GF                                                  # 元の映像の黒いコマ（始まり・終わりの暗転）は使わない
-print("女の子の映像:", len(GF), "コマ")
+class Girl:
+    """女の子の映像を1コマずつ読む（終わったら頭にもどる）。黒いコマ（元の映像の暗転）はとばす"""
+    def __init__(self, path): self.path = path; self.cap = cv2.VideoCapture(path); self.n = 0
+    def next(self):
+        for _ in range(4000):
+            ok, fr_ = self.cap.read()
+            if not ok: self.cap.release(); self.cap = cv2.VideoCapture(self.path); continue
+            h0, w0 = fr_.shape[:2]; y0, y1 = int(h0 * 0.06), int(h0 * 0.395)          # 上の見出しの文字と、まん中の歌詞の文字を外す
+            crop = fr_[y0:y1]; cw = int(crop.shape[0] * WW / WH); x0 = max(0, (w0 - cw) // 2); crop = crop[:, x0:x0 + cw]
+            g = cv2.cvtColor(cv2.resize(crop, (WW, WH), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
+            if g.mean() <= 28: continue
+            self.n += 1; return (g.astype(np.float32) * scan).astype(np.uint8)
+        raise SystemExit("女の子の映像が読めません")
+GIRL = Girl(a.girl)
 sg = np.zeros((SG_H, SG_W, 3), np.uint8); trail = []
 score = 0; combo = 0; last_hit = -9; hit_i = 0; judged = []; perfect = 0; total = 0; pkhold = -60; pkt = 0; specpk = np.zeros(24)
+hit_i = int(np.searchsorted(NS, T0))                                                     # 点数とコンボは、切り出しの頭から数える
 proc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                          "-ss", str(T0), "-t", str(a.dur), "-i", a.mp3, "-map", "0:v", "-map", "1:a",
-                         "-vf", f"fade=t=in:d=0.5,fade=t=out:st={a.dur - 0.8}:d=0.8", "-af", f"afade=t=in:d=0.3,afade=t=out:st={a.dur - 1.5}:d=1.5",
+                         "-vf", f"fade=t=in:d=0.12,fade=t=out:st={a.dur - 0.8}:d=0.8", "-af", f"afade=t=in:d=0.04,afade=t=out:st={a.dur - 1.5}:d=1.5",
                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", a.out],
                         stdin=subprocess.PIPE)
 rng = np.random.default_rng(7)
@@ -158,17 +180,20 @@ for f in range(N):
     d.text((390, 18), f"{int(t // 60):02d}:{t % 60:06.3f}", font=F(MONO, 18), fill=(170, 180, 190))
     d.text((560, 18), f"♩={BPM}  {BEATS}/4  {a.key}  44.1kHz/24bit", font=F(SANSB, 15), fill=(170, 180, 190))
     d.text((W - 24, 18), f"CPU {11 + int(9 * lsm[k]) + int(rng.integers(0, 3)):02d}%", font=F(MONO, 16), fill=(120, 200, 150), anchor="ra")
+    ow = np.interp(np.linspace(0, len(wav_pk) - 1, 252), np.arange(len(wav_pk)), wav_pk); op = int(f / N * 252)   # 上の帯の下: 切り出した全体の波形（Instagram の文字がのる所なので、飾りだけ）
+    for q_, v_ in enumerate(ow): d.rectangle((36 + q_ * 4, 165 - v_ * 60, 38 + q_ * 4, 165 + v_ * 60), fill=(INK if q_ <= op else (196, 200, 206)))
+    d.text((36, 70), "CLIP OVERVIEW", font=F(MONOB, 13), fill=SUB); d.text((W - 36, 70), f"{T0:06.2f}s → {T0 + a.dur:06.2f}s", font=F(MONO, 13), fill=SUB, anchor="ra")
     ci = (bar // BPC) % len(CHORDS); ch = CHORDS[ci]; nch = CHORDS[(ci + 1) % len(CHORDS)]
-    d.text((W - 36, 122), ch.replace("b", "♭").replace("#", "♯"), font=F(SANSB, 40), fill=INK, anchor="ra")
-    d.text((W - 36, 170), f"NEXT  {nch.replace('b', '♭').replace('#', '♯')}", font=F(SANSB, 14), fill=SUB, anchor="ra")
+    d.text((W - 36, 284), ch.replace("b", "♭").replace("#", "♯"), font=F(SANSB, 40), fill=INK, anchor="ra")
+    d.text((W - 36, 334), f"NEXT  {nch.replace('b', '♭').replace('#', '♯')}", font=F(SANSB, 14), fill=SUB, anchor="ra")
     d.text((WIN[2], WIN[1] - 24), a.credit, font=F(MONOB, 17), fill=INK, anchor="ra")
     # 窓
-    g = GF[f % len(GF)]; im.paste(Image.fromarray(np.clip(g.astype(np.float32) * (0.93 + 0.1 * lsm[k]), 0, 255).astype(np.uint8)), (WIN[0] + 3, WIN[1] + 3))
+    g = GIRL.next(); im.paste(Image.fromarray(np.clip(g.astype(np.float32) * (0.93 + 0.1 * lsm[k]), 0, 255).astype(np.uint8)), (WIN[0] + 3, WIN[1] + 3))
     d.rectangle((WIN[0] + 3, WIN[1] + 3, WIN[2] - 3, WIN[1] + 54), fill=(10, 12, 16, 120)); d.rectangle((WIN[0] + 3, WIN[3] - 56, WIN[2] - 3, WIN[3] - 3), fill=(10, 12, 16, 120))
     for (x, y_, sx, sy) in ((WIN[0] + 14, WIN[1] + 14, 1, 1), (WIN[2] - 14, WIN[1] + 14, -1, 1), (WIN[0] + 14, WIN[3] - 14, 1, -1), (WIN[2] - 14, WIN[3] - 14, -1, -1)):
         d.line((x, y_, x + 30 * sx, y_), fill=(240, 240, 240, 220), width=3); d.line((x, y_, x, y_ + 30 * sy), fill=(240, 240, 240, 220), width=3)
     d.ellipse((WIN[0] + 26, WIN[1] + 28, WIN[0] + 40, WIN[1] + 42), fill=RED + (230 if f % 30 < 18 else 60,)); d.text((WIN[0] + 48, WIN[1] + 26), "LIVE", font=F(MONOB, 16), fill=(245, 245, 245, 230))
-    d.text((WIN[2] - 26, WIN[1] + 26), f"F{f % len(GF):04d}", font=F(MONO, 15), fill=(235, 235, 235, 210), anchor="ra")
+    d.text((WIN[2] - 26, WIN[1] + 26), f"F{GIRL.n:04d}", font=F(MONO, 15), fill=(235, 235, 235, 210), anchor="ra")
     d.text((WIN[0] + 26, WIN[3] - 46), f"TC {int(t // 60):02d}:{int(t % 60):02d}:{f % FPS:02d}  ISO 800  1/60", font=F(MONO, 15), fill=(235, 240, 245, 220))
     lvw = int((WIN[2] - WIN[0] - 60) * lsm[k]); d.rectangle((WIN[0] + 26, WIN[3] - 24, WIN[0] + 26 + lvw, WIN[3] - 20), fill=(240, 240, 240, 200))
     # 小節の時計
@@ -228,11 +253,11 @@ for f in range(N):
         d.rectangle((ROLL[0] + 6, ry(m_) - 3, ROLL[0] + (KB - 16 if blk else KB), ry(m_) + 3), fill=col, outline=(180, 186, 192))
     px = RX0 + VIEW * 0.25 * PX; d.line((px, RY0 - 6, px, ROLL[3] - 8), fill=INK, width=3); d.polygon([(px - 8, RY0 - 16), (px + 8, RY0 - 16), (px, RY0 - 4)], fill=INK)
     # 波形・音の大きさ
-    wx0 = WAVE[0] + 12; wy = WAVE[1] + 62; pos = int(f / N * wav_w)
+    wx0 = WAVE[0] + 12; wy = WAVE[1] + 58; pos = int(f / N * wav_w)
     for i, p_ in enumerate(wav_pk):
         hgt = p_ * 24; d.line((wx0 + i, wy - hgt, wx0 + i, wy + hgt), fill=(INK if i <= pos else (168, 172, 178)))
     d.line((wx0 + pos, WAVE[1] + 34, wx0 + pos, wy + 28), fill=BLUE, width=2)
-    zy = WAVE[1] + 118; s0 = f * hop; zs = mono[max(0, s0 - 4000):s0 + 4000]
+    zy = WAVE[1] + 112; s0 = f * hop; zs = mono[max(0, s0 - 4000):s0 + 4000]
     if len(zs) > 10:
         zx = np.linspace(wx0, wx0 + wav_w, 200); zv = np.array([np.abs(c).max() for c in np.array_split(zs, 200)]) / MX * 26
         for x_, v_ in zip(zx, zv): d.line((x_, zy - v_, x_, zy + v_), fill=(BLUE if x_ < wx0 + wav_w / 2 else LBLUE))
@@ -332,6 +357,14 @@ for f in range(N):
     for m in range(24, 109, 12): d.text((KX[m][0] + 2, ky1 - 14), f"C{m // 12 - 1}", font=F(MONO, 9), fill=(110, 116, 124))
     d.text((PIANO[0] + 10, PIANO[1] + 3), "88 KEYS", font=F(MONOB, 13), fill=(200, 206, 214))
     d.text((PIANO[2] - 10, PIANO[1] + 3), "  ".join(PC[m % 12] + str(m // 12 - 1) for m in sorted(onm)[:6]) or "—", font=F(SANSB, 13), fill=(200, 206, 214), anchor="ra")
+    if a.hook and t - T0 < a.hook_dur:                                                     # 最初の一言（指を止めてもらう）: 少しずつ消えて計器の画面になる
+        e = 1.0 if t - T0 < a.hook_dur - 0.45 else max(0.0, (a.hook_dur - (t - T0)) / 0.45)
+        ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); od = ImageDraw.Draw(ov)
+        od.rectangle((0, 560, W, 900), fill=(18, 20, 26, int(232 * e)))
+        lines = a.hook.split("|"); fs = 60 if max(len(x) for x in lines) <= 15 else 52
+        for li, tx in enumerate(lines): od.text((W / 2, 650 + li * (fs + 18) - (len(lines) - 1) * (fs + 18) / 2), tx, font=F(JP, fs), fill=(255, 255, 255, int(255 * e)), anchor="mm")
+        if a.hook_en: od.text((W / 2, 832), a.hook_en, font=F(INTERB, 28), fill=(150, 180, 240, int(255 * e)), anchor="mm")
+        im = Image.alpha_composite(im.convert("RGBA"), ov).convert("RGB")
     proc.stdin.write(np.asarray(im).tobytes())
     if f % 300 == 0: print(f"{f}/{N}", flush=True)
 proc.stdin.close(); proc.wait(); print("ok", a.out)
