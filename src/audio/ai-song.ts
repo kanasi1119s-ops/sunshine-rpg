@@ -225,6 +225,7 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbTeacherFx: 334,   // 2026-12-17 マルチャーナ「赤ペンの子守歌」: C4 ドローンの羽音・D4 赤ペンの「キュッ」・E4 カーテン・F4 あかりを消す「カチ」・G4 ドローンが下りる
   kfbGlassFx: 335,     // 2026-12-17 ラプラス「窓から来た朝」: C4 窓ガラスが割れる・C#4 から上 ガラスのかけら（弾いた音の高さ。D5 が元）（tools/surge/glass_fx.py）
   kfbVillainFx: 336,   // 2026-12-17 ドレイク「わるものの言いわけ」: C4 マントがひるがえる「ばさっ」・D4 指を鳴らす「ぱちん」（tools/surge/villain_fx.py）
+  kfbRavenFx: 337,     // 2026-12-18 ハラン「種火のゆくえ」: C4 黒い鳥が飛び立つ羽音・D4 鎌をふる「ひゅっ」・E4 遠ざかる羽音（tools/surge/raven_fx.py）
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）
