@@ -376,3 +376,21 @@ SONGS["U08C"] = dict(
     gp={}, srcw=dict(scene=2, line=1, print=1, sticker=3), seed=1608, first={"カチッ": ("sticker", "all"), "飛び出す": ("scene", "all"), "にせの立ち上げ": ("line", "face")},
     slow=("にせの立ち上げ",), tint=((40, 20, 60), (255, 225, 240)), tintname="PEDAL ON", wfx="glitch", log="dots", roll="staff", mix="seg", bot="scope", trans="wipe",
     bgpat="grid", box="square", label="outline", wordfont="mono", wordpos=0.55, wclock=clock(5, 16, 1), monop=0.1, mosp=0.15, tintp=0.5, flashbg=(255, 236, 246))
+
+# ===== 2026-12-18 人間「インスタ用BGM動画を作ってください」「インスタ用動画は以前グラフとか色々載せたやつ」（U17-07「最初で最後」BGM・ピアノだけ）=====
+SONGS["MN07B"] = dict(
+    mp3="/mnt/user-data/outputs/最初で最後（BGM）30秒.mp3", json="/tmp/vp25/out/u17-07-marian-first-last-bgm.json", title_en="FIRST AND LAST", title_jp="最初で最後",
+    tech="PIANO SOLO  ·  140 BPM  ·  B♭ MINOR → D♭ MAJOR  ·  3-3-2 LEFT HAND / 16TH ARPEGGIO  ·  SALAMANDER GRAND  ·  NO VOCALS",
+    main=("ピアノ（右手の旋律）",), ans=("ピアノ（右手の分散",), sp=("ピアノ（左手",), mainname="RIGHT HAND",
+    en={"静か1": "WHITE BANDAGE", "サビ別": "WARM KNOT", "ドロップ": "FIRST NAME", "静か2": "RED EYES", "にせ1": "FADING", "静か3": "FORGOTTEN", "A1": "WHITE ROOM",
+        "にせ2": "RISING", "A2": "ONE FLOWER", "A倍": "NO RUNNING", "新しい歌": "BLACK MOON", "サビ": "UNTIL WE MEET", "終わり": "I AM HERE"},
+    word={"静か1": "@ほどけないで", "サビ別": "warm", "ドロップ": "@なまえ", "静か2": "@ありがとう", "にせ1": "fade", "静か3": "@わすれない", "A1": "hello", "にせ2": "rise",
+          "A2": "@はな", "A倍": "no fear", "新しい歌": "@くろいつき", "サビ": "@またね", "終わり": "@ここにいる"},
+    fxsec={"静か1": 0.3, "サビ別": 0.6, "ドロップ": 0.9, "静か2": 0.3, "にせ1": 0.6, "静か3": 0.2, "A1": 0.4, "にせ2": 0.7, "A2": 0.5, "A倍": 0.8, "新しい歌": 0.6, "サビ": 1.0, "終わり": 0.3},
+    warmsec={"サビ別": 0.4, "サビ": 0.5},
+    pal=dict(page=(246, 244, 250), acc=(110, 80, 160), hot=(220, 90, 120), ans=(150, 170, 220), soft=(232, 228, 244), flash=(250, 246, 255)),
+    layout="C", mirror=False, labels=dict(WIN="WINDOW / WHITE ROOM", G1="88 KEYS", G2="BLACK MOON", G3="SHOOTING STARS", LOG="PIANO LOG / 30 SEC", ROLL="RIGHT HAND / ARPEGGIO", BOT="SCOPE / RESONANCE"),
+    gadgets=("keyboard", "moonphase", "meteors"),
+    gp={}, srcw=dict(scene=2, line=2, print=2, sticker=1), seed=707, first={"静か1": ("line", "face"), "サビ別": ("scene", "all")},
+    slow=("静か1",), tint=((30, 20, 50), (245, 238, 255)), tintname="MOONLIGHT", wfx="stars", log="bars", roll="staff", mix="cols", bot="radial", trans="iris",
+    bgpat="dots", box="round", label="fill", wordfont="sans", wordpos=0.58, wclock=clock(23, 59, 0), monop=0.15, mosp=0.1, tintp=0.45, flashbg=(250, 246, 255))
