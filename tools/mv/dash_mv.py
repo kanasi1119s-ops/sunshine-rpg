@@ -18,6 +18,7 @@
     ・最初の 1.8 秒に、大きな一言（--hook「日本語|日本語の2行め」 --hook-en 英語）を出してから計器の画面へ
     ・--start auto で、曲のいちばん盛り上がる 30 秒（4小節の頭から）を自動で選ぶ
     ・女の子の映像はコマを全部ためずに、読みながら使う（メモリを使いすぎない）
+  v4（2026-12-18 人間「全体内側に縮小して。開くとはみ出て文字とか切れちゃう」）: 画面全体を --scale（0.86）に縮めて、まわりに余白を入れる。--title "" なら曲名は英語だけ
 使い方: python3 dash_mv.py <曲.json> <音.mp3> <女の子の映像.mp4> <出力.mp4> [--start 0|auto] [--dur 30] [--title …] [--en …] [--credit ARK_songs] [--key "B♭ MINOR"]
 """
 import argparse, json, re, subprocess, math
@@ -27,7 +28,7 @@ from PIL import Image, ImageDraw, ImageFont
 ap = argparse.ArgumentParser()
 ap.add_argument("json"); ap.add_argument("mp3"); ap.add_argument("girl"); ap.add_argument("out")
 ap.add_argument("--start", default="0"); ap.add_argument("--dur", type=float, default=30.0)
-ap.add_argument("--hook", default=""); ap.add_argument("--hook-en", default=""); ap.add_argument("--hook-dur", type=float, default=1.8)
+ap.add_argument("--scale", type=float, default=0.86); ap.add_argument("--hook", default=""); ap.add_argument("--hook-en", default=""); ap.add_argument("--hook-dur", type=float, default=1.8)
 ap.add_argument("--title", default="最初で最後"); ap.add_argument("--en", default="First and Last"); ap.add_argument("--credit", default="ARK_songs")
 ap.add_argument("--key", default="B♭ MINOR"); ap.add_argument("--inst", default="PIANO")
 a = ap.parse_args()
@@ -100,7 +101,8 @@ MIXR = (534, 1345, 790, 1681); SGRAM = (802, 1345, 1052, 1681)
 HWY = (100, 1712, 980, 1820); PIANO = (28, 1834, 1052, 1914)
 base = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(base)
 d.rectangle(TOP, fill=(30, 34, 42))
-d.text((36, 262), a.title, font=F(JP, 62), fill=INK); d.text((38, 348), a.en.upper(), font=F(INTERB, 28), fill=BLUE)
+if a.title: d.text((36, 262), a.title, font=F(JP, 62), fill=INK); d.text((38, 348), a.en.upper(), font=F(INTERB, 28), fill=BLUE)
+else: d.text((36, 276), a.en, font=F(INTERB, 58 if len(a.en) <= 20 else 46), fill=INK)                              # 2026-12-18 人間「和名外して英名にしようか」: 曲名は英語だけ
 d.text((38, 386), f"{a.inst} · {BPM} BPM · {a.key}", font=F(SANSB, 16), fill=SUB)
 for k, (nm, c) in enumerate((("LEAD", BLUE), ("PIANO", TEAL))):
     d.rectangle((W - 220 + k * 106, 392, W - 204 + k * 106, 408), fill=c); d.text((W - 198 + k * 106, 390), nm, font=F(MONOB, 17), fill=INK)
@@ -164,7 +166,7 @@ score = 0; combo = 0; last_hit = -9; hit_i = 0; judged = []; perfect = 0; total 
 hit_i = int(np.searchsorted(NS, T0))                                                     # 点数とコンボは、切り出しの頭から数える
 proc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                          "-ss", str(T0), "-t", str(a.dur), "-i", a.mp3, "-map", "0:v", "-map", "1:a",
-                         "-vf", f"fade=t=in:d=0.12,fade=t=out:st={a.dur - 0.8}:d=0.8", "-af", f"afade=t=in:d=0.04,afade=t=out:st={a.dur - 1.5}:d=1.5",
+                         "-vf", f"scale={int(W * a.scale) // 2 * 2}:{int(H * a.scale) // 2 * 2}:flags=lanczos,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x{BG[0]:02x}{BG[1]:02x}{BG[2]:02x},fade=t=in:d=0.12,fade=t=out:st={a.dur - 0.8}:d=0.8", "-af", f"afade=t=in:d=0.04,afade=t=out:st={a.dur - 1.5}:d=1.5",
                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", a.out],
                         stdin=subprocess.PIPE)
 rng = np.random.default_rng(7)
