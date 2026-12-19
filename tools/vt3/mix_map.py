@@ -18,7 +18,9 @@ FMIN, FMAX = 30.0, 16000.0
 NAMES = (("vocal", "歌"), ("drums", "ドラム"), ("bass", "ベース"), ("piano", "ピアノ"), ("guitar-kawaiiFx", "効果音の重ね"), ("guitar", "ギター"),
          ("BellPad", "ベルとパッド"), ("VoxPad", "声のパッド"), ("Sub", "サブベース"), ("DxBell", "ベルのフック"), ("Bell", "ベル"), ("LivePluck", "はじく和音"),
          ("Pluck", "はじく音"), ("Chord", "きらきら和音"), ("Bend", "曲がる和音"), ("LiveVox", "声のリード"), ("Fx", "効果音"), ("Pad", "パッド"), ("Lead", "リード"))
+LABELS = {}                                                             # ステムの表（stems.json の names）から決めた名前
 def jname(key):
+    if key in LABELS: return LABELS[key]
     for a, b in NAMES:
         if a.lower() in key.lower(): return b
     return key
@@ -123,6 +125,10 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("manifest"); ap.add_argument("out"); ap.add_argument("--title", default=""); ap.add_argument("--report")
     a = ap.parse_args(); man = json.load(open(a.manifest)); meas = {}
     items = [(s["key"], s["wav"]) for s in man["stems"]] + ([("vocal", man["vocal"]["wav"])] if man.get("vocal") and os.path.exists(man["vocal"]["wav"]) else [])
+    import re
+    for s_ in man["stems"]:
+        if s_["key"].split("-")[0] in ("lead", "pad", "fx") and s_.get("names"):
+            LABELS[s_["key"]] = re.sub(r"[0-9０-９]+$", "", s_["names"][0]).strip()
     for k, w in items:
         x, sr = sf.read(w, dtype="float32", always_2d=True); meas[k] = measure(x, sr)
     co = collisions(meas); draw(meas, a.out, a.title, co); lines = []

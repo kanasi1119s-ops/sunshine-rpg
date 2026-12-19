@@ -68,7 +68,7 @@ DEFAULT = {
 
 ROLES = {}                                                # 設定の "roles": {"ステムの key": "役"} で、役をじかに決められる
 # 自作のシンセ（kfb〜）は全部 楽器 lead で鳴らすので、名前（音色）から役を決める（2026-12-16: サブベースが「主役」あつかいで 140Hz より下を切られ、低音がなくなった）
-PATCH_ROLE = (("sub", "bass"), ("bass", "bass"), ("growl", "bass"), ("pad", "pad"), ("swell", "pad"), ("air", "pad"), ("sticker", "other"), ("fx", "fx"), ("star", "fx"), ("sparkle", "fx"),
+PATCH_ROLE = (("sub", "bass"), ("808", "bass"), ("bass", "bass"), ("growl", "bass"), ("pad", "pad"), ("swell", "pad"), ("air", "pad"), ("sticker", "other"), ("fx", "fx"), ("star", "fx"), ("sparkle", "fx"),
               ("celesta", "keys"), ("bell", "keys"), ("musicbox", "keys"), ("toypiano", "keys"), ("keys", "keys"), ("pluck", "keys"), ("chord", "keys"), ("bend", "keys"), ("stab", "keys"), ("super", "keys"))
 def role(key):
     if key in ROLES: return ROLES[key]
@@ -199,7 +199,8 @@ def place(stems, sr, cfg, log, vocal=None):
     cands = [c for c in np.round(np.arange(-0.6, 0.61, 0.05), 2) if abs(c) >= 0.15]
     for k in movable:
         m = meas[k]; best = None
-        for c in cands:
+        lim = 0.3 if role(k) == "lead" else 1.0                           # 主役（リード）は まん中寄りのまま（歌とずらすだけ）
+        for c in [c for c in cands if abs(c) <= lim]:
             mm = dict(m, pan=float(c)); cost = sum(MM.overlap(mm, o) * (1.5 if pri(q) < pri(k) else 1.0) for q, o in placed.items()) + 0.15 * abs(c - m["pan"]) + 0.35 * abs(c)
             if best is None or cost < best[0]: best = (cost, float(c))
         tgt = best[1]; d = tgt - m["pan"]; th = (np.clip(d, -1, 1) + 1) * np.pi / 4          # 等しい大きさのまま左右へ（コンスタント・パワー）
@@ -212,6 +213,11 @@ def place(stems, sr, cfg, log, vocal=None):
         if not m or not want or m["width"] >= want: continue
         gS = float(np.clip(want / max(m["width"], 0.05), 1.0, P["side_gain_max"]))
         M_, S_ = (x[:, 0] + x[:, 1]) / 2, (x[:, 0] - x[:, 1]) / 2 * gS
+        if m["width"] < 0.15:                                           # ほとんど1本（モノ）の音は S が無いので、ずらした音から S を作って広げる（まん中に戻すと消える）
+            d1, d2 = int(sr * 0.007), int(sr * 0.013)
+            dec = np.zeros_like(M_); dec[d1:] += M_[:-d1]; dec[d2:] -= M_[:-d2]
+            dec = sosfilt(butter(1, 300, "hp", fs=sr, output="sos"), dec)
+            S_ = S_ + dec * (np.sqrt((M_ ** 2).mean()) / (np.sqrt((dec ** 2).mean()) + 1e-12)) * 0.55 * want
         stems[k] = np.stack([M_ + S_, M_ - S_], 1).astype(np.float32); log.append(f"{k}: 広げた（サイドを ×{gS:.2f}・広がり {m['width']:.2f} → 目安 {want}）")
     # 奥行き
     rng = np.random.default_rng(19); Lr = int(sr * P["room_s"]); pd = int(sr * P["room_predelay_ms"] / 1000)
