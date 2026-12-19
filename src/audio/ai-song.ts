@@ -229,6 +229,8 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbKeyFx: 338,       // 2026-12-18 イサベル「消印のない恋」: C4 鍵が開く「カチャリ」・D4 鍵のゆれ・E4 絵はがきをなでる紙の音（tools/surge/key_fx.py）
   kfbShieldFx: 339,    // 2026-12-18 ノア「強がりバリア」: C4 盾に当たる「ガンッ」・D4 盾のひび・E4 モニターの「ピッ」（tools/surge/shield_fx.py）
   kfbSlipFx: 340,      // 2026-12-19 ゆにさん「へなちょこヒロイン」: C4 すべる「つるっ」・D4 クッションに落ちる「ぽすっ」・E4 星の「きらん」（tools/surge/slip_fx.py）
+  kfbGlitterPluck: 341, // 2026-12-19 一から作ったキラキラしたプラック（ガラスのベル＋ぴんと鳴るのこぎり＋1オクターブ上の尾。tools/surge/glitter_set.py）
+  kfbGlitterChord: 342, // 2026-12-19 一から作ったキラキラした和音のスタブ（7本ずらしたのこぎり＋鳴らした瞬間のベル。tools/surge/glitter_set.py）
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
   // Surge XT のプラック（128 以上＝バンク 1。surgePopcorn＝ポップコーンのようにはじける・surgeBell1＝澄んだベル・surgeGuzheng＝箏（こと）のような弦・surgeRetroWave＝80年代風のきらめき・surgeConvex＝丸く太い・surgeWoody＝木をたたいたような・surgeFantasyBell＝幻想的なベル・surgeNicePluck＝素直で明るい・surgeWaveguide＝弦をはじいたような・surgeFriendly＝やさしい・surgeMixedFeelings＝少し切ない）

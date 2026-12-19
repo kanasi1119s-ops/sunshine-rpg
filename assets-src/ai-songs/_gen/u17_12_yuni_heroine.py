@@ -1,4 +1,4 @@
-# U17-12「へなちょこヒロイン」（仮） — ゆにさん（ゲーム配信をしていて、ゲームがあまり得意ではない人）の曲。名前・ゲームの言葉は歌詞に入れない
+# U17-12「つまずきスター」（仮。はじめの仮の題は「へなちょこヒロイン」。2026-12-19 人間が題を変えた） — ゆにさん（ゲーム配信をしていて、ゲームがあまり得意ではない人）の曲。名前・ゲームの言葉は歌詞に入れない
 # 2026-12-19 人間「kawaiiフューチャーベースでゆにさんという方の曲作りましょう。コンセプトはドジっ子かな？」→（ゆにさんのこと・名前は入れない・テトの歌入り 声3重 FX）
 #   → 歌詞と曲を決める表を見せて「良い。」。見せた歌詞の「言ったのに」に小さい「っ」があったので「言いながら」に直した（人間に報告ずみ）。
 # 物語: 画面のむこうで、また落ちる。流れる文字は笑いの雨。それでも「ごめんね」とは言わず胸をはる。配信のあと、くらい部屋でひとり練習している。
@@ -9,7 +9,8 @@
 #   2) 「つまずき」の芯: はずむ16分の句の途中で、1か所だけ16分が3つ連なって、つまずくように前へ出る（前奏のフック・A の「むこうで」・サビの「かずだけ」「どじな」）。
 #   3) 「落ちた」「すいこまれ」で旋律が下へ落ちる。「すいこまれ」の小節は調の外の A♭（♭III）に吸いこまれる。
 #   4) サビのハーフ（キックは1拍め、スネアは3拍め）の中で、3つめの句「なんて」のあとに全員が1小節だまる → 「いわない」で全員がもどる。
-# 音: エレクトロのドラム・はずむプラックのフック（kfbKawaiiPluck・この曲の主役）・曲がって入る和音（kfbKawaiiBend）・きらきらした和音・
+# 音: エレクトロのドラム・キラキラしたプラックのフック（kfbGlitterPluck・この曲の主役）・曲がって入る和音（kfbKawaiiBend）・キラキラした和音（kfbGlitterChord）・
+#   2026-12-19 人間「新しいシンセでもうちょいキラキラしたのが良いかも」→ フックと和音を、一から作った新しいシンセ（tools/surge/glitter_set.py）に替えた。
 #   はずむベース（kfbKawaiiPluckBass）＋サブベース・星の音（kfbKawaiiStar）・明るいリード（kfbKawaiiBrightLead・後半の間奏だけ）・パッド・ピアノ。
 from kp10_lib import *
 from groove_lib import Groove
@@ -18,7 +19,7 @@ import os as _os, sys as _sys, re as _re, copy as _copy
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
 BPM = 158
 
-S = Song("99", "u17-12-yuni-heroine", "へなちょこヒロイン（仮）", "Clumsy Heroine", BPM, 4, "F", "major", "ポップな Kawaii future bass（158・ヘ長調→変ト長調）")
+S = Song("99", "u17-12-yuni-heroine", "つまずきスター（仮）", "Stumble Star", BPM, 4, "F", "major", "ポップな Kawaii future bass（158・ヘ長調→変ト長調）")
 S.kit = "electro"; S.flags = S.flags + " --space room --space-wet 0.08"
 KA = Key("F", "major"); KE = Key("Gb", "major")
 HOOKP = ["Fmaj9", "A7", "Dm9", "Bbm6", "Fmaj7/C", "Gm9", "Abmaj7", "C7sus4"]
@@ -77,7 +78,7 @@ def row(text, deg, spec, hold=14):
         for k, x in enumerate(g):
             if k < len(g) - 1: end = g[k + 1]
             elif gi < len(groups) - 1:
-                nx = groups[gi + 1][0][0]; end = nx if nx - x <= 2 * u else x + u
+                nx = groups[gi + 1][0][0]; end = nx if nx - x <= 4 else x + 2 * u          # 2026-12-19「もうちょい歌っぽく」: 言葉のまとまりの間も、短い間ならつなげて歌う
             else: end = max(hold, x + 1)
             pat[x] = "x"
             for q in range(x + 1, min(end, 16)): pat[q] = "-"
@@ -86,14 +87,14 @@ def P(pat, deg, kana):                                                 # 手で�
     assert pat.count("x") == len(deg.split()) == len(morae(kana)), (pat, deg, kana); return (pat, deg, kana)
 
 # A: 話すような8分。1行を4小節に（2小節歌って、2小節はフックが答える）。「むこうで」は16分でつまずく。「落ちた」で下へ落ちる
-SG.sing("A1", [row("がめんの むこうで", "3 3 2 3 5 4 3 2", "2e 10s", 15), row("また おちた", "2 3 5 1 5,", "2s 6e", 15), R_, R_,
-               row("さんびょう まえの", "3 3 5 3 2 1 2", "2e 10e"), row("きめぜりふ", "3 5 6 5 3", "0e", 12), R_, R_,
-               row("ここわ まかせてと", "5 5 6 1' 6 5 3 5", "1e 7e", 15), row("いいながら", "6 5 3 2 3", "0e", 12), R_, R_,
-               row("かんたんな あなに", "2 2 3 2 1 6, 1 2", "1e 11s", 15), row("すいこまれ", "b3 2 1 b7, b6,", "0e", 15), R_, R_])
-SG.sing("A2", [row("ちずを ひらけば", "3 3 2 3 5 6 5", "2e 8e", 15), row("さかさまで", "1' 6 3 6 5", "0e", 12), R_, R_,
-               row("たからばこにわ", "3 5 6 5 6 1' 6", "1e", 15), row("わな ばかり", "5 3 2 1 2", "0e 6e", 14), R_, R_,
-               row("みんなが さけぶ", "3 3 5 6 6 5 6", "2e 10e", 15), row("うしろ うしろ", "1' 1' 6 1' 1' 6", "0s 6s", 9), R_, R_,
-               row("ふりむく ころにわ", "6 5 3 2 1 2 3 2", "2e 10s", 15), row("もう まにあわない", "5 5 3 2 1 2 6, 1", "0e 4e", 15), R_, R_])
+SG.sing("A1", [row("がめんの むこうで", "3 5 6 5 3 2 3 5", "1e 9e", 15), row("また おちた", "6 5 3 1 5,", "0e 4q", 16), R_, R_,
+               row("さんびょう まえの", "3 5 6 5 3 2 1", "1e 9e", 15), row("きめぜりふ", "2 3 5 6 5", "0e", 16), R_, R_,
+               row("ここわ まかせてと", "5 6 1' 6 5 6 5 3", "1e 7e", 15), row("いいながら", "5 6 5 3 2", "0e", 16), R_, R_,
+               row("かんたんな あなに", "2 3 5 3 2 1 2 3", "1e 11e", 15), row("すいこまれ", "b3 2 1 b7, b6,", "0d", 16), R_, R_])
+SG.sing("A2", [row("ちずを ひらけば", "3 5 6 5 3 5 6", "2e 8e", 15), row("さかさまで", "1' 6 5 3 5", "0d", 16), R_, R_,
+               row("たからばこにわ", "3 5 6 1' 6 5 6", "1e", 15), row("わな ばかり", "5 3 2 3 5", "0e 6e", 16), R_, R_,
+               row("みんなが さけぶ", "3 5 6 5 6 1' 6", "2e 10e", 15), row("うしろ うしろ", "1' 1' 6 1' 1' 6", "0e 8e", 16), R_, R_,
+               row("ふりむく ころにわ", "6 5 3 2 3 5 3 2", "1e 9e", 15), row("もう まにあわない", "1 2 3 2 1 6, 5, 1", "0e 4e", 16), R_, R_])
 # B: 長くのぼる音。B2 は休みを多く
 SG.sing("B1", [row("ながれる", "1 2 3 5", "0q", 16), row("もじわ", "6 5 6", "0q"), row("わらいの あめ", "6 5 3 5 6 1'", "0e 10q", 16), R_,
                row("やさしい", "2 3 5 6", "0q", 16), row("あめに", "1' 6 5", "0q"), row("ぬれながら", "3 5 6 5 6", "0d", 16), R_])
@@ -108,10 +109,10 @@ SG.sing("サビ2", CH1[:4] + [P("x-x-x---..xxx-x-", "3 5 6 3 3 5 6", "まけた�
                             P("xxx-....x-x-x-x-", "5 5 3 6 5 3 5", "へたなわたしを"), P("x-x-x-----......", "6 5 3", "すきと"), P("x---x-------....", "2 1", "いう"), R_,
                             P("x-x-x-x-x-x-x---", "1' 1' 6 5 3 5 6", "へんなひとたち"), P("x-x-x-x-x-------", "5 6 1' 6 1'", "ありがとう"), R_, R_])
 # Cメロ: 時計のように並ぶ8分。後半ほど高く
-SG.sing("Cメロ", [row("ほんとわ", "6, 1 2 3", "2e", 10), row("すこし", "2 1 6,", "0e", 8), row("くやしくて", "3 2 1 6, 1", "0e", 14), R_,
-                  row("はいしん おわりの", "3 3 3 2 3 5 3 2", "0e 8e", 15), row("くらい へや", "6, 1 2 1 6,", "0e 8e", 14), R_, R_,
+SG.sing("Cメロ", [row("ほんとわ", "6, 1 2 3", "2e", 16), row("すこし", "2 1 6,", "0q", 14), row("くやしくて", "3 2 1 6, 1", "0d", 16), R_,
+                  row("はいしん おわりの", "3 3 3 2 3 5 3 2", "0e 8e", 15), row("くらい へや", "6, 1 2 1 6,", "0e 8q", 16), R_, R_,
                   row("だれにも ないしょで", "3 5 6 5 3 5 6 5", "0e 8e", 15), row("れんしゅう してる", "6 1' 6 5 6 5 3", "0e 10e", 15), R_, R_,
-                  row("あしたの わたしに", "5 6 1' 6 5 6 1' 6", "0e 8e", 15), row("まけないように", "5 6 1' 1' 6 1' 1'", "0e", 15), R_, R_])
+                  row("あしたの わたしに", "5 6 1' 6 5 6 1' 6", "0e 8e", 15), row("まけないように", "5 6 1' 1' 6 5 6", "0e", 16), R_, R_])
 SG.sing("落ちサビ", CH1[:4] + [P("x-x-x-x-..xxx-x-", "3 3 2 1 2 2 3 5", "ちいさくつぶやく"), P("x-x-x---x-x-----", "6 5 3 5 6", "よるのまど"), R_, R_])
 SGE.sing("ラスサビ", CH1[:4] + CH1[4:8] + [P("xxx-....x-x-x-x-", "5 5 3 6 5 3 5", "どじなわたしと"), P("x-x-x-x-........", "6 5 3 2", "ならんで"), P("x---x---x-------", "3 2 1", "わらう"), R_,
                                            P("x-x-x-x-x-x-x---", "1' 1' 6 5 3 5 6", "きみがいるから"), P("x-x-x---x-x-x---", "3 5 6 1' 6 1'", "またはじめる"), R_, R_])
@@ -120,10 +121,10 @@ assert not SG.BAD and not SGE.BAD, (SG.BAD, SGE.BAD)
 # ================= 楽器 =================
 PL = lambda mix, size, hp=160, wide=0.4: [{"type": "filter", "kind": "highpass", "freq": hp, "q": 0.6}, {"type": "plate", "mix": mix, "size": size, "tone": -0.2, "predelay": 25, "lowcut": 350}, {"type": "widen", "mix": wide}]
 NEW = lambda role, patch, gain, pan=0.0, fx=None, **k: S.track(role, "lead", patch=patch, volume=0.15, gainDb=gain, pan=pan, reverb=0.0, noRestrike=True, fx=fx if fx is not None else PL(0.26, 2.6), **k)
-HOOK = NEW("はずむプラックのフック（主役）", "kfbKawaiiPluck", 0, 0.08, PL(0.24, 2.4, 200, 0.4), humanTiming=0.15)
+HOOK = NEW("キラキラしたプラックのフック（主役・新しいシンセ）", "kfbGlitterPluck", 0, 0.08, PL(0.24, 2.4, 200, 0.4), humanTiming=0.15)
 HOOK2 = NEW("フックの重ね（星）", "kfbKawaiiStar", -9, -0.2, PL(0.3, 3.0, 400, 0.6), humanTiming=0.0)
 LEAD = NEW("明るいリード（後半の間奏）", "kfbKawaiiBrightLead", -3, 0.1, PL(0.28, 2.8, 220, 0.4), humanTiming=0.2)
-CHD = [NEW(f"きらきらした和音{i + 1}", "kfbKawaiiChord", -8, (0.25, -0.25, 0.1, -0.1)[i], PL(0.26, 2.6, 200, 0.5), duck=0.2, humanTiming=0.0) for i in range(4)]
+CHD = [NEW(f"きらきらした和音{i + 1}（新しいシンセ）", "kfbGlitterChord", -8, (0.25, -0.25, 0.1, -0.1)[i], PL(0.26, 2.6, 200, 0.5), duck=0.2, humanTiming=0.0) for i in range(4)]
 BEND = [NEW(f"曲がって入る和音{i + 1}", "kfbKawaiiBend", -7, (-0.3, 0.3, -0.15, 0.15)[i], PL(0.3, 3.0, 180, 0.5), duck=0.2, humanTiming=0.0) for i in range(4)]
 PADS = [NEW(f"パッド{i + 1}", "kfbKawaiiPad", -10, (-0.2, 0.2, 0.0)[i], PL(0.32, 3.2, 200, 0.6), humanTiming=0.0) for i in range(3)]
 PBASS = NEW("はずむベース", "kfbKawaiiPluckBass", -4, 0.0, [], humanTiming=0.15)
@@ -310,24 +311,23 @@ if VOCAL:                                                              # 調声�
     def tune(x):
         mk = x["mark"].replace("!", "").replace("?", "").replace("~", "").replace("\\", "").replace("/", ""); k = x["kind"]; L_ = x["len"]
         up = x["prev"] is not None and x["midi"] > x["prev"]; on = abs(x["pos"] % 1) < 1e-6
-        if k == "verse":
-            if L_ <= 0.25: mk += "?"
-            if x["tail"] and L_ >= 1: mk += "~"
+        if k == "verse":                                               # 2026-12-19「もうちょい歌っぽく」: 短い音を弱めない・のばす音はゆらす
+            if x["head"]: mk += "/"
+            if L_ >= 0.75: mk += "~"
         elif k == "pre":
             if x["head"]: mk += "/"
-            if L_ >= 1: mk += "~"
+            if L_ >= 0.75: mk += "~"
         elif k == "chorus":
             if x["head"]: mk += "!"
             if up and x["midi"] >= x["prev"] + 5: mk += "/"
-            if L_ >= 1.5: mk += "~"
+            if L_ >= 0.75: mk += "~"
         elif k == "bridge":
-            if L_ <= 0.5 and not on: mk += "?"
-            if x["tail"] and L_ >= 1: mk += "~"
+            if L_ >= 0.75: mk += "~"
         return mk
     remark(path, S, tune)
     vocal_polish(path, S, {"verse": 6, "pre": 12, "chorus": 16, "bridge": 10, "outro": 8, "intro": 0, "drop": 0, "build": 0},
-                 scoop=0.13, slash=0.4, vib_min_beats=1.25, vib_start=0.45, auto=0.45, breaths=0.0, head_fade=0.05)
-    base = {"verse": -0.06, "pre": 0.0, "chorus": 0.13, "bridge": -0.16}
+                 scoop=0.16, slash=0.45, vib_min_beats=0.9, vib_start=0.45, auto=0.45, breaths=0.0, head_fade=0.05)
+    base = {"verse": -0.02, "pre": 0.0, "chorus": 0.13, "bridge": -0.16}
     soft = {"落ちサビ": -0.2, "Cメロ": -0.12}
     dyn = []
     for n_, b0, L_, k_ in S.scenes:
