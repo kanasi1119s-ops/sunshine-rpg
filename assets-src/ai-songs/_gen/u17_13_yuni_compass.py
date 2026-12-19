@@ -140,10 +140,11 @@ SL, SR = G2.Strummer(GL, S, 1913), G2.Strummer(GR, S, 1914)
 #   のばす音を残し（sustain）、部屋の残響を少しだけ。エコーは使わない（人間「空間系＝残響」）
 # 2026-12-19 わかったこと: distGuitar は刻み用で、1つの音を弾くと 5度とオクターブが自動で重なっていた（ソロがパワーコードになっていた）。
 #   → powerChord: false で単音にし、本物のギターの録音（fsbs）を、本物のアンプを学習したモデル（マーシャル JVM のゲイン2）に通す
-LG = S.track("リードギター（ソロ・録音のギター＋JVM）", "distGuitar", volume=0.075, pan=0.08, di="fsbs", amp="namJVM2", ampCabIr="jd-greenback-4x12-01", powerChord=False,
-             chorus=0, humanPitch=0, noScoop=True, noRestrike=True, sustain=2.4, release=0.9, reverb=0.22,
+# 2026-12-19 人間「歪みすぎ」「余韻が少ない」→ 軽い歪み（overdrive・ampDrive 0.35）、余韻を長く（release 1.8）、広い残響（エコーは使わない）
+LG = S.track("リードギター（ソロ・録音のギター＋オーバードライブ）", "distGuitar", volume=0.075, pan=0.08, di="fsbs", amp="overdrive", ampDrive=0.35, powerChord=False,
+             chorus=0, humanPitch=0, noScoop=True, noRestrike=True, sustain=3.5, release=1.8, reverb=0.3,
              fx=[{"type": "filter", "kind": "highpass", "freq": 120, "q": 0.7}, {"type": "filter", "kind": "lowpass", "freq": 7000, "q": 0.6},
-                 {"type": "plate", "mix": 0.16, "size": 2.4, "tone": -0.2, "predelay": 30, "lowcut": 300}])
+                 {"type": "plate", "mix": 0.28, "size": 3.2, "tone": -0.15, "predelay": 35, "lowcut": 300}])
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "guitar", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
 FXB = FxBus([FXT("効果音の重ね1（上がる・当たる・下がる）", 0.045, 0.1, 0.3), FXT("効果音の重ね2（きらめき）", 0.032, -0.15, 0.3)])
 VEL = {"X": 110, "x": 72, "o": 46, "R": 100, "r": 66}
@@ -217,6 +218,19 @@ SOLOL = ["R:1 F#4:0.5 A4:0.5 B4:1 A4:0.5 F#4:0.5",
          "E5:0.5 D5:0.25 B4:0.25 D5:0.5 B4:0.25 A4:0.25 B4:0.5 A4:0.25 F#4:0.25 A4:1",
          "B4:0.25 B4:0.25 D5:0.25 B4:0.25 D5:0.25 D5:0.25 E5:0.25 D5:0.25 E5:0.25 E5:0.25 E5:0.25 D5:0.25 E5:1",
          "D5:4^^@1.0"]
+# 2026-12-19 人間「1回頭から旋律変えたソロ作ってみて」→ 一から書き直した旋律（人間が「新しいソロ・オーバードライブ」を選んだ）
+#   1〜2小節め＝和音のきれいな音（C#・F#）をのばして歌うように入る → 3〜4小節め＝短い音と休符で問いと答え、下から駆け上がる
+#   → 5〜6小節め＝1小節めの形を高い所で、16分で上がり下がり → 7小節め＝16分で D6 まで駆け上がる（山）
+#   → 8小節め＝人間の録音の形「た・た」と上がって、一歩ずつ下りて A5 をまっすぐのばす（チョーキング・ビブラートなし）
+SOLO_NEW = [
+ "C#5:1.5%84 B4:0.5%72 D5:0.75%80 C#5:0.25_%70 B4:1%78",
+ "F#5:1.5%86 E5:0.5%74 D5:0.5%74 B4:0.5%72 D5:1%80",
+ "R:0.5 E5:0.25_%82 F#5:0.25_%76 E5:0.5%78 C#5:0.5%74 A4:1%78 R:0.5 C#5:0.5%80",
+ "E5:0.75%86 C#5:0.25_%72 A4:0.5%74 F#4:0.5%72 A4:0.5%76 C#5:0.5%80 E5:1%88",
+ "F#5:1.5%94 E5:0.25_%80 D5:0.25_%78 C#5:0.5%82 D5:0.5%84 E5:1%90",
+ "B5:0.5%100 A5:0.25_%86 F#5:0.25_%84 D5:0.25_%84 E5:0.25_%86 F#5:0.25_%88 A5:0.25_%90 B5:1%100 R:0.25 A5:0.25_%92 F#5:0.5%94",
+ " ".join(f"{n}:0.25_%{v}" for n, v in zip("G5 F#5 E5 F#5 G5 A5 B5 A5 B5 C#6 D6 C#6".split(), range(96, 120, 2))) + " D6:1%116",
+ "B5:0.5_%100 C#6:0.5_%106 D6:0.5%114 C#6:0.25_%108 B5:0.25_%110 A5:2%118"]
 def solo_vel(line, k):
     """ソロの強弱（2026-12-19 人間「音の出方（強弱・伸ばし）」）: 句の頭は強く、16分のつなぎは弱く、のばす音とチョーキングは中くらいから。
     8小節で、5〜6小節めがいちばん強く、7小節めで少し引いて、8小節めのチョーキングで盛り上げる"""
@@ -294,7 +308,7 @@ for b in range(S.nb):
         D.set(b, KA_[i % 4], SA_[i % 4], HA_[i % 4])
         if last: put_bar(D, b, dict(k="X.......X.......", s="....X...X.X.oXXX", h="x.o.x.o.........", t=NO, c=NO))
     elif n == "ギターソロ":                                           # 坂をのぼりきる: リードギター。左右はかき鳴らし、ドラムは前へ進む
-        LG.bar(b, solo_vel(SOLOL[i], i)); piano(b, ((0, 16),) if i % 2 == 0 else ((0, 8), (8, 8)), 52)      # ピアノはソロの下でも和音を残す（急に消さない）
+        LG.bar(b, SOLO_NEW[i]); piano(b, ((0, 16),) if i % 2 == 0 else ((0, 8), (8, 8)), 52)      # ピアノはソロの下でも和音を残す（急に消さない）
         big = i >= 4
         clean(SL, b, "D-D-D-DuD-D-D-Du" if big else "D---D--uD---D--u", fe=16); clean(SR, b, ("D-D-D-DuD-D-D-Du" if big else ("D-------D---d--u", "D---d--uD-D-d--u")[i % 2]) if i < 7 else "D---------------", fe=16)
         bl(b, BC[i % 4] if big else BA[i % 4]); sub(b, "X---------------"); chord(PADS, b, "o---------------", 60 + (3 if big else 0))
@@ -337,7 +351,7 @@ for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 mark(HOOK, chain(RUN_LEGATO, LONG_DIM))
 for tr in KR: mark(tr, lambda e: ">" if e["L"] >= 2 else "_" if e["L"] >= 1 else "")          # 長い音は伸ばしながら小さく、中くらいの音は次へつなげる
 mark(KL, lambda e: ">" if e["L"] >= 1.5 else "_")
-mark(LG, chain(RUN_LEGATO, LONG_DIM))
+mark(LG, RUN_LEGATO)                                   # ソロは「伸ばしながら小さく」をつけない（余韻を残す）
 for tr in PADS: mark(tr, lambda e: "<")
 for tr in CHD: mark(tr, lambda e: "'" if e["L"] <= 0.5 else "")
 S.fade_out = 0
