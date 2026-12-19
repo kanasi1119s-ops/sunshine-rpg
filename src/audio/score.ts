@@ -128,6 +128,8 @@ export interface Track {
   noPower?: boolean;
   /** 自動ミックスの解析用（auto-mix.ts）: 同じ値のトラックは同じ MIDI チャンネルに、違う値は別のチャンネルに分ける。普通の曲には付けない。 */
   stemKey?: string;
+  /** Surge XT で直接鳴らすパート（ai-song.ts の AiPart.surge）。書き出しのときに録音トラックに置きかわる（tools/composer/surge-live.mjs）。 */
+  surge?: { patch?: string; params?: Record<string, number | string>; mods?: [string, string, number][]; sync?: Record<string, string>; gain?: number; human_ms?: number; tail?: number };
   waveform: Waveform;
   /** 楽器の音色（省略時は`waveform`のまま）。 */
   instrument?: Instrument;

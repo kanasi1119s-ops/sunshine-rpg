@@ -1,0 +1,19 @@
+{
+ "name": "sub-sine",
+ "ja": "サブベース（まるい低音）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Type": "Sine",
+  "A Play Mode": "Mono",
+  "A Waveshaper Type": "Soft",
+  "A Waveshaper Drive": 3.0,
+  "A Filter 1 Type": "LP 12 dB",
+  "A Filter 1 Cutoff": 12.3891,
+  "A Amp EG Attack": -7.9658,
+  "A Amp EG Release": -3.6439,
+  "A Width": 0.0
+ },
+ "mods": []
+}

@@ -1,0 +1,40 @@
+{
+ "name": "glide-lead",
+ "ja": "すべるリード（ハイパーポップ風・遅れて揺れる）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Type": "Modern",
+  "A Osc 1 Sawtooth": 0.35,
+  "A Osc 1 Pulse": 0.85,
+  "A Osc 1 Unison Voices": 2,
+  "A Osc 1 Unison Detune": 0.07,
+  "A Play Mode": "Mono (Fingered Portamento)",
+  "A Portamento": -3.8365,
+  "A Filter 1 Type": "LP 12 dB",
+  "A Filter 1 Cutoff": 39.0578,
+  "A Filter 1 Resonance": 0.12,
+  "A LFO 1 Rate": 2.4854,
+  "A LFO 1 Attack": -1.5146,
+  "A LFO 1 Delay": -3.0589,
+  "A Amp EG Attack": -7.3808,
+  "A Amp EG Release": -2.3219,
+  "A Waveshaper Type": "Medium",
+  "A Waveshaper Drive": 5.0,
+  "A Width": 0.35,
+  "FX G1 FX Type": "Reverb 2",
+  "FX G1 Pre-Delay": -5.6439,
+  "FX G1 Room Size": 0.5,
+  "FX G1 Decay Time": 0.6781,
+  "FX G1 HF Damping": 0.3,
+  "FX G1 Mix": "14%"
+ },
+ "mods": [
+  [
+   "A Osc 1 Pitch",
+   "lfo1",
+   0.03
+  ]
+ ]
+}

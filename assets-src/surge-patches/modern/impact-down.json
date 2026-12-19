@@ -1,0 +1,41 @@
+{
+ "name": "impact-down",
+ "ja": "インパクト（落ちる重い一撃）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Type": "Sine",
+  "A Osc 1 Octave": -1,
+  "A Noise Mute": 0,
+  "A Noise Volume": 0.55,
+  "A Filter EG Attack": -13.2877,
+  "A Filter EG Decay": -0.737,
+  "A Filter EG Sustain": 0.0,
+  "A Amp EG Attack": -10.9658,
+  "A Amp EG Decay": 1.3785,
+  "A Amp EG Sustain": 0.0,
+  "A Amp EG Release": 1.0,
+  "A Filter 1 Type": "LP 12 dB",
+  "A Filter 1 Cutoff": 24.3891,
+  "A Filter 1 FEG Mod Amount": 40,
+  "A Waveshaper Type": "Soft",
+  "A Waveshaper Drive": 8.0,
+  "FX A1 FX Type": "Reverb 2",
+  "FX A1 Decay Time": 2.1699,
+  "FX A1 Mix": "34%",
+  "FX A1 Room Size": 0.75
+ },
+ "mods": [
+  [
+   "A Pitch",
+   "filtereg",
+   1.0
+  ],
+  [
+   "A Osc 1 Pitch",
+   "filtereg",
+   1.0
+  ]
+ ]
+}

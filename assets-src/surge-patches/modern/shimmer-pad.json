@@ -1,0 +1,39 @@
+{
+ "name": "shimmer-pad",
+ "ja": "きらめくパッド（高くて空気のような）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Type": "Sine",
+  "A Osc 1 Unison Voices": 3,
+  "A Osc 1 Unison Detune": 0.08,
+  "A Osc 1 Octave": 1,
+  "A Osc 2 Mute": 0,
+  "A Osc 2 Unison Voices": 5,
+  "A Osc 2 Unison Detune": 0.16,
+  "A Osc 2 Volume": 0.8254,
+  "A Osc 2 Octave": 1,
+  "A Filter 1 Type": "LP 12 dB",
+  "A Filter 1 Cutoff": 47.9014,
+  "A LFO 1 Rate": -3.0589,
+  "A Filter 2 Type": "HP 12 dB",
+  "A Filter 2 Cutoff": -6.6305,
+  "A Amp EG Attack": 0.4854,
+  "A Amp EG Sustain": 1.0,
+  "A Amp EG Release": 1.585,
+  "FX A1 FX Type": "Reverb 2",
+  "FX A1 Decay Time": 2.9069,
+  "FX A1 Room Size": 0.85,
+  "FX A1 HF Damping": 0.1,
+  "FX A1 Mix": "45%",
+  "FX A1 Pre-Delay": -4.0589
+ },
+ "mods": [
+  [
+   "A Filter 1 Cutoff",
+   "lfo1",
+   0.08
+  ]
+ ]
+}

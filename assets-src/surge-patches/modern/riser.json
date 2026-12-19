@@ -1,0 +1,37 @@
+{
+ "name": "riser",
+ "ja": "ライザー（盛り上げる上昇音）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Unison Voices": 7,
+  "A Osc 1 Unison Detune": 0.4,
+  "A Noise Mute": 0,
+  "A Noise Volume": 0.7,
+  "A Filter 1 Type": "BP 12 dB",
+  "A Filter 1 Cutoff": -6.6305,
+  "A Filter 1 Resonance": 0.4,
+  "A Filter 1 FEG Mod Amount": 60,
+  "A Filter EG Attack": 2.8074,
+  "A Filter EG Sustain": 1.0,
+  "A Amp EG Attack": 2.7004,
+  "A Amp EG Release": -0.737,
+  "FX A1 FX Type": "Reverb 2",
+  "FX A1 Decay Time": 2.0,
+  "FX A1 Mix": "38%",
+  "FX A1 Room Size": 0.7
+ },
+ "mods": [
+  [
+   "A Pitch",
+   "filtereg",
+   1.0
+  ],
+  [
+   "A Osc 1 Pitch",
+   "filtereg",
+   1.0
+  ]
+ ]
+}

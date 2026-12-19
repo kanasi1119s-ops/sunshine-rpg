@@ -1,0 +1,44 @@
+{
+ "name": "analog-pad",
+ "ja": "アナログのパッド（ゆっくり広がる・暖かい）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Unison Voices": 4,
+  "A Osc 1 Unison Detune": 0.12,
+  "A Osc 2 Mute": 0,
+  "A Osc 2 Type": "Modern",
+  "A Osc 2 Pulse": 1.0,
+  "A Osc 2 Sawtooth": 0.0,
+  "A Osc 2 Volume": 0.8254,
+  "A Filter 1 Type": "LP OB-Xd 12 dB",
+  "A Filter 1 Cutoff": 21.2326,
+  "A Filter 1 Keytrack": 0.5,
+  "A Filter 1 Resonance": 0.1,
+  "A LFO 2 Rate": -1.5146,
+  "A Amp EG Attack": -0.737,
+  "A Amp EG Decay": 0.0,
+  "A Amp EG Sustain": 0.85,
+  "A Amp EG Release": 0.3785,
+  "A Osc Drift": 0.4,
+  "FX G1 FX Type": "Reverb 2",
+  "FX G1 Pre-Delay": -5.0589,
+  "FX G1 Room Size": 0.5,
+  "FX G1 Decay Time": 1.6781,
+  "FX G1 HF Damping": 0.3,
+  "FX G1 Mix": "26%"
+ },
+ "mods": [
+  [
+   "A Osc 2 Width",
+   "lfo2",
+   0.3
+  ],
+  [
+   "A Filter 1 Cutoff",
+   "lfo2",
+   0.05
+  ]
+ ]
+}

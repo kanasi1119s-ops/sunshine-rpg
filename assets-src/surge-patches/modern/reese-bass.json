@@ -1,0 +1,38 @@
+{
+ "name": "reese-bass",
+ "ja": "リースベース（2本のずれでうなる）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Unison Voices": 2,
+  "A Osc 1 Unison Detune": 0.24,
+  "A Osc 2 Mute": 0,
+  "A Osc 2 Pitch": 0.11,
+  "A Osc 2 Unison Voices": 2,
+  "A Osc 2 Unison Detune": 0.3,
+  "A Play Mode": "Mono",
+  "A Filter 1 Type": "LP 24 dB",
+  "A Filter 1 Cutoff": 6.4868,
+  "A Filter 1 Resonance": 0.15,
+  "A LFO 1 Rate": -1.5146,
+  "A LFO 1 Type": "Triangle",
+  "A Waveshaper Type": "Asymmetric",
+  "A Waveshaper Drive": 5.0,
+  "A Amp EG Attack": -7.9658,
+  "A Amp EG Release": -3.0589,
+  "A Width": 0.6
+ },
+ "mods": [
+  [
+   "A Filter 1 Cutoff",
+   "lfo1",
+   0.06
+  ],
+  [
+   "A Osc 2 Unison Detune",
+   "lfo1",
+   0.15
+  ]
+ ]
+}

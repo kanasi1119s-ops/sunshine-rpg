@@ -1,0 +1,47 @@
+{
+ "_説明": "2026-12-19 人間「作曲ソフトにsurge繋げました」「確認して曲調整してみて」。書き出したステムのうち、フックと和音を Surge XT の音に入れかえた（tools/vt3/surge_stem.py）。台本の kfbGlitterPluck・kfbGlitterChord のパートの音符を、下の設定の Surge に弾かせた。フック＝hyper-pluck＋glass-bell（0.4倍で重ねる）",
+ "フック": {
+  "parts": "キラキラしたプラック",
+  "patch": "hyper-pluck",
+  "params": {
+   "A Osc 1 Unison Voices": 5,
+   "A Osc 1 Unison Detune": 0.17,
+   "A Osc 2 Volume": 0.8,
+   "A Filter 1 Cutoff": 6.0,
+   "A Filter 1 FEG Mod Amount": 58,
+   "A Filter EG Decay": -2.1,
+   "A Amp EG Decay": -0.95,
+   "A Amp EG Release": -1.5,
+   "FX G1 Mix": 0.22
+  },
+  "human_ms": 3,
+  "tail": 3
+ },
+ "フックの重ね": {
+  "parts": "キラキラしたプラック",
+  "patch": "glass-bell",
+  "params": {
+   "A Amp EG Decay": -0.2,
+   "A Amp EG Release": -1.2
+  },
+  "human_ms": 3,
+  "tail": 3,
+  "seed": 1220,
+  "mix": 0.4
+ },
+ "和音": {
+  "parts": "きらきらした和音",
+  "patch": "fb-supersaw-chord",
+  "params": {
+   "A Filter EG Attack": -8,
+   "A Filter EG Decay": -1.6,
+   "A Filter EG Sustain": 0.3,
+   "A Filter 1 FEG Mod Amount": 30,
+   "A Amp EG Attack": -7.5,
+   "A Amp EG Release": -2.0
+  },
+  "human_ms": 2,
+  "tail": 3,
+  "seed": 1221
+ }
+}

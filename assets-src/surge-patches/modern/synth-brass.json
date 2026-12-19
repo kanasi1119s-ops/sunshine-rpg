@@ -1,0 +1,32 @@
+{
+ "name": "synth-brass",
+ "ja": "シンセブラス（開いて鳴る金管風）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Unison Voices": 3,
+  "A Osc 1 Unison Detune": 0.1,
+  "A Osc 2 Mute": 0,
+  "A Osc 2 Pitch": -0.08,
+  "A Osc 2 Volume": 0.8913,
+  "A Filter 1 Type": "LP 24 dB",
+  "A Filter 1 Cutoff": 8.0382,
+  "A Filter 1 FEG Mod Amount": 34,
+  "A Filter 1 Keytrack": 0.5,
+  "A Filter EG Attack": -4.6439,
+  "A Filter EG Decay": -1.3219,
+  "A Filter EG Sustain": 0.4,
+  "A Filter EG Release": -2.3219,
+  "A Amp EG Attack": -6.0589,
+  "A Amp EG Sustain": 0.9,
+  "A Amp EG Release": -2.4739,
+  "FX G1 FX Type": "Reverb 2",
+  "FX G1 Pre-Delay": -5.6439,
+  "FX G1 Room Size": 0.5,
+  "FX G1 Decay Time": 0.6781,
+  "FX G1 HF Damping": 0.3,
+  "FX G1 Mix": "16%"
+ },
+ "mods": []
+}

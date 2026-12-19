@@ -1,0 +1,31 @@
+{
+ "name": "808-glide",
+ "ja": "808ベース（のびる低音・グライド・少し歪む）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Type": "Sine",
+  "A Play Mode": "Mono (Fingered Portamento)",
+  "A Portamento": -3.5564,
+  "A Filter 1 Type": "LP 12 dB",
+  "A Filter 1 Cutoff": 29.3695,
+  "A Filter EG Attack": -13.2877,
+  "A Filter EG Decay": -4.4739,
+  "A Filter EG Sustain": 0.0,
+  "A Amp EG Attack": -8.9658,
+  "A Amp EG Decay": 0.848,
+  "A Amp EG Sustain": 0.25,
+  "A Amp EG Release": -2.0,
+  "A Waveshaper Type": "Soft",
+  "A Waveshaper Drive": 9.0,
+  "A Width": 0.0
+ },
+ "mods": [
+  [
+   "A Pitch",
+   "filtereg",
+   0.45
+  ]
+ ]
+}

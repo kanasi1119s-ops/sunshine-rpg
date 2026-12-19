@@ -1,0 +1,34 @@
+{
+ "name": "glass-bell",
+ "ja": "ガラスのベル（FM・すきとおる）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Type": "FM3",
+  "A Osc 1 M1 Amount": 0.42,
+  "A Osc 1 M2 Amount": 0.12,
+  "A Filter EG Attack": -13.2877,
+  "A Filter EG Decay": -0.152,
+  "A Filter EG Sustain": 0.0,
+  "A Amp EG Attack": -9.9658,
+  "A Amp EG Decay": 1.1375,
+  "A Amp EG Sustain": 0.0,
+  "A Amp EG Release": 0.6781,
+  "A Filter 1 Type": "HP 12 dB",
+  "A Filter 1 Cutoff": -9.7869,
+  "FX G1 FX Type": "Reverb 2",
+  "FX G1 Pre-Delay": -5.0589,
+  "FX G1 Room Size": 0.5,
+  "FX G1 Decay Time": 1.3785,
+  "FX G1 HF Damping": 0.3,
+  "FX G1 Mix": "24%"
+ },
+ "mods": [
+  [
+   "A Osc 1 M1 Amount",
+   "filtereg",
+   0.35
+  ]
+ ]
+}

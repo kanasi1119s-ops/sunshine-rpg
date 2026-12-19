@@ -1,0 +1,29 @@
+{
+ "name": "acid-bass",
+ "ja": "アシッドベース（うねるフィルター・アクセント）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Play Mode": "Mono (Fingered Portamento)",
+  "A Portamento": -4.6439,
+  "A Filter 1 Type": "LP Diode Ladder",
+  "A Filter 1 Cutoff": -4.9804,
+  "A Filter 1 Resonance": 0.66,
+  "A Filter 1 FEG Mod Amount": 38,
+  "A Filter EG Attack": -7.9658,
+  "A Amp EG Attack": -7.9658,
+  "A Amp EG Sustain": 0.8,
+  "A Amp EG Release": -3.8365,
+  "A Waveshaper Type": "OJD",
+  "A Waveshaper Drive": 7.0,
+  "A Width": 0.0
+ },
+ "mods": [
+  [
+   "A Filter 1 Cutoff",
+   "velocity",
+   0.12
+  ]
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "name": "fb-wobble-chord",
+ "ja": "フューチャーベースのうねる和音（8分で開閉）",
+ "sync": {
+  "A LFO 1 Rate": "1/8"
+ },
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Unison Voices": 7,
+  "A Osc 1 Unison Detune": 0.18,
+  "A Osc 2 Mute": 0,
+  "A Osc 2 Type": "Modern",
+  "A Osc 2 Pulse": 1.0,
+  "A Osc 2 Sawtooth": 0.0,
+  "A Osc 2 Octave": 1,
+  "A Osc 2 Volume": 0.6813,
+  "A Filter 1 Type": "LP 24 dB",
+  "A Filter 1 Cutoff": 12.3891,
+  "A Filter 1 Resonance": 0.25,
+  "A LFO 1 Type": "Triangle",
+  "A LFO 1 Unipolar": 1,
+  "A Filter 2 Type": "HP 12 dB",
+  "A Filter 2 Cutoff": -15.4741,
+  "A Amp EG Attack": -6.6439,
+  "A Amp EG Release": -1.737,
+  "A Waveshaper Type": "Soft",
+  "A Waveshaper Drive": 4.0,
+  "FX G1 FX Type": "Reverb 2",
+  "FX G1 Pre-Delay": -5.6439,
+  "FX G1 Room Size": 0.5,
+  "FX G1 Decay Time": 0.848,
+  "FX G1 HF Damping": 0.3,
+  "FX G1 Mix": "16%"
+ },
+ "mods": [
+  [
+   "A Filter 1 Cutoff",
+   "lfo1",
+   0.42
+  ]
+ ]
+}

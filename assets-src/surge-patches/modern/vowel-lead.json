@@ -1,0 +1,43 @@
+{
+ "name": "vowel-lead",
+ "ja": "声のようなリード（「あ」「お」に動く）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Type": "Twist",
+  "A Osc 1 Engine": "Vowels/Speech",
+  "A Osc 1 Speak": 0.3,
+  "A Osc 1 Species": 0.4,
+  "A Osc 1 Raw Mix": 0.1,
+  "A Play Mode": "Mono (Fingered Portamento)",
+  "A Portamento": -4.0589,
+  "A LFO 1 Rate": -1.0,
+  "A LFO 1 Type": "Triangle",
+  "A LFO 2 Rate": 2.433,
+  "A LFO 2 Attack": -1.3219,
+  "A LFO 2 Delay": -2.737,
+  "A Amp EG Attack": -6.6439,
+  "A Amp EG Release": -2.0,
+  "A Filter 1 Type": "LP 12 dB",
+  "A Filter 1 Cutoff": 45.2326,
+  "FX G1 FX Type": "Reverb 2",
+  "FX G1 Pre-Delay": -5.6439,
+  "FX G1 Room Size": 0.5,
+  "FX G1 Decay Time": 0.848,
+  "FX G1 HF Damping": 0.3,
+  "FX G1 Mix": "18%"
+ },
+ "mods": [
+  [
+   "A Osc 1 Speak",
+   "lfo1",
+   0.25
+  ],
+  [
+   "A Osc 1 Pitch",
+   "lfo2",
+   0.025
+  ]
+ ]
+}

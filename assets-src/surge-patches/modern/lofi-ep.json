@@ -1,0 +1,46 @@
+{
+ "name": "lofi-ep",
+ "ja": "ローファイのエレピ（テープの揺れ）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Type": "FM2",
+  "A Osc 1 M1 Amount": 0.22,
+  "A Osc 1 M1 Ratio": 1,
+  "A Osc 1 M2 Amount": 0.06,
+  "A Osc 1 M2 Ratio": 14,
+  "A Osc 2 Mute": 0,
+  "A Osc 2 Type": "Sine",
+  "A Osc 2 Octave": 1,
+  "A Osc 2 Volume": 0.5843,
+  "A Filter 1 Type": "LP 12 dB",
+  "A Filter 1 Cutoff": 33.2326,
+  "A Filter EG Attack": -13.2877,
+  "A Filter EG Decay": -0.737,
+  "A Filter EG Sustain": 0.0,
+  "A Amp EG Attack": -8.9658,
+  "A Amp EG Decay": 0.6781,
+  "A Amp EG Sustain": 0.3,
+  "A Amp EG Release": -1.152,
+  "A Velocity > VCA Gain": -14,
+  "FX A1 FX Type": "Tape",
+  "FX A1 Drive": "40%",
+  "FX A1 Depth": "35%",
+  "FX A1 Amount": "30%",
+  "FX A1 Mix": "100%",
+  "FX G1 FX Type": "Reverb 2",
+  "FX G1 Pre-Delay": -5.6439,
+  "FX G1 Room Size": 0.5,
+  "FX G1 Decay Time": 0.6781,
+  "FX G1 HF Damping": 0.3,
+  "FX G1 Mix": "16%"
+ },
+ "mods": [
+  [
+   "A Osc 1 M1 Amount",
+   "filtereg",
+   0.25
+  ]
+ ]
+}

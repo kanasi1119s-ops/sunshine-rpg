@@ -1,0 +1,35 @@
+{
+ "name": "tropical-pluck",
+ "ja": "トロピカルなプラック（木琴のような）",
+ "sync": {},
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Type": "FM2",
+  "A Osc 1 M1 Amount": 0.08,
+  "A Osc 1 M1 Ratio": 3,
+  "A Filter EG Attack": -13.2877,
+  "A Filter EG Decay": -3.6439,
+  "A Filter EG Sustain": 0.0,
+  "A Amp EG Attack": -8.3808,
+  "A Amp EG Decay": -1.737,
+  "A Amp EG Sustain": 0.0,
+  "A Amp EG Release": -2.1844,
+  "A Osc 1 Retrigger": 1,
+  "A Filter 1 Type": "HP 12 dB",
+  "A Filter 1 Cutoff": -10.4936,
+  "FX G1 FX Type": "Reverb 2",
+  "FX G1 Pre-Delay": -5.6439,
+  "FX G1 Room Size": 0.5,
+  "FX G1 Decay Time": 0.3785,
+  "FX G1 HF Damping": 0.3,
+  "FX G1 Mix": "18%"
+ },
+ "mods": [
+  [
+   "A Osc 1 M1 Amount",
+   "filtereg",
+   0.4
+  ]
+ ]
+}

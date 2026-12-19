@@ -282,6 +282,8 @@ export interface AiPart extends RhythmPartFields, AiPartExtras, AiPartJpop {
   volume: number;
   /** 左右の位置 -1（左）〜1（右）。 */
   pan: number;
+  /** Surge XT のシンセで直接鳴らす（2026-12-19 人間「作曲ソフトに surge つなげて」）。書き出しのときに tools/surge/surgelive.py が音符を弾いた音（録音トラック）になる。patch・params・mods・sync・gain・human_ms・tail。パートの fx は使えない。 */
+  surge?: { patch?: string; params?: Record<string, number | string>; mods?: [string, string, number][]; sync?: Record<string, string>; gain?: number; human_ms?: number; tail?: number };
   /** 音の伸び（鳴らす長さの倍率 0.2〜3。省略は1。小さいと歯切れよく、大きいと次の音まで余韻が重なる）。ドラムでは使わない。 */
   sustain?: number;
   /** 単音の楽器として弾く（2026-10-23）: 次の音が鳴ったら前の音を止める（sustain で伸ばした音が次の音に重ならない）。
@@ -562,6 +564,7 @@ export const AI_SONG_SCHEMA = {
           ampCab: { type: "string" },
           ampCabIr: { type: "string" },
           guitarTone: { type: "string" },
+          surge: { type: "object" },
           amp: { type: "string", enum: [...NAM_AMP_KEYS, "auto", "direct", "clean", "overdrive", "distortion", "metal", "prs", "jazz", "blues", "funk", "crunch", "hardrock", "punk", "fuzz", "shoegaze", "lofi", "retro8bit", "radio", "loudmetal", "loudrock", "delicate", "crystal", "lead", "modernHigh", "sparkleClean", "jpopClean", "bassSplit", "bassGrind", ...KEYS_AMP_TYPES] },
           ...AI_PART_EXTRA_SCHEMA,
           ...AI_PART_JPOP_SCHEMA,
@@ -1116,6 +1119,7 @@ export function aiSongToScore(input: unknown): { score: Score; song: AiSong; war
       ...(!drum && Number(p.bright) ? { bright: Math.max(-1, Math.min(0.5, Number(p.bright))) } : {}),
       ...(!drum && Number(p.duck) > 0 ? { duck: Math.min(0.95, Number(p.duck)) } : {}),
       ...(!drum ? partTrackExtras(p, chordBars, beatsPerBar) : {}),
+      ...(!drum && p.surge && typeof p.surge === "object" ? { surge: p.surge } : {}),
       notes: arranged(((ev: NoteEvent[]) => (!drum && p.mono === true ? applyMono(ev) : ev))(applySustain(drum ? fitToLength(events, total) : applyPhrase(shiftEvents(fitToLength(events, total), Number(p.shift)), Number(p.phrase)), drum ? 1 : Number(p.sustain)))),
     };
     if (rollOpts && p.instrument === "hihat") track.notes = arranged(applyTrapRolls([{ ...track, notes: applySustain(fitToLength(events, total), 1) }], beatsPerBar, rollOpts)[0].notes);

@@ -10,6 +10,7 @@ import { masterReport, loopTailWrap, lowShareDb } from "./master-report.mjs";
 import { makeIr, writeWav, SPACES } from "./space-ir.mjs";
 import { checkChordVariety, loadOtherSongs } from "./chord-variety.mjs";
 import { workflowWarnings } from "./workflow-check.mjs";
+import { surgeTracksToAudio } from "./surge-live.mjs";
 
 export const ROOT = path.resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const EDITIONS = ["real", "ps2", "modern"];
@@ -62,6 +63,8 @@ export async function openSongKit() {
       songData = applyRefToneToSong(songData, REF_TONES[refTone]);
     }
     let { score, song, warnings } = aiSongToScore(songData);
+    // Surge XT のパート（parts[].surge）: 音符を Surge XT のエンジンに弾かせて録音トラックに置きかえる（tools/composer/surge-live.mjs）
+    surgeTracksToAudio(score, path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".."));
     // サウンドセット: アンプ・音量・ミックス・ドラムの設定と、使う音源（ベース・ドラム・ギター）をまとめて当てはめる
     if (sound) {
       const { SOUND_SETS, applySoundSet } = await load("/src/audio/sound-sets.ts");

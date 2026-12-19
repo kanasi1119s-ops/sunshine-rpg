@@ -1,0 +1,35 @@
+{
+ "name": "pump-pad",
+ "ja": "息をするパッド（4分でふくらむ・サイドチェイン風）",
+ "sync": {
+  "A LFO 1 Rate": "1/4"
+ },
+ "made": "2026-12-19",
+ "how": "Init Saw から作った（build_modern20.py）",
+ "params": {
+  "A Osc 1 Unison Voices": 7,
+  "A Osc 1 Unison Detune": 0.17,
+  "A Filter 1 Type": "LP 12 dB",
+  "A Filter 1 Cutoff": 34.35,
+  "A Filter 2 Type": "HP 12 dB",
+  "A Filter 2 Cutoff": -13.65,
+  "A LFO 1 Type": "Sawtooth",
+  "A LFO 1 Unipolar": 1,
+  "A LFO 1 Phase": 0.0,
+  "A Amp EG Attack": -6.6439,
+  "A Amp EG Release": -1.3219,
+  "FX G1 FX Type": "Reverb 2",
+  "FX G1 Pre-Delay": -5.6439,
+  "FX G1 Room Size": 0.5,
+  "FX G1 Decay Time": 1.0,
+  "FX G1 HF Damping": 0.3,
+  "FX G1 Mix": "18%"
+ },
+ "mods": [
+  [
+   "A Volume",
+   "lfo1",
+   0.55
+  ]
+ ]
+}
