@@ -7,7 +7,7 @@ import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
 a = sys.argv[1:]; src, out = a[0], a[1]
 opt = lambda k, d: float(a[a.index(k) + 1]) if k in a else d
-bpm = opt("--bpm", 124); drive = opt("--drive", 4); bright = opt("--bright", 0.6); pick = opt("--pick", 0.13); sus = opt("--sus", 3.0)
+bpm = opt("--bpm", 124); drive = opt("--drive", 4); bright = opt("--bright", 0.6); pick = opt("--pick", 0.13); sus = opt("--sus", 12.0)
 spb = 60 / bpm; SR = 44100
 NN = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 def midi(n): m = re.match(r"([A-G])([#b]?)(-?\d)", n); return 12 * (int(m[3]) + 1) + NN[m[1]] + {"#": 1, "b": -1, "": 0}[m[2]]
@@ -46,15 +46,15 @@ ir, isr = sf.read(os.path.join(os.path.dirname(__file__), "../../assets-src/ir/j
 if ir.ndim > 1: ir = ir.mean(1)
 if isr != SR: ir = resample_poly(ir, SR, isr)
 y = fftconvolve(y, ir[: int(0.08 * SR)])[: len(y)]
-y = sosfilt(butter(2, 5800 if drive > 2 else 7000, "lp", fs=SR, output="sos"), y)
+y = sosfilt(butter(2, opt("--lp", 5800 if drive > 2 else 7000), "lp", fs=SR, output="sos"), y)
 y /= np.abs(y).max() + 1e-9
 rng = np.random.default_rng(7); n = int(1.6 * SR); tt = np.arange(n) / SR
-rv = [sosfilt(butter(2, [300, 6000], "bp", fs=SR, output="sos"), rng.normal(0, 1, n)) * np.exp(-tt / 0.45) for _ in range(2)]
+rv = [sosfilt(butter(2, [300, 6000], "bp", fs=SR, output="sos"), rng.normal(0, 1, n)) * np.exp(-tt / opt("--roomlen", 0.45)) for _ in range(2)]
 pre = int(0.03 * SR)
 st = np.stack([y, y], 1) * 0.85
 for c in range(2):
     r = fftconvolve(y, rv[c])[: len(y)]; r /= np.abs(r).max() + 1e-9
-    st[pre:, c] += 0.16 * r[:-pre]
+    st[pre:, c] += opt("--room", 0.16) * r[:-pre]
 st /= np.abs(st).max() / 0.9
 sf.write(out, st.astype(np.float32), SR)
 print("ok", out, f"{len(evs)} 音")

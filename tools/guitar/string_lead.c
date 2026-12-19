@@ -24,7 +24,7 @@ int main(int argc, char **argv) {
   double lp = 0, lp2 = 0, damp = 0.0, curm = 64, gain_mute = 1.0;
   double *exc = calloc(SR, sizeof(double)); long exc_len = 0, exc_pos = 0;
   int cur = -1;
-  double dc_x = 0, dc_y = 0;
+  double dc_x = 0, dc_y = 0, last_f = -1, bc_now = 0, g_now = 0.99;
   for (long i = 0; i < N; i++) {
     double t = (double)i / SR;
     /* 今の音を探す */
@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
       /* 新しい音: はじく（つなぐ音は小さな当たり） */
       double v = ev[k].v / 127.0, P = SR / hz(ev[k].m);
       int L = (int)P; if (L < 8) L = 8; if (L > SR / 2) L = SR / 2;
-      double a = 0.12 + 0.55 * bright * (0.4 + 0.6 * v);       /* 2026-12-19 直し: 少し丸く */       /* 強く弾くほど明るい */
+      double a = 0.22 + 0.35 * bright * (0.4 + 0.6 * v);       /* ピックの当たり（本物は8倍音まで -10〜-20dB で残る） */       /* 強く弾くほど明るい */
       double s = 0, amp = ev[k].leg ? 0.22 * v : 0.9 * v;
       int pp = (int)(pickpos * L); if (pp < 1) pp = 1;
       double tmp[SR / 2 + 8];
@@ -60,15 +60,31 @@ int main(int argc, char **argv) {
     double ym1 = buf[(i0 - 1 + BUF) % BUF], y0 = buf[i0 % BUF], y1 = buf[(i0 + 1) % BUF], y2 = buf[(i0 + 2) % BUF];
     double c0 = y0, c1 = 0.5 * (y1 - ym1), c2 = ym1 - 2.5 * y0 + 2 * y1 - 0.5 * y2, c3 = 0.5 * (y2 - ym1) + 1.5 * (y0 - y1);
     double y = ((c3 * fr + c2) * fr + c1) * fr + c0;                              /* なめらかな遅れ（音程が動いても濁らない） */
-    double fhz = hz(m), T60 = sustain * pow(220.0 / fhz, 0.35);                     /* 高い弦ほど早く消える */
-    double g = pow(10.0, -3.0 / (T60 * fhz));
-    double bc = 0.3 + 0.4 * (1 - bright);
-    lp = (1 - bc) * y + bc * lp;                                                    /* 弦の高い音ほど早く消える */
+    /* 2026-12-19 直し（本物のギターの録音と測りくらべて）: 前は弦の中のローパスが強すぎ、1秒で基音が -17〜-58dB・8倍音は -60dB 以上消えていた
+     * （本物は基音 -1〜-9dB・8倍音 -11〜-29dB）。弦を1周するごとの減り方を、基音と8倍音の「1秒の減り」から決める */
+    double fhz = hz(m);
+    if (fabs(fhz - last_f) > 0.5) {
+      last_f = fhz;
+      double T60 = sustain * pow(330.0 / fhz, 0.45);                                /* 基音が 60dB 減るまでの秒（高い音ほど短い） */
+      double want8 = (12.0 + 10.0 * (1 - bright)) * pow(fhz / 330.0, 0.3);            /* 8倍音が基音より1秒で余分に減る dB */
+      double w1 = 2 * M_PI * fhz / SR, w8 = 2 * M_PI * fminf(8 * fhz, 0.45 * SR) / SR, lo = 0, hi = 0.95;
+      for (int it = 0; it < 40; it++) {                                            /* ローパスの強さを、二分探しで合わせる */
+        double am = 0.5 * (lo + hi);
+        double h1 = (1 - am) / sqrt(1 - 2 * am * cos(w1) + am * am), h8 = (1 - am) / sqrt(1 - 2 * am * cos(w8) + am * am);
+        double extra = -20 * log10(h8 / h1) * fhz;                                  /* 1秒（fhz 周）で余分に減る dB */
+        if (extra > want8) hi = am; else lo = am;
+      }
+      bc_now = 0.5 * (lo + hi);
+      double h1 = (1 - bc_now) / sqrt(1 - 2 * bc_now * cos(w1) + bc_now * bc_now);
+      g_now = pow(10.0, -3.0 / (T60 * fhz)) / h1;                                    /* ローパスで減る分は、基音では取りもどす */
+    }
+    double g = g_now, bc = bc_now;
+    lp = (1 - bc) * y + bc * lp;
     double fb = g * lp * gain_mute;
     if (exc_pos < exc_len) fb += exc[exc_pos++];
     buf[w] = fb; w = (w + 1) % BUF;
     /* ピックアップ（ブリッジ寄り）: 少しだけ高い音を足す */
-    double o = fb - 0.15 * lp2; lp2 = fb;                                  /* 2026-12-19 直し: 0.35 では高い音ばかりで細かった */
+    double o = fb - 0.05 * lp2; lp2 = fb;                                  /* 2026-12-19 直し: 0.35 では高い音ばかりで細かった */
     dc_y = o - dc_x + 0.995 * dc_y; dc_x = o;
     out[i] = (float)dc_y;
   }
