@@ -49,15 +49,19 @@ def peq(y, f0, q, db):
     from scipy.signal import lfilter
     return lfilter([1 + al * A, -2 * c, 1 - al * A], [1 + al / A, -2 * c, 1 - al / A], y)
 y = sosfilt(butter(2, 110, "hp", fs=SR, output="sos"), x)
-y = peq(y, 750, 0.8, 4.0 if drive > 2 else 1.5)
+y = peq(y, opt("--midhz", 750), 0.8, opt("--mid", 4.0 if drive > 2 else 1.5))
 env = np.sqrt(np.convolve(y ** 2, np.ones(882) / 882, "same")) + 1e-3           # やわらかいコンプ（のびを育てる）
 y = y * (env ** -0.55); y /= 3 * np.sqrt(np.mean(y ** 2)) + 1e-9                  # 強めにならして、のばす音でも歪みが続くようにする                                 # 2026-12-19 直し: 前は歪みの入口が小さすぎて、どの drive でも歪まなかった（4本とも同じ音）
 y2 = resample_poly(y, 2, 1)
 k = drive * 0.25; bias = 0.12                                                      # 2026-12-19: drive 4＝ほぼクリーン、14＝よく伸びる歪み
 y2 = np.tanh(k * y2 + bias) - np.tanh(bias)
 y2 = sosfilt(butter(4, 9000, "lp", fs=2 * SR, output="sos"), y2)
+y2 = sosfilt(butter(1, 180, "hp", fs=2 * SR, output="sos"), y2)                   # 2段めの前に低音をしめる（ロックの歪みで低音がもたつかないように）
+if opt("--stage2", 0) > 0:                                                            # 2段めの歪み（ロックのリード: 1段めで太らせ、2段めで伸ばす）
+    g2 = opt("--stage2", 0); y2 = np.tanh(g2 * y2 + 0.05) - np.tanh(0.05)
+    y2 = sosfilt(butter(4, 8500, "lp", fs=2 * SR, output="sos"), y2); y2 = sosfilt(butter(2, 90, "hp", fs=2 * SR, output="sos"), y2)   # 片寄りの歪みで出る低いうなりを切る
 y = resample_poly(y2, 1, 2)
-y = peq(y, 400, 0.7, -2.0); y = peq(y, 2500, 0.9, 1.5 if drive > 2 else 2.5)
+y = peq(y, 400, 0.7, -2.0); y = peq(y, 2500, 0.9, opt("--pres", 1.5 if drive > 2 else 2.5))
 ir, isr = sf.read(os.path.join(os.path.dirname(__file__), "../../assets-src/ir/jester-dyne/greenback-4x12-01.wav"))
 if ir.ndim > 1: ir = ir.mean(1)
 if isr != SR: ir = resample_poly(ir, SR, isr)
