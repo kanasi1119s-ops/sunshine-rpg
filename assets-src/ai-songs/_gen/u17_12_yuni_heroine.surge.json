@@ -7,12 +7,17 @@
    "A Osc 1 Unison Voices": 5,
    "A Osc 1 Unison Detune": 0.17,
    "A Osc 2 Volume": 0.8,
-   "A Filter 1 Cutoff": 6.0,
-   "A Filter 1 FEG Mod Amount": 58,
+   "A Filter 1 Cutoff": 3.0,
+   "A Filter 1 FEG Mod Amount": 56,
    "A Filter EG Decay": -2.1,
    "A Amp EG Decay": -0.95,
    "A Amp EG Release": -1.5,
-   "FX G1 Mix": 0.22
+   "FX G1 Mix": 0.28,
+   "A Osc 3 Mute": 0,
+   "A Osc 3 Octave": -1,
+   "A Osc 3 Volume": 0.55,
+   "FX G1 Room Size": 0.72,
+   "FX G1 Decay Time": 1.0
   },
   "human_ms": 3,
   "tail": 3
@@ -27,7 +32,7 @@
   "human_ms": 3,
   "tail": 3,
   "seed": 1220,
-  "mix": 0.4
+  "mix": 0.3
  },
  "和音": {
   "parts": "きらきらした和音",
@@ -38,10 +43,28 @@
    "A Filter EG Sustain": 0.3,
    "A Filter 1 FEG Mod Amount": 30,
    "A Amp EG Attack": -7.5,
-   "A Amp EG Release": -2.0
+   "A Amp EG Release": -2.0,
+   "A Osc 3 Mute": 0,
+   "A Osc 3 Octave": -1,
+   "A Osc 3 Volume": 0.5,
+   "FX G1 Room Size": 0.72,
+   "FX G1 Mix": 0.3
   },
   "human_ms": 2,
   "tail": 3,
   "seed": 1221
+ },
+ "_説明2": "2026-12-19 人間「もっと深みがあるように調整して欲しいかも」→ フックと和音に1オクターブ下の音（Osc 3）を足して胴を太く、フィルターを少し閉じ、残響を広く長く。shimmer-pad を「曲がって入る和音」「パッド」の音符で、うすく下に敷いた",
+ "深みのパッド": {
+  "parts": "曲がって入る和音,パッド",
+  "patch": "shimmer-pad",
+  "params": {
+   "A Amp EG Attack": -2.0,
+   "A Amp EG Release": 0.5
+  },
+  "human_ms": 0,
+  "tail": 5,
+  "seed": 1222,
+  "mix": "ステムで -7dB（曲がって入る和音より下）"
  }
 }
