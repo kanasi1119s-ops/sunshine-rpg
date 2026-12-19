@@ -230,6 +230,7 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbShieldFx: 339,    // 2026-12-18 ノア「強がりバリア」: C4 盾に当たる「ガンッ」・D4 盾のひび・E4 モニターの「ピッ」（tools/surge/shield_fx.py）
   kfbSlipFx: 340,      // 2026-12-19 ゆにさん「へなちょこヒロイン」: C4 すべる「つるっ」・D4 クッションに落ちる「ぽすっ」・E4 星の「きらん」（tools/surge/slip_fx.py）
   kfbGlitterPluck: 341, // 2026-12-19 一から作ったキラキラしたプラック（ガラスのベル＋ぴんと鳴るのこぎり＋1オクターブ上の尾。tools/surge/glitter_set.py）
+  kfbBoltFx: 343,      // 2026-12-19 ウンファ「鉄の子守歌」: C4 銃のボルトを引いて戻す「ガチャ・カシャ」・D4 手紙を開く音・E4 遠くで金属が鳴る「キン」（tools/surge/bolt_fx.py）
   kfbGlitterChord: 342, // 2026-12-19 一から作ったキラキラした和音のスタブ（7本ずらしたのこぎり＋鳴らした瞬間のベル。tools/surge/glitter_set.py）
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
   surgeBassPasty: 182, surgeBassAnalogBassImaged: 183, surgeBassCatBass: 184, surgeBassWarmSquare: 185, surgeBassEmulation: 186, surgeBassPop: 187, surgeBassModernDirtyFat: 188,
