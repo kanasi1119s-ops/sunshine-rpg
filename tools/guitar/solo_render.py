@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""ソロのギターを、計算の弦（string_lead.c）＋アンプ＋キャビネットで鳴らす（2026-12-19）。
+使い方: python3 tools/guitar/solo_render.py <曲の一部.json（パート1本）> <出力.wav> --bpm 124 [--drive 4] [--bright 0.6] [--pick 0.13] [--sus 3.0] [--tone mid]
+  音符の書き方は作曲ソフトのまま: 「D5:1.5^^@0.5%92」＝全音のチョーキング（@ のあとは上げにかける拍）／「B4:0.5%88>D5」＝D5 へすべる／「_」＝次の音へつなぐ（ハンマリング）"""
+import sys, re, json, subprocess, os
+import numpy as np, soundfile as sf
+from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
+a = sys.argv[1:]; src, out = a[0], a[1]
+opt = lambda k, d: float(a[a.index(k) + 1]) if k in a else d
+bpm = opt("--bpm", 124); drive = opt("--drive", 4); bright = opt("--bright", 0.6); pick = opt("--pick", 0.13); sus = opt("--sus", 3.0)
+spb = 60 / bpm; SR = 44100
+NN = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+def midi(n): m = re.match(r"([A-G])([#b]?)(-?\d)", n); return 12 * (int(m[3]) + 1) + NN[m[1]] + {"#": 1, "b": -1, "": 0}[m[2]]
+js = json.load(open(src)); notes = js["parts"][0]["notes"].split()
+t = 0.0; evs = []; prev_leg = False
+for tok in notes:
+    m = re.match(r"^([^:]+):([0-9.]+)(.*)$", tok); name, L, rest = m[1], float(m[2]), m[3]
+    if name != "R":
+        vel = int(re.search(r"%(\d+)", rest)[1]) if "%" in rest else 80
+        bend = rest.count("^"); bt = float(re.search(r"@([0-9.]+)", rest)[1]) if "@" in rest else 0.4
+        sm = re.search(r">([A-G][#b]?-?\d)", rest); slide = midi(sm[1]) if sm else 0
+        evs.append([t * spb, L * spb * (1.0 if "_" in rest or bend or slide else 0.92), midi(name), vel, 1 if prev_leg else 0, bend, 0.12 * spb, bt * spb, slide])
+        prev_leg = "_" in rest
+    else: prev_leg = False
+    t += L
+total = t * spb + 3
+txt = "\n".join(" ".join(f"{x:g}" for x in e) for e in evs)
+raw = subprocess.run(["/tmp/string_lead", f"{total}", f"{bright}", f"{pick}", f"{sus}"], input=txt.encode(), capture_output=True).stdout
+x = np.frombuffer(raw, dtype=np.float32).astype(np.float64); x /= np.abs(x).max() + 1e-9
+# --- アンプ: 前の EQ（低音を削って中域を少し前へ）→ 2倍で歪ませる → トーン → キャビネット → 部屋の残響
+def peq(y, f0, q, db):
+    A = 10 ** (db / 40); w = 2 * np.pi * f0 / SR; al = np.sin(w) / (2 * q); c = np.cos(w)
+    from scipy.signal import lfilter
+    return lfilter([1 + al * A, -2 * c, 1 - al * A], [1 + al / A, -2 * c, 1 - al / A], y)
+y = sosfilt(butter(2, 110, "hp", fs=SR, output="sos"), x)
+y = peq(y, 750, 0.8, 4.0 if drive > 2 else 1.5)
+env = np.sqrt(np.convolve(y ** 2, np.ones(441) / 441, "same")) + 1e-4           # やわらかいコンプ（のびを育てる）
+y = y * (env ** -0.35) * 0.2
+y2 = resample_poly(y, 2, 1)
+k = drive; bias = 0.12
+y2 = np.tanh(k * y2 + bias) - np.tanh(bias)
+y2 = sosfilt(butter(4, 9000, "lp", fs=2 * SR, output="sos"), y2)
+y = resample_poly(y2, 1, 2)
+y = peq(y, 400, 0.7, -2.0); y = peq(y, 2500, 0.9, 1.5 if drive > 2 else 2.5)
+ir, isr = sf.read(os.path.join(os.path.dirname(__file__), "../../assets-src/ir/jester-dyne/greenback-4x12-01.wav"))
+if ir.ndim > 1: ir = ir.mean(1)
+if isr != SR: ir = resample_poly(ir, SR, isr)
+y = fftconvolve(y, ir[: int(0.08 * SR)])[: len(y)]
+y = sosfilt(butter(2, 7500, "lp", fs=SR, output="sos"), y)
+y /= np.abs(y).max() + 1e-9
+rng = np.random.default_rng(7); n = int(1.6 * SR); tt = np.arange(n) / SR
+rv = [sosfilt(butter(2, [300, 6000], "bp", fs=SR, output="sos"), rng.normal(0, 1, n)) * np.exp(-tt / 0.45) for _ in range(2)]
+pre = int(0.03 * SR)
+st = np.stack([y, y], 1) * 0.85
+for c in range(2):
+    r = fftconvolve(y, rv[c])[: len(y)]; r /= np.abs(r).max() + 1e-9
+    st[pre:, c] += 0.16 * r[:-pre]
+st /= np.abs(st).max() / 0.9
+sf.write(out, st.astype(np.float32), SR)
+print("ok", out, f"{len(evs)} 音")
