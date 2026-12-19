@@ -9,6 +9,13 @@
   4. 歌が鳴っている間だけ、伴奏の 1〜4kHz（歌の言葉が聞こえる帯域）を少しへこませる（ダイナミック EQ）
   5. ドラムのバス・コンプ（のり付け）… アタック遅め・リリース短めで、2〜3dB だけ。アタックを通すのでパンチは残る
   6. 全体のバス・コンプ（のり付け）… 2:1・アタック 30ms・リリース 200ms・100Hz より下は検出に使わない。1〜2dB だけ
+  9. 配置（2026-12-19 人間がミックスの参考画像を見せて「ミックスの決まりにする」）… どのパートにも 左右・高さ・奥行き の場所を決めて、
+     ぶつからないように並べる（tools/vt3/mix_map.py で測る）:
+     ・左右 … 歌・ベース・キックはまん中。まん中に固まっている細いパートは、大事な順に 左右へ交互に開く（すでに左右にいるものは動かさない）
+     ・広がり … パッド・効果音・ギター（左右の2本）は広げる（M/S の S を上げる）
+     ・奥行き … 手前＝歌・リード（乾いたまま）／まん中＝ドラム・ベース・ギター・ピアノ・和音（少しの部屋の響き）／
+       奥＝パッド・効果音（高域を少し落とし、響きを多めに）
+     ・高さ … 帯域・左右・鳴る時が重なる組は、大事でない方を、大事な方のまん中の高さで少しへこませる（1組 最大 2.5dB・1本 合計 最大 4dB）
 
 使い方:
   python3 tools/vt3/mix_engine.py stems <曲.stems.json> <出力.wav> --gains '{"guitar":-1}' [--cfg 設定.json] [--report 記録.txt]
@@ -31,6 +38,12 @@ DEFAULT = {
     # 7（ためし・2026-12-16 人間「ドラムにラウド感あるエフェクトかけてみて欲しい。試しにね。」）: mix が 0 なら何もしない
     "drum_loud": {"mix": 0.0, "crush_ratio": 8.0, "crush_attack_ms": 2, "crush_release_ms": 60, "crush_gr_db": 10.0,
                   "drive": 2.2, "low_db": 3.0, "low_hz": 80, "high_db": 3.0, "high_hz": 7000, "room_mix": 0.35, "room_s": 0.45},
+    "place": {"on": 1, "spread": [-0.3, 0.3, -0.45, 0.45, -0.18, 0.18, -0.55, 0.55], "narrow_width": 0.6, "keep_pan": 0.22,
+              "wide": {"pad": 0.55, "fx": 0.6, "guitar": 0.6}, "side_gain_max": 1.8,
+              "depth": {"vocal": "front", "lead": "front", "drums": "mid", "bass": "mid", "guitar": "mid", "piano": "mid", "keys": "mid", "other": "mid", "pad": "back", "fx": "back"},
+              "room": {"front": 0.0, "mid": 0.05, "back": 0.13}, "room_s": 0.8, "room_predelay_ms": 20, "back_shelf_hz": 5000, "back_shelf_db": -2.5,
+              "carve_th": 0.35, "carve_max_db": 2.5, "carve_total_db": 4.0,
+              "priority": {"vocal": 0, "lead": 1, "drums": 2, "bass": 3, "guitar": 4, "piano": 5, "keys": 6, "other": 6, "pad": 7, "fx": 8}},
     "mix_bus": {"ratio": 2.0, "attack_ms": 30, "release_ms": 200, "target_gr_db": 1.5, "sc_hpf": 100},
     # 8（2026-12-17 人間「ミックスダウン、まだそこにあるってレベルなの。そこに存在感があるレベルに調整出来るようになって欲しい。」）
     #   大きさを上げずに「前に出る・太い・はっきり」させる。調べたこと（docs/sound/mixdown-learning.md「存在感」）:
@@ -164,6 +177,67 @@ def presence(stems, sr, cfg, log):
         stems[k] = x.astype(np.float32)
     return stems
 
+def shelf(x, sr, f0, gain_db):
+    A = 10 ** (gain_db / 40); w = 2 * np.pi * f0 / sr; al = np.sin(w) / 2 * np.sqrt(2); cw = np.cos(w)
+    b = np.array([A * ((A + 1) + (A - 1) * cw + 2 * np.sqrt(A) * al), -2 * A * ((A - 1) + (A + 1) * cw), A * ((A + 1) + (A - 1) * cw - 2 * np.sqrt(A) * al)])
+    ad = np.array([(A + 1) - (A - 1) * cw + 2 * np.sqrt(A) * al, 2 * ((A - 1) - (A + 1) * cw), (A + 1) - (A - 1) * cw - 2 * np.sqrt(A) * al])
+    return sosfilt(np.concatenate([b / ad[0], ad / ad[0]])[None, :], x, axis=0)
+
+def place(stems, sr, cfg, log, vocal=None):
+    """9: 配置（左右・広がり・奥行き・高さ）。参考画像のように、どのパートにも自分の場所を"""
+    P = cfg["place"]
+    if not P.get("on"): return stems
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import mix_map as MM
+    meas = {k: MM.measure(x, sr) for k, x in stems.items()}
+    if vocal is not None: meas["vocal"] = MM.measure(vocal, sr)
+    pri = lambda k: P["priority"].get(role(k) if k != "vocal" else "vocal", 6)
+    # 左右: まん中に固まっている細いパートを、大事な順に、ほかのパートといちばんぶつからない左右の位置へ（同じ高さのパートどうしを左右に分ける）
+    movable = [k for k in sorted(stems, key=pri) if meas.get(k) and role(k) not in ("bass", "drums", "vocal", "pad", "guitar")
+               and abs(meas[k]["pan"]) <= P["keep_pan"] and meas[k]["width"] < P["narrow_width"] and meas[k]["active"] >= 0.02]
+    placed = {k: m for k, m in meas.items() if m and k not in movable}; newpan = {}
+    cands = [c for c in np.round(np.arange(-0.6, 0.61, 0.05), 2) if abs(c) >= 0.15]
+    for k in movable:
+        m = meas[k]; best = None
+        for c in cands:
+            mm = dict(m, pan=float(c)); cost = sum(MM.overlap(mm, o) * (1.5 if pri(q) < pri(k) else 1.0) for q, o in placed.items()) + 0.15 * abs(c - m["pan"]) + 0.35 * abs(c)
+            if best is None or cost < best[0]: best = (cost, float(c))
+        tgt = best[1]; d = tgt - m["pan"]; th = (np.clip(d, -1, 1) + 1) * np.pi / 4          # 等しい大きさのまま左右へ（コンスタント・パワー）
+        gl, gr = np.cos(th) * np.sqrt(2), np.sin(th) * np.sqrt(2)
+        x = stems[k]; stems[k] = np.stack([x[:, 0] * gl, x[:, 1] * gr], 1).astype(np.float32); newpan[k] = tgt; placed[k] = dict(m, pan=tgt)
+        log.append(f"{k}: 左右 {m['pan']:+.2f} → {tgt:+.2f}（まん中に固まっていたので、ぶつからない所へ）")
+    # 広がり
+    for k, x in stems.items():
+        m = meas.get(k); r = role(k); want = P["wide"].get(r)
+        if not m or not want or m["width"] >= want: continue
+        gS = float(np.clip(want / max(m["width"], 0.05), 1.0, P["side_gain_max"]))
+        M_, S_ = (x[:, 0] + x[:, 1]) / 2, (x[:, 0] - x[:, 1]) / 2 * gS
+        stems[k] = np.stack([M_ + S_, M_ - S_], 1).astype(np.float32); log.append(f"{k}: 広げた（サイドを ×{gS:.2f}・広がり {m['width']:.2f} → 目安 {want}）")
+    # 奥行き
+    rng = np.random.default_rng(19); Lr = int(sr * P["room_s"]); pd = int(sr * P["room_predelay_ms"] / 1000)
+    ir = rng.standard_normal((Lr, 2)) * np.exp(-np.arange(Lr) / (sr * P["room_s"] / 5))[:, None]
+    ir = sosfilt(butter(2, [250, 7000], "bp", fs=sr, output="sos"), ir, axis=0); ir /= np.sqrt((ir ** 2).sum(0, keepdims=True)); ir = np.pad(ir, ((pd, 0), (0, 0)))
+    for k, x in stems.items():
+        dp = P["depth"].get(role(k), "mid"); wet = P["room"][dp]
+        if dp == "back": x = shelf(x, sr, P["back_shelf_hz"], P["back_shelf_db"])
+        if wet > 0:
+            rv = np.stack([fftconvolve(x[:, c], ir[:, c])[:len(x)] for c in range(2)], 1); x = x + wet * rv * (np.sqrt((x ** 2).mean()) / (np.sqrt((rv ** 2).mean()) + 1e-12))
+        stems[k] = x.astype(np.float32)
+        log.append(f"{k}: 奥行き＝{ {'front': '手前', 'mid': 'まん中', 'back': '奥'}[dp] }（響き {wet}{'・' + str(P['back_shelf_hz']) + 'Hz より上を ' + str(P['back_shelf_db']) + 'dB' if dp == 'back' else ''}）")
+    # 高さ: ぶつかる組は、大事でない方を大事な方のまん中の高さでへこませる（左右を動かしたあとの位置でくらべる）
+    for k, t in newpan.items(): meas[k] = dict(meas[k], pan=t)
+    used = {}
+    for o, a, b in MM.collisions(meas, P["carve_th"]):
+        ra, rb = (role(x) if x != "vocal" else "vocal" for x in (a, b))
+        if {ra, rb} <= {"bass", "drums"}: continue                         # キックとベースは 3（キックの瞬間にベースを下げる）でわける
+        hi_, lo_ = (a, b) if pri(a) <= pri(b) else (b, a)
+        if lo_ == "vocal" or lo_ not in stems: continue
+        g = min(P["carve_max_db"], 3.0 * o, P["carve_total_db"] - used.get(lo_, 0))
+        if g < 0.3: continue
+        f0 = meas[hi_]["cent"]; stems[lo_] = peak_eq(stems[lo_], sr, f0, -g, 1.0).astype(np.float32); used[lo_] = used.get(lo_, 0) + g
+        log.append(f"{lo_}: {hi_} とぶつかる（{o:.2f}）→ {f0:.0f}Hz を {g:.1f}dB へこませた")
+    return stems
+
 def cmd_vocal(a):
     """歌の存在感: 並列のコンプ・言葉の帯域の倍音・はっきりさせる帯域（4.5kHz）と空気感（11kHz）を少し。別のファイルに書く"""
     cfg = merge(DEFAULT, json.load(open(a.cfg)) if a.cfg else {}); P = cfg["presence"]; V = P["vocal"]; log = []
@@ -203,6 +277,9 @@ def cmd_stems(a):
                 c = min(cfg["lowmid_cut_max_db"], over); stems[k] = peak_eq(stems[k], sr, 300, -c, 0.8).astype(np.float32)
                 log.append(f"{k}: 低中域が中域より {lm - md:+.1f}dB → 300Hz を {c:.1f}dB けずった")
     stems = presence(stems, sr, cfg, log)                               # 8: 存在感（並列のコンプ・倍音・アタック・前後）
+    vw0 = (man.get("vocal") or {}).get("wav"); v0 = None
+    if vw0 and os.path.exists(vw0) and "vocal" not in (a.mute or ""): v0, _ = sf.read(vw0, dtype="float32", always_2d=True)
+    stems = place(stems, sr, cfg, log, v0)                              # 9: 配置（左右・広がり・奥行き・高さ）
     # 3: キック→ベースの低い所
     dk = [k for k in stems if role(k) == "drums"]; bk = [k for k in stems if role(k) == "bass"]
     if dk and bk and cfg["kick_duck_db"] > 0:
