@@ -126,12 +126,21 @@ NEW = lambda role, patch, gain, pan=0.0, fx=None, **k: S.track(role, "lead", pat
 PADS = [NEW(f"ベルとパッド{i + 1}", "kfbKawaiiBellPad", -9, (-0.2, 0.2, 0.0)[i], PL(0.32, 3.2, 200, 0.6), humanTiming=0.0) for i in range(3)]
 CHD = [NEW(f"きらきらした和音{i + 1}", "kfbKawaiiChord", -9, (0.25, -0.25, 0.1, -0.1)[i], PL(0.26, 2.6, 200, 0.5), duck=0.2, humanTiming=0.0) for i in range(4)]
 SUB = NEW("サブベース", "kfbKawaiiSub", -3, 0.0, [], humanTiming=0.3)
-HOOK = S.track("ピアノ（夜のフック）", "piano", volume=0.22, pan=0.08, reverb=0.0, fx=[{"type": "filter", "kind": "highpass", "freq": 140, "q": 0.6}, {"type": "plate", "mix": 0.24, "size": 2.8, "tone": -0.15, "predelay": 25, "lowcut": 300}])
+HOOK = S.track("ピアノ（夜のフック）", "piano", volume=0.16, pan=0.08, reverb=0.0, fx=[{"type": "filter", "kind": "highpass", "freq": 140, "q": 0.6}, {"type": "plate", "mix": 0.24, "size": 2.8, "tone": -0.15, "predelay": 25, "lowcut": 300}])
 BASS = NT.bass(S)
-KL, KR = NT.piano(S)
+# 2026-12-19 人間「曲の始まりで急にピアノの音が小さくなる現象やめて欲しい。2度とやるな」: 前奏のフック（0.22）とAメロの和音（0.04）で約22dB違っていた。
+#   和音のピアノを 0.2、フックを 0.16 にして、前奏→Aメロでピアノの大きさがそろうようにした
+# 2026-12-19 人間「ピアノ…強弱、伸ばしも入れて」: 辞書と同じピアノ（Salamander）のまま、音を長く残す（sustain）。強弱は piano() で句ごとに付ける
+KR = [S.track(f"ピアノ{i + 1}", "piano", volume=0.2, pan=(-0.08, 0.0, 0.08)[i], reverb=0.35, sustain=1.5) for i in range(3)]
+KL = S.track("ピアノ（左手）", "piano", volume=0.2, pan=-0.04, reverb=0.35, sustain=1.6)
 GL, GR = NT.guitars(S)
 SL, SR = G2.Strummer(GL, S, 1913), G2.Strummer(GR, S, 1914)
-LG = NT.tech_lead(S, 28, gainDb=-10)                                  # ギターソロ（見本28の内蔵アンプ「オーバードライブ」・明るく、歪ませすぎない）
+# ギターソロ: 2026-12-19 人間「ギターソロのあのギターの音はありえない」「まず曲にあった音源だったか？クリーン系の音が流れてるのにあのギザギザの音はありえない」
+#   → 歪み（見本28のオーバードライブ）をやめ、左右のギターと同じクリーン（crystal・コーラスなし）の単音のリードにする。
+#   のばす音を残し（sustain）、部屋の残響を少しだけ。エコーは使わない（人間「空間系＝残響」）
+LG = S.track("リードギター（ソロ・クリーン）", "distGuitar", volume=0.075, pan=0.08, amp="crystal", chorus=0, humanPitch=0, noScoop=True, sustain=2.4, release=0.9, reverb=0.26,
+             fx=[{"type": "filter", "kind": "highpass", "freq": 180, "q": 0.7}, {"type": "filter", "kind": "lowpass", "freq": 6500, "q": 0.6},
+                 {"type": "plate", "mix": 0.16, "size": 2.4, "tone": -0.2, "predelay": 30, "lowcut": 320}])
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "guitar", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
 FXB = FxBus([FXT("効果音の重ね1（上がる・当たる・下がる）", 0.045, 0.1, 0.3), FXT("効果音の重ね2（きらめき）", 0.032, -0.15, 0.3)])
 VEL = {"X": 110, "x": 72, "o": 46, "R": 100, "r": 66}
@@ -179,9 +188,13 @@ def pn(tr, b, items):
     if pos < 16: out.append(f"R:{(16 - pos) * 0.25:g}")
     tr.bar(b, " ".join(out))
 def piano(b, rs=((0, 8), (8, 8)), v=56, center=66):
-    va = sorted(voice(S.chords[b], center, 3))
-    for j in range(3): pn(KR[j], b, [(i_, L_, N(va[j]), max(30, v - 4 * k + (6 if k == 0 and i_ == 0 else 0))) for k, (i_, L_) in enumerate(rs)])
-    pn(KL, b, [(0, 16, N(low(b, 43)), v + 6)])
+    """右手の和音を置いてのばす。強弱（2026-12-19）: 4小節の句で、1小節めを強く入り、2〜3小節めでふくらみ、4小節めで引く。
+    2つめ以降の和音は少し弱く。上の音（旋律側）を少し強く、内側を弱く。左手は1拍めを深く、3拍めに5度を小さく足して残す"""
+    n, i, L, kind = S.scene_of(b); ph = i % 4; va = sorted(voice(S.chords[b], center, 3))
+    arc = (3, 6, 5, 2)[ph] + (4 if i == 0 else 0)                       # 句の終わりも大きくは引かない（急に小さくしない）
+    for j in range(3):
+        pn(KR[j], b, [(i_, L_, N(va[j]), max(30, min(110, v + arc - 7 * k + (-6, -3, 4)[j] + (5 if k == 0 and i_ == 0 else 0)))) for k, (i_, L_) in enumerate(rs)])
+    r = low(b, 43); pn(KL, b, [(0, 8, N(r), max(30, min(110, v + arc + 8))), (8, 8, N(r + 7), max(30, min(110, v + arc - 6)))])
 CRASH = lambda b: put_bar(D, b, dict(k=D.K[b], s=D.S[b], h=D.H[b], t=NO, c="c" + "." * 15))
 # 夜のフック（ピアノ）: 3連符のように跳ねず、付点と休符で「考えながら歩く」。1＝D4
 HK = ["3:0.5 5:0.25 6:0.25 R:0.5 1':0.75! 6:0.25 5:0.5 3:0.5 R:0.5", "2:0.5 3:0.25 5:0.25 R:0.5 6:1.5! R:1",
@@ -189,15 +202,28 @@ HK = ["3:0.5 5:0.25 6:0.25 R:0.5 1':0.75! 6:0.25 5:0.5 3:0.5 R:0.5", "2:0.5 3:0.
 def hook(b, k, vel=70, key=None): HOOK.bar(b, mv(HK[k % 4], key or KA, 4, vel))
 # Bメロのカッティング（右のクリーン・16分で振る）: 2拍めのウラと4拍めにアクセント、休み（.）で間をあける
 CUTB = ("D.xUx-d.X.xUd-.u", "X.d.xUX-.Ux.D-xu")
-# ギターソロ（8小節・リードギター）: 1＝D。チョーキングは上げたまま止める（^^@0.5）。ビブラートは使わない。スライドは「音:長さ>行き先」
+# ギターソロ（8小節・リードギター）: 1＝D。高い音は E5 まで（人間「リードの高音は少しだけ低め」）。チョーキングは上げたまま止める（^^@0.5）。ビブラートは使わない。スライドは「音:長さ>行き先」
 SOLOL = ["R:0.5 F#4:0.25 A4:0.25 B4:0.5 D5:0.5 C#5:0.25 B4:0.25 A4:0.5 B4:1",
          "D5:1.5^^@0.5 B4:0.25 A4:0.25 F#4:0.5 A4:0.5 B4:1",
          "C#5:0.25 D5:0.25 E5:0.25 D5:0.25 C#5:0.25 A4:0.25 B4:0.25 C#5:0.25 E5:2",
          "R:0.5 E5:0.25 C#5:0.25 A4:0.5 F#4:0.5 A4:0.25 C#5:0.25 E5:1.5^^@0.5",
-         "F#5:1 E5:0.5 D5:0.5 B4:0.75 A4:0.25 B4:1",
-         "B4:0.25 D5:0.25 E5:0.25 F#5:0.25 E5:0.25 D5:0.25 B4:0.25 A4:0.25 B4:0.5>D5 D5:1.5",
+         "E5:1 D5:0.5 C#5:0.5 B4:0.75 A4:0.25 B4:1",
+         "B4:0.25 C#5:0.25 D5:0.25 E5:0.25 D5:0.25 C#5:0.25 B4:0.25 A4:0.25 B4:0.5>D5 D5:1.5",
          "E5:0.75 D5:0.25 B4:0.5 G4:0.5 A4:0.5 B4:0.5 D5:1",
          "C#5:0.5 D5:0.5 E5:3^^@0.6"]
+def solo_vel(line, k):
+    """ソロの強弱（2026-12-19 人間「音の出方（強弱・伸ばし）」）: 句の頭は強く、16分のつなぎは弱く、のばす音とチョーキングは中くらいから。
+    8小節で、5〜6小節めがいちばん強く、7小節めで少し引いて、8小節めのチョーキングで盛り上げる"""
+    lift = (0, 3, 6, 4, 10, 12, 4, 8)[k]; out = []; first = True
+    for t in line.split():
+        if t.startswith("R"): out.append(t); first = True; continue
+        L_ = float(re.match(r"[^:]+:([0-9.]+)", t).group(1))
+        v = (88 if first else 64 if L_ <= 0.25 else 76 if L_ <= 0.75 else 80) + lift + (6 if "^" in t else 0)
+        if ">" in t: h, tail = t.split(">", 1); out.append(f"{h}%{min(112, v)}>{tail}")
+        else: out.append(f"{t}%{min(112, v)}")
+        first = False
+    return " ".join(out)
+import re
 # ドラム（Naked Drums）
 KA_ = ("X.....x...x.....", "X.......x.....x.", "X.....x...X.....", "X.......x.x.....")
 SA_ = ("....X..o....X...", "....X.......X..o", "....X..o....X...", "....X...o...X.oX")
@@ -262,7 +288,7 @@ for b in range(S.nb):
         D.set(b, KA_[i % 4], SA_[i % 4], HA_[i % 4])
         if last: put_bar(D, b, dict(k="X.......X.......", s="....X...X.X.oXXX", h="x.o.x.o.........", t=NO, c=NO))
     elif n == "ギターソロ":                                           # 坂をのぼりきる: リードギター。左右はかき鳴らし、ドラムは前へ進む
-        LG.bar(b, SOLOL[i])
+        LG.bar(b, solo_vel(SOLOL[i], i)); piano(b, ((0, 16),) if i % 2 == 0 else ((0, 8), (8, 8)), 52)      # ピアノはソロの下でも和音を残す（急に消さない）
         clean(SL, b, "D-D-D-DuD-D-D-Du", fe=16); clean(SR, b, ("D-------D---d--u", "D---d--uD-D-d--u")[i % 2], fe=16)
         bl(b, BC[i % 4]); sub(b, "X---------------"); chord(PADS, b, "o---------------", 60)
         put_bar(D, b, dict(k=("X.....x.X.x.....", "X.....x.X.....x.")[i % 2], s=("....X.......X...", "....X..o....X..o")[i % 2], h=NO, t="........1.2.3.4." if i == 7 else NO,
@@ -297,8 +323,9 @@ for _st in (SL, SR): _st.end(min(S.nb, (_st.last or 0) + 1))
 
 # 楽器の表情（打ちこんだ音をそのまま鳴らさない）
 mark(HOOK, chain(RUN_LEGATO, LONG_DIM))
-for tr in KR: mark(tr, lambda e: ">" if e["L"] >= 1.5 else "'" if e["L"] <= 0.25 else "")
-mark(KL, lambda e: ">" if e["L"] >= 1.5 else "")
+for tr in KR: mark(tr, lambda e: ">" if e["L"] >= 2 else "_" if e["L"] >= 1 else "")          # 長い音は伸ばしながら小さく、中くらいの音は次へつなげる
+mark(KL, lambda e: ">" if e["L"] >= 1.5 else "_")
+mark(LG, chain(RUN_LEGATO, LONG_DIM))
 for tr in PADS: mark(tr, lambda e: "<")
 for tr in CHD: mark(tr, lambda e: "'" if e["L"] <= 0.5 else "")
 S.fade_out = 0
@@ -362,7 +389,7 @@ if VOCAL:
     for v in js.get("vocals", []): v["debreath"] = 0.5; v["softCons"] = 0.0
     # 声の3つ重ね: 真ん中＝クリア（本線）・左＝ウィスパー・右＝キュート。A・Cメロ・落ちサビは重ねを少し引っこめる
     main = js["vocals"][0]; new = []
-    main["volume"] = 0.72; main["pan"] = 0.0; main["reverb"] = 0.26
+    main["volume"] = 0.74; main["pan"] = 0.0; main["reverb"] = 0.18                # 2026-12-19 人間「歌声もう少しだけぼやけてる感じを無くして」: 残響を減らす
     rng = {n_: (b0 * S.beats, (b0 + L_) * S.beats, k_) for n_, b0, L_, k_ in S.scenes}
     def lay_dyn(d0):
         out = []
@@ -370,12 +397,12 @@ if VOCAL:
             k_ = next((k for a_, b_, k in rng.values() if a_ <= t_ < b_), "")
             out.append([t_, round(g_ + (-0.15 if k_ in ("verse", "bridge") else 0.05 if k_ == "chorus" else 0.0), 3)])
         return out
-    for v_, vol_, pan_, hp_ in (("whisper", 0.54, -0.32, 0.8), ("cute", 0.5, 0.32, 1.0)):
+    for v_, vol_, pan_, hp_ in (("whisper", 0.4, -0.3, 0.35), ("cute", 0.4, 0.3, 0.4)):            # 重ねは小さく、音程のずれも小さく（ぼやけ防止）
         lay = _copy.deepcopy(main); lay.update(_copy.deepcopy(TETO_VOICES[v_]))
-        lay.update({"volume": vol_, "pan": pan_, "vibratoRate": main["vibratoRate"], "vibrato": 22, "humanPitch": hp_, "breaths": 0.0, "reverb": 0.3,
+        lay.update({"volume": vol_, "pan": pan_, "vibratoRate": main["vibratoRate"], "vibrato": 22, "humanPitch": hp_, "breaths": 0.0, "reverb": 0.2,
                     "scoop": 0.08, "dynamics": lay_dyn(main["dynamics"])}); new.append(lay)
     js["vocals"] = [main] + new + js["vocals"][1:]
-    js["vocalDouble"] = [{"from": a_, "to": b_, "amount": 0.1} for a_, b_, k_ in rng.values() if k_ == "chorus"]
+    js["vocalDouble"] = [{"from": a_, "to": b_, "amount": 0.05} for a_, b_, k_ in rng.values() if k_ == "chorus"]
     save(path, js)
 js = load(path); drum_center(js)
 js["guitarWobble"] = False; js["swing"] = 0.0; js["swing16"] = 0.1; js["grooveFeel"] = "laidback"; js["human"] = 0.45; js["lockToKick"] = True; js["autoScoop"] = False
