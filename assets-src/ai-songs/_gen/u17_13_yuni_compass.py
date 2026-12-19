@@ -138,9 +138,12 @@ SL, SR = G2.Strummer(GL, S, 1913), G2.Strummer(GR, S, 1914)
 # ギターソロ: 2026-12-19 人間「ギターソロのあのギターの音はありえない」「まず曲にあった音源だったか？クリーン系の音が流れてるのにあのギザギザの音はありえない」
 #   → 歪み（見本28のオーバードライブ）をやめ、左右のギターと同じクリーン（crystal・コーラスなし）の単音のリードにする。
 #   のばす音を残し（sustain）、部屋の残響を少しだけ。エコーは使わない（人間「空間系＝残響」）
-LG = S.track("リードギター（ソロ・クリーン）", "distGuitar", volume=0.075, pan=0.08, amp="crystal", chorus=0, humanPitch=0, noScoop=True, sustain=2.4, release=0.9, reverb=0.26,
-             fx=[{"type": "filter", "kind": "highpass", "freq": 180, "q": 0.7}, {"type": "filter", "kind": "lowpass", "freq": 6500, "q": 0.6},
-                 {"type": "plate", "mix": 0.16, "size": 2.4, "tone": -0.2, "predelay": 30, "lowcut": 320}])
+# 2026-12-19 わかったこと: distGuitar は刻み用で、1つの音を弾くと 5度とオクターブが自動で重なっていた（ソロがパワーコードになっていた）。
+#   → powerChord: false で単音にし、本物のギターの録音（fsbs）を、本物のアンプを学習したモデル（マーシャル JVM のゲイン2）に通す
+LG = S.track("リードギター（ソロ・録音のギター＋JVM）", "distGuitar", volume=0.075, pan=0.08, di="fsbs", amp="namJVM2", ampCabIr="jd-greenback-4x12-01", powerChord=False,
+             chorus=0, humanPitch=0, noScoop=True, noRestrike=True, sustain=2.4, release=0.9, reverb=0.22,
+             fx=[{"type": "filter", "kind": "highpass", "freq": 120, "q": 0.7}, {"type": "filter", "kind": "lowpass", "freq": 7000, "q": 0.6},
+                 {"type": "plate", "mix": 0.16, "size": 2.4, "tone": -0.2, "predelay": 30, "lowcut": 300}])
 FXT = lambda name, v, pn=0.0, rv=0.3: S.track(name, "guitar", patch="kawaiiFx", volume=v, pan=pn, reverb=rv, modulate=False)
 FXB = FxBus([FXT("効果音の重ね1（上がる・当たる・下がる）", 0.045, 0.1, 0.3), FXT("効果音の重ね2（きらめき）", 0.032, -0.15, 0.3)])
 VEL = {"X": 110, "x": 72, "o": 46, "R": 100, "r": 66}
@@ -203,18 +206,21 @@ def hook(b, k, vel=70, key=None): HOOK.bar(b, mv(HK[k % 4], key or KA, 4, vel))
 # Bメロのカッティング（右のクリーン・16分で振る）: 2拍めのウラと4拍めにアクセント、休み（.）で間をあける
 CUTB = ("D.xUx-d.X.xUd-.u", "X.d.xUX-.Ux.D-xu")
 # ギターソロ（8小節・リードギター）: 1＝D。高い音は E5 まで（人間「リードの高音は少しだけ低め」）。チョーキングは上げたまま止める（^^@0.5）。ビブラートは使わない。スライドは「音:長さ>行き先」
-SOLOL = ["R:0.5 F#4:0.25 A4:0.25 B4:0.5 D5:0.5 C#5:0.25 B4:0.25 A4:0.5 B4:1",
-         "D5:1.5^^@0.5 B4:0.25 A4:0.25 F#4:0.5 A4:0.5 B4:1",
-         "C#5:0.25 D5:0.25 E5:0.25 D5:0.25 C#5:0.25 A4:0.25 B4:0.25 C#5:0.25 E5:2",
-         "R:0.5 E5:0.25 C#5:0.25 A4:0.5 F#4:0.5 A4:0.25 C#5:0.25 E5:1.5^^@0.5",
-         "E5:1 D5:0.5 C#5:0.5 B4:0.75 A4:0.25 B4:1",
-         "B4:0.25 C#5:0.25 D5:0.25 E5:0.25 D5:0.25 C#5:0.25 B4:0.25 A4:0.25 B4:0.5>D5 D5:1.5",
-         "E5:0.75 D5:0.25 B4:0.5 G4:0.5 A4:0.5 B4:0.5 D5:1",
-         "C#5:0.5 D5:0.5 E5:3^^@0.6"]
+# 2026-12-19 人間「ソロなに盛り上がりがないかも」→ 8小節で山を作る形に書き直した:
+#   1〜2小節め＝低い所で短い句（間をあける）→ 3〜4小節め＝同じ句を4度上で → 5〜6小節め＝16分で駆け上がってチョーキング → 7小節め＝同じ音を刻んで押し上げる
+#   → 8小節め＝いちばん高いチョーキングを1小節のばしたまま（上げたまま止める）。バンドも 5小節めから厚く、7小節めでスネアをつめ、8小節めの頭で全員がそろう
+SOLOL = ["R:1 F#4:0.5 A4:0.5 B4:1 A4:0.5 F#4:0.5",
+         "D4:0.5 E4:0.5 F#4:1.5^@0.4 R:0.5 E4:0.5 D4:0.5",
+         "R:1 B4:0.5 D5:0.5 E5:1 D5:0.5 B4:0.5",
+         "A4:0.5 B4:0.5 C#5:1.5^@0.4 R:0.5 B4:0.25 A4:0.25 F#4:0.5",
+         "B4:0.25 C#5:0.25 D5:0.25 E5:0.25 D5:0.25 B4:0.25 A4:0.25 B4:0.25 D5:1.5^^@0.4 R:0.5",
+         "E5:0.5 D5:0.25 B4:0.25 D5:0.5 B4:0.25 A4:0.25 B4:0.5 A4:0.25 F#4:0.25 A4:1",
+         "B4:0.25 B4:0.25 D5:0.25 B4:0.25 D5:0.25 D5:0.25 E5:0.25 D5:0.25 E5:0.25 E5:0.25 E5:0.25 D5:0.25 E5:1",
+         "D5:4^^@1.0"]
 def solo_vel(line, k):
     """ソロの強弱（2026-12-19 人間「音の出方（強弱・伸ばし）」）: 句の頭は強く、16分のつなぎは弱く、のばす音とチョーキングは中くらいから。
     8小節で、5〜6小節めがいちばん強く、7小節めで少し引いて、8小節めのチョーキングで盛り上げる"""
-    lift = (0, 3, 6, 4, 10, 12, 4, 8)[k]; out = []; first = True
+    lift = (-6, -4, 0, 2, 8, 6, 12, 16)[k]; out = []; first = True                  # 8小節で、だんだん強く
     for t in line.split():
         if t.startswith("R"): out.append(t); first = True; continue
         L_ = float(re.match(r"[^:]+:([0-9.]+)", t).group(1))
@@ -289,11 +295,17 @@ for b in range(S.nb):
         if last: put_bar(D, b, dict(k="X.......X.......", s="....X...X.X.oXXX", h="x.o.x.o.........", t=NO, c=NO))
     elif n == "ギターソロ":                                           # 坂をのぼりきる: リードギター。左右はかき鳴らし、ドラムは前へ進む
         LG.bar(b, solo_vel(SOLOL[i], i)); piano(b, ((0, 16),) if i % 2 == 0 else ((0, 8), (8, 8)), 52)      # ピアノはソロの下でも和音を残す（急に消さない）
-        clean(SL, b, "D-D-D-DuD-D-D-Du", fe=16); clean(SR, b, ("D-------D---d--u", "D---d--uD-D-d--u")[i % 2], fe=16)
-        bl(b, BC[i % 4]); sub(b, "X---------------"); chord(PADS, b, "o---------------", 60)
-        put_bar(D, b, dict(k=("X.....x.X.x.....", "X.....x.X.....x.")[i % 2], s=("....X.......X...", "....X..o....X..o")[i % 2], h=NO, t="........1.2.3.4." if i == 7 else NO,
-                           c=("c" + RC[0][1:]) if i in (0, 4) else RC[i % 4]))
+        big = i >= 4
+        clean(SL, b, "D-D-D-DuD-D-D-Du" if big else "D---D--uD---D--u", fe=16); clean(SR, b, ("D-D-D-DuD-D-D-Du" if big else ("D-------D---d--u", "D---d--uD-D-d--u")[i % 2]) if i < 7 else "D---------------", fe=16)
+        bl(b, BC[i % 4] if big else BA[i % 4]); sub(b, "X---------------"); chord(PADS, b, "o---------------", 60 + (3 if big else 0))
+        if i < 4: put_bar(D, b, dict(k=("X.......X.x.....", "X.....x...x.....")[i % 2], s=("....X.......X...", "....X..o....X..o")[i % 2], h=NO, t=NO, c=("c" + RC[0][1:]) if i == 0 else RC[i % 4]))
+        elif i < 6: put_bar(D, b, dict(k=("X.....x.X.x.....", "X.....x.X.....x.")[i % 2], s="....X.......X...", h=NO, t=NO, c=("c" + "r.R.r.R.r.R.r.R."[1:]) if i == 4 else "r.R.r.R.r.R.r.R."))
+        elif i == 6: put_bar(D, b, dict(k="X.X.X.X.X.X.X.X.", s="....X...X.X.XXXX", h=NO, t="........11223344", c="r.r.r.r........."))     # 7小節め: つめて押し上げる
+        else: put_bar(D, b, dict(k="X...............", s="X...............", h=NO, t=NO, c="c..............."))                            # 8小節め: 頭で全員がそろって、のばす
+        if i >= 4: chord(CHD, b, ("X--x--x-x--x--x-", "X--x--x-x--x--x-", "X-x-X-x-X-x-X-x-", "X---------------")[i - 4], 68)
         if i == 0: FXB.add(b, 0, "impact", 2)
+        if i == 4: FXB.add(b, 0, "impact", 2)
+        if i == 6: FXB.add(b, 0, "riser", 4)
         if last: FXB.add(b, 2, "down", 2)
     elif n == "Cメロ":                                                # 自分をほめる: ハーフのドラムとピアノから積み上げる
         piano(b, ((0, 16),) if i < 4 else ((0, 8), (8, 8)), 56 + i)
