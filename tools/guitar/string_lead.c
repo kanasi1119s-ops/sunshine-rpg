@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
       /* 新しい音: はじく（つなぐ音は小さな当たり） */
       double v = ev[k].v / 127.0, P = SR / hz(ev[k].m);
       int L = (int)P; if (L < 8) L = 8; if (L > SR / 2) L = SR / 2;
-      double a = 0.25 + 0.7 * bright * (0.4 + 0.6 * v);       /* 強く弾くほど明るい */
+      double a = 0.12 + 0.55 * bright * (0.4 + 0.6 * v);       /* 2026-12-19 直し: 少し丸く */       /* 強く弾くほど明るい */
       double s = 0, amp = ev[k].leg ? 0.22 * v : 0.9 * v;
       int pp = (int)(pickpos * L); if (pp < 1) pp = 1;
       double tmp[SR / 2 + 8];
@@ -62,13 +62,13 @@ int main(int argc, char **argv) {
     double y = ((c3 * fr + c2) * fr + c1) * fr + c0;                              /* なめらかな遅れ（音程が動いても濁らない） */
     double fhz = hz(m), T60 = sustain * pow(220.0 / fhz, 0.35);                     /* 高い弦ほど早く消える */
     double g = pow(10.0, -3.0 / (T60 * fhz));
-    double bc = 0.18 + 0.3 * (1 - bright);
+    double bc = 0.3 + 0.4 * (1 - bright);
     lp = (1 - bc) * y + bc * lp;                                                    /* 弦の高い音ほど早く消える */
     double fb = g * lp * gain_mute;
     if (exc_pos < exc_len) fb += exc[exc_pos++];
     buf[w] = fb; w = (w + 1) % BUF;
     /* ピックアップ（ブリッジ寄り）: 少しだけ高い音を足す */
-    double o = fb - 0.35 * lp2; lp2 = fb;
+    double o = fb - 0.15 * lp2; lp2 = fb;                                  /* 2026-12-19 直し: 0.35 では高い音ばかりで細かった */
     dc_y = o - dc_x + 0.995 * dc_y; dc_x = o;
     out[i] = (float)dc_y;
   }

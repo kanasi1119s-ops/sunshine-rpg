@@ -34,8 +34,8 @@ def peq(y, f0, q, db):
     return lfilter([1 + al * A, -2 * c, 1 - al * A], [1 + al / A, -2 * c, 1 - al / A], y)
 y = sosfilt(butter(2, 110, "hp", fs=SR, output="sos"), x)
 y = peq(y, 750, 0.8, 4.0 if drive > 2 else 1.5)
-env = np.sqrt(np.convolve(y ** 2, np.ones(441) / 441, "same")) + 1e-4           # やわらかいコンプ（のびを育てる）
-y = y * (env ** -0.35) * 0.2
+env = np.sqrt(np.convolve(y ** 2, np.ones(882) / 882, "same")) + 1e-3           # やわらかいコンプ（のびを育てる）
+y = y * (env ** -0.75); y /= 3 * np.sqrt(np.mean(y ** 2)) + 1e-9                  # 強めにならして、のばす音でも歪みが続くようにする                                 # 2026-12-19 直し: 前は歪みの入口が小さすぎて、どの drive でも歪まなかった（4本とも同じ音）
 y2 = resample_poly(y, 2, 1)
 k = drive; bias = 0.12
 y2 = np.tanh(k * y2 + bias) - np.tanh(bias)
@@ -46,7 +46,7 @@ ir, isr = sf.read(os.path.join(os.path.dirname(__file__), "../../assets-src/ir/j
 if ir.ndim > 1: ir = ir.mean(1)
 if isr != SR: ir = resample_poly(ir, SR, isr)
 y = fftconvolve(y, ir[: int(0.08 * SR)])[: len(y)]
-y = sosfilt(butter(2, 7500, "lp", fs=SR, output="sos"), y)
+y = sosfilt(butter(2, 5800 if drive > 2 else 7000, "lp", fs=SR, output="sos"), y)
 y /= np.abs(y).max() + 1e-9
 rng = np.random.default_rng(7); n = int(1.6 * SR); tt = np.arange(n) / SR
 rv = [sosfilt(butter(2, [300, 6000], "bp", fs=SR, output="sos"), rng.normal(0, 1, n)) * np.exp(-tt / 0.45) for _ in range(2)]
