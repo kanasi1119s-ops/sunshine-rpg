@@ -37,7 +37,7 @@ y = peq(y, 750, 0.8, 4.0 if drive > 2 else 1.5)
 env = np.sqrt(np.convolve(y ** 2, np.ones(882) / 882, "same")) + 1e-3           # やわらかいコンプ（のびを育てる）
 y = y * (env ** -0.75); y /= 3 * np.sqrt(np.mean(y ** 2)) + 1e-9                  # 強めにならして、のばす音でも歪みが続くようにする                                 # 2026-12-19 直し: 前は歪みの入口が小さすぎて、どの drive でも歪まなかった（4本とも同じ音）
 y2 = resample_poly(y, 2, 1)
-k = drive; bias = 0.12
+k = drive * 0.25; bias = 0.12                                                      # 2026-12-19: drive 4＝ほぼクリーン、14＝よく伸びる歪み
 y2 = np.tanh(k * y2 + bias) - np.tanh(bias)
 y2 = sosfilt(butter(4, 9000, "lp", fs=2 * SR, output="sos"), y2)
 y = resample_poly(y2, 1, 2)
