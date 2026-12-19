@@ -27,6 +27,22 @@ total = t * spb + 3
 txt = "\n".join(" ".join(f"{x:g}" for x in e) for e in evs)
 raw = subprocess.run(["/tmp/string_lead", f"{total}", f"{bright}", f"{pick}", f"{sus}"], input=txt.encode(), capture_output=True).stdout
 x = np.frombuffer(raw, dtype=np.float32).astype(np.float64); x /= np.abs(x).max() + 1e-9
+# 2026-12-19 人間「出だしから電子感が強く感じちゃう」: ピックで弾いた瞬間（最初の 40〜70ms）は、本物のギターの録音（歪ませる前・fsbs）の出だしを使い、
+#   そこから計算の弦へなめらかに受けわたす（のびる所・チョーキング・スライドは計算の弦のまま）。つなぐ音（ハンマリング）は録音を使わない
+bank_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "di_attacks_fsbs.npy")
+if "--no-real-attack" not in a and os.path.exists(bank_p):
+    bank = np.load(bank_p).astype(np.float64); BL = bank.shape[1]
+    xa = int(0.035 * SR); xb = int(0.075 * SR)
+    for e in evs:
+        if e[4]: continue
+        i0 = int(e[0] * SR); mi = int(round(e[2])) - 52
+        if not (0 <= mi < len(bank)) or i0 + xb >= len(x): continue
+        r = bank[mi][:xb].copy(); seg = x[i0:i0 + xb]
+        ref = np.sqrt(np.mean(seg[xa:xb] ** 2)) + 1e-9; rr = np.sqrt(np.mean(r[xa:xb] ** 2)) + 1e-9
+        r *= ref / rr * (0.8 + 0.4 * e[3] / 127)
+        wr = np.ones(xb); wr[xa:] = 0.5 + 0.5 * np.cos(np.pi * np.arange(xb - xa) / (xb - xa))
+        x[i0:i0 + xb] = r * wr + seg * (1 - wr)
+    x /= np.abs(x).max() + 1e-9
 # --- アンプ: 前の EQ（低音を削って中域を少し前へ）→ 2倍で歪ませる → トーン → キャビネット → 部屋の残響
 def peq(y, f0, q, db):
     A = 10 ** (db / 40); w = 2 * np.pi * f0 / SR; al = np.sin(w) / (2 * q); c = np.cos(w)
@@ -35,7 +51,7 @@ def peq(y, f0, q, db):
 y = sosfilt(butter(2, 110, "hp", fs=SR, output="sos"), x)
 y = peq(y, 750, 0.8, 4.0 if drive > 2 else 1.5)
 env = np.sqrt(np.convolve(y ** 2, np.ones(882) / 882, "same")) + 1e-3           # やわらかいコンプ（のびを育てる）
-y = y * (env ** -0.75); y /= 3 * np.sqrt(np.mean(y ** 2)) + 1e-9                  # 強めにならして、のばす音でも歪みが続くようにする                                 # 2026-12-19 直し: 前は歪みの入口が小さすぎて、どの drive でも歪まなかった（4本とも同じ音）
+y = y * (env ** -0.55); y /= 3 * np.sqrt(np.mean(y ** 2)) + 1e-9                  # 強めにならして、のばす音でも歪みが続くようにする                                 # 2026-12-19 直し: 前は歪みの入口が小さすぎて、どの drive でも歪まなかった（4本とも同じ音）
 y2 = resample_poly(y, 2, 1)
 k = drive * 0.25; bias = 0.12                                                      # 2026-12-19: drive 4＝ほぼクリーン、14＝よく伸びる歪み
 y2 = np.tanh(k * y2 + bias) - np.tanh(bias)
