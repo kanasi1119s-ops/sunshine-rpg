@@ -241,6 +241,8 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbTriLead: 352,     // 参考1の「リード」に合わせた、三角波に近い丸いリード（速い分散和音・駆け上がり向き）
   kfbPulsePluck: 353,  // 参考1のリードを1音ずつ調べ直した音: ほぼ矩形波＋急なローパス（出だしだけ明るい）。16分の跳ねる分散和音用（B4〜C#7）
   kfbSharpKick: 354,   // 音程のあるキックの鋭い版（音程が速く落ちる・出だしのカチッ・こもりをけずる。人間「キックもっと鋭い音源を」）
+  kfbNumVoiceA: 355,   // 数字だけで作った人間っぽい声「あー」（声帯のパルス＋息＋5つのフォルマント。tools/surge/num_voice.py）
+  kfbNumVoiceU: 356,   // 同じ作りの「うー」
   kfbBoltFx: 343,      // 2026-12-19 ウンファ「鉄の子守歌」: C4 銃のボルトを引いて戻す「ガチャ・カシャ」・D4 手紙を開く音・E4 遠くで金属が鳴る「キン」（tools/surge/bolt_fx.py）
   kfbGlitterChord: 342, // 2026-12-19 一から作ったキラキラした和音のスタブ（7本ずらしたのこぎり＋鳴らした瞬間のベル。tools/surge/glitter_set.py）
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
