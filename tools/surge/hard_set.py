@@ -17,6 +17,7 @@
 #                       G4 駆け上がるスイープ 1 秒・A4 止まる音（テープが止まる感じ）・B4 細かく切れる音・C5 低い音が落ちる 2 秒）
 #     351 kfbDarkWide   参考1の「のばす和音」に合わせた、左右にとても広い・こもったノコギリ波の和音
 #     352 kfbTriLead    参考1の「リード」に合わせた、三角波に近い丸いリード（全体の平均だけで作ったので、人間「全然違う」）
+#     357 kfbSawKeys    明るいノコギリ波の鍵盤の和音（弾いた瞬間が明るく、落ちついてのびる。kfbDarkWide より明るい）
 #     354 kfbSharpKick  音程のあるキックの鋭い版（音程が速く落ちる・出だしのカチッ・こもりをけずる）
 #     353 kfbPulsePluck 参考1のリードを1音ずつ調べ直した音: ほぼ矩形波＋急なローパス（出だしだけ明るい）＋出だしだけのオクターブ上。16分の跳ねる分散和音用（B4〜C#7）
 # 使い方: python3 tools/surge/hard_set.py [--demo-only] [--only dark-wide,tri-lead]
@@ -145,6 +146,26 @@ def dark_wide(m, sec=4.0):
     y = np.stack([M + S_, M - S_], 1)
     y = filt(y, "highpass", 60) * (np.minimum(1, t / 0.04) * (0.72 + 0.28 * np.exp(-t / 0.35)))[:, None]
     return y
+
+def saw_keys(m, sec=3.0):
+    """2026-12-20 人間「ソウがもっと明るくてキーボードに近い感じの和音の感じのが良い」→ 357 kfbSawKeys（kfbDarkWide は残す）。
+    鍵盤らしさ: 立ち上がり 2ms・弾いた瞬間がいちばん明るく、0.4 秒かけて落ちつく（フィルターの包絡）・大きさも弾いたあと少し減ってのびる
+    （ピアノや電子鍵盤の減り方）・弾いた瞬間のかたい当たり（ハンマーのような短い音）。ずらしは小さめ（±12 セント・4本）で、
+    音程がにごらず和音がはっきり聞こえる。左右は広め（左右で別々のずらし）。高い所はこもらせない（明るい）"""
+    n = int(sec * SR); t = np.arange(n) / SR; f = hz(m); out = []
+    cut = np.minimum(f * (6 + 22 * np.exp(-t / 0.4)), 15000)                  # 出だし 約28倍音 → 0.4 秒で 約6倍音まで
+    for dets in ((-12, -4, 5, 11), (-9, -2, 3, 12)):
+        x = np.zeros(n)
+        for d in dets:
+            ph = 2 * np.pi * f * 2 ** (d / 1200) * t + rng.uniform(0, 6.28); k = 1
+            while k * f < 16000 and k < 70:
+                x += np.sin(k * ph) / k / np.sqrt(1 + (k * f / cut) ** 4); k += 1
+        out.append(x / len(dets))
+    y = np.stack(out, 1)
+    M = (y[:, 0] + y[:, 1]) / 2; S_ = (y[:, 0] - y[:, 1]) / 2 * 1.15; y = np.stack([M + S_, M - S_], 1)
+    hit = filt(rng.normal(0, 1, (n, 2)), "bandpass", [1500, 7000]) * np.exp(-t / 0.004)[:, None] * 0.15
+    env = np.minimum(1, t / 0.002) * (0.55 + 0.45 * np.exp(-t / 0.35))
+    return filt(y * env[:, None] + hit, "highpass", 80)
 
 def tri_lead(m, sec=4.0):
     """三角波に近い丸いリード: 基音・3倍音（−12dB）・2倍音（−17dB）・その上はごく少し。まん中に、ほんの少しだけ広げる"""
@@ -279,7 +300,8 @@ if __name__ == "__main__":
                                                 ("anthem-saw", 349, anthem_saw, lead_keys, True, 5.0, 0.7),
                                                 ("dark-wide", 351, dark_wide, list(range(33, 85, 3)), True, 4.0, 0.3),
                                                 ("tri-lead", 352, tri_lead, list(range(43, 97, 3)), True, 4.0, 0.25),
-                                                ("pulse-pluck", 353, pulse_pluck, list(range(55, 106, 3)), False, 2.5, 0.035)):
+                                                ("pulse-pluck", 353, pulse_pluck, list(range(55, 106, 3)), False, 2.5, 0.035),
+                                                ("saw-keys", 357, saw_keys, list(range(36, 97, 3)), True, 3.0, 0.25)):
         if ONLY and name not in ONLY: continue
         d, lines = build_keyed(name, fn, keys, sus, sec)
         if demo: continue
