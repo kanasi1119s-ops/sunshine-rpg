@@ -238,8 +238,10 @@ chorus_bed("サビ1"); crash(B0["サビ1"] + 4); fill(B0["サビ1"] + 7, 2)
 # A2: 楽器を減らす（鍵盤ののばし・左手・ベースののばし・ハットだけ）
 b = B0["A2"]
 for i in range(6):
-    bb = b + i; keys_pad(bb, vel=52, mark="<" if i % 2 == 0 else ""); lh5(bb, vel=50); bass_long(bb, vel=60)
+    bb = b + i; keys_pad(bb, vel=64, mark="<" if i % 2 == 0 else ""); lh5(bb, vel=58); bass_long(bb, vel=64)
     for q in (0.5, 1.5, 2.5, 3.5): hit("hihat", bb * 4 + q, "x")
+    rh16(bb, dens=max(0.25, 0.5 - i * 0.05), lo=72, hi=92, vel=-20, rng=R, role="syn_bg", two=0)   # サビから少しずつ減らす（急に消さない）
+crash(b)
 # 語り: ブレイクビートで早口。ベースは短く刻む
 b = B0["語り"]
 for i in range(10):
@@ -283,7 +285,8 @@ b = B0["次の手紙"]
 for i in range(12):
     bb = b + i; keys_pad(bb, vel=54, mark="<" if i % 2 == 0 else ""); lh(bb, vel=-14, rhythm=(0, 1.5, 3)); bass_long(bb, vel=62)
     if i >= 2: dr_four(bb, soft=True)
-    if i >= 6: rh16(bb, dens=0.3, lo=74, hi=93, vel=-26, rng=R, role="syn_bg", two=0)
+    rh16(bb, dens=0.42 if i < 3 else 0.3, lo=74, hi=93, vel=-22, rng=R, role="syn_bg", two=0)
+crash(b)
 add("fx", [(B0["ラスサビ"] * 4 - 8, 8, 60)], vel=88); fill(b + 11, 1)
 # ラスサビ: いちばん強い。音程のあるキック、フックをきらめく音で歌のすき間に
 chorus_bed("ラスサビ", heavy=True); crash(B0["ラスサビ"] + 4); crash(B0["ラスサビ"] + 8)
@@ -300,10 +303,11 @@ b = B0["静けさ"]
 for i in range(8):
     bb = b + i
     rh16(bb, dens=0.55 - i * 0.03, lo=66, hi=93, vel=-10 - i * 2, rng=R, role="syn", two=0.12)
-    if i < 5: keys_pad(bb, vel=50 - i * 2, mark="<" if i == 0 else "")
-    if i < 3: lh5(bb, vel=48)
-    if i < 2: bass_long(bb, vel=56)
-    if i < 2: dr_four(bb, soft=True)
+    if i < 6: keys_pad(bb, vel=62 - i * 2, mark="<" if i == 0 else "")              # 楽器は1つずつ、間をあけて抜く
+    if i < 4: lh5(bb, vel=54)
+    if i < 3: bass_long(bb, vel=60 - i * 3)
+    if i < 1: dr_four(bb, soft=True)
+    elif i < 2: hit("kick", bb * 4, "x")
 addv("syn", [((b + 7) * 4 + 3.75, 4, 83, 70, "")])                                    # 最後の1音（B5）をのばして終わる
 
 # ================= 歌 =================
