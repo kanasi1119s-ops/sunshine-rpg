@@ -8,10 +8,11 @@
 # 混ぜ方: 眠れない辞書のバンド（左右のクリーンギター・指弾きのベース・素直な生ドラム Naked・ピアノ Salamander・主役のシンセ modernLead）
 #   × 曲1の芯（16分で大きく跳ぶ右手のシンセ kfbPulseGlide＝部屋に差す光のきらめき・ソウの鍵盤 kfbSawKeys）
 # 124・ニ長調・はねる16分（swing16 0.3・あと乗り）。126小節（約4分4秒）。形の骨組みはくじ（tools/vt3/form_dice.py 種117 --skeleton）から、長い所を短くした。
-# 始まり＝目ざましが上がっていく音（右手のシンセのピピピ＋上がる音）→ 止めて、いきなり無音。終わり＝クリーンのギターのソロで、だんだんゆっくりになって終わる（お昼寝）。
+# 始まり＝目ざまし（右手のシンセのピピピがだんだん速く高く）→ 止めて、いきなり無音。終わり＝クリーンのギターのソロで、だんだんゆっくりになって終わる（お昼寝）。
 # 旋律の芯（くじ）: 3つ上がって、4つめで半音下がる（3 4 5 #4）。崩し: 句の最後を次の句の頭に食いこませる／A2 は F#5 を2小節のばす山（G5 は音域の外）／休みの入ったしゃっくり
 # 和音: 辞書のような 9th・sus の響き。調の外は、静けさの Fmaj7（bIII・夢の中）と、サビ3 の Bbmaj7（bVI・ひとりの乾杯）だけ
 # 声: キュート（1曲通して1種類）
+# 2026-12-20 人間（十年越しの返信・午前二時のUターンで）「キュイーンはいらない」→ この曲も上がる音（riser）は使わない（目ざましは右手のシンセのピピピだけ）
 # 使い方: VB_VOCAL=1 python3 assets-src/ai-songs/_gen/u17_23_eru_sunday.py 出力.json
 from kp10_lib import *
 import gtr2_lib as G2
@@ -241,7 +242,6 @@ for b in range(S.nb):
     if n == "始まり":                                              # 目ざまし: 右手のシンセのピピピが速くなり、上がる音 → 2小節目の終わりで止めて無音
         pat = ("x-..x-..x-..x-..", "x.x.x.x.x.x.xxxx")[i]
         RH[0].bar(b, vg(pat.replace("x", "X") if i else pat, lambda k: 81 + (k // 4)))
-        if i == 0: fxh(b, 0, RISER, 7.5, 78)
     elif n == "B1":                                                # 無音のあと、右のギターの分散和音とピアノ → ベース → ドラム
         arp(b, i); piano(b, ((0, 16),) if i < 3 else ((0, 8), (8, 8)), 50 + min(i, 6))
         if i >= 3: bl(b, "X-------x---o---" if i < 6 else BB[i % 4])
@@ -266,13 +266,13 @@ for b in range(S.nb):
         arp(b, i); piano(b, ((0, 16),) if i % 2 == 0 else ((0, 8), (8, 8)), 58)
         if i >= 12: bl(b, "X-------x-------")
         if S.chords[b] == "Fmaj7": chord(KEYS, b, "o---------------", 58)
-        if last: put_bar(D, b, dict(k="X.......X.......", s="....o...X.ooXoXX", h=NO, t="............1.2.", c=NO)); fxh(b, 0, RISER, 4, 70)
+        if last: put_bar(D, b, dict(k="X.......X.......", s="....o...X.ooXoXX", h=NO, t="............1.2.", c=NO))
     elif n == "B2":                                                # B2: ライドで刻んで、だんだん厚く
         put_bar(D, b, dict(k=KB[i % 4], s=SB[i % 4], h=NO, t=NO, c=RB[i % 2])); bl(b, BB[i % 4])
         clean(b, ("D-d-D-d-D-dud-d-", "D-d-D-dud-D-d-du")[i % 2], fe=16); arp(b, i, SR)
         piano(b, ((0, 8), (8, 8)), 58); chord(KEYS, b, "o---------------", 60 + i * 2); rh16(b, 0.4 + i * 0.05, -16, 70, 86)
         if i == 0: CRASH(b)
-        if last: put_bar(D, b, FILLS[3]); fxh(b, 0, RISER, 4, 84)
+        if last: put_bar(D, b, FILLS[3])
     elif n in ("サビ1", "サビ2", "サビ3", "ラスサビ"):              # サビ: いちばん厚く。ラスサビはライドとハットの両方
         big = n == "ラスサビ"; ride = n in ("サビ2", "ラスサビ")
         put_bar(D, b, dict(k=KB[i % 4], s=SB[i % 4], h=HB[i % 4] if not (ride and not big) else NO, t=NO, c=RB[i % 2] if ride else NO))
@@ -291,7 +291,7 @@ for b in range(S.nb):
         bl(b, ("X--x--x-o-x--x-a", "X--x--x-o-x-x--a")[i % 2]); piano(b, ((0, 2), (6, 2), (10, 2)), 54)
         clean(b, "....D-......D-..", st=SR); rh16(b, 0.6, -14, 70, 86)
         if i == 0: CRASH(b)
-        if last: put_bar(D, b, FILLS[3]); fxh(b, 2, RISER, 2, 80)
+        if last: put_bar(D, b, FILLS[3])
     elif n == "A2":                                                # A2（倍の速さ）: 踊りだす。ドラムが倍、ギターは8分のダウン、光のシンセがいちばんこい
         put_bar(D, b, dict(k="X...X...X...X...", s="..X...X...X...X.", h="xxxxxxxxxxxxxxxx", t=NO, c=("c" + "." * 15) if i in (0, 4) else NO))
         bl(b, "X-x-o-x-X-x-o-x-"); clean(b, "D-D-D-D-D-D-D-D-", fe=16); rh16(b, 0.8, -6, 70, 88)

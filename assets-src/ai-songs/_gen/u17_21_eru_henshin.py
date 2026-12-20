@@ -15,6 +15,7 @@
 # 和音: 手紙（子どものころの自分）の場面は B の音をずっと下に置いたまま上だけ動かす（止まった部屋）。今の自分の場面だけ、調の外の E（明るい4の和音）を使う。
 # この曲だけのもの: 数字で作ったペンの音（書く音）と、紙をまるめる音（B の「いちまいめは まるめて すてた」）。別の音としてステムに足す。
 # 声: ウィスパー（1曲通して1種類）
+# 2026-12-20 人間「10年越しのキュイーンはいらないかな」→ 上がる音（riser・zip-up）を全部はずした（サビ頭の「当たる音」だけ残す）
 # 使い方: python3 assets-src/ai-songs/_gen/u17_21_eru_henshin.py 出力.json [--pen 出力.wav]
 import sys, json, random, os
 import numpy as np
@@ -205,7 +206,6 @@ for i in range(16):
     if 4 <= i < 8: bass_long(bb, vel=60)
     elif i >= 8: bass_pedal(bb, vel=-14)
 fill(b + 15, 4)
-add("fx", [(B0["半サビ"] * 4 - 4, 4, 67)], vel=70)
 # 半サビ: 昔の自分の願い。あと乗りのハーフ
 def chorus_bed(name, heavy=False, gaps=None):
     b = B0[name]; L_ = dict((n, l) for n, l, _ in SC)[name]
@@ -232,7 +232,7 @@ fill(b + 11, 3)
 b = B0["A倍"]
 for i in range(4):
     bb = b + i; dr_double(bb); bass_drive(bb, vel=-4, nxt=CH.get(bb + 1)); lh(bb, vel=-2); rh16(bb, dens=0.75, rng=R, vel=-10, role="syn_bg")
-add("fx", [(b * 4, 16, 60)], vel=80); fill(b + 3, 3)
+fill(b + 3, 3)
 # サビ1
 chorus_bed("サビ1"); crash(B0["サビ1"] + 4); fill(B0["サビ1"] + 7, 2)
 # A2: 楽器を減らす（鍵盤ののばし・左手・ベースののばし・ハットだけ）
@@ -256,7 +256,6 @@ for i in range(8):
     dr_four(bb, snare=True, soft=(i < 4))
     if i >= 6:
         for s in (0.5, 1.5, 2.5, 3.25, 3.5, 3.75): hit("snare", bb * 4 + s, "x")
-add("fx", [((b + 4) * 4, 16, 60)], vel=82)
 # サビ2: サビ1にきらめくフック（歌のすき間）
 chorus_bed("サビ2"); crash(B0["サビ2"] + 4); fill(B0["サビ2"] + 7, 3)
 # 立ち上げ: 歌なし。キーボードの弾き方のリードで、曲のフック
@@ -287,7 +286,7 @@ for i in range(12):
     if i >= 2: dr_four(bb, soft=True)
     rh16(bb, dens=0.42 if i < 3 else 0.3, lo=74, hi=93, vel=-22, rng=R, role="syn_bg", two=0)
 crash(b)
-add("fx", [(B0["ラスサビ"] * 4 - 8, 8, 60)], vel=88); fill(b + 11, 1)
+fill(b + 11, 1)
 # ラスサビ: いちばん強い。音程のあるキック、フックをきらめく音で歌のすき間に
 chorus_bed("ラスサビ", heavy=True); crash(B0["ラスサビ"] + 4); crash(B0["ラスサビ"] + 8)
 b = B0["ラスサビ"]

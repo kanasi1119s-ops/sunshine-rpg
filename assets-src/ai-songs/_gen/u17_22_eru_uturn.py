@@ -11,6 +11,7 @@
 # 和音: 行き（短調）は G の音を下に置いたまま上が動く（ヘッドライトのようにまっすぐ）。帰り（長調）は G・D/F#・Em7・Cmaj7。
 # この曲だけのもの: ウインカーの音（始まり・Uターン・止まる小節）と、Uターンで短調から同じ主音の長調に変わること。
 # 声: クリア（1曲通して1種類）
+# 2026-12-20 人間「午前2時のＵターンも2回あるキュイーンがいらない」→ 上がる音（riser）を全部はずした（立ち上げ1・2と海の終わり）
 # 使い方: python3 assets-src/ai-songs/_gen/u17_22_eru_uturn.py 出力.json [--blinker 出力.wav]
 import sys, json, random, os
 import numpy as np
@@ -247,7 +248,7 @@ def rise(name, solo=True):
     if solo:
         for i, s_ in enumerate(SOLO): lead_line(s_, (b + 2 * i) * 4, "lead", 92)
     for i in range(8): full_bed(b + i, hat16=(i >= 4), rh=0.7 + i * 0.03)
-    crash(b); add("fx", [((b + 4) * 4, 16, 60)], vel=80); fill(b + 7, 3)
+    crash(b); fill(b + 7, 3)
 rise("立ち上げ1")
 # フック2
 b = B0["フック2"]
@@ -294,7 +295,7 @@ b = B0["海"]
 for i in range(8):
     bb = b + i; keys_pad(bb, vel=62, mark="<" if i in (0, 4, 6) else ""); lh5(bb, vel=56); rh16(bb, dens=0.22, lo=78, hi=93, vel=-26, rng=R, role="syn_bg", two=0)
     bass_long(bb, vel=58) if i >= 4 else None
-crash(b); add("fx", [((b + 6) * 4, 8, 60)], vel=78)
+crash(b)
 # 帰り道: ト長調。4つ打ち（明るく）、ベースは弾む、右手は高く明るく
 b = B0["帰り道"]
 for i in range(12):
