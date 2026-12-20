@@ -201,10 +201,11 @@ hook_block("フック1")
 fill(B0["フック1"] + 7, 2)
 # 静けさ1: 小さいころの記憶。ソウの鍵盤ののばしと左手の5度。半分すぎから右手がまばらに、ベースは最後の4小節だけ
 b = B0["静けさ1"]
+crash(b)                                                                          # フックの終わりをクラッシュの余韻でつなぐ（急に消さない）
 for i in range(12):
-    keys_pad(b + i, vel=50 + i, mark="<" if i % 2 == 0 else "")
-    if i >= 2: lh5(b + i, vel=48 + i)
-    if i >= 6: rh16(b + i, dens=0.28, lo=73, hi=93, vel=-26, rng=R, role="syn_bg", two=0)
+    keys_pad(b + i, vel=64 + i, mark="<" if i % 2 == 0 else "")
+    lh5(b + i, vel=58 + i // 2)
+    rh16(b + i, dens=max(0.24, 0.5 - i * 0.06) if i < 6 else 0.3, lo=73, hi=93, vel=-22, rng=R, role="syn_bg", two=0)   # 右手は少しずつ減らして残す
     if i >= 8: bass_long(b + i, vel=58 + i)
     if i >= 8: dr_quiet(b + i, kick=(i % 2 == 0))
 add("fx", [((b + 11) * 4 + 2, 2, 67)], vel=60)                                       # 次へのかすかな逆シンバル（F4）
@@ -259,10 +260,13 @@ for i in range(7):
     s = 0.0
     while s < 4 - 1e-6: hit("snare", (b + i) * 4 + s, "X" if abs(s % 1) < 1e-6 else "x"); s += sub
 add("fx", [((b + 3) * 4, 15.5, 60)], vel=84)                                         # 上がる音（7小節目のおわりまで）
+keys_pad(b + 7, vel=62, mark=""); lh5(b + 7, vel=54); crash(b + 7)                    # 止まった小節も鍵盤ののばしとクラッシュの余韻を残す
 add("fx", [((b + 7) * 4, 4, 62)], vel=70)                                           # 止まった所で下がる音
 # 泣き顔: ソウの鍵盤と左手の5度だけ（G＝調の外）
 b = B0["泣き顔"]
-for i in range(4): keys_pad(b + i, vel=50, mark="<" if i == 0 else ""); lh5(b + i, vel=46)
+for i in range(4):
+    keys_pad(b + i, vel=64, mark="<" if i == 0 else ""); lh5(b + i, vel=56)
+    rh16(b + i, dens=0.2, lo=78, hi=93, vel=-26, rng=R, role="syn_bg", two=0)
 # ソロ: キーボードの弾き方のリード（右手の和音の頭に旋律）。2小節ずつ問いと答え
 SOLO = ["R.5 F#5/.25 A5/.25 C#6/.5 B5/.25 A5/.25 F#5/.5 E5/.5 C#5/1 E5/.25 F#5/.25 A5/.5 B5/.5 C#6/.5 B5/.5 A5/1.5",
         "G#5/.5 A5/.25 G#5/.25 F#5/.5 E5/.5 C#5/.5 E5/.5 F#5/1 R.5 C#5/.25 D5/.25 E5/.5 F#5/.5 G#5/2",
@@ -290,8 +294,8 @@ fill(b + 7, 2)
 # 静けさ2: 姉さんの言葉。音の種類を減らしていく（ベース→左手→鍵盤だけ）
 b = B0["静けさ2"]
 for i in range(10):
-    keys_pad(b + i, vel=54 - (i // 4) * 2, mark="<" if i % 2 == 0 else "")
-    if i < 6: lh5(b + i, vel=50 - i)
+    keys_pad(b + i, vel=68 - (i // 4) * 2, mark="<" if i % 2 == 0 else "")
+    if i < 6: lh5(b + i, vel=58 - i)
     if i < 3: bass_long(b + i, vel=58 - i * 3)
     if 4 <= i < 9: rh16(b + i, dens=0.22, lo=76, hi=93, vel=-30, rng=R, role="syn_bg", two=0)
 add("fx", [((b + 9) * 4, 4, 60)], vel=70)
