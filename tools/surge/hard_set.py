@@ -17,6 +17,7 @@
 #                       G4 駆け上がるスイープ 1 秒・A4 止まる音（テープが止まる感じ）・B4 細かく切れる音・C5 低い音が落ちる 2 秒）
 #     351 kfbDarkWide   参考1の「のばす和音」に合わせた、左右にとても広い・こもったノコギリ波の和音
 #     352 kfbTriLead    参考1の「リード」に合わせた、三角波に近い丸いリード（全体の平均だけで作ったので、人間「全然違う」）
+#     354 kfbSharpKick  音程のあるキックの鋭い版（音程が速く落ちる・出だしのカチッ・こもりをけずる）
 #     353 kfbPulsePluck 参考1のリードを1音ずつ調べ直した音: ほぼ矩形波＋急なローパス（出だしだけ明るい）＋出だしだけのオクターブ上。16分の跳ねる分散和音用（B4〜C#7）
 # 使い方: python3 tools/surge/hard_set.py [--demo-only] [--only dark-wide,tri-lead]
 import os, sys, subprocess, shutil
@@ -70,6 +71,23 @@ def kick(m, tail_s=0.42, drive=4.5, punch=1.0, start_mult=7.0, sec=0.75):
 
 def hard_kick(m): return kick(m, tail_s=0.42, drive=5.0, punch=1.0, sec=0.8)
 def punch_kick(m): return kick(m, tail_s=0.16, drive=2.6, punch=1.2, start_mult=8.0, sec=0.42)
+
+def sharp_kick(m, sec=0.6):
+    """2026-12-20 人間「キックもっと鋭い音源を作って。これも良いけど」→ kfbHardKick は残して、別に作る（354 kfbSharpKick）。
+    鋭さ: ①音程の落ち方を速く（0.028→0.012 秒）、高い所から（基音の約 14 倍）②出だしに 1〜2ms のかたい「カチッ」（3〜9kHz）と、
+    909 の雑音のような短い「パッ」③こもる所（250〜400Hz）を少しけずり、アタックの 3〜5kHz を持ち上げる ④尾は少し短く（0.3 秒）、歪みはやや強く"""
+    n = int(sec * SR); t = np.arange(n) / SR; f0 = hz(m)
+    f = f0 + (f0 * 14 - f0) * np.exp(-t / 0.012)
+    body = tail_tone(f, n, 6.0)
+    env = np.where(t < 0.3, 1.0 - 0.3 * t / 0.3, 0.7 * np.exp(-(t - 0.3) / 0.05)) * np.minimum(1, t / 0.0004)
+    tok_f = 250 + 2600 * np.exp(-t / 0.002)
+    tok = np.sin(2 * np.pi * np.cumsum(tok_f) / SR) * np.exp(-t / 0.006) * 1.1
+    clk = filt(rng.normal(0, 1, n), "bandpass", [3000, 9000]) * np.exp(-t / 0.0012) * 0.8
+    pa = filt(rng.normal(0, 1, n), "bandpass", [1500, 6000]) * np.exp(-t / 0.008) * 0.25
+    y = body * env * 0.8 + tok + clk + pa
+    y = np.tanh(1.6 * y) / np.tanh(1.6)
+    y = peq(y, 320, 1.0, -4); y = peq(y, 4000, 0.9, 3.5); y = filt(y, "highpass", 30)
+    return fade(st(y), 0.0002, 0.03)
 
 def tail_bass(m, sec=3.0):
     """キックの尾と同じ音色の、のばせる低音（ループする）"""
@@ -160,7 +178,7 @@ def pulse_pluck(m, sec=2.5):
             v = abs(np.sin(np.pi * k * d)) / k * g * np.sin(k * ph); L += v * (1 - pan); R += v * pan; k += 1
         o = 10 ** (-12 / 20) * np.sin(2 * ph) * np.exp(-t / 0.05)           # 出だしだけのオクターブ上
         L += o * (1 - pan); R += o * pan
-    env = np.minimum(1, t / 0.015) * np.exp(-t / 0.4)
+    env = np.minimum(1, t / 0.002) * (0.35 + 0.65 * np.exp(-t / 0.07)) * np.exp(-t / 0.3)   # 2026-12-20 人間「これハギレよく」→ 立ち上がり 15→2ms・出だしのあとすぐ少し下がる（はじめは 200ms で −4.5dB）
     return filt(np.stack([L, R], 1), "highpass", 150) * env[:, None]
 
 # ---- 効果音 -------------------------------------------------------------------------------------------
@@ -255,12 +273,13 @@ if __name__ == "__main__":
     kick_keys = list(range(24, 63, 2)); low_keys = list(range(24, 67, 3)); lead_keys = list(range(36, 100, 3))
     for name, prog, fn, keys, sus, sec, rel in (("hard-kick", 345, hard_kick, kick_keys, False, 0.8, 0.06),
                                                 ("punch-kick", 346, punch_kick, kick_keys, False, 0.42, 0.05),
+                                                ("sharp-kick", 354, sharp_kick, kick_keys, False, 0.6, 0.04),
                                                 ("tail-bass", 347, tail_bass, low_keys, True, 3.0, 0.12),
                                                 ("hard-lead", 348, hard_lead, lead_keys, True, 4.0, 0.35),
                                                 ("anthem-saw", 349, anthem_saw, lead_keys, True, 5.0, 0.7),
                                                 ("dark-wide", 351, dark_wide, list(range(33, 85, 3)), True, 4.0, 0.3),
                                                 ("tri-lead", 352, tri_lead, list(range(43, 97, 3)), True, 4.0, 0.25),
-                                                ("pulse-pluck", 353, pulse_pluck, list(range(55, 106, 3)), False, 2.5, 0.12)):
+                                                ("pulse-pluck", 353, pulse_pluck, list(range(55, 106, 3)), False, 2.5, 0.035)):
         if ONLY and name not in ONLY: continue
         d, lines = build_keyed(name, fn, keys, sus, sec)
         if demo: continue
