@@ -265,6 +265,7 @@ def cmd_stems(a):
     cfg = merge(DEFAULT, json.load(open(a.cfg)) if a.cfg else {})
     ROLES.update(cfg.get("roles", {}))
     man = json.load(open(a.manifest)); gains = json.loads(a.gains or "{}"); log = []
+    ROLES.update(man.get("roles", {}))                                 # 曲ごとの役（例: その曲の主役のフックを "lead" に）。stems.json の "roles" に書く
     stems = {}; sr = None
     for s in man["stems"]:
         if s["key"] in (a.mute or "").split(","): continue

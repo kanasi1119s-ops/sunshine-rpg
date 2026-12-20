@@ -82,6 +82,9 @@ if (ENGINE) execFileSync("python3", [path.join(ROOT, "tools/vt3/mix_engine.py"),
 if (master !== null) {
   const { id: _i, lufs: _l, widen: _w, ...rest } = pr ?? {};
   const mo = { ...rest, lufs: master, widen: widen ?? 1 };
+  // 2026-12-20 --glue light など: 仕上げの圧縮の強さ。MIX_ENGINE は前の段で全体のバス・コンプをかけるので、仕上げでも normal（4:1・4ms）で
+  // つぶすと二重の圧縮になる（フロート・クイーンで、ドロップの点数が normal 6.9 → light 7.4 に上がった）。stems.json の flags に書いた曲だけ変わる
+  if (o["--glue"] && o["--glue"] !== true) mo.glue = o["--glue"];
   for (const [flag, key] of [["--tp", "tp"], ["--lowmono", "lowmono"], ["--side-hpf", "sideHpf"], ["--clip", "clip"], ["--hpf", "hpf"], ["--lpf", "lpf"]]) if (o[flag] !== undefined) mo[key] = Number(o[flag]);
   masterFile(out, mo);
 }
