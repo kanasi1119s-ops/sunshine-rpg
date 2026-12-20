@@ -237,6 +237,8 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbHardLead: 348,    // 厚いノコギリ波のリード（7本）
   kfbAnthemSaw: 349,   // 広がる和音用のノコギリ波（9本）
   kfbHardFx: 350,      // C4 雑音の上昇・D4 下降・E4 低い一撃・F4 逆回しシンバル・G4 駆け上がるスイープ・A4 止まる音・B4 細かく切れる音・C5 低い音が落ちる
+  kfbDarkWide: 351,    // 参考1の「のばす和音」に合わせた、左右にとても広い・こもったノコギリ波の和音（tools/surge/hard_set.py）
+  kfbTriLead: 352,     // 参考1の「リード」に合わせた、三角波に近い丸いリード（速い分散和音・駆け上がり向き）
   kfbBoltFx: 343,      // 2026-12-19 ウンファ「鉄の子守歌」: C4 銃のボルトを引いて戻す「ガチャ・カシャ」・D4 手紙を開く音・E4 遠くで金属が鳴る「キン」（tools/surge/bolt_fx.py）
   kfbGlitterChord: 342, // 2026-12-19 一から作ったキラキラした和音のスタブ（7本ずらしたのこぎり＋鳴らした瞬間のベル。tools/surge/glitter_set.py）
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,

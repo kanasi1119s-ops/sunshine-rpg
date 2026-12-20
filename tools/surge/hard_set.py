@@ -15,7 +15,9 @@
 #     349 kfbAnthemSaw  広がる和音用のノコギリ波（9本重ね・左右に広い）
 #     350 kfbHardFx     場面転換の効果音（C4 雑音の上昇 7 秒・D4 雑音の下降 2 秒・E4 低い一撃・F4 逆回しのシンバル 2 秒・
 #                       G4 駆け上がるスイープ 1 秒・A4 止まる音（テープが止まる感じ）・B4 細かく切れる音・C5 低い音が落ちる 2 秒）
-# 使い方: python3 tools/surge/hard_set.py [--demo-only]
+#     351 kfbDarkWide   参考1の「のばす和音」に合わせた、左右にとても広い・こもったノコギリ波の和音
+#     352 kfbTriLead    参考1の「リード」に合わせた、三角波に近い丸いリード（速い分散和音・駆け上がり向き）
+# 使い方: python3 tools/surge/hard_set.py [--demo-only] [--only dark-wide,tri-lead]
 import os, sys, subprocess, shutil
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt
@@ -97,6 +99,45 @@ def stack(m, sec, dets, pans, oct_up=0.0, drive=1.6, lp=6500, attack=0.005):
 
 def hard_lead(m): return stack(m, 4.0, (-28, -18, -9, 0, 9, 18, 28), (0.15, 0.3, 0.42, 0.5, 0.58, 0.7, 0.85), oct_up=0.22, drive=1.9, lp=7000)
 def anthem_saw(m): return stack(m, 5.0, (-38, -27, -17, -8, 0, 8, 17, 27, 38), (0.0, 0.1, 0.25, 0.38, 0.5, 0.62, 0.75, 0.9, 1.0), oct_up=0.0, drive=1.2, lp=5200, attack=0.02)
+
+# ---- 参考1の「のばす和音」と「リード」（2026-12-20。人間「6と7が欲しいな」） ------------------------------------
+#   6 のばす和音: 分けた音を測ると、低め（根音 80〜170Hz）の和音で、左右がとても広い（左右の相関 −0.3・左右の差がまん中より大きい）。
+#     高い所はすぐ落ちる（1〜3kHz で −28dB・3〜6kHz で −42dB）＝こもらせたノコギリ波。音程が少しゆれる（15〜40 セント）。
+#     立ち上がり約 50ms・0.3 秒後に −3.5dB。0.75 拍（付点8分）の間かくで弾き直している。
+#   7 リード: 中央寄り（相関 0.6）。いちばん強いのは基音で、2倍音 −17dB・3倍音 −12dB・4倍音より上は −31dB 以下
+#     ＝三角波に近い、奇数の倍音が少しある丸い音（ビブラートなし）。音域 A2〜C#5 くらい。1秒に13くらい音が動く（速い分散和音・駆け上がり）。
+def dark_wide(m, sec=4.0):
+    """左右で別々にずらしたノコギリ波4本ずつ（左右で中身がちがう＝とても広い）。1.3kHz あたりでこもらせ、出だしだけ少し明るい"""
+    n = int(sec * SR); t = np.arange(n) / SR; f = hz(m); out = []
+    for side, dets in ((0, (-22, -9, 6, 17)), (1, (-15, -4, 11, 24))):
+        x = np.zeros(n)
+        for d in dets:
+            drift = 2 ** ((8 * np.sin(2 * np.pi * rng.uniform(0.15, 0.4) * t + rng.uniform(0, 6))) / 1200)
+            ph = 2 * np.pi * np.cumsum(f * 2 ** (d / 1200) * drift) / SR + rng.uniform(0, 6.28)
+            k = 1; v = np.zeros(n)
+            while k * f < 12000 and k < 50: v += np.sin(k * ph) / k; k += 1
+            x += v
+        out.append(x / len(dets))
+    y = np.stack(out, 1)
+    cut = min(2200 + 1.5 * f, 4000)
+    bright = filt(y, "lowpass", cut * 2.0, 2); dark = filt(y, "lowpass", cut, 2)
+    w = np.exp(-t / 0.12)[:, None]; y = bright * w * 0.6 + dark * (1 - w * 0.6)
+    M = (y[:, 0] + y[:, 1]) / 2; S_ = (y[:, 0] - y[:, 1]) / 2; S_ = S_ * 1.2; M = M * 0.9   # 参考に合わせて、左右の差をまん中より大きく
+    y = np.stack([M + S_, M - S_], 1)
+    y = filt(y, "highpass", 60) * (np.minimum(1, t / 0.04) * (0.72 + 0.28 * np.exp(-t / 0.35)))[:, None]
+    return y
+
+def tri_lead(m, sec=4.0):
+    """三角波に近い丸いリード: 基音・3倍音（−12dB）・2倍音（−17dB）・その上はごく少し。まん中に、ほんの少しだけ広げる"""
+    n = int(sec * SR); t = np.arange(n) / SR; f = hz(m); L = np.zeros(n); R = np.zeros(n)
+    amps = {1: 1.0, 2: 10 ** (-17 / 20), 3: 10 ** (-12 / 20), 4: 10 ** (-31 / 20), 5: 10 ** (-34 / 20), 6: 10 ** (-36 / 20), 7: 10 ** (-42 / 20)}
+    for det, pan in ((-4, 0.38), (4, 0.62)):
+        ph = 2 * np.pi * np.cumsum(f * 2 ** (det / 1200) * np.ones(n)) / SR + rng.uniform(0, 6.28)
+        v = sum(a * np.sin(h * ph) for h, a in amps.items() if f * h < 16000)
+        L += v * (1 - pan); R += v * pan
+    y = np.stack([L, R], 1)
+    env = np.minimum(1, t / 0.012) * (0.85 + 0.15 * np.exp(-t / 0.2))
+    return filt(y, "highpass", 120) * env[:, None]
 
 # ---- 効果音 -------------------------------------------------------------------------------------------
 def sweep_noise(sec, f_from, f_to, rise=True, q=0.6):
@@ -186,17 +227,22 @@ def run(cmd):
 
 if __name__ == "__main__":
     demo = "--demo-only" in sys.argv
+    ONLY = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
     kick_keys = list(range(24, 63, 2)); low_keys = list(range(24, 67, 3)); lead_keys = list(range(36, 100, 3))
     for name, prog, fn, keys, sus, sec, rel in (("hard-kick", 345, hard_kick, kick_keys, False, 0.8, 0.06),
                                                 ("punch-kick", 346, punch_kick, kick_keys, False, 0.42, 0.05),
                                                 ("tail-bass", 347, tail_bass, low_keys, True, 3.0, 0.12),
                                                 ("hard-lead", 348, hard_lead, lead_keys, True, 4.0, 0.35),
-                                                ("anthem-saw", 349, anthem_saw, lead_keys, True, 5.0, 0.7)):
+                                                ("anthem-saw", 349, anthem_saw, lead_keys, True, 5.0, 0.7),
+                                                ("dark-wide", 351, dark_wide, list(range(33, 85, 3)), True, 4.0, 0.3),
+                                                ("tri-lead", 352, tri_lead, list(range(43, 97, 3)), True, 4.0, 0.25)):
+        if ONLY and name not in ONLY: continue
         d, lines = build_keyed(name, fn, keys, sus, sec)
         if demo: continue
         sfz = os.path.join(d, name + ".sfz"); open(sfz, "w").write("\n".join(lines) + "\n")
         print(name, run(["node", "tools/soundfont/sfz-to-sf3.mjs", sfz, f"kfb-{name}", "--program", str(prog), "--seconds", f"{sec + 0.1:.2f}", "--rr", "1", "--q", "7",
                          "--release", str(rel), "--fade", "0.03" if sus else "0.02", "--stereo"] + (["--loop"] if sus else [])))
+    if ONLY and "hard-fx" not in ONLY: sys.exit(0)
     d = os.path.join(WORK, "hard-fx"); os.makedirs(d, exist_ok=True); lines = []
     keys = [k for _, _, k in FX]
     for i, (nm, fn, k) in enumerate(FX):
