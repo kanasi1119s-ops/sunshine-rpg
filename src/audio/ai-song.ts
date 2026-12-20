@@ -231,6 +231,12 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbSlipFx: 340,      // 2026-12-19 ゆにさん「へなちょこヒロイン」: C4 すべる「つるっ」・D4 クッションに落ちる「ぽすっ」・E4 星の「きらん」（tools/surge/slip_fx.py）
   kfbGlitterPluck: 341, // 2026-12-19 一から作ったキラキラしたプラック（ガラスのベル＋ぴんと鳴るのこぎり＋1オクターブ上の尾。tools/surge/glitter_set.py）
   kfbSodaFx: 344,      // 2026-12-20 える姉さんの2曲: C4 炭酸の泡「しゅわ」・D4 氷「からん」・E4 鉄板「じゅう」・F4 グラスを置く「ことん」（tools/surge/soda_fx.py）
+  kfbHardKick: 345,    // 2026-12-20 電子音楽系・ロックと電子の混ざり（tools/surge/hard_set.py）: 音程のあるキック（尾が長い）。鳴らす音の高さ＝尾の音程
+  kfbPunchKick: 346,   // 音程のあるキック（尾が短い・速い曲用）
+  kfbTailBass: 347,    // キックの尾と同じ音色の、のばせる低音（裏のベース）
+  kfbHardLead: 348,    // 厚いノコギリ波のリード（7本）
+  kfbAnthemSaw: 349,   // 広がる和音用のノコギリ波（9本）
+  kfbHardFx: 350,      // C4 雑音の上昇・D4 下降・E4 低い一撃・F4 逆回しシンバル・G4 駆け上がるスイープ・A4 止まる音・B4 細かく切れる音・C5 低い音が落ちる
   kfbBoltFx: 343,      // 2026-12-19 ウンファ「鉄の子守歌」: C4 銃のボルトを引いて戻す「ガチャ・カシャ」・D4 手紙を開く音・E4 遠くで金属が鳴る「キン」（tools/surge/bolt_fx.py）
   kfbGlitterChord: 342, // 2026-12-19 一から作ったキラキラした和音のスタブ（7本ずらしたのこぎり＋鳴らした瞬間のベル。tools/surge/glitter_set.py）
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,
