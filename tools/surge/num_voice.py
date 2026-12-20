@@ -12,7 +12,7 @@
 #     355 kfbNumVoiceA  「あー」の声（のばせる。ビブラート入り）
 #     356 kfbNumVoiceU  「うー」の声（やわらかいコーラス向け）
 #     デモ（--demo 出力.wav）: 数字の列（高さ・長さ・母音）を歌う
-# 使い方: python3 tools/surge/num_voice.py [--demo 出力.wav] [--no-sf3]
+# 使い方: python3 tools/surge/num_voice.py [--demo 出力.wav] [--speak 出力.wav（「ありがとうございました」）] [--no-sf3]
 import os, sys, subprocess, shutil
 import numpy as np, soundfile as sf
 from scipy.signal import lfilter, butter, sosfilt
@@ -124,6 +124,50 @@ def demo(path):
     wet = fftconvolve(y, ir * 0.12)[:len(y)]; y = y * 0.85 + wet * 0.15
     sf.write(path, np.stack([y, np.roll(y, 20)], 1) / np.abs(y).max() * 0.85, SR)
 
+# ---- しゃべる（2026-12-20 人間「ありがとうございましたと作ったので喋ってみて。」）--------------------------------
+#   子音も数字で作る: ら行＝舌で一瞬はじく（20ms ほど声が弱まり、山が少し動く）・が行＝口を閉じて声だけ低く鳴る（ボイスバー）→ 短い破裂（1.5〜3kHz）
+#   た行＝無音のあと破裂（3〜6kHz）と息・ざ行＝高い雑音（4〜8kHz）と弱い声・ま行＝鼻に抜ける声（山を下げて幅を広げる）・しゃ行＝2.5〜6kHz の息だけ
+#   「ました」の「し」は日本語では声を出さない（息だけ）。高さは 220Hz あたりから、「りが」で少し上がって、文の終わりに向かって下がる
+PH = {"r": ((350, 1700, 2500, 3600, 4600), (90, 140, 200, 250, 280)), "m": ((280, 1150, 2400, 3600, 4600), (120, 300, 300, 300, 300)),
+      "g": ((300, 1900, 2200, 3600, 4600), (90, 140, 200, 250, 280))}
+def speak(phones, f0_points, path=None):
+    """phones: [(音, 長さms)]。音は a i u e o / r g t z m sh / sil。f0_points: [(時刻秒, Hz)] を直線でつなぐ"""
+    n = int(sum(d for _, d in phones) / 1000 * SR) + int(0.3 * SR); av = np.zeros(n); Fs = np.zeros((n, 5)); Bs = np.zeros((n, 5)); noise = np.zeros(n)
+    pos = 0; last_v = "a"; nxt = lambda i: next((p for p, _ in phones[i + 1:] if p in VOW), "a")
+    for i, (p, d) in enumerate(phones):
+        L = int(d / 1000 * SR); seg = slice(pos, pos + L); tt = np.arange(L) / SR
+        if p in VOW: F, B = VOW[p]; av[seg] = 1.0; last_v = p
+        elif p in ("r",): F, B = PH["r"]; av[seg] = 0.45
+        elif p == "m": F, B = PH["m"]; av[seg] = 0.4
+        elif p == "g":
+            F, B = PH["g"]; c = int(L * 0.8); av[pos:pos + c] = 0.12                       # 閉じて声だけ低く
+            noise[pos + c:pos + L] += sosfilt(butter(2, [1500, 3200], "bandpass", fs=SR, output="sos"), rng.normal(0, 1, L - c)) * np.exp(-np.arange(L - c) / (0.004 * SR)) * 0.5
+        elif p == "t":
+            F, B = VOW[nxt(i)]; c = int(L * 0.65)
+            k = L - c; noise[pos + c:pos + L] += sosfilt(butter(2, [3000, 6500], "bandpass", fs=SR, output="sos"), rng.normal(0, 1, k)) * (np.exp(-np.arange(k) / (0.003 * SR)) * 0.5 + 0.08)
+        elif p == "z":
+            F, B = VOW[nxt(i)]; av[seg] = 0.25
+            noise[seg] += sosfilt(butter(2, [4000, 8500], "bandpass", fs=SR, output="sos"), rng.normal(0, 1, L)) * np.minimum(1, tt / 0.01) * 0.14
+        elif p == "sh":
+            F, B = VOW["i"]
+            noise[seg] += sosfilt(butter(2, [2500, 6500], "bandpass", fs=SR, output="sos"), rng.normal(0, 1, L)) * np.minimum(1, tt / 0.02) * np.minimum(1, (d / 1000 - tt) / 0.02) * 0.2
+        else: F, B = VOW[last_v]
+        Fs[seg] = F; Bs[seg] = B; pos += L
+    Fs[pos:] = Fs[pos - 1]; Bs[pos:] = Bs[pos - 1]
+    # なめらかに: 声の大きさは 12ms、山の動きは 35ms でならす
+    from scipy.ndimage import uniform_filter1d
+    av = uniform_filter1d(av, int(0.012 * SR)); Fs = uniform_filter1d(Fs, int(0.035 * SR), axis=0); Bs = uniform_filter1d(Bs, int(0.035 * SR), axis=0)
+    tp, hzp = zip(*f0_points); f0s = np.interp(np.arange(n) / SR, tp, hzp)
+    y = voice(f0s, lambda s_: (Fs[s_], Bs[s_]), breath=0.09, vib=False, scoop=False) * av
+    y = y / (np.abs(y).max() + 1e-12) + noise * 0.9
+    y = y / (np.abs(y).max() + 1e-12) * 0.85
+    if path: sf.write(path, np.stack([y, y], 1), SR)
+    return y
+
+ARIGATOU = [("sil", 120), ("a", 140), ("r", 28), ("i", 95), ("g", 55), ("a", 110), ("t", 85), ("o", 170), ("g", 55), ("o", 95), ("z", 75), ("a", 105),
+            ("i", 115), ("m", 70), ("a", 105), ("sh", 120), ("t", 70), ("a", 210), ("sil", 250)]
+ARIGATOU_F0 = [(0, 215), (0.12, 215), (0.27, 250), (0.38, 262), (0.5, 250), (0.75, 232), (1.0, 222), (1.3, 212), (1.5, 200), (1.75, 182), (1.95, 160), (2.2, 150)]
+
 def build_sf3():
     work = "/tmp/kfbm/numvoice"; os.makedirs(work, exist_ok=True)
     for name, prog, v in (("num-voice-a", 355, "a"), ("num-voice-u", 356, "u")):
@@ -141,5 +185,6 @@ def build_sf3():
     shutil.rmtree(work, ignore_errors=True)
 
 if __name__ == "__main__":
+    if "--speak" in sys.argv: speak(ARIGATOU, ARIGATOU_F0, sys.argv[sys.argv.index("--speak") + 1])
     if "--demo" in sys.argv: demo(sys.argv[sys.argv.index("--demo") + 1])
     if "--no-sf3" not in sys.argv: build_sf3()
