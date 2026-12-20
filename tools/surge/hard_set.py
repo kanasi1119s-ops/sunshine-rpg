@@ -17,6 +17,7 @@
 #                       G4 駆け上がるスイープ 1 秒・A4 止まる音（テープが止まる感じ）・B4 細かく切れる音・C5 低い音が落ちる 2 秒）
 #     351 kfbDarkWide   参考1の「のばす和音」に合わせた、左右にとても広い・こもったノコギリ波の和音
 #     352 kfbTriLead    参考1の「リード」に合わせた、三角波に近い丸いリード（全体の平均だけで作ったので、人間「全然違う」）
+#     358 kfbPulseGlide 353 を参考1のリードに近づけた版（やわらかい入り・音が重なってなめらかにつながる・下の層なし）
 #     357 kfbSawKeys    明るいノコギリ波の鍵盤の和音（弾いた瞬間が明るく、落ちついてのびる。kfbDarkWide より明るい）
 #     354 kfbSharpKick  音程のあるキックの鋭い版（音程が速く落ちる・出だしのカチッ・こもりをけずる）
 #     353 kfbPulsePluck 参考1のリードを1音ずつ調べ直した音: ほぼ矩形波＋急なローパス（出だしだけ明るい）＋出だしだけのオクターブ上。16分の跳ねる分散和音用（B4〜C#7）
@@ -228,6 +229,28 @@ def pulse_pluck(m, sec=2.5):
     env = np.minimum(1, t / 0.002) * (0.35 + 0.65 * np.exp(-t / 0.07)) * np.exp(-t / 0.3)   # 2026-12-20 人間「これハギレよく」→ 立ち上がり 15→2ms・出だしのあとすぐ少し下がる（はじめは 200ms で −4.5dB）
     return filt(np.stack([L, R], 1), "highpass", 150) * env[:, None]
 
+def pulse_glide(m, sec=3.0):
+    """2026-12-20 人間「リードこれはこれで良いけど。違うんだよなー。とりあえず残して。でさらにこれを改良」→ 358 kfbPulseGlide（353 は残す）。
+    参考1のリードと 353 を同じ高さ・同じ速さで並べて見くらべたら、ちがいは:
+      ・参考は、1音1音が次の音と重なってなめらかにつながる（音が長く残り、線が切れない）。353 は1音ずつ切れて「ポツポツ」
+      ・参考は、出だしに「カチッ」がない（立ち上がり 約35ms のやわらかい入り）。353 はハンマーと急な立ち上がりで、出だしが毎回はじける
+      ・参考は、基音より下に音がない。353 は 1オクターブ下の重さの層がある
+    → 音の形（倍音の並び＝ほぼ矩形波を急なローパス・出だしだけ少し明るい）は 353 と同じにして、立ち上がりをやわらかく（25ms）、
+      大きさはほとんど減らさず、離したあと 0.45 秒残す（となりの音と重なる）。きらめきは うすく長く残す。下の層とハンマーはなし"""
+    n = int(sec * SR); t = np.arange(n) / SR; f = hz(m); d = 0.485
+    floor = 0.25 * np.exp(-t / 0.06); cut = f * (2.6 + 1.4 * np.exp(-t / 0.08))
+    L = np.zeros(n); R = np.zeros(n)
+    for det, pan in ((-6, 0.2), (6, 0.8)):
+        ph = 2 * np.pi * f * 2 ** (det / 1200) * t + rng.uniform(0, 6.28); k = 1
+        while k * f < 16000 and k < 60:
+            g = np.maximum(1 / np.sqrt(1 + (k * f / cut) ** 12), floor)
+            v = abs(np.sin(np.pi * k * d)) / k * g * np.sin(k * ph); L += v * (1 - pan); R += v * pan; k += 1
+        o = 10 ** (-14 / 20) * np.sin(2 * ph) * np.exp(-t / 0.08); L += o * (1 - pan); R += o * pan
+        for mul, lvl, dc, pn in ((4, -22, 0.6, 0.15 if pan < 0.5 else 0.85), (6, -28, 0.45, 0.85 if pan < 0.5 else 0.15)):
+            gl = 10 ** (lvl / 20) * np.sin(mul * ph + rng.uniform(0, 6.28)) * np.exp(-t / dc) * (mul * f < 15000); L += gl * (1 - pn); R += gl * pn
+    env = np.minimum(1, t / 0.025) ** 1.5 * np.exp(-t / 1.6)
+    return filt(np.stack([L, R], 1), "highpass", 180) * env[:, None]
+
 # ---- 効果音 -------------------------------------------------------------------------------------------
 def sweep_noise(sec, f_from, f_to, rise=True, q=0.6):
     n = int(sec * SR); t = np.arange(n) / SR; x = rng.normal(0, 1, (n, 2)); y = np.zeros((n, 2)); hop = 512
@@ -327,7 +350,8 @@ if __name__ == "__main__":
                                                 ("dark-wide", 351, dark_wide, list(range(33, 85, 3)), True, 4.0, 0.3),
                                                 ("tri-lead", 352, tri_lead, list(range(43, 97, 3)), True, 4.0, 0.25),
                                                 ("pulse-pluck", 353, pulse_pluck, list(range(55, 106, 3)), False, 2.5, 0.035),
-                                                ("saw-keys", 357, saw_keys, list(range(36, 97, 3)), True, 3.0, 0.25)):
+                                                ("saw-keys", 357, saw_keys, list(range(36, 97, 3)), True, 3.0, 0.25),
+                                                ("pulse-glide", 358, pulse_glide, list(range(55, 106, 3)), True, 3.0, 0.45)):
         if ONLY and name not in ONLY: continue
         d, lines = build_keyed(name, fn, keys, sus, sec)
         if demo: continue
