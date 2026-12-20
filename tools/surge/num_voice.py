@@ -137,13 +137,13 @@ def speak(phones, f0_points, path=None):
     for i, (p, d) in enumerate(phones):
         L = int(d / 1000 * SR); seg = slice(pos, pos + L); tt = np.arange(L) / SR
         if p in VOW: F, B = VOW[p]; av[seg] = 1.0; last_v = p
-        elif p in ("r",): F, B = PH["r"]; av[seg] = 0.45
-        elif p == "m": F, B = PH["m"]; av[seg] = 0.4
+        elif p in ("r",): F, B = PH["r"]; av[seg] = 0.7
+        elif p == "m": F, B = PH["m"]; av[seg] = 0.55
         elif p == "g":
-            F, B = PH["g"]; c = int(L * 0.8); av[pos:pos + c] = 0.12                       # 閉じて声だけ低く
+            F, B = PH["g"]; c = int(L * 0.6); av[pos:pos + c] = 0.3                       # 閉じて声だけ低く
             noise[pos + c:pos + L] += sosfilt(butter(2, [1500, 3200], "bandpass", fs=SR, output="sos"), rng.normal(0, 1, L - c)) * np.exp(-np.arange(L - c) / (0.004 * SR)) * 0.5
         elif p == "t":
-            F, B = VOW[nxt(i)]; c = int(L * 0.65)
+            F, B = VOW[nxt(i)]; c = int(L * 0.45)
             k = L - c; noise[pos + c:pos + L] += sosfilt(butter(2, [3000, 6500], "bandpass", fs=SR, output="sos"), rng.normal(0, 1, k)) * (np.exp(-np.arange(k) / (0.003 * SR)) * 0.5 + 0.08)
         elif p == "z":
             F, B = VOW[nxt(i)]; av[seg] = 0.25
@@ -154,18 +154,23 @@ def speak(phones, f0_points, path=None):
         else: F, B = VOW[last_v]
         Fs[seg] = F; Bs[seg] = B; pos += L
     Fs[pos:] = Fs[pos - 1]; Bs[pos:] = Bs[pos - 1]
+    from scipy.ndimage import uniform_filter1d as _uf
+    ne = np.maximum(_uf(np.abs(noise), int(0.015 * SR)), 0); noise = noise * np.sqrt(np.clip(ne / (np.maximum(_uf(ne, int(0.03 * SR)), 0) + 1e-9), 0, 1))   # 雑音の出入りをなめらかに
     # なめらかに: 声の大きさは 12ms、山の動きは 35ms でならす
     from scipy.ndimage import uniform_filter1d
-    av = uniform_filter1d(av, int(0.012 * SR)); Fs = uniform_filter1d(Fs, int(0.035 * SR), axis=0); Bs = uniform_filter1d(Bs, int(0.035 * SR), axis=0)
-    tp, hzp = zip(*f0_points); f0s = np.interp(np.arange(n) / SR, tp, hzp)
+    # 2026-12-20 人間「もっと滑らかに喋って」→ 声の大きさ 12→22ms・山の動き 35→75ms でならし（となりの音へ早めにうつる＝つながる）、
+    #   閉じる時間を短く（が 80→60%・た 65→45%）、ら・ま・がの声を強く、高さの線をなめらかに（0.15 秒でならす）、雑音の出入りもなめらかに
+    av = uniform_filter1d(uniform_filter1d(av, int(0.022 * SR)), int(0.022 * SR)); Fs = uniform_filter1d(uniform_filter1d(Fs, int(0.075 * SR), axis=0), int(0.04 * SR), axis=0)
+    Bs = uniform_filter1d(Bs, int(0.075 * SR), axis=0)
+    tp, hzp = zip(*f0_points); f0s = uniform_filter1d(np.interp(np.arange(n) / SR, tp, hzp), int(0.15 * SR))
     y = voice(f0s, lambda s_: (Fs[s_], Bs[s_]), breath=0.09, vib=False, scoop=False) * av
     y = y / (np.abs(y).max() + 1e-12) + noise * 0.9
     y = y / (np.abs(y).max() + 1e-12) * 0.85
     if path: sf.write(path, np.stack([y, y], 1), SR)
     return y
 
-ARIGATOU = [("sil", 120), ("a", 140), ("r", 28), ("i", 95), ("g", 55), ("a", 110), ("t", 85), ("o", 170), ("g", 55), ("o", 95), ("z", 75), ("a", 105),
-            ("i", 115), ("m", 70), ("a", 105), ("sh", 120), ("t", 70), ("a", 210), ("sil", 250)]
+ARIGATOU = [("sil", 120), ("a", 135), ("r", 30), ("i", 95), ("g", 45), ("a", 115), ("t", 60), ("o", 175), ("g", 45), ("o", 100), ("z", 65), ("a", 110),
+            ("i", 115), ("m", 65), ("a", 110), ("sh", 105), ("t", 55), ("a", 230), ("sil", 250)]
 ARIGATOU_F0 = [(0, 215), (0.12, 215), (0.27, 250), (0.38, 262), (0.5, 250), (0.75, 232), (1.0, 222), (1.3, 212), (1.5, 200), (1.75, 182), (1.95, 160), (2.2, 150)]
 
 def build_sf3():
