@@ -310,14 +310,13 @@ for i in range(4):
 add("fx", [(B0["サビ2"] * 4 - 4, 4, 67)], vel=74)
 # サビ2: 長調のサビ。きらめくフック（長調）を歌のすき間に
 chorus_bed("サビ2"); crash(B0["サビ2"] + 4); crash(B0["サビ2"] + 8)
-lead_line(HCM[0], (B0["サビ2"] + 2) * 4, "sparkle", 68); lead_line(HCM[2], (B0["サビ2"] + 6) * 4, "sparkle", 70)
+# （2026-12-20 人間「3分19秒あたりからのシンセ…曲に合ってない旋律」→ サビ2・ラスサビのきらめくフックをはずした。短調のフックの音を長調に置きかえただけで、Bm7 の上で C が鳴るなど和音とぶつかっていた）
 fill(B0["サビ2"] + 11, 4)
 # 止まる: 全員止まる。ウインカーだけ（別のステム）と、クラッシュの余韻
 crash(B0["止まる"]); keys_pad(B0["止まる"], vel=48, mark="")
 # ラスサビ: いちばん強い。12小節は音程のあるキックで押し、そのあと「エンジンを止めて」で楽器が順に止まる
 chorus_bed("ラスサビ", bars=12, heavy=True); crash(B0["ラスサビ"] + 4); crash(B0["ラスサビ"] + 8)
 b = B0["ラスサビ"]
-lead_line(HCM[0], (b + 2) * 4, "sparkle", 72); lead_line(HCM[2], (b + 6) * 4, "sparkle", 74)
 for i in range(12, 20):
     bb = b + i; keys_pad(bb, vel=70 - (i - 12) * 2, mark="<" if i in (12, 15, 18) else "")
     rh16(bb, dens=max(0.3, 0.7 - (i - 12) * 0.05), lo=70, hi=93, vel=-10 - (i - 12) * 2, rng=R, role="syn_bg" if i < 18 else "syn", two=0.12)
