@@ -4,11 +4,14 @@
   1. Demucs で6つに分ける: ドラム・ベース・歌・ギター・ピアノ（鍵盤やのばす和音のシンセもここに入りやすい）・その他
   2. ドラムを、高さと「打つ／のびる」でさらに4つ: キック・スネアやクラップ・ハットやシンバル・タムやシンバルの鳴り
 参考にした曲は、音の作りを調べるためだけに使う（メロディ・コード進行は写さない）。分けた音は外に出さない。
-使い方: TORCH_HOME=/tmp/torchhome python3 -I tools/audio-check/separate_ai.py 曲.wav 出力フォルダ"""
+  3. 分けた音ごとに tools/audio-check/sound_recipe.py で、1音ずつの高さ・包絡・倍音（出だしとあと）・広がり・動き方・リズムの型・空間を測り、
+     「分析.txt」（ことば）と「分析_<音>.json」（数字）に書く（人間「数字、文字列の構築まで詳しく分析できるようにして」）
+使い方: TORCH_HOME=/tmp/torchhome python3 -I tools/audio-check/separate_ai.py 曲.wav 出力フォルダ [--bpm 132]（テンポを書かないと、曲から見立てる）"""
 import sys, os, torch, numpy as np, soundfile as sf, librosa
 from demucs.pretrained import get_model
 from demucs.apply import apply_model
 src, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
+BPM = float(sys.argv[sys.argv.index("--bpm") + 1]) if "--bpm" in sys.argv else None
 m = get_model("htdemucs_6s"); m.eval(); torch.set_num_threads(2)
 x, sr = sf.read(src, dtype="float32", always_2d=True)
 if x.shape[1] == 1: x = np.repeat(x, 2, 1)
@@ -31,3 +34,15 @@ for k, p in pw.items():
     mk = p / t; sf.write(f"{out}/{k}.wav", np.stack([librosa.istft(mk * XL, hop_length=1024, length=n), librosa.istft(mk * XR, hop_length=1024, length=n)], 1), sr)
 for f in sorted(os.listdir(out)):
     y, _ = sf.read(os.path.join(out, f)); print(f"  {f:28s} {20 * np.log10(np.sqrt(np.mean(y ** 2)) + 1e-9):6.1f}dB")
+
+import subprocess
+if BPM is None:
+    mono, _ = librosa.load(src, sr=22050); BPM = float(np.atleast_1d(librosa.beat.beat_track(y=mono, sr=22050)[0])[0])
+rec = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sound_recipe.py"); txt = [f"テンポ {BPM:.1f}\n"]
+for f in sorted(os.listdir(out)):
+    if not f.endswith(".wav") or f == "ドラム.wav": continue
+    y, _ = sf.read(os.path.join(out, f))
+    if 20 * np.log10(np.sqrt(np.mean(y ** 2)) + 1e-9) < -55: txt.append(f"== {f[:-4]}: ほとんど鳴っていない\n"); continue
+    o = subprocess.run([sys.executable, "-I", rec, os.path.join(out, f), "--bpm", str(BPM), "--json", os.path.join(out, f"分析_{f[:-4]}.json")], capture_output=True, text=True)
+    txt.append(f"== {f[:-4]}\n{o.stdout.strip()}\n")
+open(os.path.join(out, "分析.txt"), "w").write("\n".join(txt)); print("分析:", os.path.join(out, "分析.txt"))

@@ -16,7 +16,8 @@
 #     350 kfbHardFx     場面転換の効果音（C4 雑音の上昇 7 秒・D4 雑音の下降 2 秒・E4 低い一撃・F4 逆回しのシンバル 2 秒・
 #                       G4 駆け上がるスイープ 1 秒・A4 止まる音（テープが止まる感じ）・B4 細かく切れる音・C5 低い音が落ちる 2 秒）
 #     351 kfbDarkWide   参考1の「のばす和音」に合わせた、左右にとても広い・こもったノコギリ波の和音
-#     352 kfbTriLead    参考1の「リード」に合わせた、三角波に近い丸いリード（速い分散和音・駆け上がり向き）
+#     352 kfbTriLead    参考1の「リード」に合わせた、三角波に近い丸いリード（全体の平均だけで作ったので、人間「全然違う」）
+#     353 kfbPulsePluck 参考1のリードを1音ずつ調べ直した音: ほぼ矩形波＋急なローパス（出だしだけ明るい）＋出だしだけのオクターブ上。16分の跳ねる分散和音用（B4〜C#7）
 # 使い方: python3 tools/surge/hard_set.py [--demo-only] [--only dark-wide,tri-lead]
 import os, sys, subprocess, shutil
 import numpy as np, soundfile as sf
@@ -141,6 +142,27 @@ def tri_lead(m, sec=4.0):
     env = np.minimum(1, t / 0.012) * (0.85 + 0.15 * np.exp(-t / 0.2))
     return filt(y, "highpass", 120) * env[:, None]
 
+def pulse_pluck(m, sec=2.5):
+    """2026-12-20 参考1のリードを1音ずつ調べ直した音（人間「リードの音が全然違う」。tools/audio-check/sound_recipe.py で測った）:
+    16分で鳴る、大きく跳ねる分散和音（4〜5度・6度〜オクターブの跳躍が多い）。音域 B4〜C#7 くらい（高い）。
+    倍音（出だし）: 2倍音 −15・3倍音 −11・4〜6倍音 −28〜−32・7倍音 −41dB。あと（120〜200ms）: 2倍音が −33 まで消え、3倍音 −15・4倍音より上 −49 以下。
+    ＝ ほぼ矩形波（幅 48.5%。偶数の倍音が少しだけ）を、とても急な（36dB/oct）ローパスに通し（出だし 約4倍音 → あと 約2.6倍音で切る）、
+       出だしだけ 1 オクターブ上のサインが一瞬（約50ms）重なる（2倍音が出だしだけ強いのはこのため）。出だしの一瞬は、上の倍音もうすく残る。
+    大きさはゆっくり減る（200ms で −4.5dB）。立ち上がり約15ms。左右の相関 0.6（少し広い）"""
+    n = int(sec * SR); t = np.arange(n) / SR; f = hz(m); d = 0.485
+    floor = 0.35 * np.exp(-t / 0.05)                                       # 出だしの一瞬だけ、フィルターを通らない明るさが残る（6〜12倍音 −32〜−45dB）
+    cut = f * (2.6 + 1.4 * np.exp(-t / 0.06))
+    L = np.zeros(n); R = np.zeros(n)
+    for det, pan in ((-6, 0.2), (6, 0.8)):
+        ph = 2 * np.pi * f * 2 ** (det / 1200) * t + rng.uniform(0, 6.28); k = 1
+        while k * f < 16000 and k < 60:
+            g = np.maximum(1 / np.sqrt(1 + (k * f / cut) ** 12), floor)     # 36dB/oct の急なローパスの形
+            v = abs(np.sin(np.pi * k * d)) / k * g * np.sin(k * ph); L += v * (1 - pan); R += v * pan; k += 1
+        o = 10 ** (-12 / 20) * np.sin(2 * ph) * np.exp(-t / 0.05)           # 出だしだけのオクターブ上
+        L += o * (1 - pan); R += o * pan
+    env = np.minimum(1, t / 0.015) * np.exp(-t / 0.4)
+    return filt(np.stack([L, R], 1), "highpass", 150) * env[:, None]
+
 # ---- 効果音 -------------------------------------------------------------------------------------------
 def sweep_noise(sec, f_from, f_to, rise=True, q=0.6):
     n = int(sec * SR); t = np.arange(n) / SR; x = rng.normal(0, 1, (n, 2)); y = np.zeros((n, 2)); hop = 512
@@ -237,7 +259,8 @@ if __name__ == "__main__":
                                                 ("hard-lead", 348, hard_lead, lead_keys, True, 4.0, 0.35),
                                                 ("anthem-saw", 349, anthem_saw, lead_keys, True, 5.0, 0.7),
                                                 ("dark-wide", 351, dark_wide, list(range(33, 85, 3)), True, 4.0, 0.3),
-                                                ("tri-lead", 352, tri_lead, list(range(43, 97, 3)), True, 4.0, 0.25)):
+                                                ("tri-lead", 352, tri_lead, list(range(43, 97, 3)), True, 4.0, 0.25),
+                                                ("pulse-pluck", 353, pulse_pluck, list(range(55, 106, 3)), False, 2.5, 0.12)):
         if ONLY and name not in ONLY: continue
         d, lines = build_keyed(name, fn, keys, sus, sec)
         if demo: continue
