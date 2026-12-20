@@ -30,7 +30,7 @@ ap.add_argument("json"); ap.add_argument("mp3"); ap.add_argument("girl"); ap.add
 ap.add_argument("--start", default="0"); ap.add_argument("--dur", type=float, default=30.0)
 ap.add_argument("--scale", type=float, default=0.86); ap.add_argument("--hook", default=""); ap.add_argument("--hook-en", default=""); ap.add_argument("--hook-dur", type=float, default=1.8)
 ap.add_argument("--title", default="最初で最後"); ap.add_argument("--en", default="First and Last"); ap.add_argument("--credit", default="ARK_songs")
-ap.add_argument("--key", default="B♭ MINOR"); ap.add_argument("--inst", default="PIANO")
+ap.add_argument("--key", default="B♭ MINOR"); ap.add_argument("--inst", default="PIANO"); ap.add_argument("--legend", default="PIANO")          # 凡例の2つめ（ピアノ以外の曲は SYNTH など）
 a = ap.parse_args()
 W, H, FPS = 1080, 1920, 30
 N = int(a.dur * FPS)
@@ -104,7 +104,7 @@ d.rectangle(TOP, fill=(30, 34, 42))
 if a.title: d.text((36, 262), a.title, font=F(JP, 62), fill=INK); d.text((38, 348), a.en.upper(), font=F(INTERB, 28), fill=BLUE)
 else: d.text((36, 276), a.en, font=F(INTERB, 58 if len(a.en) <= 20 else 46), fill=INK)                              # 2026-12-18 人間「和名外して英名にしようか」: 曲名は英語だけ
 d.text((38, 386), f"{a.inst} · {BPM} BPM · {a.key}", font=F(SANSB, 16), fill=SUB)
-for k, (nm, c) in enumerate((("LEAD", BLUE), ("PIANO", TEAL))):
+for k, (nm, c) in enumerate((("LEAD", BLUE), (a.legend, TEAL))):
     d.rectangle((W - 220 + k * 106, 392, W - 204 + k * 106, 408), fill=c); d.text((W - 198 + k * 106, 390), nm, font=F(MONOB, 17), fill=INK)
 d.text((W - 36, 266), "CHORD", font=F(MONO, 15), fill=SUB, anchor="ra")
 d.rounded_rectangle(WIN, 4, fill=(16, 18, 22), outline=INK, width=3); label(d, (WIN[0], WIN[1] - 26), "WINDOW / CAM 01")
