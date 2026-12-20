@@ -27,3 +27,11 @@
 
 ギター・ドラム（electro）・ほかのシンセ（kfbHoover・kfbHardcoreLead・kfb808Slide など）は、今ある音源を曲に合わせて選ぶ。
 ここで決めた音を全曲に入れる決まりではない（使える素材）。
+
+## 2026-12-20 追加
+- 351 kfbDarkWide・352 kfbTriLead: 参考1を Demucs で分けて測った「のばす和音」「リード」（全体の平均で作った。リードは人間「全然違う」）
+- 353 kfbPulsePluck: リードを1音ずつ測り直した音（ほぼ矩形波＋とても急なローパス＋出だしだけのオクターブ上・歯切れよく・きらめき）
+- 354 kfbSharpKick: 鋭いキック。357 kfbSawKeys: 明るいノコギリ波の鍵盤の和音
+- 355 kfbNumVoiceA・356 kfbNumVoiceU: 数字だけで作った人間っぽい声（tools/surge/num_voice.py）
+- 512鍵のピアノで声を作る道具: tools/singer/piano_voice.py（声の録音 → 1秒に20回、強い高さを512鍵のいちばん近い鍵で弾く。--json で弾いた鍵の列を書き出せる）
+- 分ける道具: tools/audio-check/separate_ai.py（Demucs）・調べる道具: tools/audio-check/sound_recipe.py
