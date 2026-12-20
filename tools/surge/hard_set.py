@@ -199,6 +199,10 @@ def pulse_pluck(m, sec=2.5):
             v = abs(np.sin(np.pi * k * d)) / k * g * np.sin(k * ph); L += v * (1 - pan); R += v * pan; k += 1
         o = 10 ** (-12 / 20) * np.sin(2 * ph) * np.exp(-t / 0.05)           # 出だしだけのオクターブ上
         L += o * (1 - pan); R += o * pan
+        # 2026-12-20 人間「リード少しきらめく感じを入れて」→ 2オクターブ上と、2オクターブ＋5度上のサインが、少しずらして左右に広がり、0.25 秒で消える
+        for mul, lvl, dc, pn in ((4, -21, 0.25, 0.15 if pan < 0.5 else 0.85), (6, -27, 0.18, 0.85 if pan < 0.5 else 0.15)):
+            gl = 10 ** (lvl / 20) * np.sin(mul * ph * 2 ** (det * 0.8 / 1200) + rng.uniform(0, 6.28)) * np.exp(-t / dc) * (mul * f < 15000)
+            L += gl * (1 - pn); R += gl * pn
     env = np.minimum(1, t / 0.002) * (0.35 + 0.65 * np.exp(-t / 0.07)) * np.exp(-t / 0.3)   # 2026-12-20 人間「これハギレよく」→ 立ち上がり 15→2ms・出だしのあとすぐ少し下がる（はじめは 200ms で −4.5dB）
     return filt(np.stack([L, R], 1), "highpass", 150) * env[:, None]
 
