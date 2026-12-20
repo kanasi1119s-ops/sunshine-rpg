@@ -203,6 +203,19 @@ def pulse_pluck(m, sec=2.5):
         for mul, lvl, dc, pn in ((4, -21, 0.25, 0.15 if pan < 0.5 else 0.85), (6, -27, 0.18, 0.85 if pan < 0.5 else 0.15)):
             gl = 10 ** (lvl / 20) * np.sin(mul * ph * 2 ** (det * 0.8 / 1200) + rng.uniform(0, 6.28)) * np.exp(-t / dc) * (mul * f < 15000)
             L += gl * (1 - pn); R += gl * pn
+    # 2026-12-20 人間「リードに少しキーボードっぽさを足して。ピアノを指で強くひいた時の音みたいな感じで」→ 強く弾いたピアノの層を重ねる:
+    #   弦の硬さで上の倍音が少し高くずれる（B=0.0004）・強く弾いたので上の倍音まで明るい・高い倍音ほど早く消える・3本の弦のうなり・ハンマーの「コン」
+    B = 0.0004 * (f / 523.0) ** 0.5; pn = np.zeros(n)
+    for h in range(1, 25):
+        fh = h * f * np.sqrt(1 + B * h * h)
+        if fh > 15000: break
+        amp = h ** -0.9 * np.exp(-h / 12); dec = 1 / (0.9 + 0.03 * fh ** 0.85)
+        for c in (-0.9, 0.0, 0.9):
+            pn += amp / 3 * np.sin(2 * np.pi * fh * 2 ** (c / 1200) * t + rng.uniform(0, 6.28)) * (0.65 * np.exp(-t / (dec * 0.12)) + 0.35 * np.exp(-t / dec))
+    ham = filt(rng.normal(0, 1, n), "bandpass", [700, 5000]) * np.exp(-t / 0.003) * 0.35
+    pn = (pn / (np.abs(pn).max() + 1e-12) + ham) * np.minimum(1, t / 0.001)
+    k_ = 10 ** (-7 / 20) * (np.abs(np.stack([L, R], 1)).max() + 1e-12)     # 元の音より 7dB 小さく
+    L += pn * k_ * 0.55; R += pn * k_ * 0.45
     env = np.minimum(1, t / 0.002) * (0.35 + 0.65 * np.exp(-t / 0.07)) * np.exp(-t / 0.3)   # 2026-12-20 人間「これハギレよく」→ 立ち上がり 15→2ms・出だしのあとすぐ少し下がる（はじめは 200ms で −4.5dB）
     return filt(np.stack([L, R], 1), "highpass", 150) * env[:, None]
 
