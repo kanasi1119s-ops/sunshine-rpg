@@ -27,7 +27,7 @@ VOCAL = _os.environ.get("VB_VOCAL") == "1"
 BPM = 124
 
 S = Song("99", "u17-39-eru-rainboots", "レインブーツ・ジャンプ（仮）", "Rain Boots Jump", BPM, 4, "D", "major", "アコギと、オクターブで跳ぶシンセ（124・ニ長調・3・3・2）")
-NT.setup(S); S.flags += " --piano salamander"
+NT.setup(S); S.flags += " --piano salamander --glue light"            # まとめのコンプ（この曲だけ。ためしで点数 7.43→7.81）
 KA = Key("D", "major"); KEYPCS = [2, 4, 6, 7, 9, 11, 1]
 P_C = ["Gmaj9", "A6", "F#m7", "Bm9", "Em9", "A7sus4", "Dmaj9", "Bbmaj7"]
 CHS = [("前奏", "intro", ["Dmaj9", "Bm9", "Gmaj9", "A6"]),
