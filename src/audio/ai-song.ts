@@ -245,6 +245,7 @@ export const SYNTH_PATCHES: Record<string, number> = {
   kfbNumVoiceU: 356,   // 同じ作りの「うー」
   kfbSawKeys: 357,     // 明るいノコギリ波の鍵盤の和音（弾いた瞬間が明るく、落ちついてのびる。人間「ソウがもっと明るくてキーボードに近い感じの和音」）
   kfbPulseGlide: 358,  // 353 を参考1のリードに近づけた版（やわらかい入り・音が重なってなめらかにつながる・下の層なし。353 は残す）
+  martinGuitar: 359,  // 録音のアコギ（2026-12-21・Martin HD-28 のスチール弦を1音ずつ。Jeff Learman・CC0）。楽器は lead か guitar（amp なし）で、弦ごとに鳴らす
   kfbBoltFx: 343,      // 2026-12-19 ウンファ「鉄の子守歌」: C4 銃のボルトを引いて戻す「ガチャ・カシャ」・D4 手紙を開く音・E4 遠くで金属が鳴る「キン」（tools/surge/bolt_fx.py）
   kfbGlitterChord: 342, // 2026-12-19 一から作ったキラキラした和音のスタブ（7本ずらしたのこぎり＋鳴らした瞬間のベル。tools/surge/glitter_set.py）
   ocarina: 217, harmonica: 218, tubeGlock: 219, wineGlass: 220, balafon: 221, strumstick: 222, toysFx: 223,

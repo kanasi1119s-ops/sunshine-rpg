@@ -157,8 +157,13 @@ SPARK = NEW("しぶき（きらきら）", "kfbKawaiiSparkle", -8, 0.0, [{"type"
 BASS = NT.bass(S)
 SOFT = [{"type": "eq", "low": 0, "mid": 0, "high": -2.5}]                      # アコギはやわらかく（banned-sounds.md 20・光の川と同じ）
 AG = lambda v, pn: {"volume": v, "pan": pn, "amp": "crystal", "chorus": 0, "humanPitch": 0, "sustain": 1.4, "bright": -0.4, "reverb": 0.16, "fx": SOFT}
-GAL = [S.track(f"アコギL{i + 1}弦め", "guitar", **AG(0.09, -0.38)) for i in range(6)]
-GAR = [S.track(f"アコギR{i + 1}弦め", "guitar", **AG(0.08, 0.38)) for i in range(6)]
+# 2026-12-21 人間「アコギの音録音音源探そうか」→「良い」→「でアコギの音変えよう」: 録音のアコギ（Martin HD-28・Jeff Learman・CC0。patch martinGuitar）に変えた。
+#   録音は低い所がふくらむ（250Hz より下が全体の 7 割）ので、120Hz から下を切り、低い所を -5dB・3kHz を +2dB・高い所を +4dB（ためしで測って決めた）
+MARTIN_FX = [{"type": "filter", "kind": "highpass", "freq": 120, "q": 0.7}, {"type": "eq", "low": -5, "mid": 2, "midHz": 3000, "high": 4}]
+AGM = lambda v, pn: {"volume": v, "pan": pn, "patch": "martinGuitar", "reverb": 0.16, "fx": MARTIN_FX}
+ACOUSTIC = _os.environ.get("ACOUSTIC", "martin")                      # old ＝いままでのやわらかいアコギ（crystal）
+GAL = [S.track(f"アコギL{i + 1}弦め", *(("lead",) if ACOUSTIC == "martin" else ("guitar",)), **(AGM(0.12, -0.38) if ACOUSTIC == "martin" else AG(0.09, -0.38))) for i in range(6)]
+GAR = [S.track(f"アコギR{i + 1}弦め", *(("lead",) if ACOUSTIC == "martin" else ("guitar",)), **(AGM(0.11, 0.38) if ACOUSTIC == "martin" else AG(0.08, 0.38))) for i in range(6)]
 SL, SR = G2.Strummer(GAL, S, 3901), G2.Strummer(GAR, S, 3902)
 S1 = Song1()
 def bass_pc(ch): return PCX[ch.split("/")[1]] if "/" in ch else PCX[root(ch)]
