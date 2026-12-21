@@ -249,6 +249,7 @@ for b in range(S.nb):
         lead(b, (i if i < 8 else i - 8) if not heavy else (0, 1, 2, 3, 6, 7)[i], 72 + (4 if heavy else 0))
         chop(b, i, 66 + (4 if heavy else 0))
         if i >= 8 or heavy: bell(b, i, 54)
+        if not heavy and i >= 4: bl(b, BBD[i % 4])                     # ドロップ1は後半から指弾きのベースが入って、ふくらんでいく（2026-12-21 1回めはドロップ1が A より 4.5dB 小さかった）
         if i in (0, 8) or (heavy and i == 0): CRASH(b)
         if last and not heavy: put_bar(D, b, FILLS[0])
         if last and heavy: put_bar(D, b, dict(k="X...............", s=NO, h=NO, t=NO, c="c..............."))
@@ -267,7 +268,7 @@ for b in range(S.nb):
     elif n == "静か":                                                  # 静か: 音量ではなく楽器の数で静かに。歌とピアノ → パッド → ベース → ハットとギター → スネアで橋（D6）
         piano(b, ((0, 16),) if i % 2 == 0 else ((0, 8), (8, 8)), 56 + (i // 4) * 2)
         if i >= 4: chord(PAD, b, "o---------------", 62)
-        if i >= 8: bl(b, "X---------------" if i < 12 else "X-------x-------")
+        if i >= 8: bl(b, "x---------------" if i < 12 else "X-------x-------")     # ベースはそっと入る（1回めは 50小節めで急に 10dB 大きくなった）
         if i >= 8: bell(b, i, 48 + (i - 8) * 2)
         if i >= 12: put_bar(D, b, dict(k="X.......x.......", s="............o...", h="x...x...x...x...", t=NO, c=NO)); arp(b, i)
         if i == 14: sub(b, "x---------------")
@@ -290,8 +291,8 @@ for b in range(S.nb):
             piano(b, ((0, 8), (8, 8)) if i < 6 else ((0, 16),), 58 - max(0, i - 4) * 2)
             if i < 4: put_bar(D, b, dict(k=KBV[i % 4], s="............o...", h=NO, t=NO, c=RB[0]))
             elif i < 7: put_bar(D, b, dict(k="X...............", s=NO, h="x...x...x...x...", t=NO, c=NO))
-            if i < 6: arp(b, i)
-            if i < 8: bl(b, BBV[i % 4] if i < 4 else "X---------------")
+            if i < 6 or i == 8: arp(b, i)
+            if i < 9: bl(b, BBV[i % 4] if i < 4 else "X---------------" if i < 8 else "x---------------")   # 最後の1打の前の小節も、ベースと分散和音を小さく残す（1回めは 81小節めで急に 6dB 小さくなった）
             if i >= 6: chord(PAD, b, "o---------------", 62)
             if i in (2, 6): bell(b, i, 48)
         else:
