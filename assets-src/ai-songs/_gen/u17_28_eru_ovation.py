@@ -13,7 +13,7 @@
 #   サビ → 立ち上げ → サビ → 新しい場面（ありがとう）→ サビ（4小節のばす長い句）→ にせの立ち上げ → B（静か）→ ラスサビ
 # 旋律の芯（くじ）: 裏・裏・表の3音を同じ高さで（だ…れ・も）。崩し: 句の長さを 3・3・2 にする（A倍）・裏から入って4度をのばしてから解く・
 #   いちばん高い音（F5）を、曲の中で1回だけ（A倍の「かけたい」）
-# この曲だけのもの: 「ありがとう」の4小節は、ピアノとギターだけで歌が裸になる。上がる音（キュイーン）は使わない
+# この曲だけのもの: 「ありがとう」の4小節は、ピアノとギターだけで歌が裸になる・シンセのブラスが拍手のかわりの応援（サビの合いの手・ドロップ・ラスサビ）。上がる音（キュイーン）は使わない
 # 声: クリア（1曲通して1種類）
 # 使い方: VB_VOCAL=1 python3 assets-src/ai-songs/_gen/u17_28_eru_ovation.py 出力.json
 from kp10_lib import *
@@ -134,7 +134,13 @@ SG.sing("ラスサビ", LAST)
 assert not SG.BAD, SG.BAD
 
 # ================= 楽器 =================
-LEAD = NT.lead(S, lp=5000, bright=0.3)
+LEAD = NT.lead(S, lp=5000, bright=0.3).a                 # 主役は modernLead だけ（重ねのパルスは使わない。辞書の家族の曲と音色を分ける）
+# この曲の色: シンセのブラス（拍手のかわりの、応援のファンファーレ。サビの合いの手とドロップ・ラスサビで）
+BRS = [S.track(f"シンセブラス（応援）{i + 1}", "lead", patch="kfbSynthBrass", volume=0.15, gainDb=-13, pan=(-0.18, 0.18, 0.0)[i], reverb=0.0, noRestrike=True,
+               fx=[{"type": "filter", "kind": "highpass", "freq": 180, "q": 0.6}, {"type": "plate", "mix": 0.2, "size": 2.4, "tone": -0.1, "predelay": 15, "lowcut": 350}]) for i in range(3)]
+def brass(b, offs, v=74, L=2):
+    va = sorted(voice(S.chords[b], 70, 3))
+    for j in range(3): pn(BRS[j], b, [(o, L, N(va[j]), max(30, min(118, v + (8 if k == 0 else 0) - j * 3))) for k, o in enumerate(offs)])
 BASS = NT.bass(S)
 KR = [S.track(f"ピアノ{i + 1}", "piano", volume=0.2, pan=(-0.08, 0.0, 0.08)[i], reverb=0.35, sustain=1.5) for i in range(3)]
 KL = S.track("ピアノ（左手）", "piano", volume=0.2, pan=-0.04, reverb=0.35, sustain=1.6)
@@ -211,6 +217,7 @@ for b in range(S.nb):
     elif n in ("ドロップ", "間奏"):                                          # ドロップ（歌なし）: 主役のシンセのフック、バンドは 3・3・2
         put_bar(D, b, dict(k=KT[i % 4], s=ST[i % 4], h=HE[i % 4], t=NO, c=("c" + "." * 15) if i in (0, 4) else NO)); bl(b, BB[i % 4])
         clean(b, ("D-d-D-dud-D-d-du", "D-d-D-d-D-dud-d-")[i % 2], fe=16); arp(b, i); piano(b, ((0, 8), (8, 8)), 54); hook(b, i, 78)
+        if i % 2 == 1: brass(b, (10, 14), 70)
         if last: put_bar(D, b, FILLS[2])
     elif n in ("サビ1", "サビ2", "サビ3", "ラスサビ"):              # サビ: 3・3・2。サビ2 はライド、ラスサビはライドとハット
         big = n == "ラスサビ"; ride = n in ("サビ2", "ラスサビ")
@@ -218,6 +225,8 @@ for b in range(S.nb):
         bl(b, BB[i % 4]); piano(b, ((0, 8), (8, 8)), 60 + (4 if big else 0))
         clean(b, ("D-d-D-dud-D-d-du", "D-d-D-d-D-dud-d-")[i % 2], fe=16); arp(b, i)
         if i == 0 or i == 8: CRASH(b)
+        if n in ("サビ1", "ラスサビ") and i % 2 == 1: brass(b, (12,) if n == "サビ1" else (10, 14), 72 + (6 if big else 0))
+        if big and i % 4 == 0: brass(b, (0,), 80, 4)
         if n == "サビ3" and i % 4 == 3: hook(b, (i // 4) % 4, 70)           # 4小節のばす句のあいだに、フックの答え
         if n == "サビ2" and i == 7: hook(b, 3, 72)
         if last and n != "ラスサビ": put_bar(D, b, FILLS[(1, 3, 0)[("サビ1", "サビ2", "サビ3").index(n)]])
