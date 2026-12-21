@@ -191,11 +191,11 @@ for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1
     if n == "A":                                                       # A: 和音を1回鳴らしてすぐ歌 → 指弾き。3小節めの後ろ半分はピアノが答える（アコギは鳴らしはじめない）
         if i == 0: strum(b, "D---------------", AL)
-        elif i == 15: pass                                             # まるごと休む（アコギはのばしたまま、だれも鳴らしはじめない）
+        elif i == 15: AL.arp(b, "0-------3-----2-", sh_open(b))       # 歌はまるごと休む（息をのむ）。楽器は消さず、アコギが3音だけそっと置く
         elif i % 3 == 2: pick(b, i, HALF); piano(b, ((8, 8),), 50 + i)
         else: pick(b, i)
-        if 3 <= i < 15: bassb(b, i, 0.7 + i * 0.01)
-        if 9 <= i < 15: put_bar(D, b, dict(k="X.......x.......", s="............o...", h="x...x...x...x...", t=NO, c=NO))
+        if 3 <= i < 16: bassb(b, i, 0.7 + i * 0.01)
+        if 9 <= i < 16: put_bar(D, b, dict(k="X.......x.......", s="............o...", h="x...x...x...x...", t=NO, c=NO))
     elif n == "フック":                                                # フック: アコギとピアノが半小節ずつ交代で話す。右のクリーンギター（辞書）は分散和音で下に
         pick(b, i, HALF); piano(b, ((8, 4), (12, 4)), 56, 68 + (i % 4) * 2); bassb(b, i, 0.85)
         put_bar(D, b, dict(k=("X.........x.....", "X.....x...x.....")[i % 2], s="........x.......", h="x.x.x.x.x.x.x.x.", t=NO, c=NO))
@@ -239,7 +239,8 @@ for b in range(S.nb):
             bassb(b, i, 1.0 - max(0, i - 5) * 0.06); EG.arp(b, ("0-3-1-4-2-3-1-4-", "0---2-4-3---1-3-")[i % 2], sh_open(b))
             if i == 0: CRASH(b)
         elif i == 8:
-            pick(b, i); put_bar(D, b, dict(k="X...............", s=NO, h=NO, t=NO, c="r.......r......."))
+            pick(b, i); strum(b, SOFTST[0], AR); bassb(b, i, 0.75)       # 急に細くしない: 右のかき鳴らしとベースは軽くして残す
+            put_bar(D, b, dict(k="X.......x.......", s="............o...", h=NO, t=NO, c="r...r...r...r..."))
         else:
             strum(b, "----D-----------", AL); strum(b, "----D-----------", AR); piano(b, ((4, 12),), 60, left=((4, 12),))
             ev(BASS, b * 4 + 1, 3.0, low(b, 28), 84)
