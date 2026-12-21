@@ -21,7 +21,7 @@ VOCAL = _os.environ.get("VB_VOCAL") == "1"
 BPM = 144
 
 S = Song("99", "u17-36-eru-karaoke", "ひとりカラオケの夜（仮）", "Solo Karaoke Night", BPM, 4, "G", "major", "眠れない辞書のバンド（144・ト長調・前のめりの8ビート）")
-NT.setup(S); S.flags += " --piano salamander"
+NT.setup(S); S.flags += " --piano salamander --glue light"            # まとめのコンプ（この曲だけ。ロックのまとまり・点数 7.44→7.95 の試し）
 KA = Key("G", "major")
 CH_S = ["Cmaj9", "D6", "Bm7", "Em9", "Am9", "D7sus4", "Gmaj9", "G7"]
 CHS = [("カウント", "intro", ["Gmaj9"]),
