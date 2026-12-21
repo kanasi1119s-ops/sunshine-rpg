@@ -286,6 +286,8 @@ export function runTurn(
   state: BattleState,
   actions: BattleAction[],
   rng: () => number,
+  /** 1人の行動が終わるたびに、その時点の状態を受け取る（画面のHPを文に合わせて減らすため）。 */
+  onStep?: (state: BattleState) => void,
 ): BattleState {
   let current: BattleState = {
     party: state.party.map((c) => ({ ...c, guarding: false })),
@@ -311,9 +313,11 @@ export function runTurn(
     }
     if (livingActor.sleep) {
       current.log.push(`${livingActor.name} は眠っている`);
+      onStep?.(current);
       continue;
     }
     current = applyAction(current, action, rng);
+    onStep?.(current);
   }
   tickStatuses(current);
 

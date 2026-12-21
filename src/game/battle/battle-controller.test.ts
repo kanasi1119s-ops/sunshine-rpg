@@ -181,3 +181,26 @@ describe("BattleController", () => {
     expect(controller.getUiState().kind).toBe("target");
   });
 });
+
+describe("画面に見せるHP", () => {
+  it("あとの文で倒れる敵は、倒した文が出るまで立っていて、味方のHPは攻撃の文に合わせて減る", () => {
+    const controller = new BattleController(
+      [makeCombatant({ id: "hero", speed: 1 })],
+      [
+        makeCombatant({ id: "slime", isEnemy: true, hp: 5, maxHp: 5, speed: 99 }),
+      ],
+      () => 0.5,
+      { skills, item },
+    );
+    controller.confirm(); // たたかう
+    controller.confirm(); // 対象
+    // 1つめの文は、すばやい敵の攻撃。敵はまだ元気で、味方は減っている
+    expect(controller.getUiState().kind).toBe("message");
+    expect(controller.getDisplayState().enemies[0].hp).toBe(5);
+    expect(controller.getDisplayState().party[0].hp).toBeLessThan(30);
+    controller.confirm(); // 味方の攻撃の文
+    expect(controller.getDisplayState().enemies[0].hp).toBeGreaterThan(0);
+    controller.confirm(); // 倒した！
+    expect(controller.getDisplayState().enemies[0].hp).toBe(0);
+  });
+});

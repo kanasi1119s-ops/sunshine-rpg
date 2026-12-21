@@ -17,7 +17,8 @@ export function setBattleBiome(biome: Biome): void {
   currentBiome = biome;
 }
 import { wrapText } from "./text-wrap";
-import { shakeOffset, type BattleEffect } from "../game/battle/battle-effect";
+import { shakeOffset, TARGET_FX_DURATION, type BattleEffect } from "../game/battle/battle-effect";
+import { drawTargetFx, type FxRect } from "./battle-fx";
 
 /** 進行中の演出（種類と経過ミリ秒）。 */
 export interface BattleEffectView {
@@ -153,7 +154,10 @@ function renderBattleBody(
   const enemyShake = active === "crit" && effectView ? shakeOffset(progress, effectView.elapsedMs) : 0;
   ctx.save();
   ctx.translate(enemyShake, 0);
-  battleState.enemies.forEach((enemy, index) => {
+  // 対象の上に絵と数字を出すため、描いた場所を名前ごとに覚えておく
+  const anchors = new Map<string, FxRect>();
+  const bossSize = 132;
+  const drawEnemy = (enemy: Combatant, index: number): void => {
     if (drawBossSprite(ctx, enemy, screenWidth)) {
       return;
     }
@@ -189,6 +193,30 @@ function renderBattleBody(
     ctx.fillStyle = "#f0f0f0";
     shadowText(ctx, enemy.name, labelX, sy + 20);
     drawHpBar(ctx, enemy, labelX, sy + 34, 40);
+  };
+  battleState.enemies.forEach((enemy, index) => {
+    const big = getSpriteCanvas(`boss:${baseEnemyId(enemy.id)}`, SPRITE_DATA) !== null;
+    const huge = battleState.enemies.length === 1 && enemy.maxHp >= 250;
+    const stagger = (index % 2) * 34;
+    const smallX = ENEMIES_ON_RIGHT ? screenWidth - 64 - 14 - stagger : 14 + stagger;
+    anchors.set(
+      enemy.name,
+      big || huge
+        ? { x: enemySideX(screenWidth, bossSize), y: 2, w: bossSize, h: bossSize }
+        : { x: smallX, y: 4 + index * 48, w: 64, h: 64 },
+    );
+    if (enemy.hp > 0) {
+      drawEnemy(enemy, index);
+      return;
+    }
+    // 倒した直後は、沈みながら消える。そのあとは何も描かない。
+    if (active === "down" && effectView?.effect.target === enemy.name) {
+      ctx.save();
+      ctx.globalAlpha = 1 - progress;
+      ctx.translate(0, Math.round(progress * 10));
+      drawEnemy({ ...enemy, hp: 1 }, index);
+      ctx.restore();
+    }
   });
 
   ctx.restore();
@@ -199,7 +227,8 @@ function renderBattleBody(
     ctx.fillStyle = `rgba(220, 40, 40, ${0.18 * (1 - progress)})`;
     ctx.fillRect(0, 0, screenWidth, screenHeight - 56);
   }
-  if (active && active !== "shake") {
+  // 対象が分かるときは、対象の上の絵で見せるので、画面全体を光らせるのは会心だけにする
+  if (active && active !== "shake" && (active === "crit" || !effectView?.effect.target)) {
     const fade = 1 - progress;
     const color = active === "heal" ? "80, 220, 120" : active === "crit" ? "255, 210, 90" : "255, 255, 255";
     const alpha = (active === "down" ? 0.25 : active === "heal" ? 0.22 : 0.35) * fade;
@@ -230,6 +259,7 @@ function renderBattleBody(
     const feetY = groundY - row * 18;
     const leftX = ENEMIES_ON_RIGHT ? 20 + col * 30 + row * 14 : screenWidth - 40 - col * 30 - row * 14;
     const x = leftX + (isActing ? (ENEMIES_ON_RIGHT ? 4 : -4) : 0);
+    anchors.set(member.name, { x, y: feetY - SPR * (SPRITE_FEET_ROW + 1), w: 16, h: SPRITE_FEET_ROW + 1 });
     const step = isActing ? frameAt(true, nowMs) : 0;
     ctx.fillStyle = "rgba(0,0,0,0.28)";
     ctx.fillRect(x + 1, feetY - 2, 14, 3); // 足元の影
@@ -240,6 +270,12 @@ function renderBattleBody(
     ctx.restore();
   });
   void count;
+
+  const target = effectView?.effect.target;
+  const anchor = target === undefined ? undefined : anchors.get(target);
+  if (effectView && anchor) {
+    drawTargetFx(ctx, anchor, effectView.effect, effectView.elapsedMs / TARGET_FX_DURATION);
+  }
 
   const boxY = screenHeight - 56;
   drawWindow(ctx, 2, boxY, screenWidth - 4, 54);

@@ -24,3 +24,24 @@ describe("battleEffectFor", () => {
     expect(Math.abs(shakeOffset(0.1, 25))).toBeLessThanOrEqual(4);
   });
 });
+
+describe("対象と数字", () => {
+  it("ダメージは対象・数字・属性が分かる", () => {
+    expect(battleEffectFor("ユーリ の斬撃！ 岩かじりA に 9 のダメージ", party)).toMatchObject({
+      target: "岩かじりA",
+      amount: 9,
+      element: "slash",
+    });
+    expect(battleEffectFor("岩かじりA の たたかう！ レト に 4 のダメージ", party)).toMatchObject({
+      target: "レト",
+      amount: 4,
+      element: "strike",
+    });
+  });
+  it("回復・強化・眠りは、技名ではなく受けた人が対象になる", () => {
+    expect(battleEffectFor("ミナ の癒やし！ レト のHPが 12 回復した", party)).toMatchObject({ target: "レト", amount: 12 });
+    expect(battleEffectFor("レト は 薬 を使った。ユーリ のHPが回復した", party)).toMatchObject({ target: "ユーリ" });
+    expect(battleEffectFor("レト の号令！ ユーリ のこうげきが上がった", party)).toMatchObject({ target: "ユーリ", element: "buff" });
+    expect(battleEffectFor("ミナ の唄！ 岩かじりA は眠ってしまった", party)).toMatchObject({ target: "岩かじりA", element: "sleep" });
+  });
+});

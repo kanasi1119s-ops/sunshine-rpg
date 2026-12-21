@@ -44,6 +44,13 @@ export interface BattleControllerOptions {
   extraSkills?: Record<string, Skill[]>;
 }
 
+/** ある時点の全員のHP・MP（IDをキーにする）。 */
+type HpFrame = Map<string, { hp: number; mp: number }>;
+
+function frameOf(state: BattleState): HpFrame {
+  return new Map([...state.party, ...state.enemies].map((c) => [c.id, { hp: c.hp, mp: c.mp }]));
+}
+
 /**
  * 戦闘のUI進行（コマンド選択→対象選択→行動確定を全員分→処理→ログ表示）を管理する。
  * 実際の勝敗・ダメージ計算は battle-engine（純粋関数）に任せる。
@@ -59,6 +66,9 @@ export class BattleController {
   /** このターンでまだコマンドを選んでいない、生きている味方のID一覧。先頭が今選んでいる人。 */
   private turnQueue: string[] = [];
   private messageQueue: string[] = [];
+  /** messageQueue と同じ順の、その文を出すときのHP・MP。 */
+  private frameQueue: HpFrame[] = [];
+  private currentFrame: HpFrame | null = null;
   private phase: BattleUiState;
 
   constructor(
@@ -78,6 +88,26 @@ export class BattleController {
 
   getState(): BattleState {
     return this.state;
+  }
+
+  /**
+   * 画面に見せる状態。計算はターンごとにまとめて終わっているので、メッセージを出しているあいだは
+   * その文の時点のHP・MPに戻して見せる（あとの文で倒れる相手は、その文が出るまで立たせておく）。
+   */
+  getDisplayState(): BattleState {
+    const frame = this.currentFrame;
+    if (this.phase.kind !== "message" || !frame) {
+      return this.state;
+    }
+    const show = (c: Combatant): Combatant => {
+      const at = frame.get(c.id);
+      if (!at) {
+        return c;
+      }
+      const fallsLater = this.messageQueue.includes(`${c.name} を倒した！`);
+      return { ...c, hp: fallsLater ? Math.max(1, at.hp) : at.hp, mp: at.mp };
+    };
+    return { ...this.state, party: this.state.party.map(show), enemies: this.state.enemies.map(show) };
   }
 
   getUiState(): BattleUiState {
@@ -200,14 +230,23 @@ export class BattleController {
       .map((enemy) => chooseEnemyAction(enemy, this.state.party, this.rng));
     const allActions = [...this.pendingActions, ...enemyActions];
     const logBefore = this.state.log.length;
-    this.state = runTurn(this.state, allActions, this.rng);
+    const frames: HpFrame[] = [];
+    this.state = runTurn(this.state, allActions, this.rng, (step) => {
+      // この行動で増えた文には、行動が終わった時点のHPを対応させる
+      const frame = frameOf(step);
+      while (frames.length < step.log.length - logBefore) {
+        frames.push(frame);
+      }
+    });
     this.pendingActions = [];
     this.messageQueue = this.state.log.slice(logBefore);
+    this.frameQueue = frames;
     return this.popMessageOrAdvance();
   }
 
   private popMessageOrAdvance(): BattleUiState {
     const next = this.messageQueue.shift();
+    this.currentFrame = this.frameQueue.shift() ?? null;
     if (next) {
       return { kind: "message", text: next };
     }

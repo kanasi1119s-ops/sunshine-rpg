@@ -4,6 +4,7 @@ import { GAME_TITLE } from "./core/status";
 import { backTitle, confirmTitle, createTitleState, moveTitleCursor } from "./game/title/title-menu";
 import { renderTitle } from "./render/title-renderer";
 import { battleSeFor } from "./game/battle/battle-se";
+import { drawBattleIntro } from "./render/battle-fx";
 import { battleEffectFor, type BattleEffect } from "./game/battle/battle-effect";
 import { createStaffRollState, skipStaffRoll, startStaffRoll, updateStaffRoll } from "./game/title/staff-roll";
 import { renderStaffRoll } from "./render/staff-roll-renderer";
@@ -737,6 +738,9 @@ let lastBattleDirection: Direction | null = null;
 /** 直前に効果音を鳴らした戦闘メッセージ（同じメッセージで2度鳴らさない）。 */
 let battleEffect: { effect: BattleEffect; startedAt: number } | null = null;
 let lastBattleMessage: string | null = null;
+/** 始まりの画面切り替えを出した戦闘と、その開始時刻。 */
+let introBattle: BattleController | null = null;
+let introStartedAt = 0;
 let battle: BattleController | null = null;
 let heroStats = createInitialHeroStats();
 let heroEquipment: EquipmentSlots = createInitialEquipment();
@@ -1183,6 +1187,10 @@ function applyVictoryExpIfNeeded(finishedBattle: BattleController): void {
   if (outcome.kind !== "finished") {
     return;
   }
+  // 勝ち・全滅の効果音がはっきり聞こえるように、戦闘の曲はここで止める（地図に戻ると地図の曲が鳴る）
+  if (outcome.outcome === "won" || outcome.outcome === "lost") {
+    audio.stopBgm();
+  }
   if (outcome.outcome === "lost") {
     audio.playSe(seOf("defeat"));
     return;
@@ -1579,12 +1587,17 @@ const loop = createGameLoop({
     if (battle) {
       renderBattle(
         ctx,
-        battle.getState(),
+        battle.getDisplayState(),
         battle.getUiState(),
         LOGICAL_WIDTH,
         LOGICAL_HEIGHT,
         battleEffect ? { effect: battleEffect.effect, elapsedMs: performance.now() - battleEffect.startedAt } : null,
       );
+      if (battle !== introBattle) {
+        introBattle = battle;
+        introStartedAt = performance.now();
+      }
+      drawBattleIntro(ctx, performance.now() - introStartedAt, LOGICAL_WIDTH, LOGICAL_HEIGHT);
       if (victoryMessage && battle.getUiState().kind === "finished") {
         ctx.fillStyle = "#f2c14e";
         ctx.font = "10px monospace";
