@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """SPS PLAYER（iPhone でオフライン再生できる曲プレイヤー）を組み立てる（2026-12-21）。
   python3 apps/sunshine-player/tools/build.py
-  → apps/sunshine-player/dist/ に index.html・manifest.webmanifest・sw.js・アイコン
+  → apps/sunshine-player/site/ に index.html・manifest.webmanifest・sw.js・アイコン
   src/body.html が本体（見た目と動き）。ここでは、ホーム画面に追加したときの設定と、電波なしで開くための sw.js を足す。"""
 import os, json, math
 from PIL import Image, ImageDraw, ImageFilter
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); DIST = os.path.join(ROOT, "dist"); os.makedirs(DIST, exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); DIST = os.path.join(ROOT, "site"); os.makedirs(DIST, exist_ok=True)
 VER = "sps-v1"
 body = open(os.path.join(ROOT, "src", "body.html"), encoding="utf-8").read()
 head = """<!doctype html><html lang="ja"><head><meta charset="utf-8">
