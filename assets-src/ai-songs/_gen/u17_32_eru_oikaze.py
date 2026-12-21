@@ -21,7 +21,7 @@ from expr_lib import mark, chain, LONG_DIM, SWELL_IN, RUN_LEGATO
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
 BPM = 132
 
-S = Song("99", "u17-32-eru-oikaze", "追い風（仮）", "Tailwind", BPM, 4, "A", "major", "眠れない辞書のバンド（132・イ長調・4つ打ちとあと乗りのハーフ）")
+S = Song("99", "u17-32-eru-oikaze", "テイルウィンド（仮）", "Tailwind", BPM, 4, "A", "major", "眠れない辞書のバンド（132・イ長調・4つ打ちとあと乗りのハーフ）")
 NT.setup(S); S.flags += " --piano salamander"
 KA = Key("A", "major")
 CH_S = ["Dmaj9", "E6", "C#m7", "F#m9", "Bm9", "E7sus4", "Amaj9", "A/C#"]

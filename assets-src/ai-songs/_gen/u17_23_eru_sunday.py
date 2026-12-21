@@ -22,7 +22,7 @@ from expr_lib import mark, chain, LONG_DIM, SWELL_IN, RUN_LEGATO
 VOCAL = _os.environ.get("VB_VOCAL") == "1"
 BPM = 124
 
-S = Song("99", "u17-23-eru-sunday", "白紙の日曜日（仮）", "Blank Sunday", BPM, 4, "D", "major", "眠れない辞書のバンド × 曲1の跳ぶシンセ（124・ニ長調・はねる16分）")
+S = Song("99", "u17-23-eru-sunday", "ブランク・サンデー（仮）", "Blank Sunday", BPM, 4, "D", "major", "眠れない辞書のバンド × 曲1の跳ぶシンセ（124・ニ長調・はねる16分）")
 NT.setup(S); S.flags += " --piano salamander"
 KA = Key("D", "major")
 CHS = [("始まり", "intro", ["Gmaj9", "A7sus4"]),
