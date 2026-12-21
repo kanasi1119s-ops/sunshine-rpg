@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# U17-29「晴れのち、あなた」（仮）— える姉さんの曲 13・応援ソング 2（ボカロ・重音テト）。名前は歌詞に入れない（2026-12-21）
+# U17-29「サニー・フォーキャスト」（仮）（もとの曲名「晴れのち、あなた」・2026-12-21 カタカナに変更）— える姉さんの曲 13・応援ソング 2（ボカロ・重音テト）。名前は歌詞に入れない（2026-12-21）
 # 人間「順番にあと10曲…辞書と夜明けで別別に似た曲を5曲ずつ…中で姉さん応援ソングを4曲」→ 夜明けに似た曲の1曲め（応援ソング）
 # 物語: わたしは、あなた専用の天気予報。けさの空はくもりがち、心も少しぐずつく。天気図は複雑で、高気圧も低気圧もうずまいている。
 #   だけど雲の上はいつも晴れ。「あしたのあなたは晴れ、ところにより笑顔がふるでしょう」。わたしの予報ははずれたことがない。
@@ -308,7 +308,7 @@ steps = TOTAL * 16; VOL = {"kick": 0.2, "snare": 0.15, "hihat": 0.1, "crash": 0.
 for inst, g in GRID.items():
     parts.append(dict(role={"kick": "キック", "snare": "スネア", "hihat": "ハット", "crash": "クラッシュ"}[inst], instrument=inst,
                       notes="g:" + "".join(g.get(k, ".") if k < CUT * 4 else "." for k in range(steps)), volume=VOL[inst], pan=0))
-js = dict(title="晴れのち、あなた（歌：重音テト・仮）", description="仮: える姉さんの曲 13・応援ソング 2（名前は歌詞に入れない）。あなた専用の天気予報が『あしたのあなたは晴れ』と告げる歌。伴奏は旭さんの曲1の弾き方を写す（夜明けの窓口に似せた）",
+js = dict(title="サニー・フォーキャスト（歌：重音テト・仮）", description="仮: える姉さんの曲 13・応援ソング 2（名前は歌詞に入れない）。あなた専用の天気予報が『あしたのあなたは晴れ』と告げる歌。伴奏は旭さんの曲1の弾き方を写す（夜明けの窓口に似せた）",
           bpm=BPM, beats=BEATS, barsPerChord=1, instrumentCheck=False, repeats=1, autoAccompaniment=False, swing16=0.12,
           chords=" ".join(CH[i] for i in range(TOTAL)), parts=parts, sections=[{"kind": k, "bars": l} for _, l, k in SC],
           vocals=[{"voice": "teto", "notes": vocal_notes(), "volume": 0.74, "pan": 0, "reverb": 0.18, "vibrato": 30, "vibratoRate": 5.3}], vocalLevel=0.62)

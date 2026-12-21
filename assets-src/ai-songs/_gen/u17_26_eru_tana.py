@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# U17-26「忘れものの棚」（仮）— える姉さんの曲 10（ボカロ・重音テト）。名前は歌詞に入れない（2026-12-21）
+# U17-26「ロスト・アンド・ファウンド」（仮）（もとの曲名「忘れものの棚」・2026-12-21 カタカナに変更）— える姉さんの曲 10（ボカロ・重音テト）。名前は歌詞に入れない（2026-12-21）
 # 人間「次姉さん曲、ちょっと夜明けの窓口に似させよう。許可取らず作り始めて」→ 歌詞と表は見せながら作る
 # 物語: みんなが置いていく「なくしもの」をあずかる人。雨の日のかさ、けんかのあとのごめんね、とちゅうでやめた夢。
 #   ひとつずつ札に名前を書いて、ひきだしの奥で待つ。閉店の鐘が鳴ったあと、いちばん奥に、札のない小さな箱。
@@ -350,7 +350,7 @@ steps = TOTAL * 16; VOL = {"kick": 0.2, "snare": 0.15, "hihat": 0.1, "crash": 0.
 for inst, g in GRID.items():
     parts.append(dict(role={"kick": "キック", "snare": "スネア", "hihat": "ハット", "crash": "クラッシュ"}[inst], instrument=inst,
                       notes="g:" + "".join(g.get(k, ".") if k < CUT * 4 else "." for k in range(steps)), volume=VOL[inst], pan=0))
-js = dict(title="忘れものの棚（歌：重音テト・仮）", description="仮: える姉さんの曲 10（名前は歌詞に入れない）。みんなのなくしものをあずかる人が、いちばん奥の札のない箱に、自分のこどものころの鼻歌を見つける歌。伴奏は旭さんの曲1の弾き方を写す（夜明けの窓口に少し似せた）",
+js = dict(title="ロスト・アンド・ファウンド（歌：重音テト・仮）", description="仮: える姉さんの曲 10（名前は歌詞に入れない）。みんなのなくしものをあずかる人が、いちばん奥の札のない箱に、自分のこどものころの鼻歌を見つける歌。伴奏は旭さんの曲1の弾き方を写す（夜明けの窓口に少し似せた）",
           bpm=BPM, beats=BEATS, barsPerChord=1, instrumentCheck=False, repeats=1, autoAccompaniment=False,
           chords=" ".join(CH[i] for i in range(TOTAL)), parts=parts, sections=[{"kind": k, "bars": l} for _, l, k in SC],
           vocals=[{"voice": "teto", "notes": vocal_notes(), "volume": 0.74, "pan": 0, "reverb": 0.18, "vibrato": 30, "vibratoRate": 5.3}], vocalLevel=0.62)
