@@ -215,9 +215,9 @@ ANS = [row_mel(LAST[4]), row_mel(LAST[5]), row_mel(LAST[6]), "5':1 3':1 1':2"]
 for b in range(S.nb):
     n, i, L, kind = S.scene_of(b); last = i == L - 1
     if n == "フック":                                                  # フック: 辞書のシンセが最後のサビの旋律を先に歌う。アコギの指弾きとうしろの広がり。5小節めからベース、7小節めからライド
-        LEAD.bar(b, mel(row_mel(LAST[i]), 3, 64 + i * 2)); pick(b, i); pad(b, 44 + i * 2)
-        if i >= 4: bassb(b, i, 0.7)
-        if i >= 6: put_bar(D, b, dict(k="X...............", s=NO, h=NO, t=NO, c=RIDE[0]))
+        LEAD.bar(b, mel(row_mel(LAST[i]), 3, 80 + i)); pick(b, i); pad(b, 56 + i)          # 前奏が小さすぎないように: シンセとうしろの広がりを前に、2小節めからベースと右のクリーン
+        if i >= 1: bassb(b, i, 0.78); CR.arp(b, ("0---3-------4---", "1-------3---0---")[i % 2], sh_open(b))
+        if i >= 4: put_bar(D, b, dict(k="X.........x.....", s=NO, h=NO, t=NO, c=RIDE[0]))
         if last: put_bar(D, b, dict(k="X.........X.....", s="............o.o.", h=NO, t=NO, c=RIDE[1]))
     elif n == "サビ別":                                                # サビ（別の和音）: 前半はアコギの指弾き＋右のクリーン、後半はかき鳴らし（左右）と左右のクリーン
         h2 = i >= 8; bassb(b, i, 0.85 if not h2 else 1.0); pad(b, 52)
@@ -237,10 +237,9 @@ for b in range(S.nb):
         put_bar(D, b, dict(k="X...............", s=NO, h=NO, t=NO, c="c..............."))
         ev(BASS, b * 4, 2.0, low(b, 28), 80)
     elif n == "A1":                                                    # A1: 間を空けたアコギの指弾き。2小節に1回ピアノが後ろで答える（同じ瞬間には弾きはじめない）
-        pick(b, i, SOFT if i < 4 else FP); pad(b, 42)
-        if i % 2 == 1: piano(b, ((8, 8),), 46)
-        if i >= 4: bassb(b, i, 0.72)
-        if i >= 4: put_bar(D, b, dict(k="X...............", s="............o...", h=NO, t=NO, c=RIDE[0]))
+        pick(b, i); pad(b, 54); bassb(b, i, 0.75 + (0.05 if i >= 4 else 0))                 # 止まったあと急に小さくしない: 指弾きは16分のまま、ベースもいる
+        if i % 2 == 1: piano(b, ((8, 8),), 50)
+        put_bar(D, b, dict(k="X.........x.....", s="............o..." if i >= 2 else NO, h=NO, t=NO, c=RIDE[0] if i >= 2 else NO))
     elif n == "新しい1":                                              # 新しい1: 左右のクリーン（辞書）が入り、ベースは曲1の弾き方。8分のハイハット。最後の2小節はアコギのかき鳴らしで上がる
         pick(b, i); bassb(b, i, 0.9); pad(b, 50)
         CL.arp(b, ("0---2---4---3---", "1---3---0---4---")[i % 2], sh_open(b)); CR.arp(b, ("4---3-------1---", "3-------2---0---")[i % 2], sh_open(b))
