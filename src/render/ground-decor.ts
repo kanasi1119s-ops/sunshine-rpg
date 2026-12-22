@@ -5,6 +5,7 @@ import { SPRITE_DATA } from "../game/art/sprite-data.generated";
 import type { Camera } from "./camera";
 import { planterColor, planterOrigin } from "./tree-planter";
 import { canopyKindAt } from "./canopy-kind";
+import { perMapCache } from "./per-map-cache";
 
 /**
  * 地面のしあげ。見本のマップ（道がうねり、池に岸があり、草地に小さな草花が散っている）から学んだこと:
@@ -87,7 +88,8 @@ function waterEdge(ctx: CanvasRenderingContext2D, ox: number, oy: number, s: num
  */
 const ROCK_RAMP = ["#363a42", "#4e5560", "#6c747e", "#929ba6", "#bcc4cc"];
 const PEAK_RAMP = ["#343a44", "#4c5662", "#6e7c8a", "#98a8b6", "#d6e0ea"];
-const mountainCache = new Map<string, HTMLCanvasElement>();
+/** 山の絵のおぼえ（地図ごと。となりの山とのつながりで絵が決まるので、地図がちがえば別の絵。per-map-cache.ts）。 */
+const mountainCacheOf = perMapCache<HTMLCanvasElement>();
 
 function vnoise(x: number, y: number, seed: number): number {
   const ix = Math.floor(x), iy = Math.floor(y);
@@ -101,6 +103,7 @@ function vnoise(x: number, y: number, seed: number): number {
 
 function mountainTile(map: TileMap, tx: number, ty: number, peaks: boolean): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
+  const mountainCache = mountainCacheOf(map.data);
   const key = `${tx},${ty},${peaks ? 1 : 0}`;
   const hit = mountainCache.get(key);
   if (hit) return hit;
@@ -461,8 +464,9 @@ function waterNearRaw(map: TileMap, tx: number, ty: number): number {
  *  （2026-10-06 人間の指示「草むら馴染んでないんだよね。四角なのがいけないと思う。しげみと芝って四角で境目分かれてないと思うんだ」）。
  *  タイルのまんなかの「草むらかどうか（1/0）」を、となりのタイルとの間でなめらかにつなぎ、ゆれ（ノイズ）を足して、
  *  0.5 より上の所は草むらの絵、下の所は芝の絵にする（さかいの近くの、芝のタイルにも草むらがはみ出す）。
- *  さかいのタイルの絵は、一度だけ作って、おぼえておく。 */
-const canopyTileCache = new Map<string, HTMLCanvasElement | null>();
+ *  さかいのタイルの絵は、一度だけ作って、おぼえておく（地図ごと。per-map-cache.ts）。
+ *  2026-12-23: おぼえの名前が「広さ＋座標」だったので、広さの同じ地図（森1と森2・町どうし）で、先に見た地図の絵が出ていた。地図ごとに分けた。 */
+const canopyTileCacheOf = perMapCache<HTMLCanvasElement | null>();
 function canopyBlend(ctx: CanvasRenderingContext2D, map: TileMap, ox: number, oy: number, s: number, tx: number, ty: number): void {
   const isC = (x: number, y: number): number => (kindAt(map, x, y) === "tree" && artAt(map, x, y) === "treeCanopy" ? 1 : 0);
   const here = isC(tx, ty);
@@ -474,7 +478,8 @@ function canopyBlend(ctx: CanvasRenderingContext2D, map: TileMap, ox: number, oy
   // 迷路の森（denseTrees）: 木の壁のタイルは、全部こんもりした木にする。芝の側へは、数ドットだけはみ出して、ふちをゆらす。
   // しげみの描き方のままだと、厚さ1マスの壁が低い草にしか見えず、道が分からない（types.ts の denseTrees）。
   const dense = !!map.data.denseTrees;
-  const key = `${map.data.width}x${map.data.height}:${tx},${ty}:${getTileId(map, 0, 0, 0)}${dense ? ":dense" : ""}`;
+  const canopyTileCache = canopyTileCacheOf(map.data);
+  const key = `${tx},${ty}`;
   let tile = canopyTileCache.get(key);
   if (tile === undefined) {
     tile = null;
