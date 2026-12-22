@@ -225,6 +225,9 @@ export function addLowRoot(score: Score): Score {
   return { ...score, tracks: [...score.tracks, { instrument: "sub808", waveform: "sine", volume: LOW_ROOT_VOLUME, notes }] };
 }
 
+/** 鍵盤の高音を丸める、しっとりした曲（工程表S-3。測定で音の重心が高かった2曲）。 */
+export const SOFT_KEYS_IDS: ReadonlySet<string> = new Set(["sad", "town-kiri"]);
+
 const cache = new Map<string, Score>();
 /** 曲のデータを取り出す（初めて使うときに作って、以後は使い回す）。 */
 export function getTrack(id: string): Score {
@@ -237,6 +240,7 @@ export function getTrack(id: string): Score {
     if (DIP_IDS.has(id)) score = addDip(score);
     if (LOW_ROOT_IDS.has(id)) score = addLowRoot(score);
     if (NARROW_PAN[id] !== undefined) score = narrowPan(score, NARROW_PAN[id]);
+    if (SOFT_KEYS_IDS.has(id)) score = { ...score, softKeys: true };
     if (WIDEN_OVERRIDE[id] !== undefined) score = { ...score, widen: WIDEN_OVERRIDE[id] };
     // 曲ごとの音量補正（曲どうしの音量差をそろえる）。元の曲データは書き換えない
     const trim = BGM_TRIM_DB[id];

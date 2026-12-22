@@ -159,7 +159,7 @@ export class SampledBgm {
       return;
     }
     const { midi, programs, amps, spreads } = scoreToMidiInfo(score);
-    this.rack?.configure(programs, score.tone ?? "rock", 9, amps, score.namModels ?? {}, score.ampPlugins ?? {}, spreads);
+    this.rack?.configure(programs, score.tone ?? "rock", 9, amps, score.namModels ?? {}, score.ampPlugins ?? {}, spreads, score.softKeys);
     this.pendingOffset = offsetSec;
     this.playing = true;
     const binary = midi.buffer.slice(midi.byteOffset, midi.byteOffset + midi.byteLength) as ArrayBuffer;

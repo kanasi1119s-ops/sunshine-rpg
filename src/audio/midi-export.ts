@@ -67,7 +67,8 @@ function velocityOf(volume: number, boost: number): number {
 // 楽器ごとの強さの補正（録音音源は楽器によって元の大きさが違うため）
 const BOOST: Partial<Record<Instrument, number>> = { brass: 0.95, slap: 1.0, strings: 1.05, pad: 1.0, guitar: 1.0, crunch: 0.95, distGuitar: 0.9, leadGuitar: 0.95, lead: 0.9, bass: 1.05, sub808: 1.0, keys: 1.0, piano: 1.05, harpsichord: 1.05, bell: 1.0, kick: 1.0, snare: 1.0, hihat: 0.9, crash: 0.95 };
 // 残響の量（MIDIのCC91）
-const REVERB: Partial<Record<Instrument, number>> = { pad: 70, choir: 80, strings: 55, bell: 70, chime: 60, echoGuitar: 60, bird: 40, wind: 60, stream: 40, rain: 40, lead: 40, leadGuitar: 40, piano: 40, keys: 35, guitar: 35 };
+// 低音と打楽器は少なめにして、下の濁りを抑える（S-4。指定の無い楽器は30。ドラムは1チャンネルなので、どれも同じ値にする）
+const REVERB: Partial<Record<Instrument, number>> = { bass: 8, slap: 12, sub808: 0, kick: 18, snare: 18, hihat: 18, tom: 18, crash: 18, pad: 70, choir: 80, strings: 55, bell: 70, chime: 60, echoGuitar: 60, bird: 40, wind: 60, stream: 40, rain: 40, lead: 40, leadGuitar: 40, piano: 40, keys: 35, guitar: 35 };
 // コーラス（音を広げる揺らぎ）の量（MIDIのCC93）
 const CHORUS: Partial<Record<Instrument, number>> = { strings: 30, pad: 35, choir: 30, keys: 22, guitar: 20, echoGuitar: 20, crunch: 12, distGuitar: 8, bell: 12, harpsichord: 10 };
 /** 歪ませないアンプ（これらのときは、元の音色をそのまま使う）。 */
@@ -176,7 +177,11 @@ export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Rec
       const channel = isDrum ? DRUM_CHANNEL : allocate(key);
       const list = midiTrackFor(channel);
       if (channel === DRUM_CHANNEL) {
-        if (!list.some((e) => e.bytes[0] === 0xc9)) list.push({ tick: 0, order: 0, bytes: [0xc9, score.drumKit ?? 0] });
+        if (!list.some((e) => e.bytes[0] === 0xc9)) {
+          list.push({ tick: 0, order: 0, bytes: [0xc9, score.drumKit ?? 0] });
+          // 打楽器の残響は控えめにする（指定しないと、音源の初期値になる）
+          list.push({ tick: 0, order: 0, bytes: [0xb0 | DRUM_CHANNEL, 91, inst ? REVERB[inst] ?? 18 : 18] });
+        }
       } else if (!list.some((e) => e.bytes[0] === (0xc0 | channel))) {
         const pan = Math.round(64 + (track.pan ?? 0) * 63);
         list.push({ tick: 0, order: 0, bytes: [0xc0 | channel, prog] });
@@ -335,7 +340,11 @@ export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Rec
   // 曲の頭の一撃: クラッシュとバスドラムを最大の強さで、同時に鳴らす（ループのたびに、聴き手をつかむ）
   if (score.opening) {
     const list = midiTrackFor(DRUM_CHANNEL);
-    if (!list.some((e) => e.bytes[0] === 0xc9)) list.push({ tick: 0, order: 0, bytes: [0xc9, score.drumKit ?? 0] });
+    if (!list.some((e) => e.bytes[0] === 0xc9)) {
+      list.push({ tick: 0, order: 0, bytes: [0xc9, score.drumKit ?? 0] });
+      // 打楽器の残響は控えめにする（指定しないと、音源の初期値になる）
+      list.push({ tick: 0, order: 0, bytes: [0xb0 | DRUM_CHANNEL, 91, 18] });
+    }
     for (const [note, vel, len] of [[49, 127, PPQ * 3], [36, 127, 200], [35, 110, 200], [38, 96, 200]] as const) {
       list.push({ tick: 0, order: 2, bytes: [0x99, note, vel] });
       list.push({ tick: Math.min(len, endTick), order: 0, bytes: [0x89, note, 0] });

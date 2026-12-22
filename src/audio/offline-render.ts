@@ -63,7 +63,7 @@ export async function renderScoreOffline(score: Score, options: OfflineRenderOpt
   const { midi, programs, amps, spreads } = scoreToMidiInfo(score);
   const rack = new AmpRack(ctx, bus);
   rack.setNam(options.nam ?? null);
-  rack.configure(programs, score.tone ?? "rock", 9, amps, score.namModels ?? {}, score.ampPlugins ?? {}, spreads);
+  rack.configure(programs, score.tone ?? "rock", 9, amps, score.namModels ?? {}, score.ampPlugins ?? {}, spreads, score.softKeys);
   await rack.whenReady();
   // 録音トラック（実際の楽器・声）: 別のアンプラックを通して、曲の頭から予約する
   if (score.audioTracks?.length) {

@@ -119,6 +119,8 @@ export interface Score {
   synth?: boolean;
   /** ゲームで鳴らすときの、曲ごとの音量補正（dB）。曲どうしの音量差をそろえる（`bgm-trim.ts`）。省略は0。 */
   trimDb?: number;
+  /** trueなら、録音音源の鍵盤（ピアノ・エレピ・チェンバロ）の高音を丸める（しっとりした曲向け。S-3）。 */
+  softKeys?: boolean;
   /** ゲームの出口で左右の差を広げる倍率（S-2）。1＝広げない。省略はふだんの値（`DEFAULT_WIDEN`）。 */
   widen?: number;
   /** 音の版。modern=現代的な音（既定）、ps2=PS2世代のゲーム音楽（オーケストラの重ね・豊かなホール残響・高音をやや丸めた音）。 */
