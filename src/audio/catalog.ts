@@ -3,7 +3,7 @@ import { composeFinale, FINALES } from "./finale";
 import { ps2Edition } from "./ps2-edition";
 import { BGM_TRIM_DB } from "./bgm-trim";
 import { realEdition } from "./real-edition";
-import { composeSong, type SongSpec, type Style } from "./songwriter";
+import { composeSong, LONG_TARGET_SEC, type SongSpec, type Style } from "./songwriter";
 import { STYLE_TRACKS } from "./style-tracks";
 
 /**
@@ -37,7 +37,7 @@ export const STYLE_LABEL: Record<Style, string> = {
 function song(group: string, id: string, title: string, scene: string, style: Style, tonic: string, minor: boolean, bpm: number, seed: number, extra: Partial<SongSpec> = {}): CatalogEntry {
   return {
     id, title, scene, group, styleLabel: STYLE_LABEL[style],
-    spec: { id, title, scene, style, tonic, minor, bpm, seed, ...(style === "progmetal" ? { beats: 7 as const } : {}), ...extra },
+    spec: { id, title, scene, style, tonic, minor, bpm, seed, targetSec: LONG_TARGET_SEC, ...(style === "progmetal" ? { beats: 7 as const } : {}), ...extra },
   };
 }
 function hand(group: string, id: string, scene: string, handId: string): CatalogEntry {

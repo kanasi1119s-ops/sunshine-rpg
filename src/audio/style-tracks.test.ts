@@ -5,10 +5,10 @@ import { STYLE_TRACKS } from "./style-tracks";
 const KNOWN: Instrument[] = ["kick", "snare", "hihat", "crash", "bass", "guitar", "echoGuitar", "crunch", "distGuitar", "leadGuitar", "keys", "piano", "harpsichord", "strings", "pad", "bell", "lead", "sfxDown", "sfxUp", "impact", "swoosh", "chime", "wind", "rain", "stream", "bird", "crickets", "sub808", "cowbell", "pierce", "slap", "tom", "brass", "choir"];
 
 describe.each(STYLE_TRACKS.map((t) => [t.title, t] as const))("新曲: %s", (_name, t) => {
-  it("長さが1分〜1分半", () => {
+  it("長さが1分半〜2分", () => {
     const sec = getScoreDurationSec(t.score);
-    expect(sec).toBeGreaterThanOrEqual(60);
-    expect(sec).toBeLessThanOrEqual(90);
+    expect(sec).toBeGreaterThanOrEqual(90);
+    expect(sec).toBeLessThanOrEqual(120);
   });
   it("全パートの合計拍数がそろっている（ループがずれない）", () => {
     const beats = t.score.tracks.map((tr) => tr.notes.reduce((s, n) => s + n.durationBeats, 0));

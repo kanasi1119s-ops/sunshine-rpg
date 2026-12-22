@@ -9,13 +9,13 @@ describe("BGMカタログ（57曲）", () => {
     expect(new Set(CATALOG.map((e) => e.id)).size).toBe(57);
     expect(new Set(CATALOG.map((e) => e.title)).size).toBe(57);
   });
-  it.each(CATALOG.map((e) => [e.id, e] as const))("%s: 1分〜1分半・パートの長さがそろう・音名が読める", (id) => {
+  it.each(CATALOG.map((e) => [e.id, e] as const))("%s: 1分半〜2分・パートの長さがそろう・音名が読める", (id) => {
     const score = getTrack(id);
     const sec = getScoreDurationSec(score);
     const special = CATALOG.find((e) => e.id === id)?.finale !== undefined;
-    // 特別な曲（ラスボス・裏ボスなど）は3〜4分、ほかは1〜1分半
-    expect(sec).toBeGreaterThanOrEqual(special ? 170 : 60);
-    expect(sec).toBeLessThanOrEqual(special ? 250 : 90);
+    // 特別な曲（ラスボス・裏ボスなど）は3〜4分、ほかは1分半〜2分
+    expect(sec).toBeGreaterThanOrEqual(special ? 170 : 90);
+    expect(sec).toBeLessThanOrEqual(special ? 250 : 120);
     const beats = score.tracks.map((t) => t.notes.reduce((s, n) => s + n.durationBeats, 0));
     for (const b of beats) expect(b).toBeCloseTo(beats[0], 6);
     expect(() => flattenScore(score)).not.toThrow();
