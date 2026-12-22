@@ -77,3 +77,36 @@ export function drawAirship(ctx: CanvasRenderingContext2D, x: number, y: number,
   }
   airshipFallback(ctx, Math.round(x), Math.round(y - (flying ? 8 : 0) + bob), dir, frame);
 }
+
+/** 帆走車の後ろ側（帆柱と帆）。仮の絵（図形）。人物より先に描く。 */
+export function drawSailcartBack(ctx: CanvasRenderingContext2D, x: number, y: number, dir: Direction): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const flip = dir === "left" ? -1 : 1;
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.fillRect(px - 10, py - 1, 20, 3);
+  ctx.fillStyle = "#4a3420";
+  ctx.fillRect(px - flip * 6, py - 22, 1, 18);
+  ctx.fillStyle = "#f0e8d0";
+  for (let i = 0; i < 12; i++) {
+    const w = Math.ceil((i + 1) * 0.7);
+    ctx.fillRect(flip > 0 ? px - 6 - w : px + 7, py - 21 + i, w, 1);
+  }
+}
+
+/** 帆走車の手前側（車体と車輪）。走っている間は、車輪の模様が回る。仮の絵（図形）。 */
+export function drawSailcartFront(ctx: CanvasRenderingContext2D, x: number, y: number, nowMs: number, moving: boolean): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  ctx.fillStyle = "#2a1a10";
+  ctx.fillRect(px - 10, py - 6, 20, 6);
+  ctx.fillStyle = "#a8743c";
+  ctx.fillRect(px - 9, py - 5, 18, 4);
+  const turn = moving ? Math.floor(nowMs / 90) % 2 : 0;
+  for (const wx of [px - 9, px + 4]) {
+    ctx.fillStyle = "#1c1c20";
+    ctx.fillRect(wx, py - 2, 5, 5);
+    ctx.fillStyle = "#c8b890";
+    ctx.fillRect(wx + 1 + turn * 2, py - 1 + turn * 2, 1, 1);
+  }
+}

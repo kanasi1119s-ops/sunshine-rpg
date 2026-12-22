@@ -24,9 +24,9 @@ import { npcFeetY, renderNpcs } from "./render/npc-renderer";
 import { faceNpc, opposite, updateWander } from "./game/npc-wander";
 import { PartyTrail } from "./game/party-trail";
 import { worldEntryProblems } from "./game/world/world-map-world";
-import { buildVehicleCollision, canLandOn, groundIdAt, OCEAN, closeVortexChannel, openVortexChannel, VEHICLE_SPEED, type Vehicle } from "./game/vehicle";
+import { buildVehicleCollision, canLandOn, groundIdAt, OCEAN, closeVortexChannel, openVortexChannel, ridesSailcart, SAILCART_SPEED, VEHICLE_SPEED, type Vehicle } from "./game/vehicle";
 import { WORLD_AIRSHIP_START, WORLD_SHIP_START } from "./game/map/world/world-map.generated";
-import { drawAirship, drawShip } from "./render/vehicle-renderer";
+import { drawAirship, drawSailcartBack, drawSailcartFront, drawShip } from "./render/vehicle-renderer";
 import { renderStorm, renderVortex } from "./render/vortex-renderer";
 import { setLitBeacons } from "./render/object-markers";
 import { renderWorldOverview } from "./render/world-overview";
@@ -223,6 +223,16 @@ function syncWorldState(): void {
     }
     parkedShipIndex = want;
   }
+}
+
+/** いま帆走車で走っているか（世界地図で、帆を張れる地形にいるとき）。 */
+function onSailcart(): boolean {
+  if (currentMapId !== "world-map") {
+    return false;
+  }
+  const x = Math.floor((player.x + player.width / 2) / map.data.tileWidth);
+  const y = Math.floor((player.y + player.height / 2) / map.data.tileHeight);
+  return ridesSailcart(Boolean(flags["chapter4_sailcar_obtained"]), vehicle, groundIdAt(worldMapData(), x, y));
 }
 
 /** 歩いたあとの乗り降り。決定ボタンを使ったら true。 */
@@ -596,6 +606,10 @@ if (import.meta.env.DEV) {
     giveVehicles: () => {
       flags["has_ship"] = true;
       flags["has_airship"] = true;
+    },
+    /** 開発用: 帆走車を借りた状態にする。 */
+    giveSailcart: () => {
+      flags["chapter4_sailcar_obtained"] = true;
     },
     joinAll: () => {
       for (const { flag } of COMPANION_JOIN_FLAGS) {
@@ -1484,7 +1498,7 @@ const loop = createGameLoop({
       syncWorldState();
     }
     const moveMap = onWorld && vehicle === "ship" ? getVehicleMaps().ship : onWorld && vehicle === "air" ? getVehicleMaps().air : map;
-    player = updatePlayer(player, input.getDirection(), dtMs * (onWorld ? VEHICLE_SPEED[vehicle] : 1), moveMap);
+    player = updatePlayer(player, input.getDirection(), dtMs * (onWorld ? (onSailcart() ? SAILCART_SPEED : VEHICLE_SPEED[vehicle]) : 1), moveMap);
     let actionUsed = false;
     if (onWorld) {
       actionUsed = updateVehicleAfterMove(
@@ -1647,7 +1661,14 @@ const loop = createGameLoop({
         drawAirship(ctx, airshipPos.x * ts + ts / 2 - renderCamera.x, airshipPos.y * ts + ts - renderCamera.y, "down", nowMs, false);
       }
     }
-    if (!riding) {
+    if (onSailcart()) {
+      // 帆走車には、みんなで乗る（仲間の絵は出さない）。
+      const fx = player.x + player.width / 2 - renderCamera.x;
+      const fy = player.y + player.height - renderCamera.y;
+      drawSailcartBack(ctx, fx, fy, player.direction);
+      renderPlayer(ctx, player, renderCamera, 0.6);
+      drawSailcartFront(ctx, fx, fy, nowMs, player.moving);
+    } else if (!riding) {
       renderFollowers(ctx, partyTrail, followers, renderCamera, (feetY) => feetY <= playerFeetY, onWorldMap ? 0.6 : 1);
       renderPlayer(ctx, player, renderCamera, onWorldMap ? 0.6 : 1);
       renderFollowers(ctx, partyTrail, followers, renderCamera, (feetY) => feetY > playerFeetY, onWorldMap ? 0.6 : 1);

@@ -123,6 +123,7 @@ function guildMasterCommands(): EventCommand[] {
                   text: "礼に、組合の帆走車を貸そう。砂の上でも、風に乗ってどこまでも走れる。",
                   speaker: "組合長",
                 },
+                { type: "message", text: "（世界地図の平原・砂漠・道・荒れ地では、帆走車で速く進めるようになった！）" },
                 { type: "setFlag", flag: "chapter4_sailcar_obtained", value: true },
                 {
                   type: "message",

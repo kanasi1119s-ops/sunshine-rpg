@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WORLD_MAPS } from "./world/world";
 import { WORLD_CHANNEL, WORLD_SHIP_DOCK, WORLD_SHIP_START, WORLD_TOWER, WORLD_AIRSHIP_START, WORLD_ISLETS } from "./map/world/world-map.generated";
-import { buildVehicleCollision, canLandOn, closeVortexChannel, groundIdAt, openVortexChannel } from "./vehicle";
+import { buildVehicleCollision, canLandOn, closeVortexChannel, groundIdAt, openVortexChannel, ridesSailcart } from "./vehicle";
 
 const world = WORLD_MAPS["world-map"];
 const W = world.width;
@@ -70,5 +70,19 @@ describe("乗り物（船・飛空艇）", () => {
     expect(canLandOn(1)).toBe(false);
     expect(canLandOn(4)).toBe(false);
     expect(groundIdAt(world, 0, 0)).toBe(1);
+  });
+});
+
+describe("帆走車", () => {
+  it("手に入れて、徒歩で、平原・砂漠・道・荒れ地にいるときだけ乗る", () => {
+    for (const ground of [2, 5, 7, 11]) {
+      expect(ridesSailcart(true, "foot", ground)).toBe(true);
+    }
+    for (const ground of [1, 3, 4, 6, 8, 10, 12]) {
+      expect(ridesSailcart(true, "foot", ground)).toBe(false);
+    }
+    expect(ridesSailcart(false, "foot", 5)).toBe(false);
+    expect(ridesSailcart(true, "ship", 5)).toBe(false);
+    expect(ridesSailcart(true, "air", 5)).toBe(false);
   });
 });

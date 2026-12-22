@@ -16,6 +16,15 @@ const STORM = new Set([13, 14]);
 
 export const VEHICLE_SPEED: Record<Vehicle, number> = { foot: 1, ship: 1.6, air: 2.2 };
 
+/** 帆走車（第4章で組合から借りる）が帆を張れる地形: 平原・砂漠・道・荒れ地。 */
+const SAILCART_GROUND = new Set([2, 5, 7, 11]);
+export const SAILCART_SPEED = 1.5;
+
+/** 世界地図を歩いていて、帆走車に乗れる（速く進める）状態か。森・丘・雪などでは、降りて歩く。 */
+export function ridesSailcart(hasSailcart: boolean, vehicle: Vehicle, groundId: number): boolean {
+  return hasSailcart && vehicle === "foot" && SAILCART_GROUND.has(groundId);
+}
+
 function groundAt(data: TileMapData, x: number, y: number): number {
   if (x < 0 || y < 0 || x >= data.width || y >= data.height) {
     return 0;
