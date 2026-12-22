@@ -1,6 +1,7 @@
 import { timeSignatureOf } from "./time-signature";
 import { GM_DEFAULT_BY_WAVE, GM_DRUM_NOTE, GM_LAYER, GM_PROGRAM, METAL_LEAD, SYNTH_LEAD, SYNTH_PAD } from "./gm-map";
 import { noteNameToMidi } from "./note";
+import type { AmpSpread } from "./amp-rack";
 import { grooveOffsetBeats, humanize, REST, type AmpSetting, type Instrument, type Score, type Track } from "./score";
 
 /**
@@ -77,12 +78,37 @@ function channelKey(track: Track, program: number): string {
   return `${program}|${(track.pan ?? 0).toFixed(2)}|${track.instrument ?? track.waveform}`;
 }
 
+/** 刻みのギターを置く左右の位置と、もう片側の位置。 */
+const RHYTHM_PAN = 0.85;
+/** 片側を遅らせる秒数（2人で弾いたように聞こえる、ごく短いずれ）。 */
+const RHYTHM_DELAY_SEC = 0.018;
+
+/**
+ * 刻みの歪みギターの、アンプのあとの左右の置き方を決める。1本だけのときは、左右の2本に分ける（片側を少し遅らせる）。
+ * 2本以上のときは、もとの左右の側へ置き、右側を少し遅らせる。
+ */
+export function spreadRhythmGuitars(channels: ReadonlyMap<number, number>): Record<number, AmpSpread> {
+  const out: Record<number, AmpSpread> = {};
+  const list = [...channels.entries()];
+  const hasBothSides = list.some(([, pan]) => pan < 0) && list.some(([, pan]) => pan > 0);
+  for (const [channel, pan] of list) {
+    if (!hasBothSides) {
+      const side = pan > 0 ? 1 : -1;
+      out[channel] = [{ pan: side * RHYTHM_PAN, delaySec: 0, gain: 0.75 }, { pan: -side * RHYTHM_PAN, delaySec: RHYTHM_DELAY_SEC, gain: 0.75 }];
+    } else {
+      const side = pan > 0 ? 1 : pan < 0 ? -1 : 0;
+      out[channel] = [{ pan: side * RHYTHM_PAN, delaySec: side > 0 ? RHYTHM_DELAY_SEC : 0, gain: 1 }];
+    }
+  }
+  return out;
+}
+
 export function scoreToMidi(score: Score): Uint8Array {
   return scoreToMidiInfo(score).midi;
 }
 
 /** MIDIと、チャンネルごとの楽器（GMの番号）。機材（アンプ・ドラムの仕上げ）を選ぶために使う。 */
-export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Record<number, number>; amps: Record<number, { amp: AmpSetting; pan: number }> } {
+export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Record<number, number>; amps: Record<number, { amp: AmpSetting; pan: number }>; spreads: Record<number, AmpSpread> } {
   const programs: Record<number, number> = {};
   const amps: Record<number, { amp: AmpSetting; pan: number }> = {};
   const tracksBytes: number[][] = [];
@@ -133,6 +159,8 @@ export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Rec
     return list;
   };
 
+  const rhythmChannels = new Map<number, number>();
+
   for (const track of score.tracks) {
     const inst = track.instrument;
     const drumNote = inst ? GM_DRUM_NOTE[inst] : undefined;
@@ -168,6 +196,11 @@ export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Rec
     if (channel !== DRUM_CHANNEL) programs[channel] = program;
     if (channel !== DRUM_CHANNEL && track.amp) amps[channel] = { amp: track.amp, pan: track.pan ?? 0 };
     const list = main.list;
+    // 刻みの歪みギター: 左右に振ってから歪ませると、左右の差がつぶれて真ん中に寄る。音源では中央で鳴らし、アンプのあとで左右に置く
+    if (channel !== DRUM_CHANNEL && (inst === "distGuitar" || inst === "crunch") && (program === 29 || program === 30) && !track.amp && track.notes.some((n) => n.note !== REST)) {
+      rhythmChannels.set(channel, track.pan ?? 0);
+      for (const e of list) if (e.bytes[0] === (0xb0 | channel) && e.bytes[1] === 10) e.bytes[2] = 64;
+    }
     const layerSpec = inst && track.program === undefined ? GM_LAYER[inst] : undefined;
     const layer = layerSpec ? setupChannel(layerSpec.program, `${channelKey(track, layerSpec.program)}|layer`, 1) : null;
     if (layer && layer.channel !== DRUM_CHANNEL) programs[layer.channel] = layerSpec!.program;
@@ -323,5 +356,5 @@ export function scoreToMidiInfo(score: Score): { midi: Uint8Array; programs: Rec
 
   const out: number[] = [0x4d, 0x54, 0x68, 0x64, ...u32(6), ...u16(1), ...u16(tracksBytes.length), ...u16(PPQ)];
   for (const t of tracksBytes) out.push(0x4d, 0x54, 0x72, 0x6b, ...u32(t.length), ...t);
-  return { midi: Uint8Array.from(out), programs, amps };
+  return { midi: Uint8Array.from(out), programs, amps, spreads: spreadRhythmGuitars(rhythmChannels) };
 }
