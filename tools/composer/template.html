@@ -121,7 +121,11 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 16px; border-radius
   border: 1px solid var(--line); border-left: 3px solid #1f4a63; border-radius: 3px; padding: 6px 8px; background: rgba(6, 12, 22, 0.8);
 }
 .trk > .nm { grid-area: nm; } .trk > select { grid-area: inst; font-size: 12px; padding: 3px 6px; } .trk > .bt { grid-area: bt; }
-.trk > input.trk-vol { grid-area: vol; } .trk > input.trk-pan { grid-area: pan; width: 90px; }
+.trk > .trk-vol-box { grid-area: vol; } .trk > .trk-pan-box { grid-area: pan; width: 90px; }
+/* 横棒（音量・左右）: 上に、名前といまの値を小さく出す */
+.trk-bar { display: grid; gap: 0; min-width: 0; }
+.trk-bar > .cap { font-family: var(--mono); font-size: 10px; line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trk-bar > input { width: 100%; }
 .trk.sel { border-color: rgba(0, 229, 255, 0.5); border-left-color: var(--accent); background: var(--now); box-shadow: inset 0 0 20px rgba(0, 229, 255, 0.08); }
 .trk .nm { font-weight: 700; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .trk.sel .nm { color: var(--accent); }
@@ -185,7 +189,7 @@ canvas { display: block; }
   .lcd { grid-column: 1 / -1; justify-self: start; }
   .lcd-cell:nth-child(n + 3) { display: none; }
   .trk { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "nm nm" "inst bt" "vol pan"; }
-  .trk > input.trk-pan { width: auto; }
+  .trk > .trk-pan-box { width: auto; }
   .grid { grid-template-columns: 1fr; }
   /* せまい画面: つまみは、すきまなく横に並べる（390px 幅で3つ） */
   .strips { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }

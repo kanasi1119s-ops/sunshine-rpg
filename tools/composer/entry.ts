@@ -1109,8 +1109,8 @@ fileIn.onchange = () => {
 };
 
 // ── 横棒（トラック一覧の音量・左右）。目盛りは、つまみと同じ 1〜1000 ──
-/** 横棒1本。el＝画面に置く部品、set＝外から値を合わせる（ほかの所で同じ値を変えたとき。on は呼ばれない）。 */
-interface Bar { el: HTMLInputElement; set(value: number): void }
+/** 横棒1本。el＝画面に置く部品（名前と値の小さな字＋棒）、set＝外から値を合わせる（ほかの所で同じ値を変えたとき。on は呼ばれない）。 */
+interface Bar { el: HTMLElement; set(value: number): void }
 /** トラック一覧の「音量（dB）」の横棒（トラックごと）。同じ通り道のトラックは、同じ値で一緒に動く。 */
 const trackGainBars = new Map<number, Bar>();
 /** ミキサーの「音量（dB）」のつまみ（通り道ごと。キーは、まとまりの最初のトラック番号）。 */
@@ -1126,13 +1126,19 @@ function panText(v: number): string {
 /** 音量（dB）の文字（「+3.5dB」「0dB」「-12dB」）。 */
 const gainText = (v: number): string => formatKnobValue(v, TRACK_KNOBS.gain, "dB", true);
 /**
- * 1〜1000 の横棒。cls＝見た目の名前、label＝何の棒か、on＝動かしたとき、note＝ふきだしの後ろに足す説明（出すたびに作り直す）。
+ * 1〜1000 の横棒。cls＝見た目の名前、label＝何の棒か、on＝動かしたとき、note＝ふきだしの後ろに足す説明（出すたびに作り直す）、short＝棒の上に出す短い名前。
  * 「そのまま」の値（まん中）がある棒は、指やマウスでなぞっている間だけ、まん中の近くで 500 に吸いつく（棒が短くても、まん中に合わせられる）。
  */
-function bar(cls: string, label: string, scale: KnobScale, value: number, on: (v: number) => void, text?: (v: number) => string, note?: () => string): Bar {
+function bar(cls: string, label: string, scale: KnobScale, value: number, on: (v: number) => void, text?: (v: number) => string, note?: () => string, short = label): Bar {
   const input = h("input", { type: "range", class: cls, min: "1", max: "1000", step: "1", value: String(valueToKnob(value, scale)), "aria-label": label });
-  const tip = (v: number): void => { input.title = `${label}: ${text ? text(v) : formatKnobValue(v, scale)}（目盛り ${valueToKnob(v, scale)}）${note ? note() : ""}`; };
-  tip(value);
+  // 棒の上に、名前といまの値を小さく出す（スマホには、マウスを乗せたときのふきだしが無いので、これが無いと何の棒か分からない）
+  const cap = h("span", { class: "cap" });
+  const show = (v: number): void => {
+    const t = text ? text(v) : formatKnobValue(v, scale);
+    cap.textContent = `${short} ${t}`;
+    input.title = `${label}: ${t}（目盛り ${valueToKnob(v, scale)}）${note ? note() : ""}`;
+  };
+  show(value);
   let pointing = false;
   input.addEventListener("pointerdown", () => { pointing = true; });
   for (const ev of ["pointerup", "pointercancel", "blur"] as const) input.addEventListener(ev, () => { pointing = false; });
@@ -1140,10 +1146,10 @@ function bar(cls: string, label: string, scale: KnobScale, value: number, on: (v
     let p = Number(input.value);
     if (pointing && scale.center !== undefined && Math.abs(p - 500) <= 15) { p = 500; input.value = "500"; }
     const v = knobToValue(p, scale);
-    tip(v);
+    show(v);
     on(v);
   };
-  return { el: input, set: (v) => { input.value = String(valueToKnob(v, scale)); tip(v); } };
+  return { el: h("div", { class: `trk-bar ${cls}-box` }, cap, input), set: (v) => { input.value = String(valueToKnob(v, scale)); show(v); } };
 }
 
 // ── 音量（dB）のまとまり（同じ通り道＝MIDI チャンネルを使うトラック。src/audio/mix-groups.ts） ──
@@ -1242,7 +1248,7 @@ function renderTracks(): void {
       refreshGainUiSoon();
       restartSoon();
       save();
-    }, panText);
+    }, panText, undefined, "左右");
     if (i === state.selected) selPanBar = pan;
     const mute = h("button", { type: "button", class: state.muted.has(i) ? "on" : "", title: "ミュート" }, "M");
     mute.onclick = () => {
@@ -2611,7 +2617,7 @@ function renderAudioTracks(): void {
       t.pan = v;
       restartSoon();
       save();
-    }, panText);
+    }, panText, undefined, "左右");
     const amp = select(AUDIO_AMPS(), ampToKey(t.amp));
     amp.onchange = () => {
       t.amp = keyToAmp(amp.value);

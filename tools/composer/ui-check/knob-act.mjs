@@ -56,6 +56,8 @@ const strRow = mix.locator(".mix-strength");
 const byName = (row, re) => row.locator(".kn", { has: page.locator(".kn-name", { hasText: re }) }).first();
 const rowBar = (i) => page.locator(".tracks .trk").nth(i).locator("input.trk-vol");
 const rowPan = (i) => page.locator(".tracks .trk").nth(i).locator("input.trk-pan");
+/** 横棒の上の小さな字（名前といまの値）。kind＝"vol" か "pan"。 */
+const rowCap = async (i, kind = "vol") => (await page.locator(".tracks .trk").nth(i).locator(`.trk-${kind}-box .cap`).textContent()).trim();
 const setRange = async (loc, v) => { await loc.scrollIntoViewIfNeeded(); await loc.focus(); await loc.evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event("input", { bubbles: true })); }, String(v)); };
 const typeNum = async (k, v) => { const n = k.locator("input[type=number]"); await n.scrollIntoViewIfNeeded(); await n.fill(String(v)); await n.press("Enter"); };
 const mixInfo = () => page.evaluate(() => window.__composer.mixInfo());
@@ -95,6 +97,8 @@ ok(await posOf(v1) === 400 && DRUMS.every((i) => near(s.tracks[i].gainDb, -2.405
   ok(DRUMS.every((i) => bars[i] === "400") && OTHERS.every((i) => bars[i] === "500"), "トラック一覧の横棒: ドラム7本は 400、ほかは 500 のまま", bars.join(","));
   const e0 = await engineOf(0), e4 = await engineOf(4);
   ok(near(e0.gain, -2.405) && e4.gain === 0, "エンジンに届く値: ドラムのチャンネルに -2.405dB の増幅・ベースは増幅なし", `ドラム ${e0.gain}・ベース ${e4.gain}`);
+  const caps = [await rowCap(0), await rowCap(12), await rowCap(4), await rowCap(0, "pan")];
+  ok(caps[0] === "音量 -2.4dB" && caps[1] === "音量 -2.4dB" && caps[2] === "音量 0dB" && caps[3] === "左右 まん中", "横棒の上に、名前といまの値が出る（スマホでも、何の棒で、いくつかが分かる）", JSON.stringify(caps));
 }
 
 // 範囲の外・おかしな字
@@ -217,7 +221,7 @@ s = await score();
 ok(await posOf(pan) === 580 && Math.abs(s.tracks[0].pan - 0.16) < 1e-9 && await valOf(pan) === "右 16", "上へ 40 ドットで 580＝右 16（pan 0.16）", `pan ${s.tracks[0].pan}・表示「${await valOf(pan)}」`);
 {
   const panBar = page.locator(".tracks .trk").first().locator("input.trk-pan");
-  ok(await panBar.inputValue() === "580", "トラック一覧の左右の横棒も 580");
+  ok(await panBar.inputValue() === "580" && await rowCap(0, "pan") === "左右 右 16", "トラック一覧の左右の横棒も 580（上の字は「左右 右 16」）", `「${await rowCap(0, "pan")}」`);
 }
 await pan.locator(".kn-dial").dblclick();
 s = await score();
