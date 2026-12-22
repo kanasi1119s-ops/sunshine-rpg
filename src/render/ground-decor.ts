@@ -4,6 +4,7 @@ import { getSpriteCanvas } from "../game/art/sprite";
 import { SPRITE_DATA } from "../game/art/sprite-data.generated";
 import type { Camera } from "./camera";
 import { planterColor, planterOrigin } from "./tree-planter";
+import { canopyKindAt } from "./canopy-kind";
 
 /**
  * 地面のしあげ。見本のマップ（道がうねり、池に岸があり、草地に小さな草花が散っている）から学んだこと:
@@ -470,7 +471,10 @@ function canopyBlend(ctx: CanvasRenderingContext2D, map: TileMap, ox: number, oy
   let mixed = false;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (grassish(tx + dx, ty + dy) && isC(tx + dx, ty + dy) !== here) mixed = true;
   if (!mixed) return;
-  const key = `${map.data.width}x${map.data.height}:${tx},${ty}:${getTileId(map, 0, 0, 0)}`;
+  // 迷路の森（denseTrees）: 木の壁のタイルは、全部こんもりした木にする。芝の側へは、数ドットだけはみ出して、ふちをゆらす。
+  // しげみの描き方のままだと、厚さ1マスの壁が低い草にしか見えず、道が分からない（types.ts の denseTrees）。
+  const dense = !!map.data.denseTrees;
+  const key = `${map.data.width}x${map.data.height}:${tx},${ty}:${getTileId(map, 0, 0, 0)}${dense ? ":dense" : ""}`;
   let tile = canopyTileCache.get(key);
   if (tile === undefined) {
     tile = null;
@@ -504,8 +508,10 @@ function canopyBlend(ctx: CanvasRenderingContext2D, map: TileMap, ox: number, oy
         for (let py = 0; py < s; py++) {
           for (let px = 0; px < s; px++) {
             const gx = tx * s + px, gy = ty * s + py;
-            const d = depthAt(gx + 0.5, gy + 5.5) + (smoothNoise(gx * 0.35, gy * 0.35) - 0.5) * 7 + ((hashCell(gx, gy) % 100) / 100 - 0.5) * 1.5;
-            const key3 = d < 0 ? lawnKey : d < 6 ? "terrain:forest-low" : d < 13 ? "terrain:forest-mid" : "terrain:forest";
+            // どの高さの草にするかの決まりは canopy-kind.ts（迷路の森は、壁の中を必ずこんもりした木にする）。
+            // 草の株は根もとで高さが決まるので、町のしげみでは、距離を少し下（根もとのあたり）ではかる。
+            const kind = canopyKindAt(depthAt(gx + 0.5, gy + (dense ? 0.5 : 5.5)), smoothNoise(gx * 0.35, gy * 0.35), (hashCell(gx, gy) % 100) / 100, dense);
+            const key3 = kind === "lawn" ? lawnKey : kind === "low" ? "terrain:forest-low" : kind === "mid" ? "terrain:forest-mid" : "terrain:forest";
             const tex = key3 === "terrain:forest" ? canopy : texOf(key3);
             const sx = ((gx % 128) + 128) % 128, sy = ((gy % 128) + 128) % 128;
             if (key3 === "terrain:forest-low") {
@@ -648,7 +654,7 @@ export function renderGroundDecor(ctx: CanvasRenderingContext2D, map: TileMap, c
         if (!map.data.tileTexture && !map.data.coastal || hashCell(tx * 3 + 1, ty * 7 + 2) % 4 === 0) {
           grassDecor(ctx, ox, oy, s, tx, ty);
         }
-        if (kindAt(map, tx, ty - 1) === "tree" && artAt(map, tx, ty - 1) !== "treeCanopy") {   // 草むらは芝とまざるので、帯の影はつけない
+        if (kindAt(map, tx, ty - 1) === "tree" && (artAt(map, tx, ty - 1) !== "treeCanopy" || map.data.denseTrees)) {   // 草むらは芝とまざるので、帯の影はつけない（迷路の森の木の壁には、つける）
           treeShadow(ctx, ox, oy, s, tx, ty);
         }
         if (map.data.coastal) {

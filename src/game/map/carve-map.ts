@@ -57,7 +57,7 @@ export function carveLayers(spec: CarveSpec): { ground: number[]; collision: num
 
 export function carveMap(
   spec: CarveSpec,
-  rest: Pick<TileMapData, "tileColors" | "tileArt" | "exits">,
+  rest: Pick<TileMapData, "tileColors" | "tileArt" | "exits" | "denseTrees">,
 ): TileMapData {
   const { ground, collision } = carveLayers(spec);
   return {

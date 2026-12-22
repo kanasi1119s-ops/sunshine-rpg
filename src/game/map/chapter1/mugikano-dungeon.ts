@@ -28,6 +28,7 @@ export function createMugikanoCanalData(): TileMapData {
   return carveMap(CANAL.spec, {
     tileColors: CANAL_COLORS,
     tileArt: CANAL_ART,
+    denseTrees: true,
     exits: [
       { tileX: l.south.x, tileY: l.south.y, targetMapId: "mugikano-village", targetTileX: 11, targetTileY: 1 },
       {

@@ -26,6 +26,7 @@ export function createTouriForest1Data(): TileMapData {
   return carveMap(LAYOUT_1.spec, {
     tileColors: TILE_COLORS,
     tileArt: TILE_ART_MAP,
+    denseTrees: true,
     exits: [
       { tileX: l.south.x, tileY: l.south.y, targetMapId: "touri-town", targetTileX: 11, targetTileY: 1 },
       { tileX: l.north.x, tileY: l.north.y, targetMapId: "touri-forest-2", targetTileX: LAYOUT_2.landmarks.southArrival.tileX, targetTileY: LAYOUT_2.landmarks.southArrival.tileY },
@@ -49,6 +50,7 @@ export function createTouriForest2Data(): TileMapData {
   return carveMap(LAYOUT_2.spec, {
     tileColors: TILE_COLORS,
     tileArt: TILE_ART_MAP,
+    denseTrees: true,
     exits: [
       { tileX: l.south.x, tileY: l.south.y, targetMapId: "touri-forest-1", targetTileX: LAYOUT_1.landmarks.northArrival.tileX, targetTileY: LAYOUT_1.landmarks.northArrival.tileY },
       {
