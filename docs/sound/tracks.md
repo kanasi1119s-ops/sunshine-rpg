@@ -252,3 +252,16 @@ BGMプレイヤーの全119曲（ゲームの組み込み58曲＋登録・保管
 | delicate-demo | すべて範囲内 | | | | |
 
 分かったこと: 実行31（2026-10-02）から大きく変わったのはロック曲（crest 8.4→11.1）とメタル曲（I -4.6→-8.0）。いちばん外れているのは、ラウド系3曲の「つぶれ（PLR 5〜7）」と左右の相関（0.9台後半）で、編曲の密度と中央寄りの楽器が原因（S-1・S-2の続き）。**数値は耳での聞こえ方とは別。人間に聴いてもらうのが先。**
+
+
+## 2026-12-22 ゲームBGM全57曲の測定（工程表S-6a）
+
+作曲ソフトの実楽器版で書き出し、`tools/audio-check/analyze.py` で測った。曲ごとの音量補正（`bgm-trim.ts`）もこの結果で作り直した。耳では聴いていない。
+
+- **音量（補正後の目安 -15.5〜-12.5 LUFS の外。静かな曲で、ピークの上限のためこれ以上上げられない）**: 6曲 — memory、opening、ruins-ukishima、town-mugikano、town-touri、unease
+- **つぶれ気味（PLR 9 未満）**: 23曲 — battle、bond、boss-final、boss-garasuko、boss-kiri、boss-sanone、boss-shimo、boss-tetsu、boss-touri、boss-toushin、boss-ukishima、eight-gods、elite、ending、fate、field、poly-1、prog-1、secret-boss、secret-boss-2、title、town-tetsu、vehicle
+- **真ん中に寄る（左右の相関 0.88 超）**: 2曲 — alley-toushin、chase
+- **広がりすぎ（相関 0.4 未満）**: 12曲 — camp、field、hall-gikai、kyoto-road、opening、outskirts、ruins、sad、staff-roll、town-kiri、town-shimo、water-source
+- **起伏（LRA 2.3〜9 の外）**: 16曲 — battle、boss-final-2、boss-mugikano、boss-sanone、boss-tetsu、deduction、eight-gods-2、facility、kyoto-deep、mine、ruins、ruins-ukishima、secret-boss、town-garasuko、town-sanone、town-toushin
+
+刻みの歪みギターの置き方を直したことで、戦闘曲の左右の相関は 0.95 前後から 0.53〜0.64 になった（battle 0.62、boss-tetsu 0.57。特別曲は 0.76〜0.88）。
