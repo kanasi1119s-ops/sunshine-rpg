@@ -265,3 +265,38 @@ BGMプレイヤーの全119曲（ゲームの組み込み58曲＋登録・保管
 - **起伏（LRA 2.3〜9 の外）**: 16曲 — battle、boss-final-2、boss-mugikano、boss-sanone、boss-tetsu、deduction、eight-gods-2、facility、kyoto-deep、mine、ruins、ruins-ukishima、secret-boss、town-garasuko、town-sanone、town-toushin
 
 刻みの歪みギターの置き方を直したことで、戦闘曲の左右の相関は 0.95 前後から 0.53〜0.64 になった（battle 0.62、boss-tetsu 0.57。特別曲は 0.76〜0.88）。
+
+## 2026-12-22 起伏と左右の広がりの調整（工程表S-5b・S-2b）
+
+曲のデータは変えず、取り出すとき（`src/audio/catalog.ts` の `getTrack`）に調整する。**耳では聴いていない。**
+
+- **引く区間（`DIP_IDS`）**: 曲の中ほど8小節は、打楽器と歪んだ刻みを休ませ、ほかの音の強さを0.6倍にする。旋律・和音・曲の長さは変えない。
+- **左右を寄せる（`NARROW_PAN`）**: 左右の位置を0.4倍にする。
+
+| 曲 | 起伏 LRA（前→後） | 左右の相関（前→後） |
+|---|---|---|
+| battle | 1.9→3.1 | |
+| boss-mugikano | 1.1→8.0 | |
+| boss-sanone | 2.1→2.5 | |
+| boss-tetsu | 1.9→4.1 | |
+| deduction | 2.1→4.4 | |
+| facility | 1.9→6.9 | |
+| kyoto-deep | 2.2→5.8 | |
+| mine | 1.9→6.7 | |
+| ruins | 2.1→5.8 | 0.27→0.60 |
+| ruins-ukishima | 1.9→6.2 | |
+| town-garasuko | 2.0→5.7 | |
+| town-sanone | 2.0→7.8 | |
+| town-toushin | 1.9→8.8 | |
+| hall-gikai | | 0.35→0.71 |
+| kyoto-road | | 0.09→0.49 |
+| opening | | 0.17→0.65 |
+| sad | | 0.31→0.67 |
+| staff-roll | | 0.30→0.68 |
+| town-kiri | | 0.32→0.68 |
+| town-shimo | | 0.08→0.48 |
+
+残り:
+- camp・field・outskirts・water-source（相関0.32〜0.40）は、左右の位置を寄せてもほぼ変わらなかった。環境音などの音そのものの左右差と考えられる。
+- chase・alley-toushin（0.95前後）は、カウベルと主旋律を左右に置いても 0.01 しか変わらず、元に戻した。大きい低音が中央にあるためと考えられる。
+- boss-final-2・eight-gods-2・secret-boss の起伏（LRA約16）は、特別曲の静と動なので、そのままにした。

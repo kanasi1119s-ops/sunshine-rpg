@@ -139,6 +139,54 @@ export function widenAccompaniment(score: Score): Score {
   return { ...score, tracks: score.tracks.map((t) => (t.instrument && ACCOMPANIMENT.has(t.instrument) ? { ...t, pan: n++ % 2 === 0 ? -WIDE_PAN : WIDE_PAN } : t)) };
 }
 
+/**
+ * 左右が広がりすぎていた静かな曲（相関0.4未満。工程表S-2b）。左右の位置を中央へ寄せる倍率（小さいほど狭い）。
+ */
+export const NARROW_PAN: Readonly<Record<string, number>> = {
+  "hall-gikai": 0.4, "kyoto-road": 0.4, opening: 0.4, ruins: 0.4, sad: 0.4, "staff-roll": 0.4, "town-kiri": 0.4, "town-shimo": 0.4,
+};
+
+/** 全パートの左右の位置を、倍率で中央へ寄せる。 */
+export function narrowPan(score: Score, factor: number): Score {
+  return { ...score, tracks: score.tracks.map((t) => (t.pan ? { ...t, pan: t.pan * factor } : t)) };
+}
+
+/**
+ * 起伏が小さかった曲（LRA 2.3未満。工程表S-5b）。曲の中ほど8小節を「引く区間」にする。
+ */
+export const DIP_IDS: ReadonlySet<string> = new Set([
+  "battle", "boss-mugikano", "boss-sanone", "boss-tetsu", "deduction", "facility", "kyoto-deep", "mine", "ruins",
+  "ruins-ukishima", "town-garasuko", "town-sanone", "town-toushin",
+]);
+const DIP_MUTED = new Set(["kick", "snare", "hihat", "crash", "tom", "taiko", "distGuitar", "crunch"]);
+export const DIP_BARS = 8;
+export const DIP_GAIN = 0.6;
+
+/**
+ * 曲の中ほど `DIP_BARS` 小節は、打楽器と歪んだ刻みを休ませ、残りを弱く鳴らす。区間のあとは元に戻る。
+ * 旋律・和音・長さは変えない。区間に入ってから始まる音だけを扱う。
+ */
+export function addDip(score: Score): Score {
+  const bar = score.timeSig ? (score.timeSig.num * 4) / score.timeSig.den : 4;
+  const total = Math.max(0, ...score.tracks.map((t) => t.notes.reduce((a, n) => a + n.durationBeats, 0)));
+  const from = Math.floor(total / bar / 2) * bar;
+  const to = from + DIP_BARS * bar;
+  return {
+    ...score,
+    tracks: score.tracks.map((t) => {
+      let pos = 0;
+      const notes = t.notes.map((n) => {
+        const inside = pos >= from - 1e-6 && pos < to - 1e-6;
+        pos += n.durationBeats;
+        if (!inside || n.note === "R") return n;
+        if (t.instrument && DIP_MUTED.has(t.instrument)) return { ...n, note: "R" };
+        return { ...n, velocity: (n.velocity ?? 1) * DIP_GAIN };
+      });
+      return { ...t, notes };
+    }),
+  };
+}
+
 const cache = new Map<string, Score>();
 /** 曲のデータを取り出す（初めて使うときに作って、以後は使い回す）。 */
 export function getTrack(id: string): Score {
@@ -148,6 +196,8 @@ export function getTrack(id: string): Score {
     if (!entry) throw new Error(`曲がありません: ${id}`);
     score = entry.handmade ?? (entry.finale ? composeFinale(FINALES.find((f) => f.id === entry.finale)!) : composeSong(entry.spec!));
     if (WIDE_PAN_IDS.has(id)) score = widenAccompaniment(score);
+    if (DIP_IDS.has(id)) score = addDip(score);
+    if (NARROW_PAN[id] !== undefined) score = narrowPan(score, NARROW_PAN[id]);
     // 曲ごとの音量補正（曲どうしの音量差をそろえる）。元の曲データは書き換えない
     const trim = BGM_TRIM_DB[id];
     if (trim) score = { ...score, trimDb: trim };
