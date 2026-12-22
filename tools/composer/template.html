@@ -61,6 +61,7 @@ button.tp.on { color: var(--warn); border-color: var(--warn); box-shadow: 0 0 12
 /* 中段: トラックとピアノロール */
 .daw { display: grid; gap: 14px; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); align-items: start; }
 .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+.grid > .panel.wide { grid-column: 1 / -1; }
 
 /* パネル（角に目印のある、ガラスのような板） */
 .panel {
@@ -120,7 +121,7 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 16px; border-radius
   border: 1px solid var(--line); border-left: 3px solid #1f4a63; border-radius: 3px; padding: 6px 8px; background: rgba(6, 12, 22, 0.8);
 }
 .trk > .nm { grid-area: nm; } .trk > select { grid-area: inst; font-size: 12px; padding: 3px 6px; } .trk > .bt { grid-area: bt; }
-.trk > input[title="音量"] { grid-area: vol; } .trk > input[title="左右の位置"] { grid-area: pan; width: 90px; }
+.trk > input.trk-vol { grid-area: vol; } .trk > input.trk-pan { grid-area: pan; width: 90px; }
 .trk.sel { border-color: rgba(0, 229, 255, 0.5); border-left-color: var(--accent); background: var(--now); box-shadow: inset 0 0 20px rgba(0, 229, 255, 0.08); }
 .trk .nm { font-weight: 700; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .trk.sel .nm { color: var(--accent); }
@@ -128,13 +129,29 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 16px; border-radius
 .trk .bt button { padding: 1px 7px; font-family: var(--mono); font-size: 11px; }
 
 
-/* ミキサー（上下のつまみ） */
-.strips { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; margin-top: 6px; }
-.strip { display: grid; justify-items: center; gap: 4px; min-width: 52px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 3px; background: rgba(6, 12, 22, 0.8); }
-.strip.sel { border-color: var(--accent); }
-.strip input.vf { writing-mode: vertical-lr; direction: rtl; -webkit-appearance: slider-vertical; appearance: slider-vertical; width: 18px; height: 120px; }
-.mix-v { font-family: var(--mono); font-size: 11px; color: var(--accent); }
-.mix-n { font-size: 11px; color: var(--muted); text-align: center; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ミキサー: つまみ（1〜1000。tools/composer/knob.ts）。上から 値・つまみ・［− 数字 ＋］・名前 */
+.strips { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 6px; }
+.row > .strips { flex: 1 1 100%; }
+.kn { display: grid; justify-items: center; gap: 3px; width: 104px; padding: 6px 2px 5px; border: 1px solid var(--line); border-radius: 3px; background: rgba(6, 12, 22, 0.8); }
+.kn.sel { border-color: var(--accent); box-shadow: inset 0 0 14px rgba(0, 229, 255, 0.1); }
+.kn-val { font-family: var(--mono); font-size: 11px; color: var(--accent); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.kn-dial { width: 60px; height: 60px; border-radius: 50%; touch-action: none; cursor: ns-resize; outline: none; -webkit-user-select: none; user-select: none; }
+.kn-dial:focus-visible { box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.55); }
+.kn-dial svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.kn-track { fill: none; stroke: #1a2b44; stroke-width: 4; stroke-linecap: round; }
+.kn-arc { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(0, 229, 255, 0.75)); }
+.kn-cap { fill: #0e1a2c; stroke: #2a4561; stroke-width: 1; }
+.kn-ptr { stroke: #dff9ff; stroke-width: 2.5; stroke-linecap: round; }
+.kn-mid { stroke: #3f7c96; stroke-width: 1.5; stroke-linecap: round; }
+.kn.at-center .kn-mid { stroke: var(--ok); }
+.kn-num { display: flex; align-items: stretch; gap: 2px; }
+.kn-num input[type="number"] { width: 44px; padding: 3px 2px; text-align: center; font-family: var(--mono); font-size: 12px; -moz-appearance: textfield; appearance: textfield; }
+.kn-num input::-webkit-outer-spin-button, .kn-num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+button.kn-step { width: 26px; min-height: 26px; padding: 0; font-family: var(--mono); font-size: 14px; line-height: 1; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.kn-name { font-size: 11px; color: var(--muted); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* エフェクター1つ分のつまみのまとまり */
+.fxgroup { margin-top: 8px; padding: 6px 8px 8px; border: 1px solid var(--line); border-left: 3px solid #1f4a63; border-radius: 3px; background: rgba(6, 12, 22, 0.5); }
+.fxname { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: 0.04em; }
 
 /* ピアノロール */
 .info { margin-bottom: 6px; font-size: 12px; color: var(--muted); font-family: var(--body); }
@@ -168,8 +185,21 @@ canvas { display: block; }
   .lcd { grid-column: 1 / -1; justify-self: start; }
   .lcd-cell:nth-child(n + 3) { display: none; }
   .trk { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "nm nm" "inst bt" "vol pan"; }
-  .trk > input[title="左右の位置"] { width: auto; }
+  .trk > input.trk-pan { width: auto; }
   .grid { grid-template-columns: 1fr; }
+  /* せまい画面: つまみは、すきまなく横に並べる（390px 幅で3つ） */
+  .strips { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+  .kn { width: auto; }
+}
+/* 指でさわる画面（スマホ・タブレット）: つまみ・＋／−・数字を大きくする。数字は 16px（小さいと、iPhone で打つときに画面が勝手に拡大される） */
+@media (pointer: coarse) {
+  .strips { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .kn { width: auto; padding: 8px 4px 6px; gap: 5px; }
+  .kn-dial { width: 76px; height: 76px; }
+  .kn-num { gap: 4px; }
+  .kn-num input[type="number"] { width: 60px; min-height: 36px; font-size: 16px; }
+  button.kn-step { width: 36px; min-height: 36px; font-size: 18px; }
+  .kn-val, .kn-name { font-size: 12px; }
 }
 </style>
 <div class="wrap" id="app"></div>

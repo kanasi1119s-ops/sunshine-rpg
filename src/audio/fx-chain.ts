@@ -66,6 +66,8 @@ export interface FxSpec {
   predelay?: number;
   /** reverb系: 響きに入れない低い音（Hz・20〜2000。これより下は響かせない＝こもらない）。省略は全部響かせる（2026-12-15）。 */
   lowcut?: number;
+  /** pluckfilter: 開いたフィルターが閉じる速さ（Hz・0.5〜15。大きいほど早く閉じる）。省略は 4。 */
+  hold?: number;
 }
 
 /** 日本語の呼び名と、向く場面。 */

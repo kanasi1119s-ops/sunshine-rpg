@@ -128,6 +128,15 @@ function velocityOf(volume: number, boost: number, trackVolume = volume, wide = 
 
 // 楽器ごとの強さの補正（録音音源は楽器によって元の大きさが違うため）
 const BOOST: Partial<Record<Instrument, number>> = { brass: 0.95, slap: 1.0, strings: 1.05, pad: 1.0, guitar: 1.0, crunch: 0.95, distGuitar: 0.9, leadGuitar: 0.95, lead: 0.9, bass: 1.05, sub808: 1.0, keys: 1.0, piano: 1.05, harpsichord: 1.05, bell: 1.0, kick: 1.0, snare: 1.0, hihat: 0.9, crash: 0.95 };
+/**
+ * トラックの音量（Track.volume）が「頭打ち」になる値（2026-12-23。作曲ソフトの「弾く強さ」のつまみが、効く範囲を示すために使う）。
+ * volume は音の大きさではなく弾く強さ（ベロシティ）になり、34 + volume×430 が 127 に届くと、それより上は何も変わらない。
+ * 楽器ごとの補正（BOOST）で少し違う（ベース・ピアノ 約0.20、ふつう 約0.22、リード・ハイハット 約0.25）。
+ */
+export function volumeCeiling(inst: Instrument | undefined): number {
+  const boost = inst ? BOOST[inst] ?? 1 : 1;
+  return (127 / boost - 34) / 430;
+}
 // 残響の量（MIDIのCC91）
 const REVERB: Partial<Record<Instrument, number>> = { pad: 70, choir: 80, strings: 55, bell: 70, chime: 60, echoGuitar: 60, bird: 40, wind: 60, stream: 40, rain: 40, lead: 40, leadGuitar: 40, piano: 40, keys: 35, guitar: 35 };
 // コーラス（音を広げる揺らぎ）の量（MIDIのCC93）

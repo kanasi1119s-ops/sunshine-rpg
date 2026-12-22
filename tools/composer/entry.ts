@@ -420,11 +420,15 @@ import { CHORD_SHAPES, chordIntervals } from "../../src/audio/chord-input";
 import { addNotes, copyNotes, moveNotes, quantizeNotes, notesInRange, notesToEvents, noteStartAt, pasteNotes, removeNotes, resizeNote, setNotesLength, trackToNotes, trackTotalBeats, type RollNote } from "../../src/audio/edit";
 import { composeFinale, FINALES } from "../../src/audio/finale";
 import { GM_PROGRAM } from "../../src/audio/gm-map";
-import { scoreToMidi, scoreToMidiInfo, setHihatHalfKey } from "../../src/audio/midi-export";
+import { scoreToMidi, scoreToMidiInfo, setHihatHalfKey, volumeCeiling } from "../../src/audio/midi-export";
+import { groupGainDb, mixGroupsOf, setGroupGainDb, trackNumbersLabel, type MixGroup } from "../../src/audio/mix-groups";
 import { analyzeChannels, type Analysis } from "../../src/audio/auto-mix";
 import { AMP_PRESETS, AMP_PRESET_NAMES, type AmpPresetName } from "../../src/audio/amp";
 import { NamHost } from "../../src/audio/nam/nam-host";
-import { FX_INFO, FX_TYPES, type FxSpec, type FxType } from "../../src/audio/fx-chain";
+import { FX_INFO, FX_TYPES } from "../../src/audio/fx-chain";
+import { FX_KNOBS, FX_MIX_KNOB, PAN_SCALE, TRACK_KNOBS, volumeScale, type KnobSpec } from "../../src/audio/fx-knobs";
+import { formatKnobValue, knobToValue, valueToKnob, type KnobScale } from "../../src/audio/knob-scale";
+import { createKnob, type KnobHandle } from "./knob";
 import { AI_SONG_GUIDE, AI_SONG_SCHEMA, aiSongToScore } from "../../src/audio/ai-song";
 import { buildNewSong, type NewSongFeel } from "../../src/audio/newsong";
 import { noteNameToMidi } from "../../src/audio/note";
@@ -957,6 +961,7 @@ randomBtn.onclick = () => {
 const editionSel = select([["modern", "現代的"], ["ps2", "PS2世代"], ["real", "実楽器（バンド・オーケストラ）"]], state.edition);
 editionSel.onchange = () => {
   state.edition = editionSel.value as State["edition"];
+  refreshGainUiSoon(); // 版で楽器の音色番号が変わると、同じ通り道になるトラックの組み合わせも変わる
   restartHere();
   save();
 };
@@ -1103,9 +1108,109 @@ fileIn.onchange = () => {
   fileIn.value = "";
 };
 
+// ── 横棒（トラック一覧の音量・左右）。目盛りは、つまみと同じ 1〜1000 ──
+/** 横棒1本。el＝画面に置く部品、set＝外から値を合わせる（ほかの所で同じ値を変えたとき。on は呼ばれない）。 */
+interface Bar { el: HTMLInputElement; set(value: number): void }
+/** トラック一覧の「音量（dB）」の横棒（トラックごと）。同じ通り道のトラックは、同じ値で一緒に動く。 */
+const trackGainBars = new Map<number, Bar>();
+/** ミキサーの「音量（dB）」のつまみ（通り道ごと。キーは、まとまりの最初のトラック番号）。 */
+const groupGainKnobs = new Map<number, KnobHandle>();
+/** いま選んでいるトラックの、左右の位置の横棒とつまみ。 */
+let selPanBar: Bar | null = null;
+let selPanKnob: KnobHandle | null = null;
+/** 左右の位置の文字（-1〜1 → 「左 35」「まん中」「右 20」）。 */
+function panText(v: number): string {
+  const n = Math.round(Math.abs(v) * 1000) / 10;
+  return n === 0 ? "まん中" : `${v < 0 ? "左" : "右"} ${n}`;
+}
+/** 音量（dB）の文字（「+3.5dB」「0dB」「-12dB」）。 */
+const gainText = (v: number): string => formatKnobValue(v, TRACK_KNOBS.gain, "dB", true);
+/**
+ * 1〜1000 の横棒。cls＝見た目の名前、label＝何の棒か、on＝動かしたとき、note＝ふきだしの後ろに足す説明（出すたびに作り直す）。
+ * 「そのまま」の値（まん中）がある棒は、指やマウスでなぞっている間だけ、まん中の近くで 500 に吸いつく（棒が短くても、まん中に合わせられる）。
+ */
+function bar(cls: string, label: string, scale: KnobScale, value: number, on: (v: number) => void, text?: (v: number) => string, note?: () => string): Bar {
+  const input = h("input", { type: "range", class: cls, min: "1", max: "1000", step: "1", value: String(valueToKnob(value, scale)), "aria-label": label });
+  const tip = (v: number): void => { input.title = `${label}: ${text ? text(v) : formatKnobValue(v, scale)}（目盛り ${valueToKnob(v, scale)}）${note ? note() : ""}`; };
+  tip(value);
+  let pointing = false;
+  input.addEventListener("pointerdown", () => { pointing = true; });
+  for (const ev of ["pointerup", "pointercancel", "blur"] as const) input.addEventListener(ev, () => { pointing = false; });
+  input.oninput = () => {
+    let p = Number(input.value);
+    if (pointing && scale.center !== undefined && Math.abs(p - 500) <= 15) { p = 500; input.value = "500"; }
+    const v = knobToValue(p, scale);
+    tip(v);
+    on(v);
+  };
+  return { el: input, set: (v) => { input.value = String(valueToKnob(v, scale)); tip(v); } };
+}
+
+// ── 音量（dB）のまとまり（同じ通り道＝MIDI チャンネルを使うトラック。src/audio/mix-groups.ts） ──
+/** 画面で選んでいる版（実楽器版など）をかけた曲。ミュート・ソロは入れない（まとまりは、鳴らしていないトラックも含めて決める）。 */
+function editedScore(): Score {
+  const base = state.score;
+  return state.edition === "ps2" ? ps2Edition(base) : state.edition === "real" ? realEdition(base) : base;
+}
+/** まとまりを決める材料（版・曲調・トラックの音符以外の全部）を、1つの文字にしたもの。同じなら、まとまりも同じ。 */
+function mixGroupsSignature(): string {
+  const sc = state.score;
+  // 曲の設定は、数・文字・はい／いいえ のものを全部（曲調 style・音色 tone・synth などで、楽器の音色番号が変わり、まとまりも変わる）
+  const top = Object.entries(sc).filter(([k, v]) => k !== "tracks" && (v === null || typeof v !== "object"));
+  return JSON.stringify([state.edition, top, sc.tracks.map((t) => JSON.stringify(t, (k, v) => (k === "notes" ? undefined : v)))]);
+}
+let mixGroupsMemo: { sig: string; groups: MixGroup[] } | null = null;
+/** いまの曲のまとまり。材料が変わったときだけ、数え直す。 */
+function mixGroups(): MixGroup[] {
+  const sig = mixGroupsSignature();
+  if (!mixGroupsMemo || mixGroupsMemo.sig !== sig) mixGroupsMemo = { sig, groups: mixGroupsOf(editedScore(), state.score.tracks.length) };
+  return mixGroupsMemo.groups;
+}
+/** トラック i が入っているまとまり。 */
+function mixGroupOf(i: number): MixGroup {
+  return mixGroups().find((g) => g.tracks.includes(i)) ?? { tracks: [i], drum: false };
+}
+/** まとまりの名前（「14・16. ブラス」「1〜4. ドラム」）。 */
+function mixGroupLabel(g: MixGroup): string {
+  return `${trackNumbersLabel(g.tracks)}. ${g.drum ? "ドラム" : instLabel(state.score.tracks[g.tracks[0]]?.instrument)}`;
+}
+/** 一緒に動くトラックがあるときの説明（ふきだし用）。 */
+function mixGroupNote(g: MixGroup): string {
+  if (g.tracks.length < 2) return "";
+  return g.drum ? `。ドラム（トラック ${trackNumbersLabel(g.tracks)}）は、まとめて1つの音量です` : `。トラック ${trackNumbersLabel(g.tracks)} は、楽器と左右の位置が同じなので、一緒に動きます`;
+}
+/** トラック i のまとまりの音量（dB）を変える。from＝いま動かしている部品（それ以外の、同じ値を出している部品を合わせる）。 */
+function setTrackGain(i: number, db: number, from?: Bar | KnobHandle): void {
+  const g = mixGroupOf(i);
+  setGroupGainDb(state.score.tracks, g, db);
+  for (const m of g.tracks) {
+    const b = trackGainBars.get(m);
+    if (b && b !== from) b.set(db);
+  }
+  const k = groupGainKnobs.get(g.tracks[0]);
+  if (k && k !== from) k.setValue(db);
+  restartSoon();
+  save();
+}
+/**
+ * 左右の位置・空気感・楽器などを変えたあとに呼ぶ。まとまりが変わっていたら、ミキサーの音量の列を描き直し、トラック一覧の横棒を合わせる。
+ * なぞっている途中で何度も呼ばれるので、少し待ってからまとめて行う。
+ */
+let gainUiTimer = 0;
+let gainUiSig = "";
+function refreshGainUiSoon(): void {
+  window.clearTimeout(gainUiTimer);
+  gainUiTimer = window.setTimeout(() => {
+    if (JSON.stringify(mixGroups()) !== gainUiSig) renderGainRow();
+  }, 250);
+}
+
 // ── トラック一覧 ──
 function renderTracks(): void {
   ui.trackBox.replaceChildren();
+  trackGainBars.clear();
+  selPanBar = null;
+  const groups = mixGroups();
   state.score.tracks.forEach((t, i) => {
     const row = h("div", { class: `trk${i === state.selected ? " sel" : ""}` });
     const nm = h("div", { class: "nm", title: "クリックでピアノロールに表示" }, `${i + 1}. ${instLabel(t.instrument)}`);
@@ -1121,21 +1226,24 @@ function renderTracks(): void {
       t.instrument = inst.value as Instrument;
       delete t.program;
       renderTracks();
+      renderAmp(); // ミキサーの名前・まとまり・「弾く強さ」の頭打ちの値は、楽器で変わる
       restartSoon();
       save();
     };
-    const vol = h("input", { type: "range", min: "0", max: "50", value: String(Math.round(t.volume * 100)), title: "音量" });
-    vol.oninput = () => {
-      t.volume = Number(vol.value) / 100;
+    // 音量・左右の横棒も 1〜1000（ミキサーのつまみと同じ目盛り。動かすと、つまみの側も合わせる）
+    // 音量は dB（500＝そのまま。gainDb）。2026-12-23: これまでの横棒は volume（弾く強さ。0.2〜0.25 で頭打ち・0 でも消えない）を動かしていて、
+    // 回しても音が変わらない所が多かった。弾く強さは、ミキサーの「弾く強さ」のつまみに移した
+    const group = groups.find((g) => g.tracks.includes(i)) ?? { tracks: [i], drum: false };
+    const vol: Bar = bar("trk-vol", "音量", TRACK_KNOBS.gain, groupGainDb(state.score.tracks, group), (v) => setTrackGain(i, v, vol), gainText, () => mixGroupNote(mixGroupOf(i)));
+    trackGainBars.set(i, vol);
+    const pan = bar("trk-pan", "左右の位置", PAN_SCALE, t.pan ?? 0, (v) => {
+      t.pan = v;
+      if (i === state.selected) selPanKnob?.setValue(v);
+      refreshGainUiSoon();
       restartSoon();
       save();
-    };
-    const pan = h("input", { type: "range", min: "-100", max: "100", value: String(Math.round((t.pan ?? 0) * 100)), title: "左右の位置" });
-    pan.oninput = () => {
-      t.pan = Number(pan.value) / 100;
-      restartSoon();
-      save();
-    };
+    }, panText);
+    if (i === state.selected) selPanBar = pan;
     const mute = h("button", { type: "button", class: state.muted.has(i) ? "on" : "", title: "ミュート" }, "M");
     mute.onclick = () => {
       if (state.muted.has(i)) state.muted.delete(i);
@@ -1161,7 +1269,7 @@ function renderTracks(): void {
       restartSoon();
       save();
     };
-    row.append(nm, inst, vol, pan, h("div", { class: "bt" }, mute, solo, del));
+    row.append(nm, inst, vol.el, pan.el, h("div", { class: "bt" }, mute, solo, del));
     ui.trackBox.append(row);
   });
 }
@@ -1170,6 +1278,9 @@ addTrackBtn.onclick = () => {
   const total = trackTotalBeats(state.score.tracks[0]);
   state.score.tracks.push({ waveform: "triangle", instrument: "piano", volume: 0.15, notes: [{ note: REST, durationBeats: total }] });
   state.selected = state.score.tracks.length - 1;
+  // 足したトラックが、いまあるトラックと同じ通り道に入ったら、その通り道の音量（dB）を、足したトラックにも持たせる
+  const joined = mixGroupOf(state.selected);
+  setGroupGainDb(state.score.tracks, joined, groupGainDb(state.score.tracks, joined));
   renderAll();
   save();
 };
@@ -1824,6 +1935,15 @@ const lastStems = new Map<string, [Float32Array, Float32Array]>();
 let lastStemRate = 44100;
 // Claude Code の song.mjs（--wav）から、曲をWAVにするための入口
 (window as unknown as { __composer: unknown }).__composer = {
+  /**
+   * 画面のつまみが、鳴らす曲にどう届くかを見る（画面のテスト用。何も変えない）。
+   * 版（実楽器版など）をかけた曲（ミュート・ソロは入れない）について、トラックごとのチャンネルと、チャンネルごとのエフェクター（音量の増幅は type "boost"）を返す。
+   * groups＝画面が出している「音量（dB）」のまとまり、fresh＝おぼえを使わずに数え直したまとまり（同じはず）。
+   */
+  mixInfo(): { trackChannels: number[]; fx: Record<number, unknown[]>; groups: MixGroup[]; fresh: MixGroup[] } {
+    const info = scoreToMidiInfo(editedScore());
+    return { trackChannels: info.trackChannels.slice(0, state.score.tracks.length), fx: info.fx, groups: mixGroups(), fresh: mixGroupsOf(editedScore(), state.score.tracks.length) };
+  },
   /** 録音音源を切りかえる（"game" か "gu"）。WAVの書き出し（song.mjs --soundfont）が使う。 */
   /** ベース・ドラムの追加の音源を切りかえる（bass: "std"|"finger"|"pick"、drums: "std"|"muldjord"）。 */
   async setOverlays(bass: string, drums: string, guitar = "std", orchestra = "std", piano = "std"): Promise<void> {
@@ -1947,124 +2067,167 @@ nsBtn.onclick = () => {
 
 // ── 音づくり（トラックごとのアンプ・NAM） ──
 const ampBox = h("div", {});
-// ── ミキサー（音を足して、上下のつまみで調整する） ──
+// ── ミキサー（音を足して、つまみ（1〜1000）で調整する） ──
 const mixBox = h("div", { class: "mix" });
-/** 「足せる音」。ボタンを押すと、その音のつまみ（上下）が出る。もう一度押すと外れて、元にもどる。 */
-interface MixItem { key: string; label: string; hint: string; min: number; max: number; step: number; def: number; get: (t: Track) => number | undefined; set: (t: Track, v: number | undefined) => void }
+/**
+ * 「足せる音」。ボタンを押すと、その音のつまみが出る。もう一度押すと外れて、元にもどる。目盛りと名前は src/audio/fx-knobs.ts の TRACK_KNOBS。
+ * 2026-12-23: 「音量の上乗せ」（gainDb）は、ここから外して、いつも出ている「音量（dB）」のつまみにした。
+ */
+interface MixItem { key: "drive" | "tone" | "level" | "reverb" | "human"; knob: KnobSpec; get: (t: Track) => number | undefined; set: (t: Track, v: number | undefined) => void }
 const withAmp = (t: Track, f: (a: AmpSetting) => AmpSetting): void => {
   const next = f(t.amp ?? { type: "auto" });
   t.amp = next.type === "auto" && next.drive === undefined && next.tone === undefined && next.level === undefined ? undefined : next;
 };
 const MIX_ITEMS: MixItem[] = [
-  { key: "drive", label: "歪み", hint: "上げるほど深く歪む", min: 0.5, max: 2, step: 0.05, def: 1, get: (t) => t.amp?.drive, set: (t, v) => withAmp(t, (a) => ({ ...a, drive: v })) },
-  { key: "tone", label: "明るさ", hint: "高い音の量（dB）", min: -6, max: 6, step: 0.5, def: 0, get: (t) => t.amp?.tone, set: (t, v) => withAmp(t, (a) => ({ ...a, tone: v })) },
-  { key: "level", label: "出力", hint: "アンプを出るときの大きさ", min: 0.5, max: 1.5, step: 0.05, def: 1, get: (t) => t.amp?.level, set: (t, v) => withAmp(t, (a) => ({ ...a, level: v })) },
-  { key: "gain", label: "音量の上乗せ", hint: "dB。上げるほど大きく（パート音量が頭打ちでも効きます）", min: -12, max: 18, step: 1, def: 3, get: (t) => t.gainDb, set: (t, v) => { t.gainDb = v; } },
-  { key: "reverb", label: "空気感", hint: "残響（リバーブ）の量", min: 0, max: 0.6, step: 0.02, def: 0.15, get: (t) => t.reverb, set: (t, v) => { t.reverb = v; } },
-  { key: "human", label: "人間らしさ", hint: "出だしのずれ・強さのゆらぎ", min: 0, max: 2, step: 0.1, def: 1, get: (t) => t.human, set: (t, v) => { t.human = v; } },
+  { key: "drive", knob: TRACK_KNOBS.drive, get: (t) => t.amp?.drive, set: (t, v) => withAmp(t, (a) => ({ ...a, drive: v })) },
+  { key: "tone", knob: TRACK_KNOBS.tone, get: (t) => t.amp?.tone, set: (t, v) => withAmp(t, (a) => ({ ...a, tone: v })) },
+  { key: "level", knob: TRACK_KNOBS.level, get: (t) => t.amp?.level, set: (t, v) => withAmp(t, (a) => ({ ...a, level: v })) },
+  { key: "reverb", knob: TRACK_KNOBS.reverb, get: (t) => t.reverb, set: (t, v) => { t.reverb = v; } },
+  { key: "human", knob: TRACK_KNOBS.human, get: (t) => t.human, set: (t, v) => { t.human = v; } },
 ];
-function fader(label: string, hint: string, min: number, max: number, step: number, value: number, on: (v: number) => void): HTMLElement {
-  const input = h("input", { type: "range", class: "vf", min: String(min), max: String(max), step: String(step), value: String(value), title: hint, "aria-label": label, "aria-orientation": "vertical" });
-  const out = h("span", { class: "mix-v" }, String(Math.round(value * 100) / 100));
-  input.oninput = () => {
-    const v = Number(input.value);
-    out.textContent = String(Math.round(v * 100) / 100);
-    on(v);
-  };
-  return h("div", { class: "strip" }, out, input, h("span", { class: "mix-n" }, label));
+/**
+ * つまみ1つ（1〜1000。tools/composer/knob.ts）。spec＝目盛り・名前・単位、value＝いまの値、
+ * on＝回したとき（reset＝true は、ダブルクリックで元の値にもどしたとき）。label を書くと、名前だけ差しかえる。
+ * 2026-12-23: 上下の棒（刻みが 20〜50 段しかなかった）を、1000 段のつまみに替えた。
+ */
+function knobOf(spec: Omit<KnobSpec, "def"> & { def?: number }, value: number, on: (v: number, reset: boolean) => void, label = spec.label): KnobHandle {
+  return createKnob({ label, hint: spec.hint, scale: spec, value, def: spec.def, unit: spec.unit, plus: spec.plus, onInput: (v, info) => on(v, info.reset) });
 }
-/** エフェクターごとの「いちばん効くつまみ」（mix のほかに1つ）。 */
-const FX_MAIN: Partial<Record<FxType, { key: keyof FxSpec; label: string; min: number; max: number; step: number; def: number }>> = {
-  delay: { key: "ms", label: "間隔(ms)", min: 60, max: 1000, step: 10, def: 360 },
-  pingpong: { key: "ms", label: "間隔(ms)", min: 60, max: 1000, step: 10, def: 360 },
-  chorus: { key: "rate", label: "速さ", min: 0.1, max: 4, step: 0.1, def: 0.8 },
-  flanger: { key: "rate", label: "速さ", min: 0.05, max: 3, step: 0.05, def: 0.4 },
-  phaser: { key: "rate", label: "速さ", min: 0.05, max: 4, step: 0.05, def: 0.5 },
-  tremolo: { key: "rate", label: "速さ", min: 0.5, max: 12, step: 0.5, def: 5 },
-  vibrato: { key: "rate", label: "速さ", min: 0.5, max: 10, step: 0.5, def: 5 },
-  wah: { key: "freq", label: "位置(Hz)", min: 300, max: 2500, step: 50, def: 900 },
-  autowah: { key: "rate", label: "速さ", min: 0.2, max: 6, step: 0.2, def: 1.5 },
-  compressor: { key: "ratio", label: "圧縮の比", min: 1.5, max: 12, step: 0.5, def: 4 },
-  boost: { key: "gain", label: "増幅(dB)", min: 0, max: 18, step: 1, def: 6 },
-  tubescreamer: { key: "gain", label: "歪み(dB)", min: 0, max: 30, step: 1, def: 12 },
-  fuzz: { key: "gain", label: "歪み(dB)", min: 0, max: 40, step: 1, def: 20 },
-  bitcrusher: { key: "bits", label: "ビット数", min: 3, max: 12, step: 1, def: 8 },
-  filter: { key: "freq", label: "位置(Hz)", min: 100, max: 8000, step: 100, def: 1500 },
-  reverb: { key: "size", label: "広さ", min: 0.3, max: 2, step: 0.1, def: 1 },
-  plate: { key: "size", label: "広さ", min: 0.3, max: 2, step: 0.1, def: 1 },
-  spring: { key: "size", label: "広さ", min: 0.3, max: 2, step: 0.1, def: 1 },
-  room: { key: "size", label: "広さ", min: 0.3, max: 2, step: 0.1, def: 1 },
-};
-/** 響き（reverb系）だけの追加のつまみ（2026-12-15 人間「つまみ全音源で使えるようにしましょう」）。どの楽器の響きにも使える。0 は「使わない」。 */
-const REVERB_MORE: { key: keyof FxSpec; label: string; hint: string; min: number; max: number; step: number }[] = [
-  { key: "predelay", label: "響きの始まりの遅れ(ms)", hint: "音の頭をにじませずに残す（0＝遅らせない）", min: 0, max: 120, step: 1 },
-  { key: "lowcut", label: "響かせない低い音(Hz)", hint: "これより下は響きに入れない＝こもらない（0＝全部響かせる）", min: 0, max: 2000, step: 10 },
-];
-const REVERB_TYPES = new Set<FxType>(["reverb", "plate", "spring", "room"]);
+/** ミキサーと「音づくり」の両方に出る、アンプのつまみ（歪み・明るさ・出力）。片方を回したら、もう片方も合わせる。 */
+const mixAmpKnobs = new Map<string, KnobHandle>();
+const ampPanelKnobs = new Map<string, KnobHandle>();
 function renderFx(t: Track): void {
   const fxBtns = h("div", { class: "row" });
-  const fxStrips = h("div", { class: "strips" });
+  const groups = h("div", {});
   const list = t.fx ?? [];
+  const changed = (): void => { restartSoon(); save(); };
   for (const type of FX_TYPES) {
     const idx = list.findIndex((f) => f.type === type);
     const on = idx >= 0;
     const b = h("button", { type: "button", class: on ? "on" : "", title: FX_INFO[type].use }, `${on ? "✓ " : "＋ "}${FX_INFO[type].label}`);
     b.onclick = () => {
+      // 同じ通り道のトラックでは、エフェクターを持つトラックが音量（dB）の書き手になる（src/audio/mix-groups.ts）。
+      // 足す・外すで書き手が変わっても、いまの音量がそのまま残るように、変える前の値を読んで、変えたあとに書き直す
+      const group = mixGroupOf(state.score.tracks.indexOf(t));
+      const db = groupGainDb(state.score.tracks, group);
       if (on) t.fx = list.filter((f) => f.type !== type);
       else t.fx = [...list, { type, mix: FX_INFO[type].mix }];
       if (t.fx.length === 0) t.fx = undefined;
+      setGroupGainDb(state.score.tracks, group, db);
       restartSoon();
       save();
       renderMix();
     };
     fxBtns.append(b);
     if (on) {
+      // このエフェクターのつまみを全部出す（「量」＋ src/audio/fx-knobs.ts の一覧）。書いていない値は、エンジンの既定の値で出す
       const spec = list[idx];
-      fxStrips.append(fader(`${FX_INFO[type].label} 量`, "元の音との混ぜ具合", 0, 1, 0.02, spec.mix ?? FX_INFO[type].mix, (v) => { spec.mix = v; restartSoon(); save(); }));
-      const m = FX_MAIN[type];
-      if (m) fxStrips.append(fader(`${FX_INFO[type].label} ${m.label}`, m.label, m.min, m.max, m.step, (spec[m.key] as number | undefined) ?? m.def, (v) => { (spec as unknown as Record<string, number>)[m.key] = v; restartSoon(); save(); }));
-      if (REVERB_TYPES.has(type)) for (const k of REVERB_MORE) fxStrips.append(fader(`${FX_INFO[type].label} ${k.label}`, k.hint, k.min, k.max, k.step, (spec[k.key] as number | undefined) ?? 0, (v) => {
-        const r = spec as unknown as Record<string, number | undefined>; r[k.key] = v > 0 ? v : undefined; restartSoon(); save();
-      }));
+      const values = spec as unknown as Record<string, number | undefined>;
+      const strips = h("div", { class: "strips" });
+      strips.append(knobOf({ ...FX_MIX_KNOB, def: FX_INFO[type].mix }, spec.mix ?? FX_INFO[type].mix, (v) => { spec.mix = v; changed(); }).el);
+      for (const k of FX_KNOBS[type] ?? []) {
+        strips.append(knobOf(k, values[k.key] ?? k.def, (v, reset) => {
+          // 元の値にもどしたとき・「0＝使わない」の 0 は、値を書かない（エンジンの既定になる）
+          values[k.key] = reset || (k.zeroOff && v === 0) ? undefined : v;
+          changed();
+        }).el);
+      }
+      groups.append(h("div", { class: "fxgroup" }, h("div", { class: "fxname", title: FX_INFO[type].use }, FX_INFO[type].label), strips));
     }
   }
-  mixBox.append(h("div", { class: "muted", style: "margin-top:10px" }, "エフェクター（アンプのあとに、押した順につながります）"), fxBtns, fxStrips);
+  mixBox.append(h("div", { class: "muted", style: "margin-top:10px" }, "エフェクター（アンプのあとに、押した順につながります。押すと、そのエフェクターのつまみが全部出ます）"), fxBtns, groups);
+}
+/** ミキサーの「音量（dB）」の列。通り道（MIDI チャンネル）ごとに1つ。左右の位置などでまとまりが変わったら、ここだけ描き直す。 */
+const gainRow = h("div", { class: "strips mix-gain" });
+function renderGainRow(): void {
+  gainRow.replaceChildren();
+  groupGainKnobs.clear();
+  const groups = mixGroups();
+  gainUiSig = JSON.stringify(groups);
+  for (const g of groups) {
+    const head = g.tracks[0];
+    const k: KnobHandle = knobOf({ ...TRACK_KNOBS.gain, hint: `${TRACK_KNOBS.gain.hint}${mixGroupNote(g)}` }, groupGainDb(state.score.tracks, g), (v) => setTrackGain(head, v, k), mixGroupLabel(g));
+    if (g.tracks.includes(state.selected)) k.el.classList.add("sel");
+    groupGainKnobs.set(head, k);
+    gainRow.append(k.el);
+  }
+  // トラック一覧の横棒も、いまのまとまりの値に合わせる（まとまりが変わると、同じトラックでも、エンジンが使う値が変わることがある）
+  for (const [i, b] of trackGainBars) b.set(groupGainDb(state.score.tracks, mixGroupOf(i)));
+}
+/** 「弾く強さ」（Track.volume）の値の文字。頭打ちの値から上は、そう書く（それより上へ回しても、音は変わらない）。 */
+function strengthText(v: number, scale: KnobScale, ceiling: number): string {
+  return `${formatKnobValue(v, scale)}${v >= ceiling - 1e-9 ? " 頭打ち" : ""}`;
 }
 function renderMix(): void {
   mixBox.replaceChildren();
+  mixAmpKnobs.clear();
+  selPanKnob = null;
   const t = state.score.tracks[state.selected];
-  const all = h("div", { class: "strips" });
+  mixBox.append(h("div", { class: "muted" }, "つまみは 1〜1000。なぞって回す（上か右で上がる。Shift を押しながらだと細かく）・＋／−で1ずつ（押しつづけると続けて動く）・数字を打つ。ダブルクリック（スマホは2回タップ）で元の値。"));
+  // 音量（dB）: 本当に音の大きさが変わるつまみ。500＝そのまま（0dB）
+  renderGainRow();
+  mixBox.append(h("div", { class: "muted", style: "margin-top:8px" }, "音量（dB。500＝そのまま。左へ回すと小さく、右へ回すと大きく。楽器と左右の位置が同じトラック・ドラムは、まとめて1つ）"), gainRow);
+  // 弾く強さ: 音符を弾く強さ（Track.volume）。強いほど大きく、音色も少し硬くなる。0.2〜0.25 で頭打ち・0 でも消えない
+  const all = h("div", { class: "strips mix-strength" });
   state.score.tracks.forEach((tr, i) => {
-    const f = fader(`${i + 1}. ${instLabel(tr.instrument)}`, "音量", 0, Math.max(1, Math.ceil(tr.volume * 10) / 10), 0.01, tr.volume, (v) => {
-      tr.volume = v;
-      restartSoon();
-      save();
+    const scale = volumeScale(tr.volume);
+    const ceiling = volumeCeiling(tr.instrument);
+    const k = createKnob({
+      label: `${i + 1}. ${instLabel(tr.instrument)}`,
+      hint: `音符を弾く強さ。強いほど大きく、音色も少し硬くなる。${formatKnobValue(ceiling, scale)} で頭打ち（それより上は変わらない）。0 でも音は消えない（消すのは M ボタン）`,
+      scale, value: tr.volume, format: (v) => strengthText(v, scale, ceiling),
+      onInput: (v) => {
+        tr.volume = v;
+        restartSoon();
+        save();
+      },
     });
-    if (i === state.selected) f.classList.add("sel");
-    all.append(f);
+    if (i === state.selected) k.el.classList.add("sel");
+    all.append(k.el);
   });
-  mixBox.append(h("div", { class: "muted" }, "全トラックの音量（上げ下げできます）"), all);
+  mixBox.append(h("div", { class: "muted", style: "margin-top:10px" }, "弾く強さ（トラックごと。強いほど大きく、音色も少し硬くなる。「頭打ち」から上は変わらない。0 でも音は消えない）"), all);
   if (!t) return;
   const strips = h("div", { class: "strips" });
+  // 選んでいるトラックの左右の位置（500＝まん中）
+  selPanKnob = createKnob({
+    label: "左右の位置", hint: "音を置く左右の場所（500＝まん中）", scale: PAN_SCALE, value: t.pan ?? 0, def: 0, format: panText,
+    onInput: (v) => {
+      t.pan = v;
+      selPanBar?.set(v);
+      refreshGainUiSoon();
+      restartSoon();
+      save();
+    },
+  });
+  strips.append(selPanKnob.el);
   const buttons = h("div", { class: "row" });
   for (const it of MIX_ITEMS) {
     const cur = it.get(t);
     const on = cur !== undefined;
-    const b = h("button", { type: "button", class: on ? "on" : "", title: it.hint }, `${on ? "✓ " : "＋ "}${it.label}`);
+    const b = h("button", { type: "button", class: on ? "on" : "", title: it.knob.hint }, `${on ? "✓ " : "＋ "}${it.knob.label}`);
     b.onclick = () => {
-      it.set(t, on ? undefined : it.def);
+      it.set(t, on ? undefined : it.knob.def);
       restartSoon();
       save();
       renderMix();
+      // 足したときも外したときも、「音づくり」の同じつまみは、元の値の位置になる
+      ampPanelKnobs.get(it.key)?.setValue(it.knob.def);
     };
     buttons.append(b);
-    if (on) strips.append(fader(it.label, it.hint, it.min, it.max, it.step, cur, (v) => {
-      it.set(t, v);
-      restartSoon();
-      save();
-    }));
+    if (on) {
+      const k = knobOf(it.knob, cur, (v) => {
+        it.set(t, v);
+        ampPanelKnobs.get(it.key)?.setValue(v);
+        // 空気感（残響）が違うトラックは、別の通り道になる。まとまりが変わったら、音量の列を合わせる
+        if (it.key === "reverb") refreshGainUiSoon();
+        restartSoon();
+        save();
+      });
+      if (it.key === "drive" || it.key === "tone" || it.key === "level") mixAmpKnobs.set(it.key, k);
+      strips.append(k.el);
+    }
   }
-  mixBox.append(h("div", { class: "muted", style: "margin-top:10px" }, `「${instLabel(t.instrument)}」に音を足す（押すと、その音のつまみが出ます。もう一度押すと外れます）`), buttons, strips);
+  mixBox.append(h("div", { class: "muted", style: "margin-top:10px" }, `「${instLabel(t.instrument)}」の左右の位置と、足す音（ボタンを押すと、その音のつまみが出ます。もう一度押すと外れます）`), buttons, strips);
   renderFx(t);
 }
 
@@ -2072,19 +2235,10 @@ const AMP_TYPES: [AmpSetting["type"], string][] = [
   ["auto", "おまかせ（曲の設定どおり）"], ["clean", "クリーン"], ["overdrive", "オーバードライブ"], ["distortion", "ディストーション"], ["metal", "メタルゾーン"], ["prs", "なめらかなリード（PRS風）"], ["plugin", "追加したアンプ（アンプ定義ファイル）"], ["nam", "NAMのアンプモデル（実機を学習したもの）"],
   ["jazz", "ジャズ（太く柔らかい）"], ["blues", "ブルース（浅く温かい歪み）"], ["funk", "ファンク（明るく歯切れよい）"], ["crunch", "クランチ（ざらっと浅い歪み）"], ["hardrock", "ハードロック（深い歪み）"], ["punk", "パンク（勢いのある歪み）"], ["fuzz", "ファズ（荒々しく不穏）"], ["shoegaze", "シューゲイザー（霞んだ音の壁）"], ["lofi", "ローファイ（古い録音）"], ["loudmetal", "ラウドメタル（重く密度の高い歪み）"], ["loudrock", "ラウドロック（太く前に出る歪み）"], ["delicate", "繊細（歪ませず弱い音の粒が聞こえる）"], ["crystal", "透明（透き通るクリーン・耳にやさしい）"], ["lead", "リード（浅い歪み・中域が厚く歌う）"], ["modernHigh", "モダン高ゲイン（締まった刻み・ゲート付き）"], ["sparkleClean", "きらびやかなクリーン（歪みなし）"], ["jpopClean", "J-POPクリーン（歪みなし・粒をそろえる）"], ["retro8bit", "レトロ8bit（粗い階段の音）"], ["radio", "ラジオ・電話（遠くの音）"],
 ];
-function slider(label: string, min: number, max: number, step: number, value: number, on: (v: number) => void): HTMLElement {
-  const input = h("input", { type: "range", min: String(min), max: String(max), step: String(step), value: String(value) });
-  const out = h("span", { class: "muted" }, String(value));
-  input.oninput = () => {
-    const v = Number(input.value);
-    out.textContent = String(v);
-    on(v);
-  };
-  return h("label", { class: "f" }, label, h("div", { class: "row" }, input, out));
-}
 function renderAmp(): void {
   renderMix();
   ampBox.replaceChildren();
+  ampPanelKnobs.clear();
   const t = state.score.tracks[state.selected];
   if (!t) return;
   const amp: AmpSetting = t.amp ?? { type: "auto" };
@@ -2099,10 +2253,21 @@ function renderAmp(): void {
     change({ ...amp, type, ...(type === "genre" && !amp.preset ? { preset: "rock" as AmpPresetName } : {}) });
     renderAmp();
   };
+  // 歪み・明るさ・出力のつまみ（1〜1000。ダブルクリックで元の値＝書かない状態にもどる）。ミキサーに同じつまみが出ていれば、そちらも合わせる
+  const ampKnob = (key: "drive" | "tone" | "level", label: string): HTMLElement => {
+    const spec = TRACK_KNOBS[key];
+    const k = knobOf(spec, amp[key] ?? spec.def, (v, reset) => {
+      change({ ...(t.amp ?? amp), [key]: reset ? undefined : v });
+      // ミキサーに同じつまみが出ていれば合わせる。まだ出ていない（いま初めて値が入った）・元にもどした ときは、ミキサーを描き直す
+      // （描き直さないと、ミキサーのボタンが「＋ 歪み」のまま残り、押すと、いま決めた値を消してしまう）
+      const shown = mixAmpKnobs.get(key);
+      if (reset || !shown) renderMix(); else shown.setValue(v);
+    }, label);
+    ampPanelKnobs.set(key, k);
+    return k.el;
+  };
   const row = h("div", { class: "row" }, field(`「${instLabel(t.instrument)}」のアンプ`, typeSel),
-    slider("歪みの深さ", 0.5, 2, 0.05, amp.drive ?? 1, (v) => change({ ...(t.amp ?? amp), drive: v })),
-    slider("高音の明るさ(dB)", -6, 6, 0.5, amp.tone ?? 0, (v) => change({ ...(t.amp ?? amp), tone: v })),
-    slider("出力の大きさ", 0.5, 1.5, 0.05, amp.level ?? 1, (v) => change({ ...(t.amp ?? amp), level: v })));
+    h("div", { class: "strips" }, ampKnob("drive", "歪みの深さ"), ampKnob("tone", "高音の明るさ"), ampKnob("level", "出力の大きさ")));
   ampBox.append(row);
   // 箱・マイク・タイト・ゲート・歪みの曲線（任意。空欄は、アンプの種類ごとの既定のまま）
   if (!["auto", "nam", "plugin", "genre"].includes(amp.type)) {
@@ -2115,8 +2280,9 @@ function renderAmp(): void {
       opt("cab", "スピーカーの箱", [["closed", "締まる"], ["open", "開放的"], ["dark", "暗い"], ["bright", "明るい"]]),
       opt("mic", "マイクの位置", [["center", "正面（明るい）"], ["edge", "端寄り（丸い）"], ["off", "斜め（温かい）"], ["far", "遠い（柔らかい）"]]),
       opt("curve", "歪みの曲線", [["tanh", "標準"], ["softsqrt", "なめらか"], ["diode", "上下で違う"], ["deadzone", "不感帯"]]),
-      slider("タイト（歪みの前の締め）", 0, 1, 0.05, amp.tight ?? 0, (v) => change({ ...(t.amp ?? amp), tight: v || undefined })),
-      slider("ノイズゲートの深さ(dB。0=既定)", 0, 60, 2, amp.gate ?? 0, (v) => change({ ...(t.amp ?? amp), gate: v || undefined }))));
+      h("div", { class: "strips" },
+        knobOf(TRACK_KNOBS.tight, amp.tight ?? 0, (v) => change({ ...(t.amp ?? amp), tight: v || undefined }), "タイト（歪みの前の締め）").el,
+        knobOf(TRACK_KNOBS.gate, amp.gate ?? 0, (v) => change({ ...(t.amp ?? amp), gate: v || undefined }), "ノイズゲートの深さ").el)));
   }
   if (amp.type === "genre") {
     const presetSel = select(AMP_PRESET_NAMES.map((k) => [k, `${AMP_PRESETS[k].label}（${AMP_PRESETS[k].genre}）`] as [string, string]), amp.preset ?? "rock");
@@ -2436,18 +2602,16 @@ function renderAudioTracks(): void {
       renderRecTargets();
       save();
     };
-    const vol = h("input", { type: "range", min: "0", max: "150", value: String(Math.round(t.volume * 100)), title: "音量" });
-    vol.oninput = () => {
-      t.volume = Number(vol.value) / 100;
+    const vol = bar("trk-vol", "音量", volumeScale(t.volume, 1.5), t.volume, (v) => {
+      t.volume = v;
       restartSoon();
       save();
-    };
-    const pan = h("input", { type: "range", min: "-100", max: "100", value: String(Math.round(t.pan * 100)), title: "左右の位置" });
-    pan.oninput = () => {
-      t.pan = Number(pan.value) / 100;
+    });
+    const pan = bar("trk-pan", "左右の位置", PAN_SCALE, t.pan, (v) => {
+      t.pan = v;
       restartSoon();
       save();
-    };
+    }, panText);
     const amp = select(AUDIO_AMPS(), ampToKey(t.amp));
     amp.onchange = () => {
       t.amp = keyToAmp(amp.value);
@@ -2479,7 +2643,7 @@ function renderAudioTracks(): void {
       save();
     };
     const secs = t.clips.reduce((sum, c) => sum + c.seconds, 0);
-    audioBox.append(h("div", { class: "trk", title: `${t.clips.length}回の録音・合計${secs.toFixed(1)}秒` }, h("div", { class: "nm" }, name, h("span", { class: "muted" }, ` ${t.clips.length}回・${secs.toFixed(1)}秒`)), amp, h("div", { class: "bt" }, mute, undo, del), vol, pan));
+    audioBox.append(h("div", { class: "trk", title: `${t.clips.length}回の録音・合計${secs.toFixed(1)}秒` }, h("div", { class: "nm" }, name, h("span", { class: "muted" }, ` ${t.clips.length}回・${secs.toFixed(1)}秒`)), amp, h("div", { class: "bt" }, mute, undo, del), vol.el, pan.el));
   });
   if (audioTracks().length === 0) audioBox.append(h("div", { class: "muted" }, "録音トラックはまだありません。"));
 }
@@ -2619,6 +2783,8 @@ ui.stopBtn.setAttribute("aria-label", "停止");
 for (const b of [ui.playBtn, ui.pauseBtn, ui.stopBtn]) b.classList.add("tp");
 const panel = (code: string, title: string, ...kids: (Node | string)[]): HTMLElement =>
   h("section", { class: "panel" }, h("h2", {}, h("span", { class: "code" }, code), title), ...kids);
+/** 横いっぱいに広げるパネル（つまみがたくさん並ぶミキサー用）。 */
+const wide = (el: HTMLElement): HTMLElement => { el.classList.add("wide"); return el; };
 
 app.append(
   h("header", { class: "topbar" },
@@ -2667,7 +2833,7 @@ app.append(
       h("div", { class: "row" }, field("コード進行（空白でくぎる）", nsChords), field("テンポ", nsBpm), field("拍子", nsBeats), field("1コードの長さ", nsBars), field("くり返し", nsRepeat), field("伴奏の雰囲気", nsFeel), field("メロディの楽器", nsLead)),
       h("div", { class: "row", style: "margin-top:8px" }, nsBtn),
       h("div", { class: "muted", style: "margin-top:4px" }, "ドラム・ベース・ギター・ピアノ・弦の伴奏を作り、最後に空のメロディのトラックを足します。ピアノロールでメロディを書き込んでください。読めるコード: C・Am・F#m7・Bbmaj7・Csus4・Gdim・Eaug など。")),
-    panel("MIX", "ミキサー（音を足して、上下で調整）", mixBox),
+    wide(panel("MIX", "ミキサー（音を足して、つまみで調整）", mixBox)),
     panel("AMP", "音づくり（アンプ）", ampBox),
     panel("OUT", "書き出し",
       h("div", { class: "row" }, field("形式", exportSel), exportBtn, saveBtn, loadBtn, fileIn),

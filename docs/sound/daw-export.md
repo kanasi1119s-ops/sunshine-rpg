@@ -87,5 +87,7 @@ node tools/composer/daw-check.mjs <書き出したフォルダ> [--only files,re
 
 ## 1. ためし聞き（preview.mjs）と 3. ミキサー（mixer.html）
 
+作曲ソフトの本体（`dist-composer/index.html`）にも、同じ 1〜1000 のつまみを入れた（音量 dB・弾く強さ・左右・アンプ・エフェクターの全部の項目）。使い方・作り・確かめ方は [composer-knobs.md](composer-knobs.md)。
+
 - `node tools/composer/preview.mjs <曲.json> --bars 9-16,53-60 [--out <出力.mp3>] [--no-vocal] [--wav]`: 範囲（小節）だけを、楽器・歌・残響つきで鳴らす。いくつかの範囲を、1回でまとめて書き出せる。8小節・歌つきで約38秒。パートごとの調整・ミックスダウン・点数はしないので、楽器どうしの大きさの比は仕上げた版と少しちがう（音符・弾き方・音色・和音の確かめ用）。
 - `tools/composer/mixer.html`: ブラウザで開き、「ステムの一覧を開く」で `<曲.stems.json>` を選ぶ。楽器ごとのつまみ（1〜1000。500 が 0dB）と「消す」で大きさを決めると、その値で混ぜ直す `remix.mjs` のコマンドが表示され、設定を JSON で保存できる。この画面では音は鳴らない（混ぜ直しは `remix.mjs`）。「MIDI を開く」で `midi/*.mid` を選ぶと、ピアノロールで見られる（見るだけ）。スマホ幅（390px）でも使える。
