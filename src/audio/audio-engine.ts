@@ -1,6 +1,6 @@
 import type { NamHost } from "./nam/nam-host";
 import { SampledBgm, SampledSe } from "./sampled-engine";
-import { createBgmBus, createHallImpulse, scheduleInstrumentNote, setBusInputGain, type Source } from "./voices";
+import { createBgmBus, createHallImpulse, scheduleInstrumentNote, setBusInputGain, setBusWidth, type Source } from "./voices";
 import { noteNameToMidi } from "./note";
 import { splitTrim, flattenScore, getScoreDurationSec, type Score, type ScheduledNote } from "./score";
 
@@ -183,6 +183,8 @@ export class AudioEngine {
     const ctx = this.ensureContext();
     setBusInputGain(this.bgmBus!, trim.input);
     setBusInputGain(this.sampledBus!, trim.input);
+    setBusWidth(this.bgmBus!, score.widen);
+    setBusWidth(this.sampledBus!, score.widen);
     const durationSec = getScoreDurationSec(score);
     if (durationSec <= 0) {
       return;

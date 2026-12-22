@@ -65,6 +65,16 @@ const EXTRA_WET_SEND = 0.5;
 
 /** BGM全体の出口。ほのかな残響と、音が重なっても割れないようにするコンプレッサーを通す。 */
 const busInputGains = new WeakMap<AudioNode, GainNode>();
+const busSideGains = new WeakMap<AudioNode, GainNode>();
+
+/** 出口で左右の差を広げる倍率の、ふだんの値（S-2）。 */
+export const DEFAULT_WIDEN = 1.6;
+
+/** `createBgmBus` の出口の、左右の広げ方を曲ごとに変える（1＝そのまま、`DEFAULT_WIDEN`＝ふだん）。 */
+export function setBusWidth(bus: AudioNode, widen = DEFAULT_WIDEN): void {
+  const node = busSideGains.get(bus);
+  if (node) node.gain.value = 0.5 * (widen - 1);
+}
 
 /** `createBgmBus` の出口の、仕上げ（コンプ・リミッター）に入る手前の音量を決める（倍率）。 */
 export function setBusInputGain(bus: AudioNode, gain: number): void {
@@ -72,7 +82,7 @@ export function setBusInputGain(bus: AudioNode, gain: number): void {
   if (node) node.gain.value = gain;
 }
 
-export function createBgmBus(ctx: Ctx, destination: AudioNode, wetLevel = 0.24, reverbSec = 2.2, widen = 1.6): GainNode {
+export function createBgmBus(ctx: Ctx, destination: AudioNode, wetLevel = 0.24, reverbSec = 2.2, widen = DEFAULT_WIDEN): GainNode {
   // 最終段: 音が重なっても割れないようにする歯止め（リミッター）と、全体の音量の底上げ
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -0.5;
@@ -122,11 +132,13 @@ export function createBgmBus(ctx: Ctx, destination: AudioNode, wetLevel = 0.24, 
   comp.release.value = 0.16;
   // 左右の広がり（S-2）: 250Hz より上の「左右の差」（S=(L-R)/2）の成分だけを持ち上げる。低音（キック・ベース）は真ん中のまま、
   // 和音・弦・パッド・残響が左右に広がる。左右を足したモノラル再生では差の成分は消えるので、音は変わらない
+  let sideGain: GainNode | null = null;
   if (widen > 1 && typeof ctx.createChannelSplitter === "function") {
     const split = ctx.createChannelSplitter(2);
     const merge = ctx.createChannelMerger(2);
     const side = ctx.createGain(); // S = (L-R)/2
     side.gain.value = 0.5 * (widen - 1);
+    sideGain = side;
     const sideInv = ctx.createGain();
     sideInv.gain.value = -1;
     const sideHp = ctx.createBiquadFilter();
@@ -165,6 +177,7 @@ export function createBgmBus(ctx: Ctx, destination: AudioNode, wetLevel = 0.24, 
   inputGain.connect(low);
   busInputGains.set(bus, inputGain);
   dry.connect(inputGain);
+  if (sideGain) busSideGains.set(bus, sideGain);
 
   const seconds = reverbSec;
   const length = Math.floor(ctx.sampleRate * seconds);

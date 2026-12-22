@@ -1,4 +1,6 @@
 import type { Score } from "./score";
+import { midiToName } from "./compose";
+import { noteNameToMidi } from "./note";
 import { composeFinale, FINALES } from "./finale";
 import { ps2Edition } from "./ps2-edition";
 import { BGM_TRIM_DB } from "./bgm-trim";
@@ -146,6 +148,14 @@ export const NARROW_PAN: Readonly<Record<string, number>> = {
   "hall-gikai": 0.4, "kyoto-road": 0.4, opening: 0.4, ruins: 0.4, sad: 0.4, "staff-roll": 0.4, "town-kiri": 0.4, "town-shimo": 0.4,
 };
 
+/**
+ * 自然の音（風・水・雨・鳥）の録音や左右に大きく開いた伴奏で、左右が広がりすぎる曲（相関0.4未満。工程表S-2c）。
+ * 左右の位置を寄せても変わらないので、出口で広げる倍率を下げる。
+ */
+export const WIDEN_OVERRIDE: Readonly<Record<string, number>> = {
+  camp: 1.15, field: 1.3, outskirts: 1.15, "water-source": 1.1,
+};
+
 /** 全パートの左右の位置を、倍率で中央へ寄せる。 */
 export function narrowPan(score: Score, factor: number): Score {
   return { ...score, tracks: score.tracks.map((t) => (t.pan ? { ...t, pan: t.pan * factor } : t)) };
@@ -187,6 +197,34 @@ export function addDip(score: Score): Score {
   };
 }
 
+/**
+ * 超低音（60Hz未満）がほとんど無かった町・イベントの曲（工程表S-3）。いちばん低い和音のパートを、1オクターブ下の低い音で支える。
+ */
+export const LOW_ROOT_IDS: ReadonlySet<string> = new Set(["sad", "town-kiri", "town-shimo"]);
+export const LOW_ROOT_VOLUME = 0.1;
+/** これより低い音は、ほとんどの再生機器で出ないので、下げずに使う（E1）。 */
+const LOWEST_MIDI = 28;
+
+/** いちばん低い音域のパート（平均の高さが最も低い、和音・弦のパート）の音を、1オクターブ下でなぞるパートを足す。旋律・和音・長さは変えない。 */
+export function addLowRoot(score: Score): Score {
+  const pitched = score.tracks
+    .filter((t) => t.instrument === "strings" || t.instrument === "pad")
+    .map((t) => {
+      const midi = t.notes.filter((n) => n.note !== "R").map((n) => noteNameToMidi(n.note));
+      return { t, mean: midi.reduce((a, m) => a + m, 0) / Math.max(1, midi.length), count: midi.length };
+    })
+    .filter((x) => x.count > 0)
+    .sort((a, b) => a.mean - b.mean);
+  const base = pitched[0]?.t;
+  if (!base) return score;
+  const notes = base.notes.map((n) => {
+    if (n.note === "R") return { ...n };
+    const midi = noteNameToMidi(n.note);
+    return { ...n, note: midi - 12 >= LOWEST_MIDI ? midiToName(midi - 12) : n.note };
+  });
+  return { ...score, tracks: [...score.tracks, { instrument: "sub808", waveform: "sine", volume: LOW_ROOT_VOLUME, notes }] };
+}
+
 const cache = new Map<string, Score>();
 /** 曲のデータを取り出す（初めて使うときに作って、以後は使い回す）。 */
 export function getTrack(id: string): Score {
@@ -197,7 +235,9 @@ export function getTrack(id: string): Score {
     score = entry.handmade ?? (entry.finale ? composeFinale(FINALES.find((f) => f.id === entry.finale)!) : composeSong(entry.spec!));
     if (WIDE_PAN_IDS.has(id)) score = widenAccompaniment(score);
     if (DIP_IDS.has(id)) score = addDip(score);
+    if (LOW_ROOT_IDS.has(id)) score = addLowRoot(score);
     if (NARROW_PAN[id] !== undefined) score = narrowPan(score, NARROW_PAN[id]);
+    if (WIDEN_OVERRIDE[id] !== undefined) score = { ...score, widen: WIDEN_OVERRIDE[id] };
     // 曲ごとの音量補正（曲どうしの音量差をそろえる）。元の曲データは書き換えない
     const trim = BGM_TRIM_DB[id];
     if (trim) score = { ...score, trimDb: trim };
