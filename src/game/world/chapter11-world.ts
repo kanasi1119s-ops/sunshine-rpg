@@ -1,5 +1,7 @@
 import { createShrineData, SHRINE_ENTRY, SHRINE_LANDMARKS, type ShrinePalette } from "../map/chapter11/god-shrines";
 import { GODS } from "../battle/chapter11-enemies";
+import { describeBonus } from "../economy/shop";
+import { TREASURE_ITEMS_BY_ID } from "../economy/treasure";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
@@ -9,7 +11,7 @@ import { say } from "./side-story";
  * 8神（`docs/story/secret-boss.md` 3章、roadmap 6-4〜6-7）。裏ボス「初源の歪み」を倒したあと、各地方の禁域に挑める。
  * 各禁域は、その地方の地図にある「禁域の入口」から入る1部屋。神を倒し、奥の祭壇から「環の欠片」を持ち帰る。
  * 8つそろうと、虚灯宮・深部の転移陣が起動する（`chapter10-world.ts` の `deep4-circle`）。
- * 撃破報酬: 女神・純神・鬼神・蟲神は、天神・悪神ジョブの解放（`chapter{N}_defeated` フラグで、ジョブ画面に出る）。武神・無神・異神・冥神は、最強クラスの装備（仮。会話のみ）。ボスの絵は図形。
+ * 撃破報酬: 女神・純神・鬼神・蟲神は、天神・悪神ジョブの解放（`chapter{N}_defeated` フラグで、ジョブ画面に出る）。武神・無神・異神・冥神は、最強クラスの装備（`economy/treasure.ts`。数値は仮）。ボスの絵は図形。
  */
 interface GodShrine {
   palette: ShrinePalette;
@@ -20,8 +22,9 @@ interface GodShrine {
   intro: string[];
   lore: string;
   defeat: string[];
-  /** 撃破報酬（仮）。 */
-  reward: string;
+  /** 撃破報酬の説明（天神・悪神ジョブの解放）。装備がごほうびの神は `equipmentId`。 */
+  reward?: string;
+  equipmentId?: string;
 }
 
 const SHRINES: GodShrine[] = [
@@ -59,7 +62,7 @@ const SHRINES: GodShrine[] = [
     intro: ["風も、音も、砂も、すべてが止まっている。", "……歌が、あった。誰も知らない、名前のない歌が。", "消えていくものを、ただ、見送るのが、わたしだ。あなたたちは、消えないのか。"],
     lore: "祠の壁は、真っ白に磨かれている。何も刻まれていない。「空白」そのものが、祈りなのかもしれない。",
     defeat: ["……消えない、のですね。あなたたちは、忘れられても、また、歌を紡ぐ。", "その欠片は、わたしが見送ったものの、ひとかけら。持っていってください。"],
-    reward: "神にちなんだ最強クラスの装備（仮）。",
+    equipmentId: "god-4",
   },
   {
     palette: { floor: "#e0e8f0", wall: "#5a6a80", pillar: "#a8b8d0", altar: "#ffffff" },
@@ -77,7 +80,7 @@ const SHRINES: GodShrine[] = [
     intro: ["氷と鉄と、折れた無数の剣。大乱期の戦の記憶が、渦を巻いている。", "勝ち続けて、勝ち続けて、それでも、誰も救えなかった。それが、わたしの咎だ。", "戦いの果てを、あなたたちの手で、見せてくれ。"],
     lore: "折れた剣に、兵士の名が彫られている。「ロウ」「ヒナ」「ゲンゼ」……。名もなき兵士たちの声が、まだここにある。",
     defeat: ["……負けた。ああ、負けるとは、こういうことか。ずっと、これが、欲しかった。", "持っていけ。わたしの、咎の欠片を。"],
-    reward: "神にちなんだ最強クラスの装備（仮）。",
+    equipmentId: "god-6",
   },
   {
     palette: { floor: "#6a6a9a", wall: "#181830", pillar: "#8a8ac0", altar: "#a0f0e8" },
@@ -86,7 +89,7 @@ const SHRINES: GodShrine[] = [
     intro: ["ここは、地図の外。境界のない、空の果て。", "……見えているだろう。ずっと、渦の向こうに、何かが、あることを。", "わたしは、それを、見ぬふりをして、生きてきた。あなたたちは、見るか。"],
     lore: "床の模様が、少しずつ、動いている。境目が、あるのか、ないのか、分からない。",
     defeat: ["……見る、のだな。ならば、道を、開こう。渦の向こうに、待つものへ。", "この欠片を。……向こうで、会おう。"],
-    reward: "神にちなんだ最強クラスの装備（仮）。",
+    equipmentId: "god-7",
   },
   {
     palette: { floor: "#404058", wall: "#0c0c18", pillar: "#606080", altar: "#c0c0e0" },
@@ -95,7 +98,7 @@ const SHRINES: GodShrine[] = [
     intro: ["紙の匂いと、静寂。閉じられた文書の間に、鐘の余韻だけが漂っている。", "……失踪した者たちの、気配が、まだ、ここに触れていく。", "終わりを、見送る者として、あなたたちの終わりを、問おう。"],
     lore: "封印文書の背表紙に、「静まりの年」の文字が並ぶ。開かれることのなかった、名前たちの棚。",
     defeat: ["……終わりを、恐れぬ者たちだ。いや、恐れながら、進む者たちか。", "その欠片を、持っていきなさい。無音の鐘は、もう、鳴らさなくていい。"],
-    reward: "神にちなんだ最強クラスの装備（仮）。",
+    equipmentId: "god-8",
   },
 ];
 
@@ -169,6 +172,17 @@ function godCommands(no: number, shrine: GodShrine): EventCommand[] {
   ];
 }
 
+function rewardCommands(shrine: GodShrine): EventCommand[] {
+  if (!shrine.equipmentId) {
+    return [say(undefined, `【ごほうび】${shrine.reward}`)];
+  }
+  const item = TREASURE_ITEMS_BY_ID[shrine.equipmentId];
+  return [
+    { type: "giveEquipment", itemId: item.id },
+    say(undefined, `【ごほうび】${item.name}を手に入れた！（${describeBonus(item)}）強ければ、その場で身につけた。`),
+  ];
+}
+
 function altarCommands(no: number, shrine: GodShrine): EventCommand[] {
   const god = GODS[no - 1];
   return [
@@ -187,7 +201,7 @@ function altarCommands(no: number, shrine: GodShrine): EventCommand[] {
             say(undefined, `環の欠片（${no}つ目）を手に入れた！`),
             { type: "giveGold", amount: 6000 },
             say(undefined, "【ごほうび】灯貨6000を手に入れた！"),
-            say(undefined, `【ごほうび】${shrine.reward}`),
+            ...rewardCommands(shrine),
             { type: "setFlag", flag: `god${no}_fragment`, value: true },
           ],
           else: [say(undefined, "祭壇の上で、環の欠片が淡く光っている。だが、神が守っていて、近づけない。")],
