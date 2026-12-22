@@ -13,6 +13,7 @@
 曲を作り直したり足したりしたら、同じ手順で作り直す。
 """
 import json
+import re
 import sys
 
 TARGET_LUFS = -15.0
@@ -20,7 +21,8 @@ MAX_DB = 12.0
 CEILING_TP = -1.0
 
 data = json.load(open(sys.argv[1], encoding="utf-8"))
-rows = {}
+# 今回測っていない曲（保管庫の曲など）の値は、いまの表のまま残す
+rows = {k: float(v) for k, v in re.findall(r'"([\w-]+)": (-?[\d.]+)', open("src/audio/bgm-trim.ts", encoding="utf-8").read())}
 for name, v in data.items():
     song = name[:-4] if name.endswith(".wav") else name
     gain = TARGET_LUFS - v["I"]

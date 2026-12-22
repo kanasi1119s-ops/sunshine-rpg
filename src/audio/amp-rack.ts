@@ -49,6 +49,9 @@ function genreToType(amp: AmpSetting): AmpSetting["type"] {
 }
 
 const CURVES = new Map<string, Float32Array<ArrayBuffer>>();
+/** 刻みのギターの、アンプのあとの置き方（左右の位置・遅らせる秒数・大きさ）。 */
+export type AmpSpread = { pan: number; delaySec: number; gain: number }[];
+
 /** 真空管アンプのように、少し非対称にクリップする波形。drive が大きいほど深く歪む。 */
 function curve(drive: number, bias: number): Float32Array<ArrayBuffer> {
   const key = `${drive}|${bias}`;
@@ -101,7 +104,7 @@ export class AmpRack {
   }
 
   /** 曲が変わるたびに、各チャンネルの楽器（GMの番号）と曲の音色に合わせて、機材をつなぎ直す。 */
-  configure(programs: Record<number, number>, tone: Tone, drumChannel = 9, amps: Record<number, ChannelAmp> = {}, models: Record<string, string> = {}, plugins: Record<string, AmpPluginDef> = {}): void {
+  configure(programs: Record<number, number>, tone: Tone, drumChannel = 9, amps: Record<number, ChannelAmp> = {}, models: Record<string, string> = {}, plugins: Record<string, AmpPluginDef> = {}, spreads: Record<number, AmpSpread> = {}): void {
     this.generation++;
     this.models = models;
     this.plugins = plugins;
@@ -113,9 +116,34 @@ export class AmpRack {
       this.built[ch] = [];
       const override = ch === drumChannel ? undefined : amps[ch];
       const role = override && override.amp.type !== "auto" ? this.roleFromType(genreToType(override.amp), ch === drumChannel ? -1 : programs[ch], tone) : this.roleOf(ch === drumChannel ? -1 : programs[ch], tone);
-      const nodes = this.build(role, input, override);
-      this.built[ch] = nodes;
+      const spread = spreads[ch];
+      this.built[ch] = spread && !override ? this.buildSpread(role, input, spread) : this.build(role, input, override);
     }
+  }
+
+  /** アンプをモノラルで通してから、左右（と、少し遅らせた片側）に置く。 */
+  private buildSpread(role: Role, input: AudioNode, spread: AmpSpread): AudioNode[] {
+    const out = this.destination;
+    const bus = this.gain(1);
+    bus.channelCount = 1;
+    bus.channelCountMode = "explicit";
+    this.destination = bus;
+    const nodes = this.build(role, input);
+    this.destination = out;
+    const added: AudioNode[] = [bus];
+    for (const s of spread) {
+      const delay = this.ctx.createDelay(0.1);
+      delay.delayTime.value = s.delaySec;
+      const level = this.gain(s.gain);
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.value = s.pan;
+      bus.connect(delay);
+      delay.connect(level);
+      level.connect(panner);
+      panner.connect(out);
+      added.push(delay, level, panner);
+    }
+    return [...nodes, ...added];
   }
 
   private roleFromType(type: AmpSetting["type"], program: number | undefined, tone: Tone): Role {

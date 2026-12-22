@@ -3,7 +3,7 @@ import { composeFinale, FINALES } from "./finale";
 import { ps2Edition } from "./ps2-edition";
 import { BGM_TRIM_DB } from "./bgm-trim";
 import { realEdition } from "./real-edition";
-import { composeSong, type SongSpec, type Style } from "./songwriter";
+import { composeSong, LONG_TARGET_SEC, type SongSpec, type Style } from "./songwriter";
 import { STYLE_TRACKS } from "./style-tracks";
 
 /**
@@ -37,7 +37,7 @@ export const STYLE_LABEL: Record<Style, string> = {
 function song(group: string, id: string, title: string, scene: string, style: Style, tonic: string, minor: boolean, bpm: number, seed: number, extra: Partial<SongSpec> = {}): CatalogEntry {
   return {
     id, title, scene, group, styleLabel: STYLE_LABEL[style],
-    spec: { id, title, scene, style, tonic, minor, bpm, seed, ...(style === "progmetal" ? { beats: 7 as const } : {}), ...extra },
+    spec: { id, title, scene, style, tonic, minor, bpm, seed, targetSec: LONG_TARGET_SEC, ...(style === "progmetal" ? { beats: 7 as const } : {}), ...extra },
   };
 }
 function hand(group: string, id: string, scene: string, handId: string): CatalogEntry {
@@ -126,6 +126,19 @@ export function allEntries(): CatalogEntry[] {
   return [...CATALOG, ...EXTRA_ENTRIES];
 }
 
+/** 左右の測定で真ん中に寄っていた曲（相関0.88超。工程表S-2）。伴奏の楽器を左右に大きく開く。 */
+export const WIDE_PAN_IDS: ReadonlySet<string> = new Set([
+  "title", "town-touri", "town-mugikano", "town-sanone", "memory", "unease", "deduction", "bond", "ending",
+]);
+const ACCOMPANIMENT = new Set(["piano", "keys", "guitar", "echoGuitar", "strings", "pad", "choir", "harpsichord", "bell", "chime"]);
+const WIDE_PAN = 0.9;
+
+/** 伴奏のパートを、左右に交互に置く。打楽器・低音・主旋律用のリードはそのまま。 */
+export function widenAccompaniment(score: Score): Score {
+  let n = 0;
+  return { ...score, tracks: score.tracks.map((t) => (t.instrument && ACCOMPANIMENT.has(t.instrument) ? { ...t, pan: n++ % 2 === 0 ? -WIDE_PAN : WIDE_PAN } : t)) };
+}
+
 const cache = new Map<string, Score>();
 /** 曲のデータを取り出す（初めて使うときに作って、以後は使い回す）。 */
 export function getTrack(id: string): Score {
@@ -134,6 +147,7 @@ export function getTrack(id: string): Score {
     const entry = allEntries().find((e) => e.id === id);
     if (!entry) throw new Error(`曲がありません: ${id}`);
     score = entry.handmade ?? (entry.finale ? composeFinale(FINALES.find((f) => f.id === entry.finale)!) : composeSong(entry.spec!));
+    if (WIDE_PAN_IDS.has(id)) score = widenAccompaniment(score);
     // 曲ごとの音量補正（曲どうしの音量差をそろえる）。元の曲データは書き換えない
     const trim = BGM_TRIM_DB[id];
     if (trim) score = { ...score, trimDb: trim };

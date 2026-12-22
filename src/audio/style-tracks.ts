@@ -2,14 +2,25 @@ import { arrange, type Section } from "./compose";
 import type { Score } from "./score";
 
 /**
- * 楽器と曲調を広げた新曲（各1〜1分半）。ロック・メタル・クラシック・空間系・キーボード主体・不思議・不協和音。
+ * 楽器と曲調を広げた新曲（各1分半〜2分）。ロック・メタル・クラシック・空間系・キーボード主体・不思議・不協和音。
  * 旋律・コード進行・リズムはすべてオリジナル。既存曲の旋律や進行の丸写しはしていない。
  * 伴奏は `compose.ts` の型（パターン）から作り、旋律は手で書いた。どの場面に使うかは未定（`docs/sound/tracks.md`）。
  */
 
 const rep = (s: string, n: number): string => Array(n).fill(s).join(" ");
 
-// ── 1. ロック調「旅立ちの街道」（132BPM・44小節＝約80秒） ─────────────────────────
+/**
+ * 曲を1分半〜2分にのばす（工程表4-29c）。`at` の位置に「間奏（`quiet` 番目の区間から打楽器と伴奏の刻みを抜いたもの）」と
+ * 「もう一度の区間（`again` 番目）」を入れる。`again` を省くと間奏だけを足す。旋律・和音は元の区間のまま。
+ */
+function lengthen(sections: Section[], at: number, quiet: number, again?: number): Section[] {
+  const parts = { ...sections[quiet].parts };
+  for (const name of ["kick", "snare", "hat", "crash", "crunch", "gtrs"]) delete parts[name];
+  const interlude: Section = { ...sections[quiet], parts };
+  return [...sections.slice(0, at), interlude, ...(again === undefined ? [] : [sections[again]]), ...sections.slice(at)];
+}
+
+// ── 1. ロック調「旅立ちの街道」（132BPM・44小節＋間奏など） ─────────────────────────
 const ROCK_DRUM_VERSE = { kick: "x.......x.x.....", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." };
 const ROCK_DRUM_CHORUS = { kick: "x.....x.x.x...x.", snare: "....x.......x...", hat: "xxxxxxxxxxxxxxxx" };
 const CRASH_4 = "x............... ................ ................ ................";
@@ -45,7 +56,7 @@ const rockSections: Section[] = [
 export const STYLE_ROCK_ROAD: Score = arrange({
   tempoBpm: 132,
   beatsPerBar: 4,
-  sections: rockSections,
+  sections: lengthen(rockSections, 6, 1, 5),
   parts: {
     kick: { instrument: "kick", waveform: "sine", volume: 0.3, octave: 2, step: 0.25, fixed: "C2" },
     snare: { instrument: "snare", waveform: "sine", volume: 0.26, octave: 2, step: 0.25, fixed: "C3" },
@@ -64,7 +75,7 @@ export const STYLE_ROCK_ROAD: Score = arrange({
   },
 });
 
-// ── 2. メタル調「鋼の咆哮」（172BPM・60小節＝約84秒） ─────────────────────────────
+// ── 2. メタル調「鋼の咆哮」（172BPM・60小節＋間奏など） ─────────────────────────────
 const METAL_CHUG = "R.RR.RR.R.RR.RR.";
 const METAL_HIT = "R-------R---R---";
 const M_DRUMS_V = { kick: "x.xx..x.x.xx..x.", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." };
@@ -125,7 +136,7 @@ const metalSections: Section[] = [
 export const STYLE_METAL_ROAR: Score = arrange({
   tempoBpm: 172,
   beatsPerBar: 4,
-  sections: metalSections,
+  sections: lengthen(metalSections, 7, 1, 6),
   parts: {
     kick: { instrument: "kick", waveform: "sine", volume: 0.3, octave: 2, step: 0.25, fixed: "C2" },
     snare: { instrument: "snare", waveform: "sine", volume: 0.27, octave: 2, step: 0.25, fixed: "C3" },
@@ -145,7 +156,7 @@ export const STYLE_METAL_ROAR: Score = arrange({
   },
 });
 
-// ── 3. クラシック調「白亜の宮廷」（96BPM・3拍子・44小節＝約83秒） ────────────────────
+// ── 3. クラシック調「白亜の宮廷」（96BPM・3拍子・44小節＋間奏など） ────────────────────
 const C_A = "B5:1 D6:1 G6:1 F#6:2 A5:1 G6:1 E6:1 B5:1 C6:1 E6:1 G6:1 D6:1.5 B5:0.5 G5:1 A5:1 C6:1 F#6:1 G6:2 B5:1 G5:3";
 const classicSections: Section[] = [
   {
@@ -177,7 +188,7 @@ const classicSections: Section[] = [
 export const STYLE_CLASSIC_PALACE: Score = arrange({
   tempoBpm: 96,
   beatsPerBar: 3,
-  sections: classicSections,
+  sections: lengthen(classicSections, 5, 1, 5),
   parts: {
     cello: { instrument: "strings", waveform: "sawtooth", volume: 0.16, octave: 2, step: 0.5 },
     hpsi: { instrument: "harpsichord", waveform: "sawtooth", volume: 0.12, octave: 4, step: 0.5 },
@@ -192,7 +203,7 @@ export const STYLE_CLASSIC_PALACE: Score = arrange({
   },
 });
 
-// ── 4. 空間系「星海の回廊」（72BPM・24小節＝約80秒） ──────────────────────────────
+// ── 4. 空間系「星海の回廊」（72BPM・24小節＋間奏など） ──────────────────────────────
 const SPACE_PADS = { p1: "a-------", p2: "b-------", p3: "c-------", p4: "d-------", sub: "R-------", bells: "a..c..b." };
 const spaceSections: Section[] = [
   {
@@ -214,7 +225,7 @@ const spaceSections: Section[] = [
 export const STYLE_SPACE_CORRIDOR: Score = arrange({
   tempoBpm: 72,
   beatsPerBar: 4,
-  sections: spaceSections,
+  sections: lengthen(spaceSections, 3, 0),
   parts: {
     p1: { instrument: "pad", waveform: "sine", volume: 0.09, octave: 3, step: 0.5 },
     p2: { instrument: "pad", waveform: "sine", volume: 0.09, octave: 3, step: 0.5 },
@@ -226,7 +237,7 @@ export const STYLE_SPACE_CORRIDOR: Score = arrange({
   melodies: { echo: { instrument: "echoGuitar", waveform: "sawtooth", volume: 0.14 } },
 });
 
-// ── 5. キーボード主体「夕暮れのカフェ通り」（108BPM・40小節＝約89秒） ────────────────
+// ── 5. キーボード主体「夕暮れのカフェ通り」（108BPM・40小節＋間奏など） ────────────────
 const CAFE_DRUMS = { kick: "x.......x.x.....", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." };
 const CAFE_COMP = { k1: "a--a--a-", k2: "b--b--b-", k3: "c--c--c-", k4: "d--d--d-" };
 const CAFE_A = "E5:1 G5:1 E5:1 D5:1 C5:2 E5:2 F5:1 A5:1 D6:2 B5:2 G5:2 G5:1 B5:1 E6:2 C#6:1 E6:1 A5:2 D6:2 F5:1 A5:1 G5:3 R:1";
@@ -266,7 +277,7 @@ const cafeSections: Section[] = [
 export const STYLE_KEYS_CAFE: Score = arrange({
   tempoBpm: 108,
   beatsPerBar: 4,
-  sections: cafeSections,
+  sections: lengthen(cafeSections, 5, 1),
   parts: {
     kick: { instrument: "kick", waveform: "sine", volume: 0.24, octave: 2, step: 0.25, fixed: "C2" },
     snare: { instrument: "snare", waveform: "sine", volume: 0.18, octave: 2, step: 0.25, fixed: "C3" },
@@ -288,44 +299,45 @@ export const STYLE_KEYS_CAFE: Score = arrange({
   },
 });
 
-// ── 6. 不協和音「歪みの囁き」（70BPM・24小節＝約82秒）: 心を不安にさせる曲 ──────────────
+// ── 6. 不協和音「歪みの囁き」（70BPM・24小節＋間奏など）: 心を不安にさせる曲 ──────────────
 // 半音でぶつかる持続音（うなり）、悪魔の音程（3全音）の鐘、止まりかけた心臓のような低いキック。
 const unease = (n: number): string => rep("Edim", n);
+const whisperSections: Section[] = [
+  {
+    chords: unease(8),
+    parts: { heart: "x.x............." },
+    melody: {
+      c1: "E3:16 E3:16",
+      c2: "F3:16 F3:16",
+      b1: "R:4 B5:0.5 R:7.5 F6:0.5 R:7.5 B5:0.5 R:11.5",
+      w1: "R:8 D#4:8 R:4 E4:4 R:8",
+    },
+  },
+  {
+    chords: unease(8),
+    parts: { heart: "x.x............." },
+    melody: {
+      c1: "E3:8 G3:8 E3:8 Bb3:8",
+      c2: "F3:8 Ab3:8 F3:8 B3:8",
+      b1: "B5:0.5 R:3.5 F6:0.5 R:3.5 F#6:0.5 R:7.5 C6:0.5 R:3.5 F6:0.5 R:3.5 B5:0.5 R:7.5",
+      w1: "D#5:2 E5:2 F5:4 E5:4 D#5:4 F#5:2 F5:2 E5:4 D#5:2 R:6",
+    },
+  },
+  {
+    chords: unease(8),
+    parts: { heart: "x.x.x.x.x.x.x.x." },
+    melody: {
+      c1: "E3:32",
+      c2: "F3:8 F#3:8 G3:8 F#3:8",
+      b1: "B5:0.5 R:1.5 F6:0.5 R:1.5 B5:0.5 R:1.5 F6:0.5 R:1.5 B5:0.5 R:1.5 F6:0.5 R:1.5 B5:0.5 R:1.5 F6:0.5 R:1.5 B5:4 F6:4 R:8",
+      w1: "E5:8 F5:8 E5:4 Eb5:4 E5:8",
+    },
+  },
+];
 export const STYLE_DISCORD_WHISPER: Score = arrange({
   tempoBpm: 70,
   beatsPerBar: 4,
-  sections: [
-    {
-      chords: unease(8),
-      parts: { heart: "x.x............." },
-      melody: {
-        c1: "E3:16 E3:16",
-        c2: "F3:16 F3:16",
-        b1: "R:4 B5:0.5 R:7.5 F6:0.5 R:7.5 B5:0.5 R:11.5",
-        w1: "R:8 D#4:8 R:4 E4:4 R:8",
-      },
-    },
-    {
-      chords: unease(8),
-      parts: { heart: "x.x............." },
-      melody: {
-        c1: "E3:8 G3:8 E3:8 Bb3:8",
-        c2: "F3:8 Ab3:8 F3:8 B3:8",
-        b1: "B5:0.5 R:3.5 F6:0.5 R:3.5 F#6:0.5 R:7.5 C6:0.5 R:3.5 F6:0.5 R:3.5 B5:0.5 R:7.5",
-        w1: "D#5:2 E5:2 F5:4 E5:4 D#5:4 F#5:2 F5:2 E5:4 D#5:2 R:6",
-      },
-    },
-    {
-      chords: unease(8),
-      parts: { heart: "x.x.x.x.x.x.x.x." },
-      melody: {
-        c1: "E3:32",
-        c2: "F3:8 F#3:8 G3:8 F#3:8",
-        b1: "B5:0.5 R:1.5 F6:0.5 R:1.5 B5:0.5 R:1.5 F6:0.5 R:1.5 B5:0.5 R:1.5 F6:0.5 R:1.5 B5:0.5 R:1.5 F6:0.5 R:1.5 B5:4 F6:4 R:8",
-        w1: "E5:8 F5:8 E5:4 Eb5:4 E5:8",
-      },
-    },
-  ],
+  sections: lengthen(whisperSections, 3, 1),
   parts: {
     heart: { instrument: "kick", waveform: "sine", volume: 0.22, octave: 2, step: 0.25, fixed: "C2" },
   },
@@ -337,33 +349,34 @@ export const STYLE_DISCORD_WHISPER: Score = arrange({
   },
 });
 
-// ── 7. 不思議「時計仕掛けの迷宮」（96BPM・32小節＝約80秒）: オルゴールと歯車の謎解き ─────────
+// ── 7. 不思議「時計仕掛けの迷宮」（96BPM・32小節＋間奏など）: オルゴールと歯車の謎解き ─────────
 const CLOCK_CHORDS_A = "Cdim Ebdim Gbdim Adim Cdim Ebdim Gbdim Adim";
 const CLOCK_CHORDS_B = "Am Fdim G Ebdim Am Fdim E7 E7";
+const clockworkSections: Section[] = [
+  {
+    chords: CLOCK_CHORDS_A,
+    parts: { tick: "x.x.x.x.x.x.x.x.", mb: "abcdcbab", pz: "R.......R.5.....", bass: "R---------------" },
+  },
+  {
+    chords: CLOCK_CHORDS_A,
+    parts: { tick: "x.x.x.x.x.x.x.x.", mb: "abcdcbab", pz: "R.R.5.R.R.R.5.R.", bass: "R---------------", pad: "a---------------" },
+    melody: { harp: "C6:1 Eb6:1 Gb6:1 A6:1 Gb6:2 Eb6:2 Eb6:1 Gb6:1 A6:1 C7:1 A6:2 Gb6:2 Gb6:1 A6:1 C7:1 Eb7:1 C7:2 A6:2 A6:1 C7:1 Eb7:1 Gb7:1 Eb7:4" },
+  },
+  {
+    chords: CLOCK_CHORDS_B,
+    parts: { tick: "x.x.x.x.x.x.x.x.", mb: "abcbabcb", pz: "R.R.5.R.R.R.5.R.", bass: "R---------------", pad: "a---------------" },
+    melody: { harp: "E6:2 C6:1 A5:1 F6:1 Ab5:1 C6:2 D6:2 B5:1 G5:1 Gb5:1 A5:1 C6:1 Eb6:1 A5:1 C6:1 E6:2 F6:1 Ab5:1 C6:2 G#5:1 B5:1 E6:2 E6:4" },
+  },
+  {
+    chords: CLOCK_CHORDS_B,
+    parts: { tick: "x.x.x.x.x.x.x.x.", mb: "abcbabcb", pz: "R.R.5.R.R.R.5.R.", bass: "R---------------", pad: "a---------------" },
+    melody: { harp: "A6:1 E6:1 C6:1 A5:1 C6:1 Ab5:1 F5:2 B5:1 D6:1 G6:2 Gb6:1 Eb6:1 C6:1 A5:1 E6:1 C6:1 A5:2 F6:1 C6:1 Ab5:1 F5:1 G#5:1 B5:1 E6:1 G#6:1 A6:4" },
+  },
+];
 export const STYLE_MYSTERY_CLOCKWORK: Score = arrange({
   tempoBpm: 96,
   beatsPerBar: 4,
-  sections: [
-    {
-      chords: CLOCK_CHORDS_A,
-      parts: { tick: "x.x.x.x.x.x.x.x.", mb: "abcdcbab", pz: "R.......R.5.....", bass: "R---------------" },
-    },
-    {
-      chords: CLOCK_CHORDS_A,
-      parts: { tick: "x.x.x.x.x.x.x.x.", mb: "abcdcbab", pz: "R.R.5.R.R.R.5.R.", bass: "R---------------", pad: "a---------------" },
-      melody: { harp: "C6:1 Eb6:1 Gb6:1 A6:1 Gb6:2 Eb6:2 Eb6:1 Gb6:1 A6:1 C7:1 A6:2 Gb6:2 Gb6:1 A6:1 C7:1 Eb7:1 C7:2 A6:2 A6:1 C7:1 Eb7:1 Gb7:1 Eb7:4" },
-    },
-    {
-      chords: CLOCK_CHORDS_B,
-      parts: { tick: "x.x.x.x.x.x.x.x.", mb: "abcbabcb", pz: "R.R.5.R.R.R.5.R.", bass: "R---------------", pad: "a---------------" },
-      melody: { harp: "E6:2 C6:1 A5:1 F6:1 Ab5:1 C6:2 D6:2 B5:1 G5:1 Gb5:1 A5:1 C6:1 Eb6:1 A5:1 C6:1 E6:2 F6:1 Ab5:1 C6:2 G#5:1 B5:1 E6:2 E6:4" },
-    },
-    {
-      chords: CLOCK_CHORDS_B,
-      parts: { tick: "x.x.x.x.x.x.x.x.", mb: "abcbabcb", pz: "R.R.5.R.R.R.5.R.", bass: "R---------------", pad: "a---------------" },
-      melody: { harp: "A6:1 E6:1 C6:1 A5:1 C6:1 Ab5:1 F5:2 B5:1 D6:1 G6:2 Gb6:1 Eb6:1 C6:1 A5:1 E6:1 C6:1 A5:2 F6:1 C6:1 Ab5:1 F5:1 G#5:1 B5:1 E6:1 G#6:1 A6:4" },
-    },
-  ],
+  sections: lengthen(clockworkSections, 4, 0),
   parts: {
     tick: { instrument: "hihat", waveform: "sine", volume: 0.09, octave: 2, step: 0.25, fixed: "C6" },
     mb: { instrument: "bell", waveform: "sine", volume: 0.07, octave: 5, step: 0.5 },

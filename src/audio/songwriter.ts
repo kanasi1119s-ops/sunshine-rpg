@@ -3,7 +3,7 @@ import { noteNameToMidi } from "./note";
 import { REST, type NoteEvent, type Score } from "./score";
 
 /**
- * 曲の設計図（調・速さ・曲調・乱数の種）から、1〜1分半のオリジナル曲を組み立てる「作曲エンジン」。
+ * 曲の設計図（調・速さ・曲調・乱数の種）から、1〜2分のオリジナル曲を組み立てる「作曲エンジン」。
  * コード進行は定番の型の組み合わせ、旋律は「コードの音を軸に音階を歩く」規則で作る。同じ設計図からは毎回同じ曲ができる。
  * 特定の既存曲の旋律・進行をなぞらない（`CLAUDE.md` 1-1）。曲の良し悪しは耳で聴いて設計図（種など）を調整する。
  */
@@ -103,11 +103,31 @@ type Kind = "intro" | "verse" | "bridge" | "chorus" | "solo" | "outro";
 interface Plan {
   kinds: Kind[];
 }
+/**
+ * 長い曲（1分半以上）の構成。Aメロ(verse)・Bメロ(bridge)・サビ(chorus)・間奏(solo)の順に並べる。
+ * 数字は、イントロを除く8小節のまとまりの数。
+ */
+const LONG_FORMS: Record<number, string> = {
+  3: "ABC", 4: "ABCO", 5: "ABCSC", 6: "ABCSCO", 7: "ABCSACO", 8: "ABCSABCO",
+  9: "AABCSABCO", 10: "AABCSABCCO", 11: "AABCSAABCCO", 12: "AABCSAABCSCO", 13: "AABCSAABCSCCO",
+};
+const FORM_KIND: Record<string, Kind> = { A: "verse", B: "bridge", C: "chorus", S: "solo", O: "outro" };
+
+/** ゲームで使う長い曲の長さの目安（秒）。`catalog.ts` が指定する。 */
+export const LONG_TARGET_SEC = 105;
+
 function planSections(bpm: number, beats: number, targetSec: number): Plan {
+  const dur = (kk: number): number => ((4 + 8 * kk) * beats * 60) / bpm;
+  const long = targetSec >= 90;
   const barsWanted = (targetSec * bpm) / 60 / beats;
   let k = Math.round((barsWanted - 4) / 8);
+  if (long) {
+    k = Math.max(3, Math.min(13, k));
+    while (dur(k) > 120 && k > 3) k--;
+    while (dur(k) < 90 && k < 13) k++;
+    return { kinds: ["intro", ...[...LONG_FORMS[k]].map((c) => FORM_KIND[c])] };
+  }
   k = Math.max(2, Math.min(8, k));
-  const dur = (kk: number): number => ((4 + 8 * kk) * beats * 60) / bpm;
   while (dur(k) > 90 && k > 2) k--;
   while (dur(k) < 60 && k < 8) k++;
   const body: Kind[] = {
