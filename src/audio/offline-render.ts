@@ -4,8 +4,8 @@ import { AmpRack } from "./amp-rack";
 import { configureAudioRack, decodeClip, scheduleAudioTracks } from "./audio-clips";
 import { scoreToMidiInfo } from "./midi-export";
 import type { NamHost } from "./nam/nam-host";
-import { getScoreDurationSec, type Score } from "./score";
-import { createBgmBus, createHallImpulse } from "./voices";
+import { getScoreDurationSec, splitTrim, type Score } from "./score";
+import { createBgmBus, createHallImpulse, setBusInputGain } from "./voices";
 
 export interface OfflineRenderOptions {
   /** サウンドフォント（.sf3）の中身。 */
@@ -55,6 +55,8 @@ export async function renderScoreOffline(score: Score, options: OfflineRenderOpt
     hall.connect(out);
   }
   const bus = createBgmBus(ctx, lp, 0.1);
+  // ゲームと同じく、曲ごとの補正の「下げる分」は仕上げの手前で掛ける（「上げる分」は、書き出しでは掛けない）
+  setBusInputGain(bus, splitTrim(score.trimDb).input);
 
   // アンプ（NAMのモデルの読み込みを含む）を先に用意してから、シンセサイザーを作って描き出しを始める
   const { midi, programs, amps, spreads } = scoreToMidiInfo(score);

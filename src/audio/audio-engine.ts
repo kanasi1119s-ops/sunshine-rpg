@@ -1,8 +1,8 @@
 import type { NamHost } from "./nam/nam-host";
 import { SampledBgm, SampledSe } from "./sampled-engine";
-import { createBgmBus, createHallImpulse, scheduleInstrumentNote, type Source } from "./voices";
+import { createBgmBus, createHallImpulse, scheduleInstrumentNote, setBusInputGain, type Source } from "./voices";
 import { noteNameToMidi } from "./note";
-import { flattenScore, getScoreDurationSec, type Score, type ScheduledNote } from "./score";
+import { splitTrim, flattenScore, getScoreDurationSec, type Score, type ScheduledNote } from "./score";
 
 /** `?synth` をつけて開くと、録音音源を使わず合成音だけで鳴らす（音の比較・不具合の切り分け用）。 */
 const SYNTH_ONLY_FROM_URL = typeof location !== "undefined" && new URLSearchParams(location.search).has("synth");
@@ -20,7 +20,7 @@ export class AudioEngine {
   private seGain: GainNode | null = null;
 
   private bgmVolume = 0.6;
-  /** 曲ごとの音量補正（倍率。`Score.trimDb` から。曲を鳴らすたびに更新）。 */
+  /** 曲ごとの音量補正のうち、上げる分（倍率。`splitTrim`。下げる分は出口の回路の手前で掛ける）。 */
   private bgmTrim = 1;
   private seVolume = 0.8;
   private muted = false;
@@ -177,9 +177,12 @@ export class AudioEngine {
   /** `offsetSec`: 曲の途中（この秒数の位置）から鳴らす。BGMプレイヤーの「聴きたい部分から再生」用。 */
   playBgm(score: Score, offsetSec = 0): void {
     this.stopBgm();
-    this.bgmTrim = Math.pow(10, (score.trimDb ?? 0) / 20);
+    const trim = splitTrim(score.trimDb);
+    this.bgmTrim = trim.output;
     this.applyBgmGain();
     const ctx = this.ensureContext();
+    setBusInputGain(this.bgmBus!, trim.input);
+    setBusInputGain(this.sampledBus!, trim.input);
     const durationSec = getScoreDurationSec(score);
     if (durationSec <= 0) {
       return;

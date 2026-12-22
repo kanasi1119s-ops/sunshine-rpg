@@ -1,0 +1,962 @@
+{
+ "alley-toushin": {
+  "I": -15.0,
+  "PLR": 12.9,
+  "crest_dB": 13.52,
+  "LRA": 3.0,
+  "corr": 0.952,
+  "trim": -0.6
+ },
+ "archive": {
+  "I": -15.6,
+  "PLR": 14.6,
+  "crest_dB": 18.12,
+  "LRA": 2.5,
+  "corr": 0.657,
+  "trim": 10.9
+ },
+ "battle": {
+  "I": -15.0,
+  "PLR": 9.4,
+  "crest_dB": 13.38,
+  "LRA": 4.1,
+  "corr": 0.668,
+  "trim": -14.0
+ },
+ "bb-01": {
+  "I": -15.0,
+  "PLR": 10.1,
+  "crest_dB": 13.18,
+  "LRA": 12.9,
+  "corr": 0.936,
+  "trim": -13.2
+ },
+ "bb-02": {
+  "I": -15.0,
+  "PLR": 10.6,
+  "crest_dB": 13.85,
+  "LRA": 13.0,
+  "corr": 0.939,
+  "trim": -13.4
+ },
+ "bb-03": {
+  "I": -15.0,
+  "PLR": 11.5,
+  "crest_dB": 13.97,
+  "LRA": 12.3,
+  "corr": 0.927,
+  "trim": -11.1
+ },
+ "bb-04": {
+  "I": -15.0,
+  "PLR": 10.5,
+  "crest_dB": 13.58,
+  "LRA": 12.4,
+  "corr": 0.893,
+  "trim": -11.8
+ },
+ "bb-05": {
+  "I": -15.0,
+  "PLR": 10.6,
+  "crest_dB": 13.4,
+  "LRA": 12.6,
+  "corr": 0.942,
+  "trim": -13.2
+ },
+ "bb-06": {
+  "I": -15.0,
+  "PLR": 10.8,
+  "crest_dB": 14.67,
+  "LRA": 11.1,
+  "corr": 0.853,
+  "trim": -10.9
+ },
+ "bb-07": {
+  "I": -15.0,
+  "PLR": 10.5,
+  "crest_dB": 13.58,
+  "LRA": 13.1,
+  "corr": 0.937,
+  "trim": -12.6
+ },
+ "bb-08": {
+  "I": -15.0,
+  "PLR": 10.5,
+  "crest_dB": 13.51,
+  "LRA": 11.9,
+  "corr": 0.891,
+  "trim": -12.0
+ },
+ "bb-09": {
+  "I": -15.0,
+  "PLR": 11.2,
+  "crest_dB": 14.08,
+  "LRA": 11.8,
+  "corr": 0.942,
+  "trim": -12.3
+ },
+ "bb-10": {
+  "I": -15.0,
+  "PLR": 11.5,
+  "crest_dB": 13.9,
+  "LRA": 11.6,
+  "corr": 0.892,
+  "trim": -10.3
+ },
+ "bond": {
+  "I": -15.0,
+  "PLR": 10.9,
+  "crest_dB": 14.76,
+  "LRA": 9.1,
+  "corr": 0.887,
+  "trim": -6.1
+ },
+ "boss-final-2": {
+  "I": -15.0,
+  "PLR": 12.0,
+  "crest_dB": 15.75,
+  "LRA": 17.0,
+  "corr": 0.795,
+  "trim": -5.2
+ },
+ "boss-final-cleanpick": {
+  "I": -15.0,
+  "PLR": 10.7,
+  "crest_dB": 12.53,
+  "LRA": 3.2,
+  "corr": 0.879,
+  "trim": -6.5
+ },
+ "boss-final": {
+  "I": -15.0,
+  "PLR": 11.5,
+  "crest_dB": 13.79,
+  "LRA": 8.9,
+  "corr": 0.855,
+  "trim": -8.4
+ },
+ "boss-garasuko-cleanpick": {
+  "I": -15.0,
+  "PLR": 11.0,
+  "crest_dB": 12.65,
+  "LRA": 2.8,
+  "corr": 0.897,
+  "trim": -6.3
+ },
+ "boss-garasuko": {
+  "I": -15.0,
+  "PLR": 10.2,
+  "crest_dB": 14.4,
+  "LRA": 6.8,
+  "corr": 0.563,
+  "trim": -12.7
+ },
+ "boss-kiri-cleanpick": {
+  "I": -15.0,
+  "PLR": 10.3,
+  "crest_dB": 13.4,
+  "LRA": 5.4,
+  "corr": 0.903,
+  "trim": -8.5
+ },
+ "boss-kiri": {
+  "I": -15.0,
+  "PLR": 10.0,
+  "crest_dB": 14.06,
+  "LRA": 7.2,
+  "corr": 0.563,
+  "trim": -12.6
+ },
+ "boss-mugikano-cleanpick": {
+  "I": -15.0,
+  "PLR": 9.1,
+  "crest_dB": 13.2,
+  "LRA": 3.0,
+  "corr": 0.897,
+  "trim": -10.6
+ },
+ "boss-mugikano": {
+  "I": -15.0,
+  "PLR": 11.7,
+  "crest_dB": 13.11,
+  "LRA": 8.3,
+  "corr": 0.863,
+  "trim": -2.9
+ },
+ "boss-sanone-cleanpick": {
+  "I": -15.0,
+  "PLR": 10.8,
+  "crest_dB": 12.58,
+  "LRA": 2.0,
+  "corr": 0.909,
+  "trim": -7.1
+ },
+ "boss-sanone": {
+  "I": -15.0,
+  "PLR": 9.7,
+  "crest_dB": 13.39,
+  "LRA": 3.6,
+  "corr": 0.674,
+  "trim": -13.5
+ },
+ "boss-shimo-cleanpick": {
+  "I": -15.0,
+  "PLR": 10.2,
+  "crest_dB": 12.33,
+  "LRA": 1.6,
+  "corr": 0.883,
+  "trim": -6.3
+ },
+ "boss-shimo": {
+  "I": -15.0,
+  "PLR": 11.6,
+  "crest_dB": 14.26,
+  "LRA": 8.0,
+  "corr": 0.732,
+  "trim": -7.7
+ },
+ "boss-tetsu-cleanpick": {
+  "I": -15.0,
+  "PLR": 10.5,
+  "crest_dB": 12.33,
+  "LRA": 1.7,
+  "corr": 0.904,
+  "trim": -7.2
+ },
+ "boss-tetsu": {
+  "I": -15.0,
+  "PLR": 9.4,
+  "crest_dB": 13.43,
+  "LRA": 5.0,
+  "corr": 0.627,
+  "trim": -14.2
+ },
+ "boss-touri-cleanpick": {
+  "I": -15.0,
+  "PLR": 10.6,
+  "crest_dB": 12.73,
+  "LRA": 2.2,
+  "corr": 0.868,
+  "trim": -5.8
+ },
+ "boss-touri": {
+  "I": -15.0,
+  "PLR": 9.7,
+  "crest_dB": 13.54,
+  "LRA": 3.8,
+  "corr": 0.565,
+  "trim": -11.0
+ },
+ "boss-toushin-cleanpick": {
+  "I": -15.0,
+  "PLR": 10.9,
+  "crest_dB": 13.06,
+  "LRA": 1.9,
+  "corr": 0.874,
+  "trim": -5.6
+ },
+ "boss-toushin": {
+  "I": -15.0,
+  "PLR": 10.1,
+  "crest_dB": 14.01,
+  "LRA": 3.9,
+  "corr": 0.586,
+  "trim": -12.7
+ },
+ "boss-ukishima-cleanpick": {
+  "I": -15.0,
+  "PLR": 10.4,
+  "crest_dB": 11.89,
+  "LRA": 1.1,
+  "corr": 0.906,
+  "trim": -7.4
+ },
+ "boss-ukishima": {
+  "I": -15.0,
+  "PLR": 11.6,
+  "crest_dB": 14.44,
+  "LRA": 8.1,
+  "corr": 0.733,
+  "trim": -7.8
+ },
+ "camp": {
+  "I": -15.3,
+  "PLR": 14.3,
+  "crest_dB": 18.45,
+  "LRA": 6.5,
+  "corr": 0.388,
+  "trim": 7.9
+ },
+ "campfire-light": {
+  "I": -15.2,
+  "PLR": 13.2,
+  "crest_dB": 15.87,
+  "LRA": 11.4,
+  "corr": 0.793,
+  "trim": 2.2
+ },
+ "case-shadow-mystery": {
+  "I": -16.9,
+  "PLR": 15.7,
+  "crest_dB": 18.1,
+  "LRA": 4.4,
+  "corr": 0.609,
+  "trim": 4.0
+ },
+ "castle": {
+  "I": -15.0,
+  "PLR": 12.0,
+  "crest_dB": 15.6,
+  "LRA": 3.4,
+  "corr": 0.412,
+  "trim": 5.3
+ },
+ "chase": {
+  "I": -15.0,
+  "PLR": 12.8,
+  "crest_dB": 13.56,
+  "LRA": 3.2,
+  "corr": 0.951,
+  "trim": -0.7
+ },
+ "dance-demo": {
+  "I": -15.0,
+  "PLR": 11.1,
+  "crest_dB": 13.55,
+  "LRA": 1.8,
+  "corr": 0.901,
+  "trim": -4.0
+ },
+ "deduction": {
+  "I": -15.0,
+  "PLR": 13.5,
+  "crest_dB": 14.69,
+  "LRA": 4.4,
+  "corr": 0.771,
+  "trim": 0.8
+ },
+ "delicate-demo": {
+  "I": -15.1,
+  "PLR": 12.5,
+  "crest_dB": 14.96,
+  "LRA": 2.6,
+  "corr": 0.647,
+  "trim": 10.2
+ },
+ "distortion-roar-metal": {
+  "I": -15.0,
+  "PLR": 11.3,
+  "crest_dB": 13.38,
+  "LRA": 8.5,
+  "corr": 0.869,
+  "trim": -5.0
+ },
+ "dj-floor": {
+  "I": -15.0,
+  "PLR": 11.7,
+  "crest_dB": 12.29,
+  "LRA": 8.4,
+  "corr": 0.913,
+  "trim": -6.0
+ },
+ "eight-gods-2": {
+  "I": -15.0,
+  "PLR": 12.0,
+  "crest_dB": 15.79,
+  "LRA": 16.7,
+  "corr": 0.773,
+  "trim": -4.1
+ },
+ "eight-gods-cleanpick": {
+  "I": -15.0,
+  "PLR": 11.5,
+  "crest_dB": 14.11,
+  "LRA": 8.5,
+  "corr": 0.843,
+  "trim": -6.5
+ },
+ "eight-gods": {
+  "I": -15.0,
+  "PLR": 11.2,
+  "crest_dB": 13.43,
+  "LRA": 7.3,
+  "corr": 0.883,
+  "trim": -8.7
+ },
+ "elite-cleanpick": {
+  "I": -15.0,
+  "PLR": 10.2,
+  "crest_dB": 11.77,
+  "LRA": 0.6,
+  "corr": 0.902,
+  "trim": -6.9
+ },
+ "elite": {
+  "I": -15.0,
+  "PLR": 10.1,
+  "crest_dB": 14.36,
+  "LRA": 7.8,
+  "corr": 0.556,
+  "trim": -9.9
+ },
+ "ending-true": {
+  "I": -15.0,
+  "PLR": 12.3,
+  "crest_dB": 15.44,
+  "LRA": 8.3,
+  "corr": 0.718,
+  "trim": -2.0
+ },
+ "ending": {
+  "I": -15.0,
+  "PLR": 11.1,
+  "crest_dB": 14.95,
+  "LRA": 9.3,
+  "corr": 0.87,
+  "trim": -5.8
+ },
+ "facility": {
+  "I": -15.0,
+  "PLR": 13.0,
+  "crest_dB": 14.86,
+  "LRA": 6.9,
+  "corr": 0.748,
+  "trim": 0.6
+ },
+ "fate-cleanpick": {
+  "I": -15.0,
+  "PLR": 11.1,
+  "crest_dB": 13.3,
+  "LRA": 4.2,
+  "corr": 0.877,
+  "trim": -6.0
+ },
+ "fate": {
+  "I": -15.0,
+  "PLR": 11.6,
+  "crest_dB": 13.2,
+  "LRA": 2.9,
+  "corr": 0.817,
+  "trim": -7.2
+ },
+ "field": {
+  "I": -15.0,
+  "PLR": 9.8,
+  "crest_dB": 14.42,
+  "LRA": 6.3,
+  "corr": 0.389,
+  "trim": -10.3
+ },
+ "folk-ethnic-demo": {
+  "I": -15.6,
+  "PLR": 14.6,
+  "crest_dB": 17.71,
+  "LRA": 2.9,
+  "corr": 0.621,
+  "trim": 4.5
+ },
+ "groove-street-funk": {
+  "I": -15.0,
+  "PLR": 12.5,
+  "crest_dB": 16.03,
+  "LRA": 3.7,
+  "corr": 0.79,
+  "trim": -2.4
+ },
+ "hall-gikai": {
+  "I": -15.4,
+  "PLR": 14.4,
+  "crest_dB": 17.77,
+  "LRA": 4.7,
+  "corr": 0.706,
+  "trim": 5.9
+ },
+ "harbor-bar-night": {
+  "I": -14.9,
+  "PLR": 12.0,
+  "crest_dB": 14.13,
+  "LRA": 3.5,
+  "corr": 0.864,
+  "trim": 1.0
+ },
+ "harbor-night": {
+  "I": -15.0,
+  "PLR": 12.0,
+  "crest_dB": 14.53,
+  "LRA": 0.8,
+  "corr": 0.765,
+  "trim": -3.9
+ },
+ "hiphop-demo": {
+  "I": -15.1,
+  "PLR": 14.1,
+  "crest_dB": 15.47,
+  "LRA": 2.3,
+  "corr": 0.932,
+  "trim": 2.0
+ },
+ "inn": {
+  "I": -15.0,
+  "PLR": 13.1,
+  "crest_dB": 15.25,
+  "LRA": 3.1,
+  "corr": 0.771,
+  "trim": 0.6
+ },
+ "kyoto-deep": {
+  "I": -16.3,
+  "PLR": 15.3,
+  "crest_dB": 17.98,
+  "LRA": 5.8,
+  "corr": 0.687,
+  "trim": 10.8
+ },
+ "kyoto-road": {
+  "I": -15.0,
+  "PLR": 13.0,
+  "crest_dB": 16.25,
+  "LRA": 4.3,
+  "corr": 0.486,
+  "trim": 7.6
+ },
+ "loud-metal-demo": {
+  "I": -15.0,
+  "PLR": 10.7,
+  "crest_dB": 11.55,
+  "LRA": 1.2,
+  "corr": 0.974,
+  "trim": -7.7
+ },
+ "loud-rock-demo": {
+  "I": -15.0,
+  "PLR": 10.6,
+  "crest_dB": 14.47,
+  "LRA": 7.1,
+  "corr": 0.968,
+  "trim": -6.4
+ },
+ "market-backroom-hiphop": {
+  "I": -15.2,
+  "PLR": 14.2,
+  "crest_dB": 15.5,
+  "LRA": 4.8,
+  "corr": 0.645,
+  "trim": 1.6
+ },
+ "meadow-festival-celtic": {
+  "I": -15.1,
+  "PLR": 12.7,
+  "crest_dB": 15.5,
+  "LRA": 8.9,
+  "corr": 0.783,
+  "trim": 1.3
+ },
+ "memory": {
+  "I": -17.1,
+  "PLR": 16.1,
+  "crest_dB": 17.42,
+  "LRA": 4.5,
+  "corr": 0.799,
+  "trim": 1.8
+ },
+ "mine": {
+  "I": -15.0,
+  "PLR": 12.9,
+  "crest_dB": 14.44,
+  "LRA": 6.7,
+  "corr": 0.791,
+  "trim": 0.5
+ },
+ "mist-shrine-wafu": {
+  "I": -14.9,
+  "PLR": 13.8,
+  "crest_dB": 16.88,
+  "LRA": 10.6,
+  "corr": 0.84,
+  "trim": 3.7
+ },
+ "modern-rock": {
+  "I": -15.0,
+  "PLR": 11.0,
+  "crest_dB": 13.41,
+  "LRA": 8.6,
+  "corr": 0.942,
+  "trim": -12.5
+ },
+ "neon-dawn-road": {
+  "I": -15.0,
+  "PLR": 11.6,
+  "crest_dB": 15.24,
+  "LRA": 15.9,
+  "corr": 0.408,
+  "trim": -8.1
+ },
+ "night-drift-phonk": {
+  "I": -16.2,
+  "PLR": 15.2,
+  "crest_dB": 15.57,
+  "LRA": 12.0,
+  "corr": 0.889,
+  "trim": 1.4
+ },
+ "opening": {
+  "I": -16.9,
+  "PLR": 15.9,
+  "crest_dB": 19.56,
+  "LRA": 4.2,
+  "corr": 0.654,
+  "trim": 4.5
+ },
+ "outskirts": {
+  "I": -15.0,
+  "PLR": 13.3,
+  "crest_dB": 17.43,
+  "LRA": 6.3,
+  "corr": 0.385,
+  "trim": 7.9
+ },
+ "plaza-minigame-chip": {
+  "I": -15.0,
+  "PLR": 12.2,
+  "crest_dB": 14.34,
+  "LRA": 4.4,
+  "corr": 0.55,
+  "trim": -1.5
+ },
+ "poly-1-cleanpick": {
+  "I": -15.0,
+  "PLR": 11.2,
+  "crest_dB": 13.28,
+  "LRA": 1.8,
+  "corr": 0.882,
+  "trim": -5.8
+ },
+ "poly-1": {
+  "I": -15.0,
+  "PLR": 11.6,
+  "crest_dB": 14.11,
+  "LRA": 8.8,
+  "corr": 0.862,
+  "trim": -7.7
+ },
+ "poly-electro-2": {
+  "I": -15.0,
+  "PLR": 10.4,
+  "crest_dB": 14.67,
+  "LRA": 12.0,
+  "corr": 0.933,
+  "trim": -10.7
+ },
+ "poly-electro": {
+  "I": -15.0,
+  "PLR": 10.4,
+  "crest_dB": 14.98,
+  "LRA": 15.6,
+  "corr": 0.932,
+  "trim": -9.6
+ },
+ "prog-1-cleanpick": {
+  "I": -15.0,
+  "PLR": 11.4,
+  "crest_dB": 13.45,
+  "LRA": 2.7,
+  "corr": 0.871,
+  "trim": -6.2
+ },
+ "prog-1": {
+  "I": -15.0,
+  "PLR": 11.4,
+  "crest_dB": 14.09,
+  "LRA": 10.1,
+  "corr": 0.882,
+  "trim": -8.5
+ },
+ "promise-under-stars-pop": {
+  "I": -15.2,
+  "PLR": 14.1,
+  "crest_dB": 17.03,
+  "LRA": 3.8,
+  "corr": 0.786,
+  "trim": 2.0
+ },
+ "puzzle": {
+  "I": -15.2,
+  "PLR": 14.2,
+  "crest_dB": 17.9,
+  "LRA": 3.3,
+  "corr": 0.658,
+  "trim": 11.4
+ },
+ "rainy-inn-lofi": {
+  "I": -15.9,
+  "PLR": 14.9,
+  "crest_dB": 17.0,
+  "LRA": 6.9,
+  "corr": 0.788,
+  "trim": 1.9
+ },
+ "rock-solo": {
+  "I": -15.0,
+  "PLR": 10.7,
+  "crest_dB": 12.84,
+  "LRA": 3.4,
+  "corr": 0.925,
+  "trim": -11.5
+ },
+ "ruins-stillness": {
+  "I": -15.0,
+  "PLR": 11.7,
+  "crest_dB": 14.74,
+  "LRA": 7.8,
+  "corr": 0.422,
+  "trim": 2.1
+ },
+ "ruins-ukishima": {
+  "I": -16.4,
+  "PLR": 15.4,
+  "crest_dB": 18.97,
+  "LRA": 6.2,
+  "corr": 0.647,
+  "trim": 10.4
+ },
+ "ruins": {
+  "I": -15.0,
+  "PLR": 13.0,
+  "crest_dB": 16.29,
+  "LRA": 5.8,
+  "corr": 0.602,
+  "trim": 8.1
+ },
+ "sad": {
+  "I": -16.0,
+  "PLR": 15.0,
+  "crest_dB": 18.49,
+  "LRA": 4.9,
+  "corr": 0.672,
+  "trim": 4.9
+ },
+ "sample-bgm-loop": {
+  "I": -15.0,
+  "PLR": 7.8,
+  "crest_dB": 12.69,
+  "LRA": 5.8,
+  "corr": -0.133,
+  "trim": 0.0
+ },
+ "sample-cleandance-auto": {
+  "I": -15.0,
+  "PLR": 14.0,
+  "crest_dB": 15.64,
+  "LRA": 9.5,
+  "corr": 0.853,
+  "trim": 1.6
+ },
+ "sample-dancerock-auto": {
+  "I": -15.0,
+  "PLR": 11.2,
+  "crest_dB": 15.05,
+  "LRA": 15.2,
+  "corr": 0.862,
+  "trim": -5.6
+ },
+ "scarlet-chapter-clean": {
+  "I": -15.0,
+  "PLR": 10.9,
+  "crest_dB": 13.39,
+  "LRA": 1.3,
+  "corr": 0.876,
+  "trim": -4.8
+ },
+ "scarlet-chapter-space-long": {
+  "I": -15.0,
+  "PLR": 10.9,
+  "crest_dB": 13.51,
+  "LRA": 8.2,
+  "corr": 0.955,
+  "trim": -11.3
+ },
+ "scarlet-chapter-space": {
+  "I": -15.0,
+  "PLR": 11.2,
+  "crest_dB": 13.07,
+  "LRA": 8.3,
+  "corr": 0.942,
+  "trim": -9.7
+ },
+ "scarlet-chapter": {
+  "I": -15.0,
+  "PLR": 10.1,
+  "crest_dB": 11.97,
+  "LRA": 0.8,
+  "corr": 0.949,
+  "trim": -11.0
+ },
+ "secret-boss-2-cleanpick": {
+  "I": -15.0,
+  "PLR": 11.0,
+  "crest_dB": 12.95,
+  "LRA": 3.2,
+  "corr": 0.88,
+  "trim": -6.8
+ },
+ "secret-boss-2": {
+  "I": -15.0,
+  "PLR": 11.4,
+  "crest_dB": 13.44,
+  "LRA": 4.2,
+  "corr": 0.878,
+  "trim": -8.6
+ },
+ "secret-boss": {
+  "I": -15.0,
+  "PLR": 11.8,
+  "crest_dB": 16.01,
+  "LRA": 16.9,
+  "corr": 0.789,
+  "trim": -5.5
+ },
+ "sky-piercing-pulse-clean": {
+  "I": -15.0,
+  "PLR": 12.3,
+  "crest_dB": 14.13,
+  "LRA": 5.7,
+  "corr": 0.797,
+  "trim": -1.3
+ },
+ "sky-piercing-pulse": {
+  "I": -15.0,
+  "PLR": 10.9,
+  "crest_dB": 13.89,
+  "LRA": 4.9,
+  "corr": 0.78,
+  "trim": -10.8
+ },
+ "sky-voyage-orch": {
+  "I": -15.0,
+  "PLR": 12.5,
+  "crest_dB": 16.13,
+  "LRA": 8.7,
+  "corr": 0.657,
+  "trim": 1.5
+ },
+ "staff-roll": {
+  "I": -15.5,
+  "PLR": 14.5,
+  "crest_dB": 17.89,
+  "LRA": 4.6,
+  "corr": 0.679,
+  "trim": 5.5
+ },
+ "title": {
+  "I": -15.0,
+  "PLR": 11.5,
+  "crest_dB": 15.35,
+  "LRA": 9.4,
+  "corr": 0.876,
+  "trim": -5.7
+ },
+ "town-garasuko": {
+  "I": -15.0,
+  "PLR": 13.9,
+  "crest_dB": 14.98,
+  "LRA": 5.7,
+  "corr": 0.847,
+  "trim": 1.5
+ },
+ "town-kiri": {
+  "I": -15.9,
+  "PLR": 14.9,
+  "crest_dB": 18.35,
+  "LRA": 4.7,
+  "corr": 0.683,
+  "trim": 4.7
+ },
+ "town-mugikano": {
+  "I": -16.2,
+  "PLR": 15.2,
+  "crest_dB": 16.24,
+  "LRA": 4.1,
+  "corr": 0.822,
+  "trim": 1.7
+ },
+ "town-sanone": {
+  "I": -15.0,
+  "PLR": 12.7,
+  "crest_dB": 14.18,
+  "LRA": 7.8,
+  "corr": 0.751,
+  "trim": 0.0
+ },
+ "town-shimo": {
+  "I": -15.0,
+  "PLR": 12.9,
+  "crest_dB": 16.13,
+  "LRA": 3.3,
+  "corr": 0.48,
+  "trim": 8.0
+ },
+ "town-tetsu": {
+  "I": -15.0,
+  "PLR": 9.6,
+  "crest_dB": 14.04,
+  "LRA": 3.8,
+  "corr": 0.496,
+  "trim": -11.1
+ },
+ "town-touri": {
+  "I": -15.8,
+  "PLR": 14.8,
+  "crest_dB": 15.91,
+  "LRA": 4.1,
+  "corr": 0.828,
+  "trim": 1.7
+ },
+ "town-toushin": {
+  "I": -15.0,
+  "PLR": 12.3,
+  "crest_dB": 14.02,
+  "LRA": 8.8,
+  "corr": 0.796,
+  "trim": -0.3
+ },
+ "town-ukishima": {
+  "I": -15.0,
+  "PLR": 13.3,
+  "crest_dB": 17.39,
+  "LRA": 7.4,
+  "corr": 0.413,
+  "trim": 8.0
+ },
+ "unease": {
+  "I": -17.2,
+  "PLR": 16.2,
+  "crest_dB": 17.19,
+  "LRA": 4.9,
+  "corr": 0.654,
+  "trim": 2.6
+ },
+ "vehicle": {
+  "I": -15.0,
+  "PLR": 10.0,
+  "crest_dB": 14.39,
+  "LRA": 4.8,
+  "corr": 0.525,
+  "trim": -11.2
+ },
+ "warehouse": {
+  "I": -15.3,
+  "PLR": 14.3,
+  "crest_dB": 16.14,
+  "LRA": 5.8,
+  "corr": 0.868,
+  "trim": 1.7
+ },
+ "water-source": {
+  "I": -15.0,
+  "PLR": 12.8,
+  "crest_dB": 17.36,
+  "LRA": 6.3,
+  "corr": 0.332,
+  "trim": 7.5
+ }
+}

@@ -64,6 +64,14 @@ const WET_INSTRUMENTS = new Set(["strings", "pad", "choir", "piano", "harp", "ch
 const EXTRA_WET_SEND = 0.5;
 
 /** BGM全体の出口。ほのかな残響と、音が重なっても割れないようにするコンプレッサーを通す。 */
+const busInputGains = new WeakMap<AudioNode, GainNode>();
+
+/** `createBgmBus` の出口の、仕上げ（コンプ・リミッター）に入る手前の音量を決める（倍率）。 */
+export function setBusInputGain(bus: AudioNode, gain: number): void {
+  const node = busInputGains.get(bus);
+  if (node) node.gain.value = gain;
+}
+
 export function createBgmBus(ctx: Ctx, destination: AudioNode, wetLevel = 0.24, reverbSec = 2.2, widen = 1.6): GainNode {
   // 最終段: 音が重なっても割れないようにする歯止め（リミッター）と、全体の音量の底上げ
   const limiter = ctx.createDynamicsCompressor();
@@ -152,7 +160,11 @@ export function createBgmBus(ctx: Ctx, destination: AudioNode, wetLevel = 0.24, 
   const dry = ctx.createGain();
   dry.gain.value = 0.85;
   bus.connect(dry);
-  dry.connect(low);
+  // 仕上げに入る手前の音量（曲ごとの補正の「下げる分」。`setBusInputGain`）。直の音も残響も、ここを通る
+  const inputGain = ctx.createGain();
+  inputGain.connect(low);
+  busInputGains.set(bus, inputGain);
+  dry.connect(inputGain);
 
   const seconds = reverbSec;
   const length = Math.floor(ctx.sampleRate * seconds);
@@ -176,7 +188,7 @@ export function createBgmBus(ctx: Ctx, destination: AudioNode, wetLevel = 0.24, 
   wet.gain.value = wetLevel;
   bus.connect(convolver);
   convolver.connect(wet);
-  wet.connect(low);
+  wet.connect(inputGain);
   // 楽器ごとの送り量（S-4）: 低音・ドラムは残響を通さず、弦・パッド・ピアノは残響へ余分に送る
   const dryIn = ctx.createGain();
   dryIn.connect(dry);

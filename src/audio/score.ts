@@ -191,3 +191,12 @@ function flattenTrack(track: Track, tempoBpm: number, loop: boolean, swing?: num
 export function flattenScore(score: Score): ScheduledNote[] {
   return score.tracks.flatMap((track) => flattenTrack(track, score.tempoBpm, score.loop, score.swing));
 }
+
+/**
+ * 曲ごとの音量補正（`trimDb`）を、掛ける場所で2つに分ける。
+ * 下げる分は仕上げの回路の手前（`input`）で掛ける。後ろで下げると、大きい曲はリミッターで頭打ちになった音が小さくなるだけになる。
+ * 上げる分は回路の後ろ（`output`）で掛ける。どちらも倍率。
+ */
+export function splitTrim(trimDb = 0): { input: number; output: number } {
+  return { input: Math.pow(10, Math.min(0, trimDb) / 20), output: Math.pow(10, Math.max(0, trimDb) / 20) };
+}
