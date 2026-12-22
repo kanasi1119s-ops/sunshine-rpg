@@ -1,0 +1,278 @@
+<!doctype html>
+<!-- 手でさわれるミキサー（2026-12-23「123進めよう」の 3）
+     使い方: ブラウザで開く → 「ステムの一覧」（<曲>.stems.json）を選ぶ → つまみを回す（1〜1000。500が0dB）
+     → 「設定を保存」で mix-settings.json を受け取る → 表示されたコマンドで remix.mjs に渡して混ぜ直す。
+     ピアノロール: 「MIDI を開く」で daw-export が書いた midi/*.mid を選ぶと、音符を見られる（見るだけ）。
+     ファイルは何もサーバーに送らない（ブラウザの中だけで動く）。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ミキサー（サンシャイン作曲ソフト）</title>
+<style>
+  :root { --bg:#14121c; --panel:#1f1c2b; --fg:#f2eefa; --sub:#a39cb8; --accent:#ffb84d; --line:#3a3550; --knob:#2c2842; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,"Hiragino Sans","Yu Gothic",sans-serif;
+         padding-left:max(12px, env(safe-area-inset-left,0px)); padding-right:max(12px, env(safe-area-inset-right,0px)); padding-block:12px 40px; }
+  h1 { font-size:18px; margin:4px 0 10px; }
+  h2 { font-size:15px; margin:18px 0 8px; color:var(--accent); }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button, .file { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font:inherit; cursor:pointer; }
+  button.primary { border-color:var(--accent); color:var(--accent); }
+  input[type=file] { display:none; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px; display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; }
+  .card.muted { opacity:.45; }
+  .name { font-size:13px; text-align:center; word-break:break-all; min-height:2.6em; }
+  .knob { width:96px; height:96px; touch-action:none; cursor:ns-resize; outline:none; }
+  .knob:focus-visible { filter:drop-shadow(0 0 4px var(--accent)); }
+  .val { font-variant-numeric:tabular-nums; color:var(--sub); font-size:12px; }
+  .mute { font-size:12px; padding:4px 10px; }
+  .cmd { background:#0c0a12; border:1px solid var(--line); border-radius:8px; padding:10px; font:12px/1.5 ui-monospace,monospace; white-space:pre-wrap; word-break:break-all; }
+  .roll-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; background:#0c0a12; max-width:100%; }
+  canvas { display:block; }
+  .hint { color:var(--sub); font-size:12px; }
+</style>
+</head>
+<body>
+<h1>ミキサー</h1>
+<div class="bar">
+  <label class="file button" for="stemsIn">ステムの一覧を開く</label>
+  <input id="stemsIn" type="file" accept=".json,application/json">
+  <button id="reset">つまみを 500 に戻す</button>
+  <button id="save" class="primary">設定を保存</button>
+</div>
+<p class="hint">つまみは上下にドラッグ（細かく動かすときは Shift を押しながら）。キーボードは ↑↓（1ずつ）・PageUp/PageDown（10ずつ）。500 が 0dB、1 が −24dB、1000 が +12dB。</p>
+
+<div id="stems" class="grid"></div>
+<p id="empty" class="hint">まだ一覧がありません。「ステムの一覧を開く」で <code>&lt;曲&gt;.stems.json</code> を選んでください。</p>
+
+<h2>混ぜ直しのコマンド</h2>
+<div class="cmd" id="cmd">（つまみを動かすと、ここに remix.mjs のコマンドが出ます）</div>
+
+<h2>ピアノロール（見るだけ）</h2>
+<div class="bar">
+  <label class="file button" for="midiIn">MIDI を開く</label>
+  <input id="midiIn" type="file" accept=".mid,.midi,audio/midi">
+  <span id="midiName" class="hint"></span>
+</div>
+<div class="roll-wrap" style="margin-top:8px"><canvas id="roll" width="600" height="300"></canvas></div>
+
+<script>
+"use strict";
+// ---- つまみの値（1〜1000）と dB ----
+const CENTER = 500;
+const toDb = (v) => (v <= CENTER ? ((v - CENTER) / CENTER) * 24 : ((v - CENTER) / CENTER) * 12);
+const fmtDb = (db) => (Math.abs(db) < 0.05 ? "0 dB" : (db > 0 ? "+" : "") + db.toFixed(1) + " dB");
+
+let stems = [];           // { key, names, value, muted }
+let sourceName = "";
+const STORE = "sunshine-mixer-v1";
+
+// ---- 一覧の描画 ----
+function render() {
+  const box = document.getElementById("stems");
+  box.innerHTML = "";
+  document.getElementById("empty").hidden = stems.length > 0;
+  for (const s of stems) {
+    const card = document.createElement("div");
+    card.className = "card" + (s.muted ? " muted" : "");
+    const name = document.createElement("div");
+    name.className = "name"; name.textContent = s.label;
+    const knob = makeKnob(s);
+    const val = document.createElement("div");
+    val.className = "val"; val.textContent = `${s.value}（${fmtDb(toDb(s.value))}）`;
+    const mute = document.createElement("button");
+    mute.className = "mute"; mute.textContent = s.muted ? "鳴らす" : "消す";
+    mute.setAttribute("aria-pressed", String(s.muted));
+    mute.onclick = () => { s.muted = !s.muted; render(); changed(); };
+    card.append(name, knob, val, mute);
+    box.append(card);
+    s._val = val; s._knob = knob;
+  }
+  changed(false);
+}
+
+function setValue(s, v) {
+  s.value = Math.max(1, Math.min(1000, Math.round(v)));
+  drawKnob(s);
+  if (s._val) s._val.textContent = `${s.value}（${fmtDb(toDb(s.value))}）`;
+  changed();
+}
+
+// ---- つまみ（SVG）----
+function makeKnob(s) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("class", "knob");
+  svg.setAttribute("role", "slider");
+  svg.setAttribute("tabindex", "0");
+  svg.setAttribute("aria-valuemin", "1");
+  svg.setAttribute("aria-valuemax", "1000");
+  svg.setAttribute("aria-label", s.label);
+  const track = document.createElementNS(ns, "path"); track.setAttribute("fill", "none"); track.setAttribute("stroke", "#3a3550"); track.setAttribute("stroke-width", "8"); track.setAttribute("stroke-linecap", "round"); track.setAttribute("d", arc(-135, 135));
+  const fill = document.createElementNS(ns, "path"); fill.setAttribute("fill", "none"); fill.setAttribute("stroke", "#ffb84d"); fill.setAttribute("stroke-width", "8"); fill.setAttribute("stroke-linecap", "round");
+  const dot = document.createElementNS(ns, "circle"); dot.setAttribute("r", "32"); dot.setAttribute("cx", "50"); dot.setAttribute("cy", "50"); dot.setAttribute("fill", "#2c2842");
+  const pointer = document.createElementNS(ns, "line"); pointer.setAttribute("x1", "50"); pointer.setAttribute("y1", "50"); pointer.setAttribute("stroke", "#f2eefa"); pointer.setAttribute("stroke-width", "5"); pointer.setAttribute("stroke-linecap", "round");
+  svg.append(track, fill, dot, pointer);
+  svg._parts = { fill, pointer };
+  s._svg = svg;
+  drawKnob(s, svg);
+
+  let startY = 0, startV = 0, dragging = false;
+  svg.addEventListener("pointerdown", (e) => { dragging = true; startY = e.clientY; startV = s.value; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const per = e.shiftKey ? 0.2 : 1;          // 1px で 1、Shift で 0.2（細かく）
+    setValue(s, startV + (startY - e.clientY) * per * 2.2);
+  });
+  const end = () => { dragging = false; };
+  svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+  svg.addEventListener("wheel", (e) => { e.preventDefault(); setValue(s, s.value + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 1 : 5)); }, { passive: false });
+  svg.addEventListener("keydown", (e) => {
+    const step = e.key === "ArrowUp" || e.key === "ArrowRight" ? 1 : e.key === "ArrowDown" || e.key === "ArrowLeft" ? -1 : e.key === "PageUp" ? 10 : e.key === "PageDown" ? -10 : 0;
+    if (step) { e.preventDefault(); setValue(s, s.value + step); }
+  });
+  return svg;
+}
+function arc(a0, a1) {
+  // 角度は真上を0度・時計回り。-135〜135度が可動域
+  const r = 40, c = 50;
+  const p = (a) => { const rad = ((a - 90) * Math.PI) / 180; return [c + r * Math.cos(rad), c + r * Math.sin(rad)]; };
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  const large = a1 - a0 > 180 ? 1 : 0;
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function drawKnob(s, svg = s._svg) {
+  if (!svg) return;
+  const f = (s.value - 1) / 999;                // 0〜1
+  const a = -135 + f * 270;
+  // 0 からの目盛りまで色をつける（500 が 0 度）
+  const center = -135 + ((CENTER - 1) / 999) * 270;
+  const lo = Math.min(center, a), hi = Math.max(center, a);
+  svg._parts.fill.setAttribute("d", hi - lo < 0.5 ? "" : arc(lo, hi));
+  const rad = ((a - 90) * Math.PI) / 180;
+  svg._parts.pointer.setAttribute("x2", (50 + 26 * Math.cos(rad)).toFixed(2));
+  svg._parts.pointer.setAttribute("y2", (50 + 26 * Math.sin(rad)).toFixed(2));
+  svg.setAttribute("aria-valuenow", String(s.value));
+}
+
+// ---- コマンドと保存 ----
+function remixArgs() {
+  const parts = [];
+  for (const s of stems) {
+    const db = toDb(s.value);
+    if (Math.abs(db) >= 0.05) parts.push(`--gain ${s.key}=${db >= 0 ? "+" : ""}${db.toFixed(2)}`);
+    if (s.muted) parts.push(`--mute ${s.key}`);
+  }
+  return parts;
+}
+function changed(save = true) {
+  const args = remixArgs();
+  const src = sourceName || "<曲>.stems.json";
+  const base = src.replace(/\.stems\.json$/, "");
+  document.getElementById("cmd").textContent = stems.length
+    ? `node tools/composer/remix.mjs ${src} --out ${base}-mix.wav ${args.join(" ") || "（つまみは全部 0dB）"}`
+    : "（つまみを動かすと、ここに remix.mjs のコマンドが出ます）";
+  if (save) try { localStorage.setItem(STORE, JSON.stringify(snapshot())); } catch { /* 保存できなくても続ける */ }
+}
+function snapshot() {
+  return { source: sourceName, stems: stems.map((s) => ({ key: s.key, label: s.label, value: s.value, muted: s.muted })) };
+}
+document.getElementById("save").onclick = () => {
+  const data = { ...snapshot(), savedAt: new Date().toISOString(), remixArgs: remixArgs() };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "mix-settings.json";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+document.getElementById("reset").onclick = () => { for (const s of stems) { s.value = CENTER; s.muted = false; } render(); };
+
+// ---- 一覧の読み込み（<曲>.stems.json）----
+document.getElementById("stemsIn").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const man = JSON.parse(await f.text());
+  sourceName = f.name;
+  const list = (man.stems ?? []).map((s) => ({ key: s.key, label: [...new Set(s.names ?? [s.key])].join("・") || s.key, value: CENTER, muted: false }));
+  if (man.vocal) list.push({ key: "vocal", label: "歌", value: CENTER, muted: false });
+  // 前に保存したつまみがあれば、同じ key のものを引き継ぐ
+  try {
+    const old = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (old?.source === f.name) for (const o of old.stems) { const t = list.find((x) => x.key === o.key); if (t) { t.value = o.value; t.muted = o.muted; } }
+  } catch { /* 無視 */ }
+  stems = list;
+  render();
+};
+
+// ---- ピアノロール（SMF を読んで音符を並べる）----
+function readSmf(buf) {
+  const dv = new DataView(buf);
+  const u8 = new Uint8Array(buf);
+  const str = (o, n) => String.fromCharCode(...u8.slice(o, o + n));
+  if (str(0, 4) !== "MThd") throw new Error("MIDI ではありません");
+  const hlen = dv.getUint32(4), ppq = dv.getUint16(12);
+  let p = 8 + hlen; const notes = []; let tempo = 500000;
+  while (p + 8 <= buf.byteLength) {
+    const id = str(p, 4), len = dv.getUint32(p + 4); p += 8;
+    const end = p + len;
+    if (id === "MTrk") {
+      let q = p, tick = 0, running = 0; const on = new Map();
+      const vlq = () => { let v = 0, b; do { b = u8[q++]; v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
+      while (q < end) {
+        tick += vlq();
+        let st = u8[q];
+        if (st & 0x80) q++; else st = running;
+        if (st === 0xff) { const t = u8[q++]; const l = vlq(); if (t === 0x51) tempo = (u8[q] << 16) | (u8[q + 1] << 8) | u8[q + 2]; q += l; continue; }
+        if (st === 0xf0 || st === 0xf7) { q += vlq(); continue; }
+        running = st;
+        const hi = st & 0xf0, ch = st & 0x0f;
+        const d1 = u8[q++]; const d2 = hi === 0xc0 || hi === 0xd0 ? 0 : u8[q++];
+        if (hi === 0x90 && d2 > 0) on.set(ch * 128 + d1, { start: tick, vel: d2, ch });
+        else if (hi === 0x80 || (hi === 0x90 && d2 === 0)) {
+          const k = ch * 128 + d1, s = on.get(k);
+          if (s) { notes.push({ pitch: d1, start: s.start, end: tick, ch: s.ch, vel: s.vel }); on.delete(k); }
+        }
+      }
+    }
+    p = end;
+  }
+  return { ppq, tempo, notes };
+}
+const PX_PER_SEC = 60, ROW = 6;
+document.getElementById("midiIn").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  document.getElementById("midiName").textContent = f.name;
+  const m = readSmf(await f.arrayBuffer());
+  const secPerTick = m.tempo / 1e6 / m.ppq;
+  const notes = m.notes.map((n) => ({ ...n, t0: n.start * secPerTick, t1: n.end * secPerTick }));
+  const endSec = Math.max(1, ...notes.map((n) => n.t1)) + 0.5;
+  const pitches = notes.map((n) => n.pitch);
+  const lo = Math.max(0, Math.min(...pitches, 60) - 3), hi = Math.min(127, Math.max(...pitches, 72) + 3);
+  const cv = document.getElementById("roll");
+  const W = Math.max(320, Math.ceil(endSec * PX_PER_SEC)), H = (hi - lo + 1) * ROW + 20;
+  cv.width = W; cv.height = H; cv.style.width = W + "px"; cv.style.height = H + "px";
+  const g = cv.getContext("2d");
+  g.fillStyle = "#0c0a12"; g.fillRect(0, 0, W, H);
+  for (let p = lo; p <= hi; p++) {                       // 行（黒鍵は濃く）
+    const y = (hi - p) * ROW;
+    g.fillStyle = [1, 3, 6, 8, 10].includes(p % 12) ? "#17142290" : "#1f1c2b";
+    g.fillRect(0, y, W, ROW);
+    if (p % 12 === 0) { g.fillStyle = "#a39cb8"; g.font = "9px sans-serif"; g.fillText("C" + (Math.floor(p / 12) - 1), 2, y + ROW - 1); }
+  }
+  for (let s = 0; s <= endSec; s++) {                    // 1秒ごとの線
+    g.fillStyle = s % 4 === 0 ? "#4a4468" : "#2a2640";
+    g.fillRect(s * PX_PER_SEC, 0, 1, H);
+  }
+  const hue = (ch) => ["#ffb84d", "#7ad7ff", "#ff7aa8", "#9dff8a", "#c8a6ff", "#ffe27a"][ch % 6];
+  for (const n of notes) {
+    g.fillStyle = hue(n.ch);
+    g.globalAlpha = 0.35 + (n.vel / 127) * 0.65;
+    g.fillRect(n.t0 * PX_PER_SEC, (hi - n.pitch) * ROW + 1, Math.max(2, (n.t1 - n.t0) * PX_PER_SEC - 1), ROW - 2);
+  }
+  g.globalAlpha = 1;
+};
+</script>
+</body>
+</html>
