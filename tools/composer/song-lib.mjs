@@ -167,7 +167,7 @@ export async function openSongKit() {
       //   伴奏に混ぜる。残響（space）と仕上げ（master）は、歌と伴奏をまとめてかける
       if (Array.isArray(songData?.vocals) && songData.vocals.length) {
         const tmpSong = files.wav + ".song.json";
-        fs.writeFileSync(tmpSong, JSON.stringify({ bpm: songData.bpm, tempo: songData.tempo, beats: songData.beats, title: songData.title, vocals: songData.vocals, vocalLevel: songData.vocalLevel }));
+        fs.writeFileSync(tmpSong, JSON.stringify({ bpm: songData.bpm, tempo: songData.tempo, beats: songData.beats, title: songData.title, vocals: songData.vocals, vocalLevel: songData.vocalLevel, vocalRide: songData.vocalRide }));
         execFileSync("python3", [path.join(ROOT, "tools/singer/sing.py"), "mix", tmpSong, files.wav], { stdio: "inherit", maxBuffer: 1 << 26 });
         fs.rmSync(tmpSong, { force: true });
       }

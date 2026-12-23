@@ -42,7 +42,9 @@ try {
   const partOfTrack = []; for (let t = 0; t < auto; t++) partOfTrack.push(-1);
   counts.forEach((c, i) => { for (let k = 0; k < c; k++) partOfTrack.push(i); });
   let fine = true;
-  const keyOf = (p) => (DRUMS.has(p.instrument) ? "drums" : fine ? `${p.instrument}${p.patch ? "-" + p.patch : ""}` : p.instrument);
+  // 2026-12-24: パートに "stem": "名前" を書くと、同じ音色でも別のステムに分ける（同じシンセで弾く「跳ぶシンセ」と「左手の刻み」を、ミックスで別々に上げ下げするため）。
+  //   名前に keys・bass などを入れると、ミックス（mix_engine.py の role）でその役になる。書いていない曲は、これまでと同じ分け方
+  const keyOf = (p) => (DRUMS.has(p.instrument) ? "drums" : (fine ? `${p.instrument}${p.patch ? "-" + p.patch : ""}` : p.instrument) + (p.stem ? `-${String(p.stem).replace(/[^a-zA-Z0-9-]+/g, "")}` : ""));
   const extraCh = song.parts.filter((p) => p.doubleDetune).length;
   // 2026-12-17: 音色の種類が 14 をこえても、束に分けて描ける（下の batches）ので、音色ごとのステムのままにする。
   //   楽器名だけでまとめると、シンセ（lead）が1つの束に 15 チャンネルをこえて入り、描き出せずに止まった（「ぬれた導火線」: lead が 19 パート）。まとめるのは種類が 24 をこえたときだけ
@@ -146,7 +148,7 @@ try {
     console.error("歌を描き出し中…");
     const vf = path.join(out, `${name}-stem-vocal.wav`);
     const songFile = path.join(out, `${name}.vocals.json`);
-    fs.writeFileSync(songFile, JSON.stringify({ bpm: song.bpm, tempo: song.tempo, beats: song.beats, title: song.title, vocals: song.vocals, vocalLevel: song.vocalLevel, vocalDuck: song.vocalDuck, vocalDouble: song.vocalDouble }));
+    fs.writeFileSync(songFile, JSON.stringify({ bpm: song.bpm, tempo: song.tempo, beats: song.beats, title: song.title, vocals: song.vocals, vocalLevel: song.vocalLevel, vocalDuck: song.vocalDuck, vocalDouble: song.vocalDouble, vocalRide: song.vocalRide }));
     // 2026-12-15 人間「こういう部分調整する時、時間がかからないようにできないかな？」: 歌が前回と同じ（歌の設定と曲の長さが同じ）なら、
     //   描いておいた歌を使い回す（歌を描くのが書き出しの半分くらいの時間）。置き場は SUNSHINE_VOCAL_CACHE（既定 /tmp/vp25/vcache）に FLAC で
     const crypto = await import("node:crypto");

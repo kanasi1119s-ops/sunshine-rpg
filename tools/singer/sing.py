@@ -1082,6 +1082,13 @@ def main():
             med = np.median(gd[ok]); gd = np.where(ok, np.clip(gd, med - 3, med + 3), np.interp(np.arange(len(gd)), np.where(ok)[0], gd[ok]))
             gd = np.convolve(np.pad(gd, 3, mode="edge"), np.ones(7) / 7, mode="valid")
             curve = np.interp(np.arange(n), np.arange(len(gd)) * hop, gd)
+            # 2026-12-24: "vocalRide": [[はじめの拍, おわりの拍, dB], …] を書いた曲だけ、場面ごとに、上で合わせた大きさから上げ下げする。
+            #   上の合わせ方は、どの場面でも「歌 − 伴奏」を同じ差にそろえるので、落ちサビのように「楽器を減らして、歌を近く」したい所でも、歌がいっしょに小さくなっていた
+            if song.get("vocalRide"):
+                b2r = tempo_clock(float(song["bpm"]), song.get("tempo"), int(song.get("beats", 4))); rd = np.zeros(n)
+                for b0_, b1_, d_ in song["vocalRide"]: rd[max(0, int(b2r(b0_) * sr)):min(n, int(b2r(b1_) * sr))] = float(d_)
+                k_ = int(0.15 * sr); c_ = np.cumsum(np.pad(rd, (k_, k_), mode="edge")); rd = (c_[2 * k_:] - c_[:-2 * k_]) / (2 * k_)
+                curve = curve + np.pad(rd, (0, max(0, n - len(rd))), mode="edge")[:n]
             v = v * (10 ** (curve / 20))[:, None]
         # 2026-11-04 人間（無料のエフェクト「Vocal Doubler」を見せて「使える？」）: 同じ働きを作った。
         #   "vocalDouble": [{"from": 拍, "to": 拍, "amount": 0〜1}] の所だけ、歌の写しを2本、左右に重ねる。
