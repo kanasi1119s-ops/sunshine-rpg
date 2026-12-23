@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHAPTER1_MAPS, CHAPTER1_NPCS, CHAPTER1_OPENING_COMMANDS } from "./chapter1-world";
 import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpTargets } from "../event/inspect";
-import { createTileMap, isWalkable } from "../map/tile-map";
+import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
 
@@ -149,5 +149,50 @@ describe("第1章・ミナとのやり取り", () => {
 
     const secondVisit = runScripted(minaNpc().commands, flags);
     expect(secondVisit.join("")).not.toContain("表情を曇らせた");
+  });
+});
+
+describe("第1章・水源へ行く前の聞き込み", () => {
+  function npc(mapId: string, id: string) {
+    return CHAPTER1_NPCS[mapId].find((n) => n.id === id)!;
+  }
+  const northExit = CHAPTER1_MAPS["mugikano-village"].exits!.find((e) => e.targetMapId === "mugikano-water-source")!;
+
+  it("村の3か所を調べるまで、村長は原因を聞かず、北の道は通れない", () => {
+    const flags: Flags = { chapter1_quest_accepted: true };
+    runScripted(npc("mugikano-village", "mugikano-miller").commands, flags);
+    runScripted(npc("mugikano-village", "mugikano-sluice-crate").commands, flags);
+    const texts = runScripted(elderNpc().commands, flags);
+    expect(texts.join("")).toContain("まだ西の井戸端");
+    expect(flags.chapter1_cause_narrowed).toBeUndefined();
+    expect(exitProblems(northExit, flags).length).toBeGreaterThan(0);
+  });
+
+  it("3か所を調べて村長に話すと、どの答えを選んでも北の道が通れる", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = { chapter1_quest_accepted: true };
+      for (const id of ["mugikano-miller", "mugikano-sluice-crate", "mugikano-well-woman"]) {
+        runScripted(npc("mugikano-village", id).commands, flags);
+      }
+      runScripted(elderNpc().commands, flags, [answer]);
+      expect(flags.chapter1_cause_narrowed).toBe(true);
+      expect(exitProblems(northExit, flags)).toEqual([]);
+    }
+  });
+
+  it("依頼を受ける前に調べても、調べたことにはならない", () => {
+    const flags: Flags = {};
+    runScripted(npc("mugikano-village", "mugikano-miller").commands, flags);
+    expect(flags.chapter1_ask_mill).toBeUndefined();
+  });
+
+  it("ボスを倒し済みの古いセーブでは、北の道が通れる", () => {
+    expect(exitProblems(northExit, { chapter1_yugami_defeated: true })).toEqual([]);
+  });
+
+  it("水源の穴から坑へ下り、坑の一番奥にボスがいる", () => {
+    const down = CHAPTER1_MAPS["mugikano-water-source"].exits!.find((e) => e.targetMapId === "mugikano-pit");
+    expect(down).toBeDefined();
+    expect(npc("mugikano-pit", "mugikano-yugami")).toBeDefined();
   });
 });

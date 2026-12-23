@@ -20,6 +20,7 @@ export interface EncounterZone {
 export const ENCOUNTER_ZONES: Record<string, EncounterZone> = {
   "touri-outskirts": { level: 2, names: ["ちいさな歪み", "ゆらぎの影", "野ねずみの影", "草むらの虫", "迷いこうもり", "小石のかけら"], hue: 270 },
   "mugikano-water-source": { level: 4, names: ["水のしずく影", "涸れ田の歪み", "採掘跡のこうもり", "用水路の虫", "泥のしずく", "井戸の石"], hue: 200 },
+  "mugikano-pit": { level: 4, names: ["坑のしずく影", "古坑のこうもり", "掘り跡の虫", "よどみのしずく", "崩れた石", "古坑の影"], hue: 215 },
   "garasuko-warehouse": { level: 6, names: ["積荷ねずみ", "湿った歪み", "木箱の影", "縄かじり", "樽の石", "倉庫の羽虫"], hue: 30 },
   "tetsukusari-mine": { level: 8, names: ["岩かじり", "坑道の影", "灯り石の虫", "鉱車の機械", "落盤の石", "鉱夫の残響"], hue: 15 },
   "sanone-camp": { level: 10, names: ["砂ぬけ", "風の影", "砂サソリの影", "日照りのしずく", "骨の石", "砂嵐の羽"], hue: 45 },

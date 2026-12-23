@@ -121,6 +121,10 @@ export function createMugikanoVillageData(): TileMapData {
         targetMapId: "mugikano-water-source",
         targetTileX: 9,
         targetTileY: 12,
+        requires: {
+          anyFlag: ["chapter1_cause_narrowed", "chapter1_yugami_defeated"],
+          messages: ["（北の水源へ向かう前に、村長の依頼を聞いて、村の中を調べておこう）"],
+        },
       },
       {
         // 東の街道、第2章の舞台・硝子湖へ。
@@ -147,4 +151,8 @@ export const MUGIKANO_VILLAGE_GARASUKO_RETURN = { tileX: EAST_GATE.x - 1, tileY:
 export const MUGIKANO_VILLAGE_LANDMARKS = {
   elder: { tileX: 9, tileY: 7 },
   mina: { tileX: 14, tileY: 10 },
+  /** 依頼のあとに調べる3か所。 */
+  miller: { tileX: 7, tileY: 6 },
+  sluice: { tileX: 17, tileY: 10 },
+  wellWoman: { tileX: 9, tileY: 5 },
 };

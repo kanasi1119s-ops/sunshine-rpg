@@ -6,6 +6,7 @@ import {
   createMugikanoWaterSourceData,
   MUGIKANO_WATER_SOURCE_LANDMARKS,
 } from "../map/chapter1/mugikano-water-source";
+import { createMugikanoPitData, MUGIKANO_PIT_LANDMARKS } from "../map/chapter1/mugikano-pit";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
@@ -17,6 +18,7 @@ import type { Npc } from "../npc";
 export const CHAPTER1_MAPS: Record<string, TileMapData> = {
   "mugikano-village": createMugikanoVillageData(),
   "mugikano-water-source": createMugikanoWaterSourceData(),
+  "mugikano-pit": createMugikanoPitData(),
 };
 
 /**
@@ -52,6 +54,42 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
       spriteName: "ミナ",
       commands: minaCommands(),
     },
+    {
+      id: "mugikano-miller",
+      tileX: MUGIKANO_VILLAGE_LANDMARKS.miller.tileX,
+      tileY: MUGIKANO_VILLAGE_LANDMARKS.miller.tileY,
+      color: "#a88a6a",
+      commands: askCommands("chapter1_ask_mill", "水車番", "水車が止まって、粉がひけんのだよ。", [
+        { type: "message", text: "水車はどこも壊れておらん。歯車も羽根も、この前手入れしたばかりだ。", speaker: "水車番" },
+        { type: "message", text: "ある朝、上手から来る水が、ぱったり細くなった。そういう止まり方だったよ。", speaker: "水車番" },
+        { type: "message", text: "（水車の故障ではない。水そのものが、届いていないようだ）" },
+      ]),
+    },
+    {
+      id: "mugikano-sluice-crate",
+      tileX: MUGIKANO_VILLAGE_LANDMARKS.sluice.tileX,
+      tileY: MUGIKANO_VILLAGE_LANDMARKS.sluice.tileY,
+      color: "#8a6a40",
+      commands: askCommands("chapter1_ask_sluice", undefined, "水路の水を分ける、木のせき板がある。", [
+        { type: "message", text: "せき板は開いたままで、泥や枝がつまった跡もない。" },
+        { type: "message", text: "誰かが水を横取りしたようには見えないな。村の人どうしで疑いあう理由は、なさそうだ。", speaker: "レト" },
+      ]),
+    },
+    {
+      id: "mugikano-well-woman",
+      tileX: MUGIKANO_VILLAGE_LANDMARKS.wellWoman.tileX,
+      tileY: MUGIKANO_VILLAGE_LANDMARKS.wellWoman.tileY,
+      color: "#9a8aa0",
+      commands: askCommands("chapter1_ask_well", "井戸端のおばあさん", "この井戸は、村でいちばん古いんだよ。", [
+        { type: "message", text: "水が止まる前の晩にね、北のほうで、どん、と低い音がしたんだよ。", speaker: "井戸端のおばあさん" },
+        {
+          type: "message",
+          text: "ちょうど若い衆が、水路を北へ掘り足していたころさ。何か、掘り当てたんじゃないかねえ。",
+          speaker: "井戸端のおばあさん",
+        },
+        { type: "message", text: "（北の水源で、何かが起きた晩があるらしい）" },
+      ]),
+    },
   ],
   "mugikano-water-source": [
     {
@@ -61,15 +99,137 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
       color: "#8a7a5a",
       commands: excavationMarkCommands(),
     },
+  ],
+  "mugikano-pit": [
+    {
+      id: "mugikano-pit-record",
+      tileX: MUGIKANO_PIT_LANDMARKS.timber.tileX,
+      tileY: MUGIKANO_PIT_LANDMARKS.timber.tileY,
+      color: "#7a5a3a",
+      commands: [
+        { type: "message", text: "古い坑木が立っている。表面には、掘った日を数えたらしい刻み目が並んでいる。" },
+        { type: "message", text: "村の誰も知らない坑だ。ずいぶん昔に掘られて、そのまま埋められていたらしい。", speaker: "レト" },
+      ],
+    },
+    {
+      id: "mugikano-pit-scorch",
+      tileX: MUGIKANO_PIT_LANDMARKS.collapse.tileX,
+      tileY: MUGIKANO_PIT_LANDMARKS.collapse.tileY,
+      color: "#6a5a4a",
+      commands: [
+        { type: "message", text: "土が崩れた跡がある。水の筋が、この坑の中へ流れこんでいる。" },
+        { type: "message", text: "水路を掘り足したときに、この坑につながってしまった……。だから村まで水が来ないんだ。", speaker: "ユーリ" },
+        { type: "message", text: "ただの水もれなら、土でふさげば済む。だが、奥から嫌な気配がするな。", speaker: "レト" },
+      ],
+    },
+    {
+      id: "mugikano-pit-chest",
+      tileX: MUGIKANO_PIT_LANDMARKS.chest.tileX,
+      tileY: MUGIKANO_PIT_LANDMARKS.chest.tileY,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter1_pit_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の道具箱だ。" }],
+          else: [
+            { type: "message", text: "置き忘れられた道具箱がある。中には、古い灯貨の包みが入っていた。" },
+            { type: "message", text: "80灯貨を手に入れた。" },
+            { type: "giveGold", amount: 80 },
+            { type: "setFlag", flag: "chapter1_pit_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
     {
       id: "mugikano-yugami",
-      tileX: MUGIKANO_WATER_SOURCE_LANDMARKS.yugami.tileX,
-      tileY: MUGIKANO_WATER_SOURCE_LANDMARKS.yugami.tileY,
+      tileX: MUGIKANO_PIT_LANDMARKS.yugami.tileX,
+      tileY: MUGIKANO_PIT_LANDMARKS.yugami.tileY,
       color: "#8a4fd6",
       commands: mugikanoYugamiCommands(),
     },
   ],
 };
+
+/** 依頼を受けたあと、村の中を調べる場所。調べ終えた印に `flag` を立てる。 */
+function askCommands(flag: string, speaker: string | undefined, idle: string, found: EventCommand[]): EventCommand[] {
+  const idleLine: EventCommand = { type: "message", text: idle, speaker };
+  return [
+    {
+      type: "if",
+      flag: "chapter1_yugami_defeated",
+      equals: true,
+      then: [{ type: "message", text: speaker ? "水が戻って、ほんとうに助かったよ。" : "水路の水が、せき板をくぐって勢いよく流れている。", speaker }],
+      else: [
+        {
+          type: "if",
+          flag: "chapter1_quest_accepted",
+          equals: true,
+          then: [...found, { type: "setFlag", flag, value: true }],
+          else: [idleLine],
+        },
+      ],
+    },
+  ];
+}
+
+/** 村の3か所を調べ終えていれば、水が止まった原因を考える。まちがえても、レトが正して先へ進める。 */
+function narrowCauseCommands(): EventCommand[] {
+  const narrowed: EventCommand[] = [
+    { type: "setFlag", flag: "chapter1_cause_narrowed", value: true },
+    { type: "message", text: "北の水源、頼んだよ。危ないと思ったら、決して無理はしないでおくれ。", speaker: "村長" },
+  ];
+  const deduce: EventCommand[] = [
+    { type: "message", text: "村の中を調べてくれたそうだね。何か分かったかい？", speaker: "村長" },
+    {
+      type: "choice",
+      text: "水が止まった原因は、どこにありそう？",
+      options: [
+        {
+          label: "村の中のせき",
+          commands: [
+            { type: "message", text: "いや、せき板は開いていた。止まっているのは、もっと上手だ。北の水源だな。", speaker: "レト" },
+            ...narrowed,
+          ],
+        },
+        {
+          label: "水車の故障",
+          commands: [
+            { type: "message", text: "水車は壊れていなかった。水が届いていないんだ。調べるのは、北の水源だな。", speaker: "レト" },
+            ...narrowed,
+          ],
+        },
+        {
+          label: "北の水源",
+          commands: [
+            { type: "message", text: "水車もせきも無事でした。前の晩に北で音がしたそうです。水源を見てきます。", speaker: "ユーリ" },
+            ...narrowed,
+          ],
+        },
+      ],
+    },
+  ];
+  const notYet = (place: string): EventCommand[] => [
+    { type: "message", text: `まだ${place}を見ていないだろう。村の中を調べてから、水源へ向かっておくれ。`, speaker: "村長" },
+  ];
+  const ifAsked = (flag: string, then: EventCommand[], place: string): EventCommand[] => [
+    { type: "if", flag, equals: true, then, else: notYet(place) },
+  ];
+  return [
+    {
+      type: "if",
+      flag: "chapter1_cause_narrowed",
+      equals: true,
+      then: [{ type: "message", text: "北の水源、頼んだよ。危ないと思ったら、決して無理はしないでおくれ。", speaker: "村長" }],
+      else: ifAsked(
+        "chapter1_ask_mill",
+        ifAsked("chapter1_ask_sluice", ifAsked("chapter1_ask_well", deduce, "西の井戸端"), "東の水路のせき"),
+        "水車番のところ",
+      ),
+    },
+  ];
+}
 
 function elderCommands(): EventCommand[] {
   return [
@@ -142,13 +302,7 @@ function elderCommands(): EventCommand[] {
           type: "if",
           flag: "chapter1_quest_accepted",
           equals: true,
-          then: [
-            {
-              type: "message",
-              text: "北の水源、頼んだよ。危ないと思ったら、決して無理はしないでおくれ。",
-              speaker: "村長",
-            },
-          ],
+          then: narrowCauseCommands(),
           else: [
             { type: "message", text: "灯りの相談所の人たちかい。よく来てくれた……！", speaker: "村長" },
             {
@@ -162,6 +316,7 @@ function elderCommands(): EventCommand[] {
               speaker: "村長",
             },
             { type: "message", text: "水源の様子を見てきてほしい。北の道を行った先だ。", speaker: "村長" },
+            { type: "message", text: "ただ、何が起きたのか、わしらにも見当がつかん。まず村の中で話を聞いてくれんか。", speaker: "村長" },
             {
               type: "choice",
               text: "依頼を受けますか？",
@@ -170,7 +325,8 @@ function elderCommands(): EventCommand[] {
                   label: "受けます",
                   commands: [
                     { type: "setFlag", flag: "chapter1_quest_accepted", value: true },
-                    { type: "message", text: "わかりました。見てきます。", speaker: "ユーリ" },
+                    { type: "message", text: "わかりました。まず、村の中を調べます。", speaker: "ユーリ" },
+                    { type: "message", text: "水車番と、東の水路のせき、それに井戸端のおばあさんを当たるといい。", speaker: "村長" },
                     {
                       type: "message",
                       text: "頼む。……ああ、それと、ミナという村の子が心配して自分で見に行きたがっていてな。危ないから止めてはいるんだが……",
@@ -315,6 +471,7 @@ function excavationMarkCommands(): EventCommand[] {
       else: [
         { type: "message", text: "地面が大きく掘り返されている。随分と古い跡のようだ。" },
         { type: "message", text: "……これは、灯り石の採掘跡？　こんな所に？" },
+        { type: "message", text: "北の穴は、もっと深いところまで続いているようだ。" },
         { type: "setFlag", flag: "chapter1_excavation_found", value: true },
       ],
     },
@@ -327,9 +484,9 @@ function mugikanoYugamiCommands(): EventCommand[] {
       type: "if",
       flag: "chapter1_yugami_defeated",
       equals: true,
-      then: [{ type: "message", text: "水源はすっかり静かになった。水も、少しずつ戻り始めている。" }],
+      then: [{ type: "message", text: "坑の奥はすっかり静かになった。水も、少しずつ村へ戻り始めている。" }],
       else: [
-        { type: "message", text: "涸れた水源の奥、掘り返された土の中から、何かがうごめいている。" },
+        { type: "message", text: "古い坑の一番奥、流れこんだ水のたまりの中で、何かがうごめいている。" },
         { type: "message", text: "「歪み」が、姿を現した！" },
         { type: "startBattle", battleId: "mugikano-yugami" },
       ],

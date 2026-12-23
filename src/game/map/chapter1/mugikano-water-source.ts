@@ -6,6 +6,8 @@ const PATH = 2;
 const TREE = 4;
 const ROCK = 5;
 const DUG_EARTH = 6;
+/** 採掘跡の坑へ下りる穴。 */
+const HOLE = 7;
 
 const TILE_COLORS: Record<number, string> = {
   [GRASS]: "#4a7a3f",
@@ -13,6 +15,7 @@ const TILE_COLORS: Record<number, string> = {
   [TREE]: "#1f5c33",
   [ROCK]: "#5a5a5a",
   [DUG_EARTH]: "#8a7a5a",
+  [HOLE]: "#221c18",
 };
 
 /** ドット絵パターン（`tile-art.ts`）を適用する地形カテゴリ。 */
@@ -65,7 +68,7 @@ export function createMugikanoWaterSourceData(): TileMapData {
   }
   set(SOURCE_CENTER.x - 1, SOURCE_CENTER.y, ROCK);
   set(SOURCE_CENTER.x + 1, SOURCE_CENTER.y, ROCK);
-  set(SOURCE_CENTER.x, SOURCE_CENTER.y, DUG_EARTH);
+  set(SOURCE_CENTER.x, SOURCE_CENTER.y, HOLE);
   set(SOURCE_CENTER.x, SOURCE_CENTER.y + 1, DUG_EARTH);
 
   // 四隅に木のかたまりを食い込ませて、森のふちをぎざぎざにする（道には置かない）。
@@ -88,6 +91,14 @@ export function createMugikanoWaterSourceData(): TileMapData {
         targetTileX: 11,
         targetTileY: 1,
       },
+      {
+        // 掘り返された穴の下、採掘跡の坑へ。
+        tileX: SOURCE_CENTER.x,
+        tileY: SOURCE_CENTER.y,
+        targetMapId: "mugikano-pit",
+        targetTileX: 9,
+        targetTileY: 16,
+      },
     ],
   };
 }
@@ -95,8 +106,7 @@ export function createMugikanoWaterSourceData(): TileMapData {
 /** 村から入ってきたときの立ち位置。 */
 export const MUGIKANO_WATER_SOURCE_ENTRY = { tileX: SOUTH_GATE.x, tileY: HEIGHT - 2 };
 
-/** 採掘跡・歪み本体を置く座標（イベントデータ側で使う）。 */
+/** 採掘跡を置く座標（イベントデータ側で使う）。 */
 export const MUGIKANO_WATER_SOURCE_LANDMARKS = {
   excavationMark: { tileX: SOURCE_CENTER.x + 2, tileY: 7 },
-  yugami: { tileX: SOURCE_CENTER.x, tileY: SOURCE_CENTER.y + 1 },
 };

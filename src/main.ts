@@ -35,7 +35,7 @@ import { spriteSpecFromPortrait } from "./game/sprite/character-specs";
 import { PORTRAITS } from "./game/portrait/portraits";
 import { propFeetY, renderProps } from "./render/prop-renderer";
 import { renderDialogue } from "./render/dialogue-renderer";
-import { createTileMap, findExitAt } from "./game/map/tile-map";
+import { createTileMap, exitProblems, findExitAt } from "./game/map/tile-map";
 import { createPlayer, updatePlayer } from "./game/player";
 import { findNpcAt, getFacingTile } from "./game/npc";
 import { DialogueController } from "./game/dialogue/dialogue-controller";
@@ -92,6 +92,7 @@ import { TOURI_BRANCH_ENTRY } from "./game/map/chapter0/touri-branch";
 import { TOURI_OUTSKIRTS_ENTRY } from "./game/map/chapter0/touri-outskirts";
 import { MUGIKANO_VILLAGE_ENTRY } from "./game/map/chapter1/mugikano-village";
 import { MUGIKANO_WATER_SOURCE_ENTRY } from "./game/map/chapter1/mugikano-water-source";
+import { MUGIKANO_PIT_ENTRY } from "./game/map/chapter1/mugikano-pit";
 import { GARASUKO_TOWN_ENTRY } from "./game/map/chapter2/garasuko-town";
 import { GARASUKO_WAREHOUSE_ENTRY } from "./game/map/chapter2/garasuko-warehouse";
 import { TETSUKUSARI_TOWN_ENTRY } from "./game/map/chapter3/tetsukusari-town";
@@ -342,6 +343,7 @@ const MAP_BGM_ID: Record<string, string> = {
   "world-map": "field",
   "mugikano-village": "town-mugikano",
   "mugikano-water-source": "water-source",
+  "mugikano-pit": "water-source",
   "garasuko-town": "town-garasuko",
   "garasuko-warehouse": "warehouse",
   "tetsukusari-town": "town-tetsu",
@@ -1037,6 +1039,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
       switchMap("mugikano-water-source", MUGIKANO_WATER_SOURCE_ENTRY.tileX, MUGIKANO_WATER_SOURCE_ENTRY.tileY),
   },
   {
+    label: () => "ワープ: 麦香野の採掘跡の坑",
+    action: () => switchMap("mugikano-pit", MUGIKANO_PIT_ENTRY.tileX, MUGIKANO_PIT_ENTRY.tileY),
+  },
+  {
     label: () => "マップ: 硝子湖の町 へワープ",
     action: () => switchMap("garasuko-town", GARASUKO_TOWN_ENTRY.tileX, GARASUKO_TOWN_ENTRY.tileY),
   },
@@ -1531,8 +1537,8 @@ const loop = createGameLoop({
     const centerTileY = Math.floor((player.y + player.height / 2) / map.data.tileHeight);
     const exit = vehicle === "foot" ? findExitAt(map, centerTileX, centerTileY) : undefined;
     if (exit) {
-      // 世界地図から入る場所には、条件がある（章の順・乗り物・クリア後の航路など）。足りなければ、ヒントを出して押し戻す。
-      const problems = currentMapId === "world-map" ? worldEntryProblems(exit.targetMapId, flags) : [];
+      // 世界地図から入る場所と、条件つきの出入り口には、通る条件がある。足りなければ、ヒントを出して押し戻す。
+      const problems = currentMapId === "world-map" ? worldEntryProblems(exit.targetMapId, flags) : exitProblems(exit, flags);
       if (problems.length > 0) {
         player = { ...player, y: player.y + map.data.tileHeight, moving: false };
         dialogue.start(problems.map((text) => ({ type: "message" as const, text })));

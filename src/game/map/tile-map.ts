@@ -51,3 +51,9 @@ export function isWalkable(map: TileMap, tileX: number, tileY: number): boolean 
 export function findExitAt(map: TileMap, tileX: number, tileY: number): MapExit | undefined {
   return map.data.exits?.find((exit) => exit.tileX === tileX && exit.tileY === tileY);
 }
+
+/** 出入り口を通る条件が足りないときのメッセージ。空なら通れる。 */
+export function exitProblems(exit: MapExit, flags: Record<string, boolean>): string[] {
+  const need = exit.requires;
+  return need && !need.anyFlag.some((flag) => flags[flag]) ? need.messages : [];
+}

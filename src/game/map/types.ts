@@ -49,6 +49,8 @@ export interface MapExit {
   targetMapId: string;
   targetTileX: number;
   targetTileY: number;
+  /** 通る条件。`anyFlag` のどれも立っていなければ通れず、`messages` を表示して押し戻す（下の出入り口には使わない）。 */
+  requires?: { anyFlag: string[]; messages: string[] };
 }
 
 /** 地図の飾り。(tileX, tileY) は、絵の「足元・中央」のマス。 */

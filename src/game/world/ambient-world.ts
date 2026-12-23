@@ -35,7 +35,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "mugikano-village", giver: "村長", place: "北の水源", next: "東の街道の先の、硝子湖の町",
+    mapId: "mugikano-village", giver: "村長", place: "北の水源（その前に、村の水車・せき・井戸端で聞きこみ）", next: "東の街道の先の、硝子湖の町",
     accepted: "chapter1_quest_accepted", defeated: "chapter1_yugami_defeated", reported: "chapter1_reported_to_elder",
     guide: { name: "旅の行商人", tileX: 6, tileY: 6 },
     locals: [
