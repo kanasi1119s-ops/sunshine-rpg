@@ -11,17 +11,34 @@ const bar16 = (inst: "kick" | "snare" | "hihat" | "bass", pitch: string, vol = 0
 describe("既存の出力は変わらない（提案1〜10は省略時に今までどおり）", () => {
   it("見本曲3つ×版2つ×human 2通りの MIDI・再生用の時刻・長さが、実装前のハッシュと一致", () => {
     // jazz・waltz は dynamics: "natural" なしの曲。自動伴奏のドラムの強さ（MIDI の数字 70〜112）が MIDI 127 に張りついていたのを velocityScale で直したので、ハッシュを更新した（rock は natural なので不変）
+    // 2026-12-23: MIDI のハッシュ（1つめ）を全部更新した。自動のエコーが、のばしている音（1.75拍より長い音）を止めていたのを直したため（midi-export.ts の holdEchoOffs）。
+    //   直す前の MIDI とくらべて、ちがいは「エコーを止める合図」が、のばしている音の終わりへ動いただけ（rock 5個・jazz 8個・waltz 10個）で、ほかは同じことを確かめた。
+    //   再生用の時刻のハッシュ（2つめ）と長さ（3つめ）は、実装前のまま。曲に echoCut: true を書くと、直す前の MIDI にもどる。
     const want: Record<string, string> = {
-      "rock|modern|undefined": "d81d0d66|e236bc4d|16", "rock|modern|0.8": "6e981f36|e236bc4d|16", "rock|real|undefined": "633e13d7|e236bc4d|16", "rock|real|0.8": "7648224e|e236bc4d|16",
-      "jazz|modern|undefined": "dc831d9e|77b38a28|13.714285714285714", "jazz|modern|0.8": "f41f9e76|3b2ac85e|13.714285714285714", "jazz|real|undefined": "a703fa43|77b38a28|13.714285714285714", "jazz|real|0.8": "ea16f19c|3b2ac85e|13.714285714285714",
+      "rock|modern|undefined": "da99acf6|e236bc4d|16", "rock|modern|0.8": "dc619c48|e236bc4d|16", "rock|real|undefined": "13a3abef|e236bc4d|16", "rock|real|0.8": "7599c10|e236bc4d|16",
+      "jazz|modern|undefined": "1ecbf9ec|77b38a28|13.714285714285714", "jazz|modern|0.8": "95dc22d0|3b2ac85e|13.714285714285714", "jazz|real|undefined": "785a25bb|77b38a28|13.714285714285714", "jazz|real|0.8": "f42a6146|3b2ac85e|13.714285714285714",
       // ワルツの MIDI だけは、拍子記号が 4/4 → 3/4 に直った（ほかの音は同じ。再生用の時刻と長さのハッシュは実装前と同じ）
-      "waltz|modern|undefined": "99aac26a|fd10805e|15", "waltz|modern|0.8": "f1f3f92|fd10805e|15", "waltz|real|undefined": "af90d932|fd10805e|15", "waltz|real|0.8": "2d64550d|fd10805e|15",
+      "waltz|modern|undefined": "58a99849|fd10805e|15", "waltz|modern|0.8": "69133b21|fd10805e|15", "waltz|real|undefined": "4d8a0495|fd10805e|15", "waltz|real|0.8": "6fb5ec0e|fd10805e|15",
     };
+    const got: Record<string, string> = {};
     for (const [name, song] of [["rock", ROCK_SONG], ["jazz", JAZZ_SONG], ["waltz", WALTZ_SONG]] as const) for (const edition of ["modern", "real"] as const) for (const human of [undefined, 0.8]) {
       const { score } = aiSongToScore({ ...song, ...(human ? { human } : {}) });
       const sc = { ...score, edition };
-      expect(`${fnv(scoreToMidi(sc))}|${fnv(JSON.stringify(flattenScore(sc)))}|${getScoreDurationSec(sc)}`, `${name}|${edition}|${human}`).toBe(want[`${name}|${edition}|${human}`]);
+      got[`${name}|${edition}|${human}`] = `${fnv(scoreToMidi(sc))}|${fnv(JSON.stringify(flattenScore(sc)))}|${getScoreDurationSec(sc)}`;
     }
+    expect(got).toEqual(want);
+    // 曲に echoCut: true を書くと、直す前（2026-12-23 より前）の MIDI のハッシュにもどる
+    const before: Record<string, string> = {
+      "rock|modern|undefined": "d81d0d66", "rock|modern|0.8": "6e981f36", "rock|real|undefined": "633e13d7", "rock|real|0.8": "7648224e",
+      "jazz|modern|undefined": "dc831d9e", "jazz|modern|0.8": "f41f9e76", "jazz|real|undefined": "a703fa43", "jazz|real|0.8": "ea16f19c",
+      "waltz|modern|undefined": "99aac26a", "waltz|modern|0.8": "f1f3f92", "waltz|real|undefined": "af90d932", "waltz|real|0.8": "2d64550d",
+    };
+    const cut: Record<string, string> = {};
+    for (const [name, song] of [["rock", ROCK_SONG], ["jazz", JAZZ_SONG], ["waltz", WALTZ_SONG]] as const) for (const edition of ["modern", "real"] as const) for (const human of [undefined, 0.8]) {
+      const { score } = aiSongToScore({ ...song, echoCut: true, ...(human ? { human } : {}) });
+      cut[`${name}|${edition}|${human}`] = fnv(scoreToMidi({ ...score, edition }));
+    }
+    expect(cut).toEqual(before);
   });
   it("grooveOffsetBeats: 引数を増やしても従来の呼び方は同じ値", () => {
     expect(grooveOffsetBeats(0.6, 0.02, 1.5)).toBeCloseTo(0.02 + 0.1, 12);

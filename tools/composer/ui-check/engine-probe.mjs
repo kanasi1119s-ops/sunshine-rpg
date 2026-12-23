@@ -2,7 +2,8 @@
 //   node tools/composer/build.mjs                    … 先に、作曲ソフトを作る
 //   node tools/composer/ui-check/engine-probe.mjs    … 約3分。ffmpeg が要る
 //   INSTS=lead,leadGuitar EDS=real SKIP2=1 node tools/composer/ui-check/engine-probe.mjs   … 楽器・版をしぼる／2 を飛ばす
-//   1. エコーが自動で鳴る楽器（lead・leadGuitar・keys・bell・cowbell）の長い音（4拍）が、1.75拍で急に小さくなるか。noRestrike を書くと起きないか
+//   1. エコーが自動で鳴る楽器（lead・leadGuitar・keys・bell・cowbell・echoGuitar）の長い音（4拍）が、1.75拍で急に小さくなるか。noRestrike（エコーなし）と同じ大きさで鳴るか
+//      （2026-12-23 にエンジンで直した。直す前の鳴り方を見るには、曲に echoCut: true を書く）
 //   2. ベースだけで、音量 -12dB が、どれだけ届くか（重ねの音がある・ない）
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -35,7 +36,7 @@ const env = (file, windows) => {
 const W = [[0.3, 0.8], [0.95, 1.2], [1.3, 1.9], [2.1, 2.5]];
 console.log("■ 1. 4拍の長い音（テンポ 120）。区間ごとの平均の大きさ（dB）: 0.3〜0.8秒 ｜ 0.95〜1.2秒（1.75拍のあと） ｜ 1.3〜1.9秒（2.5拍のあと） ｜ 2.1〜2.5秒（音が終わったあと）");
 for (const edition of (process.env.EDS ?? "real,modern").split(",")) {
-  for (const inst of (process.env.INSTS ?? "lead,leadGuitar,keys,bell,cowbell,strings").split(",")) {
+  for (const inst of (process.env.INSTS ?? "lead,leadGuitar,keys,bell,cowbell,echoGuitar,strings").split(",")) {
     const row = [];
     for (const noRestrike of [false, true]) {
       const score = { tempoBpm: 120, loop: false, tracks: [{ waveform: "sawtooth", instrument: inst, volume: 0.15, reverb: 0, ...(noRestrike ? { noRestrike: true } : {}), notes: [{ note: "C5", durationBeats: 4 }, { note: "R", durationBeats: 4 }] }] };

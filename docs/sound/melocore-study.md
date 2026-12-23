@@ -29,6 +29,7 @@
 
 ## 作曲ソフト側で分かったこと
 - 主旋律のエコー（leadGuitar などで同じ音を 0.75・1.5拍後に小さく鳴らし直す）が、ギターの伸びを削っていた → パートの `noRestrike: true`（2026-10-12 追加）。
+  - 追記（2026-12-23）: 伸びを削っていたのは、エコーを止める合図が、のばしている元の音のほうを止めていたから。エンジンで直したので、`noRestrike` を書かなくても、長い音は書いた長さまで鳴る（エコーを鳴らしたくないパートには、今までどおり `noRestrike: true`）。くわしくは composer-knobs.md の 7-1。
 - 「きゅいんきゅいん」の正体は、autoScoop（音の頭のしゃくり）と音ごとの音程ずれ → 曲の `autoScoop: false`、パートの `humanPitch: 0`、`chorus: 0`（banned-sounds.md の 7）。
 - 自然さに効く設定: `dynamics: "natural"`、`human` 0.3〜0.6 と `humanProfile: "role"`、`lockToKick: true`、旋律の `phrase`、ドラムの `pushMs`（スネア +5〜12ms、ハット −3〜0）。まだ試していない: `strum`（弦ごとの時間差）、`grooveFeel`、`swing16`、`hihatBySection`、`doubleDetune`、`echo` の左右違い。
 
