@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHAPTER5_MAPS, CHAPTER5_NPCS, CHAPTER5_OPENING_COMMANDS } from "./chapter5-world";
 import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpTargets } from "../event/inspect";
-import { createTileMap, isWalkable } from "../map/tile-map";
+import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
 
@@ -100,7 +100,7 @@ describe("第5章の依頼と調査", () => {
   });
 
   it("原本の綴りは、碑文の写しを調べた後でないと見つからない。見つけると祖父の名が分かる（C-011）", () => {
-    const ledger = npcById("kiri-archive", "kiri-ledger");
+    const ledger = npcById("kiri-vault", "kiri-ledger");
     const before: Flags = {};
     runScripted(ledger.commands, before);
     expect(before.chapter5_ledger_found).toBeUndefined();
@@ -111,7 +111,7 @@ describe("第5章の依頼と調査", () => {
   });
 
   it("写字官は原本を見つける前は戦いにならず、見つけた後は戦闘「予言の歪み」につながる", () => {
-    const keeper = npcById("kiri-archive", "kiri-keeper");
+    const keeper = npcById("kiri-vault", "kiri-keeper");
     const before: Flags = {};
     runScripted(keeper.commands, before);
     expect(before.chapter5_keeper_met).toBeUndefined();
@@ -134,5 +134,42 @@ describe("第5章の報告と章の引き", () => {
     const texts = runScripted(priest().commands, flags).join("");
     expect(flags.chapter5_reported).toBe(true);
     expect(texts).toContain("祖父");
+  });
+});
+
+describe("第5章・出かける前の聞き込みと、奥の階層", () => {
+  const npc = (id: string) => CHAPTER5_NPCS["kiri-town"].find((n) => n.id === id)!;
+  const exit = (from: string, to: string) => CHAPTER5_MAPS[from].exits!.find((e) => e.targetMapId === to)!;
+  const ids = ["kiri-pilgrim", "kiri-scribe", "kiri-bell-ringer"];
+
+  it("1か所でも聞きもらすと、先へ進めない", () => {
+    const flags: Flags = { chapter5_quest_accepted: true };
+    ids.slice(0, 2).forEach((id) => runScripted(npc(id).commands, flags));
+    runScripted(priest().commands, flags);
+    expect(flags.chapter5_history_narrowed).toBeUndefined();
+    expect(exitProblems(exit("kiri-town", "kiri-archive"), flags).length).toBeGreaterThan(0);
+  });
+
+  it("3か所で聞いて考えれば、どの答えでも先へ進める", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = { chapter5_quest_accepted: true };
+      ids.forEach((id) => runScripted(npc(id).commands, flags));
+      runScripted(priest().commands, flags, [answer]);
+      expect(flags.chapter5_history_narrowed).toBe(true);
+      expect(exitProblems(exit("kiri-town", "kiri-archive"), flags)).toEqual([]);
+    }
+  });
+
+  it("依頼の前に話しても、聞いたことにならない", () => {
+    const flags: Flags = {};
+    ids.forEach((id) => runScripted(npc(id).commands, flags));
+    expect(Object.keys(flags)).toEqual([]);
+  });
+
+  it("奥の階層へは、条件がそろうまで下りられない。倒したあとの古いセーブは通れる", () => {
+    const down = exit("kiri-archive", "kiri-vault");
+    expect(exitProblems(down, {}).length).toBeGreaterThan(0);
+    expect(exitProblems(down, { chapter5_record_found: true })).toEqual([]);
+    expect(exitProblems(down, { chapter5_yugami_defeated: true })).toEqual([]);
   });
 });

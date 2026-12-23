@@ -119,6 +119,10 @@ export function createSanoneTownData(): TileMapData {
         targetMapId: "sanone-camp",
         targetTileX: 9,
         targetTileY: 2,
+        requires: {
+          anyFlag: ["chapter4_trail_narrowed", "chapter4_yugami_defeated"],
+          messages: ["南の野営地は広い。町で話を聞いて、ガイドと荷の動きを考えてから行こう。"],
+        },
       },
     ],
   };
@@ -138,4 +142,6 @@ export const SANONE_TOWN_LANDMARKS = {
   guildMaster: { tileX: GUILD_TENT_ORIGIN.x + 1, tileY: GUILD_TENT_ORIGIN.y + 2 },
   merchant: { tileX: MARKET_TENT_ORIGIN.x + 1, tileY: MARKET_TENT_ORIGIN.y + 2 },
   informant: { tileX: 8, tileY: WEST_GATE.y - 1 },
+  camelKeeper: { tileX: 8, tileY: 8 },
+  waterSeller: { tileX: 16, tileY: WEST_GATE.y + 1 },
 };

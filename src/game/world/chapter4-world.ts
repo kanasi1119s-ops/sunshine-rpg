@@ -1,8 +1,10 @@
 import { createSanoneCampData, SANONE_CAMP_LANDMARKS } from "../map/chapter4/sanone-camp";
 import { createSanoneTownData, SANONE_TOWN_LANDMARKS } from "../map/chapter4/sanone-town";
+import { createSanoneChannelData, SANONE_CHANNEL_LANDMARKS } from "../map/chapter4/sanone-channel";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
+import { investigateCommands, whenAllFound } from "./investigate";
 
 /**
  * 第4章（砂音）の世界。`docs/story/structure.md`「第4章（砂音）」・`docs/story/mystery.md`を反映。
@@ -12,6 +14,7 @@ import type { Npc } from "../npc";
 export const CHAPTER4_MAPS: Record<string, TileMapData> = {
   "sanone-town": createSanoneTownData(),
   "sanone-camp": createSanoneCampData(),
+  "sanone-channel": createSanoneChannelData(),
 };
 
 /** 砂音へ到着したとき、一度だけ流す場面つなぎ（`chapter4_intro_seen` フラグで管理）。 */
@@ -27,6 +30,9 @@ export const CHAPTER4_OPENING_COMMANDS: EventCommand[] = [
   },
   { type: "setFlag", flag: "chapter4_intro_seen", value: true },
 ];
+
+/** 野営地へ行く前に、町の3人に話を聞く（roadmap 7-12g）。 */
+const GATHER = { quest: "chapter4_quest_accepted", defeated: "chapter4_yugami_defeated" };
 
 export const CHAPTER4_NPCS: Record<string, Npc[]> = {
   "sanone-town": [
@@ -51,6 +57,42 @@ export const CHAPTER4_NPCS: Record<string, Npc[]> = {
       color: "#4a4a5a",
       commands: informantCommands(),
     },
+    {
+      id: "sanone-camel-keeper",
+      tileX: SANONE_TOWN_LANDMARKS.camelKeeper.tileX,
+      tileY: SANONE_TOWN_LANDMARKS.camelKeeper.tileY,
+      color: "#a0804a",
+      commands: investigateCommands({
+        ...GATHER,
+        flag: "chapter4_ask_camel",
+        speaker: "ラクダ番",
+        idle: "ラクダは正直だよ。重けりゃ座りこむし、軽けりゃすぐ歩く。",
+        after: "荷の重さが帳面どおりに戻った。ラクダも機嫌がいいや。",
+        found: [
+          { type: "message", text: "このごろ、帳面より重い荷を背負わされるラクダがいる。どれも野営地を通る隊だ。", speaker: "ラクダ番" },
+          { type: "message", text: "ところが町に着くころには、ちょうど帳面どおりの重さになってるのさ。", speaker: "ラクダ番" },
+          { type: "message", text: "（荷の一部は、野営地で下ろされている）" },
+        ],
+      }),
+    },
+    {
+      id: "sanone-water-seller",
+      tileX: SANONE_TOWN_LANDMARKS.waterSeller.tileX,
+      tileY: SANONE_TOWN_LANDMARKS.waterSeller.tileY,
+      color: "#4a7a9a",
+      commands: investigateCommands({
+        ...GATHER,
+        flag: "chapter4_ask_water",
+        speaker: "水売り",
+        idle: "水はいかが。砂の町じゃ、水がいちばんの宝だよ。",
+        after: "地下の水道を、また水が通るようにしようって話が出てるんだ。",
+        found: [
+          { type: "message", text: "野営地の下には、涸れた水道が通ってるんだ。今じゃ誰も使わないはずなんだがね。", speaker: "水売り" },
+          { type: "message", text: "夜中に水をくみに行くと、地面の下から車輪の音がすることがある。", speaker: "水売り" },
+          { type: "message", text: "（野営地の下に、荷を運べる道がある）" },
+        ],
+      }),
+    },
   ],
   "sanone-camp": [
     {
@@ -60,10 +102,42 @@ export const CHAPTER4_NPCS: Record<string, Npc[]> = {
       color: "#7a5a3a",
       commands: wagonCommands(),
     },
+  ],
+  "sanone-channel": [
+    {
+      id: "sanone-channel-record",
+      tileX: SANONE_CHANNEL_LANDMARKS.marks.tileX,
+      tileY: SANONE_CHANNEL_LANDMARKS.marks.tileY,
+      color: "#a09060",
+      commands: [
+        { type: "message", text: "壁ぎわに、空の木箱と荷札が積まれている。荷札の隊の名は、どれも削り取られていた。" },
+        { type: "message", text: "どの隊のせいにもできるように、わざと消してあるのね。", speaker: "ガイド" },
+      ],
+    },
+    {
+      id: "sanone-channel-chest",
+      tileX: SANONE_CHANNEL_LANDMARKS.chest.tileX,
+      tileY: SANONE_CHANNEL_LANDMARKS.chest.tileY,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter4_channel_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の荷箱だ。" }],
+          else: [
+            { type: "message", text: "隠し荷の置き場に、荷箱がある。中には、灯貨の袋が入っていた。" },
+            { type: "message", text: "240灯貨を手に入れた。" },
+            { type: "giveGold", amount: 240 },
+            { type: "setFlag", flag: "chapter4_channel_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
     {
       id: "sanone-dorun",
-      tileX: SANONE_CAMP_LANDMARKS.dorun.tileX,
-      tileY: SANONE_CAMP_LANDMARKS.dorun.tileY,
+      tileX: SANONE_CHANNEL_LANDMARKS.dorun.tileX,
+      tileY: SANONE_CHANNEL_LANDMARKS.dorun.tileY,
       color: "#5a3a6a",
       spriteName: "ドルン",
       commands: dorunCommands(),
@@ -146,13 +220,7 @@ function guildMasterCommands(): EventCommand[] {
                 },
                 { type: "setFlag", flag: "chapter4_reported", value: true },
               ],
-              else: [
-                {
-                  type: "message",
-                  text: "調査は、南の野営地の荷馬車列から頼む。あそこの帳面に、答えがあるはずだ。",
-                  speaker: "組合長",
-                },
-              ],
+              else: narrowTrailCommands(),
             },
           ],
           else: [
@@ -176,7 +244,7 @@ function guildMasterCommands(): EventCommand[] {
                   commands: [
                     { type: "setFlag", flag: "chapter4_quest_accepted", value: true },
                     { type: "message", text: "任せてください。", speaker: "ユーリ" },
-                    { type: "message", text: "頼もしいな。野営地は、町の南の門の先だ。", speaker: "組合長" },
+                    { type: "message", text: "頼もしいな。だが野営地は広い。先に商人とラクダ番、それに水売りの話を聞いてくれ。", speaker: "組合長" },
                   ],
                 },
                 {
@@ -199,14 +267,57 @@ function merchantCommands(): EventCommand[] {
       flag: "chapter4_sailcar_obtained",
       equals: true,
       then: [{ type: "message", text: "帆走車かい。風をつかまえるコツは、帆を欲張らないことさ。", speaker: "商人" }],
-      else: [
-        { type: "message", text: "いらっしゃい！ 砂漠の香辛料に、干した果物、なんでもあるよ。", speaker: "商人" },
-        {
-          type: "message",
-          text: "ただ最近、荷の数が帳面と合わなくてねえ。隊商のあいだで、みんな疑心暗鬼さ。",
-          speaker: "商人",
-        },
+      else: investigateCommands({
+        ...GATHER,
+        flag: "chapter4_ask_merchant",
+        speaker: "商人",
+        idle: "いらっしゃい！ 砂漠の香辛料に、干した果物、なんでもあるよ。……ただ最近、荷の数が帳面と合わなくてねえ。",
+        after: "帳面の数が、やっと合うようになったよ。ありがとうね。",
+        found: [
+          { type: "message", text: "帳面の数は合ってるのに、木箱の中身が足りないことがあるんだよ。", speaker: "商人" },
+          { type: "message", text: "どの隊も、町に入る前の晩は南の野営地に泊まる。封の印は、朝もそのままなんだがねえ。", speaker: "商人" },
+          { type: "message", text: "（封の印がそのままなら、印のほうが怪しい）" },
+        ],
+      }),
+    },
+  ];
+}
+
+/** 3人の話を聞いたあと、荷がどこで入れ替わるかを考える。まちがえても、レトが正して先へ進める。 */
+function narrowTrailCommands(): EventCommand[] {
+  const remind: EventCommand = { type: "message", text: "調査は、南の野営地の荷馬車列から頼む。あそこの帳面に、答えがあるはずだ。", speaker: "組合長" };
+  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter4_trail_narrowed", value: true }, remind];
+  const option = (label: string, text: string, speaker: string) => ({
+    label,
+    commands: [{ type: "message" as const, text, speaker }, ...narrowed],
+  });
+  const deduce: EventCommand[] = [
+    { type: "message", text: "町の者から話は聞けたようだな。荷は、どこで入れ替わっていると思う？", speaker: "組合長" },
+    {
+      type: "choice",
+      text: "抜け荷は、どこで混ぜられている？",
+      options: [
+        option("町の市場", "市場に着くころには、重さは帳面どおりだったわ。その前よ。野営地ね。", "ガイド"),
+        option("砂漠の道の上", "歩きながら木箱は開けられないわ。隊が止まる場所……野営地よ。", "ガイド"),
+        option("夜の野営地", "泊まった晩に荷が下ろされ、地下の道から運び出されている。そう考えると、つじつまが合います。", "ユーリ"),
       ],
+    },
+  ];
+  return [
+    {
+      type: "if",
+      flag: "chapter4_trail_narrowed",
+      equals: true,
+      then: [remind],
+      else: whenAllFound(
+        [
+          { flag: "chapter4_ask_merchant", hint: "まずは市場の商人に話を聞いてくれ。荷の数に一番くわしい。" },
+          { flag: "chapter4_ask_camel", hint: "オアシスのそばのラクダ番にも聞いてくれ。荷の重さが分かる男だ。" },
+          { flag: "chapter4_ask_water", hint: "大通りの南の水売りにも聞いてくれ。あいつは夜に出歩く。" },
+        ],
+        "組合長",
+        deduce,
+      ),
     },
   ];
 }
@@ -244,6 +355,7 @@ function wagonCommands(): EventCommand[] {
         { type: "message", text: "野営地の荷馬車の底に、二重の板が仕込まれている。中から、灯り石の木箱が出てきた。" },
         { type: "message", text: "帳面には、組合の印が押してある。でも、この印……少し歪んでないか？", speaker: "ミナ" },
         { type: "message", text: "偽の印だ。隊商のせいにして、荷を流している者がいる。", speaker: "ユーリ" },
+        { type: "message", text: "荷を引きずった跡が、荷馬車の裏の、砂に埋もれた石の戸へ続いている。", speaker: "レト" },
         { type: "setFlag", flag: "chapter4_wagon_found", value: true },
       ],
     },
@@ -256,14 +368,14 @@ function dorunCommands(): EventCommand[] {
       type: "if",
       flag: "chapter4_yugami_defeated",
       equals: true,
-      then: [{ type: "message", text: "男の姿はもうない。砂の上に、足跡だけが残っている。" }],
+      then: [{ type: "message", text: "男の姿はもうない。積もった砂の上に、足跡だけが残っている。" }],
       else: [
         {
           type: "if",
           flag: "chapter4_wagon_found",
           equals: true,
           then: [
-            { type: "message", text: "「おや、荷馬車の底を見つけましたか。さすがですね」――ドルンが、天幕の陰から現れた。" },
+            { type: "message", text: "「おや、荷馬車の底を見つけましたか。さすがですね」――ドルンが、積み上げた荷の陰から現れた。" },
             { type: "message", text: "また君か！ 今度は何を企んでいる！", speaker: "レト" },
             {
               type: "message",
@@ -283,7 +395,7 @@ function dorunCommands(): EventCommand[] {
             { type: "setFlag", flag: "chapter4_dorun_met", value: true },
             { type: "startBattle", battleId: "sanone-yugami" },
           ],
-          else: [{ type: "message", text: "焚き火のそばで、見慣れない男が背を向けて座っている。今は話しかけづらい雰囲気だ。" }],
+          else: [{ type: "message", text: "灯りのそばで、見慣れない男が背を向けて座っている。今は話しかけづらい雰囲気だ。" }],
         },
       ],
     },

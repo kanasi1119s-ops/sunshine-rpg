@@ -114,6 +114,10 @@ export function createKiriTownData(): TileMapData {
         targetMapId: "kiri-archive",
         targetTileX: 9,
         targetTileY: 12,
+        requires: {
+          anyFlag: ["chapter5_history_narrowed", "chapter5_yugami_defeated"],
+          messages: ["記録の間には、古い巻物が山ほどある。町で話を聞いて、何を調べるか決めてから入ろう。"],
+        },
       },
     ],
   };
@@ -133,4 +137,5 @@ export const KIRI_TOWN_LANDMARKS = {
   priest: { tileX: CHAPEL_ORIGIN.x + 1, tileY: CHAPEL_ORIGIN.y + 2 },
   pilgrim: { tileX: HOSTEL_ORIGIN.x + 1, tileY: HOSTEL_ORIGIN.y + 2 },
   scribe: { tileX: 8, tileY: WEST_GATE.y - 1 },
+  bellRinger: { tileX: 15, tileY: WEST_GATE.y + 1 },
 };

@@ -5,6 +5,8 @@ const WALL = 2;
 const SHELF = 3;
 const TABLE = 4;
 const DOOR = 5;
+/** 封じ書庫へ下りる階段。 */
+const STAIRS = 6;
 
 const TILE_COLORS: Record<number, string> = {
   [FLOOR]: "#8a8578",
@@ -12,6 +14,7 @@ const TILE_COLORS: Record<number, string> = {
   [SHELF]: "#6a4c34",
   [TABLE]: "#7a6248",
   [DOOR]: "#6a5a4a",
+  [STAIRS]: "#1a1816",
 };
 
 const NON_WALKABLE = new Set([WALL, SHELF, TABLE]);
@@ -20,6 +23,8 @@ const WIDTH = 20;
 const HEIGHT = 14;
 
 const SOUTH_DOOR = { x: 9, y: HEIGHT - 1 };
+/** 閲覧机の奥の、封じ書庫へ下りる階段。 */
+const STAIRS_POS = { x: 9, y: 1 };
 /** 奥の閲覧机（3x2）。改ざんされた記録が広げられている。 */
 const TABLE_ORIGIN = { x: 8, y: 3 };
 
@@ -57,6 +62,8 @@ export function createKiriArchiveData(): TileMapData {
     }
   }
 
+  set(STAIRS_POS.x, STAIRS_POS.y, STAIRS);
+
   return {
     width: WIDTH,
     height: HEIGHT,
@@ -74,6 +81,18 @@ export function createKiriArchiveData(): TileMapData {
         targetTileX: 12,
         targetTileY: 2,
       },
+      {
+        // 閲覧机の奥の階段から、封じ書庫へ。
+        tileX: STAIRS_POS.x,
+        tileY: STAIRS_POS.y,
+        targetMapId: "kiri-vault",
+        targetTileX: 9,
+        targetTileY: 16,
+        requires: {
+          anyFlag: ["chapter5_record_found", "chapter5_yugami_defeated"],
+          messages: ["閲覧机の奥に、下りる階段がある。……その前に、机の上の写しを確かめよう。"],
+        },
+      },
     ],
   };
 }
@@ -85,6 +104,4 @@ export const KIRI_ARCHIVE_ENTRY = { tileX: SOUTH_DOOR.x, tileY: SOUTH_DOOR.y - 2
 export const KIRI_ARCHIVE_LANDMARKS = {
   record: { tileX: TABLE_ORIGIN.x + 1, tileY: TABLE_ORIGIN.y + 2 },
   margin: { tileX: 4, tileY: 5 },
-  ledger: { tileX: 15, tileY: 5 },
-  keeper: { tileX: 7, tileY: 7 },
 };

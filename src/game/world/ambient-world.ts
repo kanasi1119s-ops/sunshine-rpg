@@ -62,7 +62,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "sanone-town", giver: "隊商の組合長", place: "隊商の野営地", next: "東の街道の先の、霧断崖の町",
+    mapId: "sanone-town", giver: "隊商の組合長", place: "隊商の野営地（その前に、町の商人・ラクダ番・水売りから聞きこみ）", next: "東の街道の先の、霧断崖の町",
     accepted: "chapter4_quest_accepted", defeated: "chapter4_yugami_defeated", reported: "chapter4_reported",
     guide: { name: "砂漠の道案内", tileX: 5, tileY: 7 },
     locals: [
@@ -71,7 +71,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "kiri-town", giver: "司祭", place: "北の記録の間", next: "東の街道の先の、霜原の町",
+    mapId: "kiri-town", giver: "司祭", place: "北の記録の間（その前に、町の巡礼者・書記・鐘つきから聞きこみ）", next: "東の街道の先の、霜原の町",
     accepted: "chapter5_quest_accepted", defeated: "chapter5_yugami_defeated", reported: "chapter5_reported",
     guide: { name: "巡礼の案内人", tileX: 3, tileY: 6 },
     locals: [

@@ -100,6 +100,8 @@ import { TETSUKUSARI_DEEP_ENTRY } from "./game/map/chapter3/tetsukusari-deep";
 import { TETSUKUSARI_TOWN_ENTRY } from "./game/map/chapter3/tetsukusari-town";
 import { SANONE_TOWN_ENTRY } from "./game/map/chapter4/sanone-town";
 import { SANONE_CAMP_ENTRY } from "./game/map/chapter4/sanone-camp";
+import { SANONE_CHANNEL_ENTRY } from "./game/map/chapter4/sanone-channel";
+import { KIRI_VAULT_ENTRY } from "./game/map/chapter5/kiri-vault";
 import { KIRI_TOWN_ENTRY } from "./game/map/chapter5/kiri-town";
 import { KIRI_ARCHIVE_ENTRY } from "./game/map/chapter5/kiri-archive";
 import { SHIMOHARA_TOWN_ENTRY } from "./game/map/chapter6/shimohara-town";
@@ -354,8 +356,10 @@ const MAP_BGM_ID: Record<string, string> = {
   "tetsukusari-deep": "mine",
   "sanone-town": "town-sanone",
   "sanone-camp": "camp",
+  "sanone-channel": "camp",
   "kiri-town": "town-kiri",
   "kiri-archive": "archive",
+  "kiri-vault": "archive",
   "shimohara-town": "town-shimo",
   "shimohara-facility": "facility",
   "fushima-town": "town-ukishima",
@@ -1069,6 +1073,14 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
   {
     label: () => "ワープ: 鉄鏈鉱山の実験区画",
     action: () => switchMap("tetsukusari-deep", TETSUKUSARI_DEEP_ENTRY.tileX, TETSUKUSARI_DEEP_ENTRY.tileY),
+  },
+  {
+    label: () => "ワープ: 砂音の地下水道",
+    action: () => switchMap("sanone-channel", SANONE_CHANNEL_ENTRY.tileX, SANONE_CHANNEL_ENTRY.tileY),
+  },
+  {
+    label: () => "ワープ: 霧断崖の封じ書庫",
+    action: () => switchMap("kiri-vault", KIRI_VAULT_ENTRY.tileX, KIRI_VAULT_ENTRY.tileY),
   },
   {
     label: () => "マップ: 砂音の町 へワープ",

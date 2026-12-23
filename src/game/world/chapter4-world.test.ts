@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHAPTER4_MAPS, CHAPTER4_NPCS, CHAPTER4_OPENING_COMMANDS } from "./chapter4-world";
 import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpTargets } from "../event/inspect";
-import { createTileMap, isWalkable } from "../map/tile-map";
+import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
 
@@ -102,7 +102,7 @@ describe("第4章の依頼と調査", () => {
   });
 
   it("荷馬車を調べる前のドルンは会話にならず、調べた後に「さらに上の方」と語る（C-008）", () => {
-    const dorun = npcById("sanone-camp", "sanone-dorun");
+    const dorun = npcById("sanone-channel", "sanone-dorun");
     const before: Flags = {};
     runScripted(dorun.commands, before);
     expect(before.chapter4_dorun_met).toBeUndefined();
@@ -114,7 +114,7 @@ describe("第4章の依頼と調査", () => {
   });
 
   it("ドルンの場面は戦闘「砂嵐の歪み」につながる", () => {
-    const dorun = npcById("sanone-camp", "sanone-dorun");
+    const dorun = npcById("sanone-channel", "sanone-dorun");
     expect(collectBattleIds(dorun.commands)).toEqual(new Set(["sanone-yugami"]));
   });
 
@@ -147,5 +147,42 @@ describe("第4章の報告と章の引き", () => {
     const flags: Flags = { chapter4_reported: true, chapter4_sailcar_obtained: true };
     const texts = runScripted(guild().commands, flags).join("");
     expect(texts).not.toContain("エドレア");
+  });
+});
+
+describe("第4章・出かける前の聞き込みと、奥の階層", () => {
+  const npc = (id: string) => CHAPTER4_NPCS["sanone-town"].find((n) => n.id === id)!;
+  const exit = (from: string, to: string) => CHAPTER4_MAPS[from].exits!.find((e) => e.targetMapId === to)!;
+  const ids = ["sanone-merchant", "sanone-camel-keeper", "sanone-water-seller"];
+
+  it("1か所でも聞きもらすと、先へ進めない", () => {
+    const flags: Flags = { chapter4_quest_accepted: true };
+    ids.slice(0, 2).forEach((id) => runScripted(npc(id).commands, flags));
+    runScripted(guild().commands, flags);
+    expect(flags.chapter4_trail_narrowed).toBeUndefined();
+    expect(exitProblems(exit("sanone-town", "sanone-camp"), flags).length).toBeGreaterThan(0);
+  });
+
+  it("3か所で聞いて考えれば、どの答えでも先へ進める", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = { chapter4_quest_accepted: true };
+      ids.forEach((id) => runScripted(npc(id).commands, flags));
+      runScripted(guild().commands, flags, [answer]);
+      expect(flags.chapter4_trail_narrowed).toBe(true);
+      expect(exitProblems(exit("sanone-town", "sanone-camp"), flags)).toEqual([]);
+    }
+  });
+
+  it("依頼の前に話しても、聞いたことにならない", () => {
+    const flags: Flags = {};
+    ids.forEach((id) => runScripted(npc(id).commands, flags));
+    expect(Object.keys(flags)).toEqual([]);
+  });
+
+  it("奥の階層へは、条件がそろうまで下りられない。倒したあとの古いセーブは通れる", () => {
+    const down = exit("sanone-camp", "sanone-channel");
+    expect(exitProblems(down, {}).length).toBeGreaterThan(0);
+    expect(exitProblems(down, { chapter4_wagon_found: true })).toEqual([]);
+    expect(exitProblems(down, { chapter4_yugami_defeated: true })).toEqual([]);
   });
 });
