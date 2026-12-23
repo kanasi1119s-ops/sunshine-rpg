@@ -326,7 +326,14 @@ function renderBattleBody(
   const outcomeText =
     uiState.outcome === "won" ? "勝利した！" : uiState.outcome === "lost" ? "全滅してしまった…" : "逃げ出した";
   ctx.fillText(outcomeText, 8, boxY + 6);
+  if (uiState.outcome === "lost") {
+    // 詰まらないように、次にできることを伝える（ボスは、町の装備を持っている想定の強さ）。
+    ctx.fillText(DEFEAT_HINT, 8, boxY + 6 + LINE_HEIGHT);
+  }
 }
+
+/** 全滅したときのヒント。 */
+export const DEFEAT_HINT = "町の武具屋で装備をそろえるか、レベルを上げよう。";
 
 /** 背景が明るい所でも読めるよう、暗い影をつけて文字を描く。 */
 function shadowText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {

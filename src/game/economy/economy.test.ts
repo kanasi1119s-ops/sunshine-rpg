@@ -6,6 +6,8 @@ import { closeShopMenu, moveShopCursor, openShopMenu } from "./shop-menu";
 import { createInitialEquipment } from "../battle/sample-battle";
 import { computeEquipmentBonus, createEquipmentSlots } from "../items/equipment";
 import { enemyStatsForLevel } from "../encounter/encounter";
+import { expRequiredForLevel } from "../growth/exp-curve";
+import { SIDE_STORIES } from "../world/side-stories";
 import type { BattleState } from "../battle/types";
 
 describe("灯貨", () => {
@@ -72,6 +74,25 @@ describe("お店", () => {
       expect(fights, `段${i + 1}の武器に${fights.toFixed(1)}戦`).toBeGreaterThanOrEqual(1);
       expect(fights, `段${i + 1}の武器に${fights.toFixed(1)}戦`).toBeLessThanOrEqual(40);
     });
+  });
+});
+
+describe("ボスに挑むまでに、装備がそろうお金が手に入る（roadmap 7-7）", () => {
+  // 第N章のボスは、N段目の装備を持っている想定（`boss-balance.test.ts`）。想定レベルは Lv5 から章ごとに+2。
+  const setPrice = (tier: number) =>
+    ["weapon", "armor", "charm"].reduce((sum, kind) => sum + SHOP_ITEMS_BY_ID[`${kind}-${tier}`].price, 0);
+  // 経験値はすべて戦闘で得るので、想定レベルまでに得る灯貨は、累計経験値の約6割。
+  const fightGold = (tier: number) => goldForEnemy(expRequiredForLevel(3 + tier * 2));
+
+  it("第1〜8章: 戦闘の灯貨だけで、N段目の3点がそろう", () => {
+    for (let tier = 1; tier <= 8; tier++) {
+      expect(fightGold(tier), `段${tier}`).toBeGreaterThanOrEqual(setPrice(tier));
+    }
+  });
+
+  it("終章: 9段目の3点は、戦闘の灯貨＋サブストーリーの灯貨でそろう", () => {
+    const sideGold = SIDE_STORIES.reduce((sum, story) => sum + (story.gold ?? 0), 0);
+    expect(fightGold(9) + sideGold).toBeGreaterThanOrEqual(setPrice(9));
   });
 });
 

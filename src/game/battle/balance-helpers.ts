@@ -5,20 +5,35 @@ import { CHAPTER0_ITEM, CHAPTER0_SKILL, CHAPTER0_STARTING_ITEM_COUNT, createChap
 import { COMPANIONS, createCompanionCombatant } from "./companions";
 import { createInitialHeroStats, SAMPLE_GROWTH, SAMPLE_WEAPON } from "./sample-battle";
 import { statsAtLevel } from "../growth/level-up";
+import { SHOP_ITEMS_BY_ID } from "../economy/shop";
 
 /**
  * バランス調整の自動シミュレーション用の共通部品（QA roles.md 3-6）。
- * 「その章に着く頃の想定レベル」のパーティ（ユーリ＋加入済みの仲間、剣装備、レベル相応の能力値）が、
+ * 「その章に着く頃の想定レベル」のパーティ（ユーリ＋加入済みの仲間、レベル相応の能力値。装備は引数で指定）が、
  * 手堅い戦い方（HPが4割を切ったら灯り草、MPがあればとくぎ、それ以外はたたかう）で戦った結果を数える。
  */
 
 /** 仲間の加入順（本編の順）。 */
 export const JOIN_ORDER = ["reto", "mina", "guide", "orca", "ayame"] as const;
 
-/** 想定レベルのユーリ（剣の+4込み）と、加入済みの仲間 `companionCount` 人のパーティ。 */
-export function partyAtLevel(level: number, companionCount: number): Combatant[] {
+/**
+ * 想定レベルのユーリと、加入済みの仲間 `companionCount` 人のパーティ。
+ * `gearTier` が0なら最初の剣（+4）だけ。1〜9なら、お店のその段の武器・防具・飾りをユーリが持つ
+ * （仲間は装備できない）。
+ */
+export function partyAtLevel(level: number, companionCount: number, gearTier = 0): Combatant[] {
   const heroStats = statsAtLevel(createInitialHeroStats(), SAMPLE_GROWTH, level);
-  const party = createChapter0Party(level, { ...heroStats, attack: heroStats.attack + (SAMPLE_WEAPON.statBonus.attack ?? 0) });
+  const bonus = (kind: "weapon" | "armor" | "charm", key: "attack" | "defense" | "maxHp") =>
+    gearTier > 0 ? (SHOP_ITEMS_BY_ID[`${kind}-${gearTier}`].statBonus[key] ?? 0) : 0;
+  const attack = gearTier > 0 ? bonus("weapon", "attack") : (SAMPLE_WEAPON.statBonus.attack ?? 0);
+  const maxHp = heroStats.maxHp + bonus("charm", "maxHp");
+  const party = createChapter0Party(level, {
+    ...heroStats,
+    attack: heroStats.attack + attack,
+    defense: heroStats.defense + bonus("armor", "defense"),
+    maxHp,
+    hp: maxHp,
+  });
   for (const id of JOIN_ORDER.slice(0, companionCount)) {
     const def = COMPANIONS[id];
     party.push(createCompanionCombatant(def, statsAtLevel(def.createInitialStats(), def.growth, level)));
