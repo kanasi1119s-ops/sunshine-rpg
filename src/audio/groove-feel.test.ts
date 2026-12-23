@@ -11,8 +11,9 @@ const bar16 = (inst: "kick" | "snare" | "hihat" | "bass", pitch: string, vol = 0
 describe("既存の出力は変わらない（提案1〜10は省略時に今までどおり）", () => {
   it("見本曲3つ×版2つ×human 2通りの MIDI・再生用の時刻・長さが、実装前のハッシュと一致", () => {
     // jazz・waltz は dynamics: "natural" なしの曲。自動伴奏のドラムの強さ（MIDI の数字 70〜112）が MIDI 127 に張りついていたのを velocityScale で直したので、ハッシュを更新した（rock は natural なので不変）
-    // 2026-12-23: MIDI のハッシュ（1つめ）を全部更新した。自動のエコーが、のばしている音（1.75拍より長い音）を止めていたのを直したため（midi-export.ts の holdEchoOffs）。
+    // 2026-12-23: MIDI のハッシュ（1つめ）を全部更新した。自動のエコーを止める合図が、弾いた音のほうを止めていたのを直したため（midi-export.ts の settleEchoOffs）。
     //   直す前の MIDI とくらべて、ちがいは「エコーを止める合図」が、のばしている音の終わりへ動いただけ（rock 5個・jazz 8個・waltz 10個）で、ほかは同じことを確かめた。
+    //   （この3曲には、短い音のずれが無い。短い音のずれも同じ日に直したが、ハッシュは変わらなかった）
     //   再生用の時刻のハッシュ（2つめ）と長さ（3つめ）は、実装前のまま。曲に echoCut: true を書くと、直す前の MIDI にもどる。
     const want: Record<string, string> = {
       "rock|modern|undefined": "da99acf6|e236bc4d|16", "rock|modern|0.8": "dc619c48|e236bc4d|16", "rock|real|undefined": "13a3abef|e236bc4d|16", "rock|real|0.8": "7599c10|e236bc4d|16",

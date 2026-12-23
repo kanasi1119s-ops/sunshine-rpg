@@ -97,28 +97,36 @@ interface Ev {
   /** 同じ時刻の順序（ノートオフ→その他→ノートオン）。 */
   order: number;
   bytes: number[];
-  /** 自動のエコーを止める合図（ノートオフ）。のばしている元の音を止めてしまうものは、あとで、その音の終わりまで待たせる（holdEchoOffs）。 */
-  echoOff?: boolean;
-  /** のばしている元の音（1.75拍より長い音。エコーではない音）を鳴らす合図に付ける、その音の終わりの時刻。 */
-  longEnd?: number;
+  /** 自動のエコーの音の合図（鳴らす合図にも、止める合図にも付ける）。 */
+  echo?: boolean;
+  /** エコーを鳴らす合図に付ける、そのエコーを止める合図（settleEchoOffs が、鳴らした順に組にして読む）。 */
+  echoOff?: Ev;
 }
 
 /**
- * エコーが、のばしている音を止めないようにする（2026-12-23。人間に確かめてから直した）。待たせた合図の数を返す。
+ * エコーの音が、弾いた音（元の音）のじゃまをしないようにする（2026-12-23。人間に確かめてから直した）。
+ * 動かした「エコーを止める合図」の数を返す（later: あとへ待たせた数・earlier: 手前へ寄せた数）。
  *
  * エコーは、元の音と同じチャンネル・同じ高さで鳴らす。シンセ（SpessaSynth）は、同じ高さの音がいくつも鳴っているとき、
- * 止める合図（ノートオフ）が来るたびに、「先に鳴らした音」から順に1つずつ止める。
- * だから、エコーを止める合図が来ると、先に鳴っている元の音のほうが止まり、小さいエコーの音だけが残っていた。
- * 1つめのエコーを止める合図は 1.75拍に来るので、1.75拍より長い音は、必ず 1.75拍で止まっていた（4拍のリードが、途中から 11〜20dB 小さい）。
+ * 止める合図（ノートオフ）が来るたびに、「先に鳴らした音」から順に1つずつ止める。合図に「どの音を止めるか」の名前は付いていない。
+ * だから、エコーを止める合図が来ると、先に鳴っている元の音のほうが止まり、小さいエコーの音だけが残っていた
+ * （1つめのエコーを止める合図は 1.75拍に来るので、1.75拍より長い音は、必ずそこで止まっていた。4拍のリードが、途中から 11〜20dB 小さい）。
+ * 短い音でも、同じ高さを、前の音のエコーが鳴っているうちにもう一度弾くと、止める合図の相手が1つずつずれて、
+ * 弾いた音が書いた長さより長く鳴ったり（前の音のエコーが先に止まる）、早く切れたり（エコーを止める合図に止められる）していた。
  *
- * 直し方: シンセと同じ順番（先に鳴らした音から止める）で合図を読み、エコーを止める合図が「のばしている元の音」を止めてしまうときは、
- * その合図を、元の音の終わりまで待たせる。元の音の終わりで、元の音とエコーの音が一緒に止まる。
+ * 直し方: シンセと同じ順番（先に鳴らした音から止める）で合図を読んで、エコーを止める合図の時刻だけを動かす。
+ *   1. エコーを止める合図は、元の音を止めない。いちばん古い音が元の音のときは、その元の音が止まるまで待たせる
+ *      （のばしている元の音は、書いた長さまで鳴る。エコーの音は、元の音と一緒に止まる）。
+ *   2. 元の音を止める合図が来たとき、その元の音より先に鳴っているエコーの音が残っていたら、そのエコーを止める合図を、同じ時刻へ寄せる
+ *      （元の音は、書いた時刻に止まる。前の音のエコーは、そこで止まる）。
+ * こうすると、元の音は、エコーなし（noRestrike）で書いたときと、まったく同じ時刻に止まる。
  *
- * 変えないこと: エコーを鳴らす合図・強さ・時刻。元の音を止める合図。1.75拍以下の音だけの所（待たせる合図が1つもない曲は、1バイトも変わらない）。
- * 短い音が、前の音のエコーのせいで少し長く鳴ったり早く切れたりする所も、変えていない（docs/sound/composer-knobs.md の 7-4）。
+ * 変えないこと: 鳴らす合図（元の音もエコーも。時刻・強さ）。元の音を止める合図。エコーを止める合図の数。
+ * エコーどうしのずれ（古いエコーが、新しいエコーの合図で止まる）は、元の音に関わらないので、そのまま。
+ * 動かす合図が1つもない曲は、1バイトも変わらない。曲に echoCut: true を書くと、ここを通らない（2026-12-23 より前の鳴り方）。
  * list は、1つのチャンネルのイベントの置き場。時刻を書きかえるだけで、並べ替えはしない（あとで、まとめて並べ替える）。
  */
-function holdEchoOffs(list: Ev[]): number {
+function settleEchoOffs(list: Ev[]): { later: number; earlier: number } {
   const byPitch = new Map<number, Ev[]>();
   for (const e of list) {
     const kind = e.bytes[0] & 0xf0;
@@ -127,49 +135,64 @@ function holdEchoOffs(list: Ev[]): number {
     if (evs) evs.push(e);
     else byPitch.set(e.bytes[1], [e]);
   }
-  let held = 0;
-  for (const evs of byPitch.values()) {
-    if (!evs.some((e) => e.echoOff) || !evs.some((e) => e.longEnd !== undefined)) continue;
-    // 時刻の順（同じ時刻は、止める → 鳴らす。あとの並べ替えと同じ決まり。sort は安定なので、同じ時刻・同じ種類は、書いた順のまま）
-    evs.sort((a, b) => a.tick - b.tick || a.order - b.order);
-    /** 鳴っている音（古い順）。のばしている元の音は、終わりの時刻。ほかの音（短い元の音・エコー）は -1。 */
-    const sounding: number[] = [];
-    let oldest = 0;
-    /** 待たせているエコーの止める合図（待たせた先の時刻の順）。 */
-    const waiting: Ev[] = [];
-    const wait = (e: Ev, until: number): void => {
-      if (e.tick === until) return;
-      e.tick = until;
-      let i = waiting.length;
-      while (i > 0 && waiting[i - 1].tick > until) i--;
-      waiting.splice(i, 0, e);
+  let later = 0, earlier = 0;
+  for (const all of byPitch.values()) {
+    if (!all.some((e) => e.echo)) continue;
+    // 時刻の順（同じ時刻は、止める → 鳴らす。あとの並べ替えと同じ決まり。sort は安定なので、同じ時刻・同じ種類は、書いた順のまま）。
+    // エコーを止める合図は、ここでは読まない（鳴らす合図に付いている組の相手を、下の pool に入れて読む）
+    const evs = all.filter((e) => !(e.echo && (e.bytes[0] & 0xf0) === 0x80)).sort((a, b) => a.tick - b.tick || a.order - b.order);
+    /** 鳴らした音（鳴らした順）。true はエコーの音、false は元の音。head より前は、もう止まった音。 */
+    const voices: boolean[] = [];
+    let head = 0;
+    /** まだ使っていない「エコーを止める合図」（もとの時刻の順）。数は、鳴っているエコーの音の数と同じ。 */
+    const pool: Ev[] = [];
+    /** いちばん早い「エコーを止める合図」を、時刻 t に使って、いちばん古い音（エコーの音）を止める。 */
+    const use = (t: number): void => {
+      const e = pool.shift()!;
+      if (e.tick < t) later++;
+      else if (e.tick > t) earlier++;
+      e.tick = t;
+      head++;
     };
-    /** エコーを止める合図を1つ読む。いちばん古い音が、まだ終わりの来ていない「のばしている元の音」なら、その終わりまで待たせる。 */
-    const echoOff = (e: Ev, first: boolean): void => {
-      const end = oldest < sounding.length ? sounding[oldest] : -1;
-      if (end > e.tick) {
-        if (first) held++;
-        wait(e, end);
-      } else if (oldest < sounding.length) oldest++;
-    };
-    // 時刻ごとに読む。同じ時刻の中は、① 元の音を止める合図 → ② エコーを止める合図（待たせていたもの → その時刻のもの） → ③ 鳴らす合図。
-    // 同じ時刻の止める合図は、シンセから見ればどれも同じ（来た数だけ、古い音から止まる）。待たせられるのはエコーの合図だけなので、
-    // 元の音の合図を先に数えて、残った「いちばん古い音」がのばしている元の音なら、エコーの合図を待たせる。
-    // （同じ高さの長い音が2つ重なる所で、先の音の終わりに、あとの音まで止めてしまわないため）
+    const headIsEcho = (): boolean => head < voices.length && voices[head];
     let i = 0;
-    while (i < evs.length || waiting.length > 0) {
-      const t = Math.min(i < evs.length ? evs[i].tick : Infinity, waiting.length > 0 ? waiting[0].tick : Infinity);
+    for (;;) {
+      // 次に読む時刻: 鳴らす合図・元の音を止める合図の時刻か、いちばん古い音がエコーのときは、いちばん早い「エコーを止める合図」の時刻。
+      // いちばん古い音が元の音のあいだは、エコーを止める合図は使えない（元の音を止める合図が来るまで待つ）
+      const t = Math.min(i < evs.length ? evs[i].tick : Infinity, pool.length > 0 && headIsEcho() ? pool[0].tick : Infinity);
+      if (t === Infinity) break;
       let j = i;
       while (j < evs.length && evs[j].tick === t) j++;
-      for (let k = i; k < j; k++) if ((evs[k].bytes[0] & 0xf0) === 0x80 && !evs[k].echoOff && oldest < sounding.length) oldest++;
-      while (waiting.length > 0 && waiting[0].tick === t) echoOff(waiting.shift()!, false);
-      // ここで待たせた合図は、時刻が書きかわる（t より先へ）。j はもう決めてあるので、読む範囲は変わらない
-      for (let k = i; k < j; k++) if (evs[k].echoOff) echoOff(evs[k], true);
-      for (let k = i; k < j; k++) if ((evs[k].bytes[0] & 0xf0) === 0x90) sounding.push(evs[k].longEnd ?? -1);
+      // ① 元の音を止める合図: いちばん古い「元の音」を止める。その前に鳴っているエコーの音は、合図を寄せて、ここで先に止める
+      for (let k = i; k < j; k++) {
+        if ((evs[k].bytes[0] & 0xf0) !== 0x80) continue;
+        let m = head;
+        while (m < voices.length && voices[m]) m++;
+        if (m >= voices.length) {
+          // 鳴っている元の音が無い（ふつうは起きない）。シンセと同じに、いちばん古い音が止まるものとして数える
+          if (head < voices.length) head++;
+          continue;
+        }
+        while (head < m && pool.length > 0) use(t);
+        head++;
+      }
+      // ② 時刻の来た「エコーを止める合図」: いちばん古い音がエコーの音なら、止める。元の音なら、使わずに待つ
+      while (pool.length > 0 && pool[0].tick <= t && headIsEcho()) use(t);
+      // ③ 鳴らす合図
+      for (let k = i; k < j; k++) {
+        const e = evs[k];
+        if ((e.bytes[0] & 0xf0) !== 0x90) continue;
+        voices.push(!!e.echo);
+        if (e.echo && e.echoOff) {
+          let at = pool.length;
+          while (at > 0 && pool[at - 1].tick > e.echoOff.tick) at--;
+          pool.splice(at, 0, e.echoOff);
+        }
+      }
       i = j;
     }
   }
-  return held;
+  return { later, earlier };
 }
 
 function vlq(n: number): number[] {
@@ -226,8 +249,6 @@ function wobbleOk(score: Score, inst: Instrument | undefined): boolean {
   return !(score.guitarWobble === false && inst !== undefined && GUITAR_WOBBLE.has(inst));
 }
 const ECHO_INSTRUMENTS = new Set<Instrument>(["lead", "leadGuitar", "cowbell", "bell", "keys"]);
-/** 1つめのエコー（0.75拍あと・長さは1拍まで）が止まる所（1.75拍）。これより長い音は、自分のエコーを止める合図で、途中で止まっていた（holdEchoOffs）。 */
-const ECHO_CUT_TICKS = Math.round(1.75 * PPQ);
 
 function channelKey(track: Track, program: number): string {
   // 残響・コーラス・明るさ・キックへの凹みが違うパートは、別のチャンネルに分ける
@@ -251,7 +272,7 @@ export function scoreToMidi(score: Score): Uint8Array {
 }
 
 /** MIDIと、チャンネルごとの楽器（GMの番号）。機材（アンプ・ドラムの仕上げ）を選ぶために使う。 */
-export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { midi: Uint8Array; programs: Record<number, number>; amps: Record<number, { amp: AmpSetting; pan: number }>; fx: Record<number, FxSpec[]>; stemChannels: Record<string, number[]>; trackChannels: number[]; channelKeys: string[][]; /** のばしている音の終わりまで待たせた「エコーを止める合図」の数（holdEchoOffs）。 */ echoOffsHeld: number } {
+export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { midi: Uint8Array; programs: Record<number, number>; amps: Record<number, { amp: AmpSetting; pan: number }>; fx: Record<number, FxSpec[]>; stemChannels: Record<string, number[]>; trackChannels: number[]; channelKeys: string[][]; /** 動かした「エコーを止める合図」の数（settleEchoOffs）。echoOffsHeld は、元の音が止まるまで待たせた数。echoOffsPulled は、元の音が止まる時刻へ寄せた数。 */ echoOffsHeld: number; echoOffsPulled: number } {
   /** トラックごとの、チャンネルの見分け（楽器・左右・残響など。同じ見分けのトラックは1つのチャンネルを共有する）。channelGroups が使う */
   const keysOf = new Map<number, string[]>();
   let curTrack = -1;
@@ -312,8 +333,8 @@ export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { 
   };
 
   const events: Ev[][] = [];
-  /** エコーが付く楽器の、のばしている元の音（1.75拍より長い音）があるチャンネルの、イベントの置き場。 */
-  const longNoteLists = new Set<Ev[]>();
+  /** 自動のエコーの音を入れたチャンネルの、イベントの置き場（settleEchoOffs が読む）。 */
+  const echoLists = new Set<Ev[]>();
   const setup = new Map<number, Ev[]>();
   const midiTrackFor = (channel: number): Ev[] => {
     let list = setup.get(channel);
@@ -374,8 +395,6 @@ export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { 
     const inst = track.instrument;
     const drumNote = inst ? GM_DRUM_NOTE[inst] : undefined;
     const isDrum = drumNote !== undefined;
-    /** 自動のエコーが付く楽器（noRestrike で自分のエコーを止めていても、同じチャンネルの別のトラックのエコーが来ることがある）。 */
-    const echoes = inst !== undefined && !isDrum && (ECHO_INSTRUMENTS.has(inst) || inst === "echoGuitar");
     // パート別の human（Track.human／Score.humanRoles。指定が無ければ 1 で、今までと同じ）
     const hm = trackHumanMult(score, track);
     const quant = hm === 0;
@@ -589,13 +608,16 @@ export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { 
       const push = (pitch: number, at: number, vel: number, length: number, target: { channel: number; list: Ev[] } = { channel, list }, echo = false): void => {
         const p = Math.max(0, Math.min(127, pitch));
         const off = Math.min(at + length, endTick);
-        // エコーが付く楽器の、のばしている元の音（1.75拍より長い音）には、終わりの時刻の印を付ける（エコーの止める合図に、途中で止めさせないため）
-        if (echoes && !echo && target.list === list && off - at > ECHO_CUT_TICKS) {
-          target.list.push({ tick: at, order: 2, bytes: [0x90 | target.channel, p, vel], longEnd: off });
-          longNoteLists.add(list);
-        } else target.list.push({ tick: at, order: 2, bytes: [0x90 | target.channel, p, vel] });
-        if (echo) target.list.push({ tick: off, order: 0, bytes: [0x80 | target.channel, p, 0], echoOff: true });
-        else target.list.push({ tick: off, order: 0, bytes: [0x80 | target.channel, p, 0] });
+        if (echo) {
+          // エコーの音には印を付け、鳴らす合図に、止める合図を組にしておく（あとで settleEchoOffs が、止める合図の時刻だけを動かす）
+          const offEv: Ev = { tick: off, order: 0, bytes: [0x80 | target.channel, p, 0], echo: true };
+          target.list.push({ tick: at, order: 2, bytes: [0x90 | target.channel, p, vel], echo: true, echoOff: offEv });
+          target.list.push(offEv);
+          echoLists.add(target.list);
+        } else {
+          target.list.push({ tick: at, order: 2, bytes: [0x90 | target.channel, p, vel] });
+          target.list.push({ tick: off, order: 0, bytes: [0x80 | target.channel, p, 0] });
+        }
       };
       if (drumKey !== undefined) {
         push(drumKey, tick, velocity, len);
@@ -738,10 +760,10 @@ export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { 
     }
   }
 
-  // エコーが、のばしている音を止めない（上の holdEchoOffs）。
-  // 曲に echoCut: true を書くと、直す前の鳴り方（エコーが長い音を止める）にもどる。前に作った曲を、前と同じ音で書き出すため
-  let echoOffsHeld = 0;
-  if (!score.echoCut) for (const list of longNoteLists) echoOffsHeld += holdEchoOffs(list);
+  // エコーの音が、弾いた音（元の音）のじゃまをしないようにする（上の settleEchoOffs）。
+  // 曲に echoCut: true を書くと、2026-12-23 より前の鳴り方（エコーを止める合図を動かさない）にもどる。前に作った曲を、前と同じ音で書き出すため
+  let echoOffsHeld = 0, echoOffsPulled = 0;
+  if (!score.echoCut) for (const list of echoLists) { const moved = settleEchoOffs(list); echoOffsHeld += moved.later; echoOffsPulled += moved.earlier; }
 
   // 曲の頭の一撃: クラッシュとバスドラムを最大の強さで、同時に鳴らす（ループのたびに、聴き手をつかむ）
   if (score.opening) {
@@ -771,7 +793,7 @@ export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { 
     out.push(0x4d, 0x54, 0x72, 0x6b, ...u32(t.length));
     for (let i = 0; i < t.length; i++) out.push(t[i]);
   }
-  return { midi: Uint8Array.from(out), programs, amps, fx, stemChannels, trackChannels: score.tracks.map((t) => trackChannelOf.get(t) ?? -1), channelKeys: score.tracks.map((_, i) => keysOf.get(i) ?? []), echoOffsHeld };
+  return { midi: Uint8Array.from(out), programs, amps, fx, stemChannels, trackChannels: score.tracks.map((t) => trackChannelOf.get(t) ?? -1), channelKeys: score.tracks.map((_, i) => keysOf.get(i) ?? []), echoOffsHeld, echoOffsPulled };
 }
 
 /**

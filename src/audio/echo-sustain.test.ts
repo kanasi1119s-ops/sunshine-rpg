@@ -7,13 +7,16 @@ import type { NoteEvent, Score, Track } from "./score";
 import "./user-songs";
 
 /**
- * 自動のエコー（リード・リードギター・キーボード・ベル・カウベル・エコーギター）が、のばしている音を止めないこと（2026-12-23）。
+ * 自動のエコー（リード・リードギター・キーボード・ベル・カウベル・エコーギター）の音が、弾いた音（元の音）のじゃまをしないこと（2026-12-23）。
  *
  * エコーは、元の音と同じチャンネル・同じ高さで鳴らす。シンセ（SpessaSynth）は、同じ高さの音がいくつも鳴っているとき、止める合図（ノートオフ）が
- * 来るたびに「先に鳴らした音」から順に1つずつ止める。だから、エコーを止める合図が来ると、先に鳴っている元の音のほうが止まっていた。
- * 1つめのエコーは 0.75拍あとに鳴って 1.75拍で止まるので、1.75拍より長い音は、必ず 1.75拍で消えていた。
- * 直し方: エコーを止める合図が「のばしている元の音（1.75拍より長い音）」を止めてしまうときは、その合図を、元の音の終わりまで待たせる。
- * 変えていないこと: エコーを鳴らす合図・強さ・時刻。元の音を止める合図。1.75拍以下の音だけの所。
+ * 来るたびに「先に鳴らした音」から順に1つずつ止める。だから、エコーを止める合図が、先に鳴っている元の音のほうを止めていた
+ * （1.75拍より長い音は、必ず 1.75拍で止まっていた）。短い音も、前の音のエコーが鳴っているうちに同じ高さを弾くと、
+ * 書いた長さより長く鳴ったり、早く切れたりしていた。
+ * 直し方: エコーを止める合図の時刻だけを動かして、元の音が、エコーなしで書いたときと、まったく同じ時刻に止まるようにする。
+ *   ・エコーを止める合図は、元の音を止めない（いちばん古い音が元の音のあいだは、待たせる）。
+ *   ・元の音を止める合図が来たとき、その音より先に鳴っているエコーの音は、合図を寄せて、そこで止める。
+ * 変えていないこと: 鳴らす合図（時刻・強さ）。元の音を止める合図。エコーを止める合図の数。
  *
  * ここでは、シンセと同じ順番（先に鳴らした音から止める）で MIDI を読み、音が1つずつ、いつからいつまで鳴るかを確かめる。
  */
@@ -86,6 +89,53 @@ function keyEvents(score: Score, pitch: number): { spans: [number, number][]; ve
   const voices = voicesOf(info.midi, ch, pitch);
   const offs = midiEvents(info.midi).filter((e) => e.ch === ch && e.d1 === pitch && (e.kind === 0x80 || (e.kind === 0x90 && e.d2 === 0))).map((e) => e.tick);
   return { spans: voices.map((v) => [v.on, v.off]), vels: voices.map((v) => v.vel), offs };
+}
+/** チャンネル・高さごとに、鳴った音（シンセと同じ読み方）。ドラムはのぞく。 */
+function voicesByKey(bytes: Uint8Array): Map<string, Voice[]> {
+  const m = new Map<string, { voices: Voice[]; oldest: number }>();
+  for (const e of midiEvents(bytes)) {
+    if (e.ch === 9 || (e.kind !== 0x90 && e.kind !== 0x80)) continue;
+    const k = `${e.ch}:${e.d1}`;
+    let st = m.get(k);
+    if (!st) m.set(k, (st = { voices: [], oldest: 0 }));
+    if (e.kind === 0x90 && e.d2 > 0) st.voices.push({ on: e.tick, off: -1, vel: e.d2 });
+    else if (st.oldest < st.voices.length) st.voices[st.oldest++].off = e.tick;
+  }
+  return new Map([...m].map(([k, st]) => [k, st.voices]));
+}
+/**
+ * 「元の音は、エコーなしで書いたときと、まったく同じ時刻に止まる」「音が出しっぱなしにならない」を確かめる。ちがう所の説明を返す（無ければ空）。
+ * エコーなしの鳴り方は、全部のパートに noRestrike を書いて作る（リード・リードギター・キーボード・ベル・カウベルのエコーが消える）。
+ * エコーギターは noRestrike でもエコーが鳴るので、エコーギターのチャンネルは、同じもの同士をくらべることになる（別のテストで、時刻を1つずつ確かめる）。
+ */
+function mainNotesDiffer(score: Score, opts?: { only: Set<number> }, count?: { mains: number }): string[] {
+  const bad: string[] = [];
+  const info = scoreToMidiInfo(score, opts);
+  const plain = scoreToMidiInfo({ ...score, tracks: score.tracks.map((t) => ({ ...t, noRestrike: true })) }, opts);
+  const pv = voicesByKey(plain.midi);
+  for (const [k, voices] of voicesByKey(info.midi)) {
+    const plains = pv.get(k) ?? [];
+    let pi = 0;
+    for (const v of voices) {
+      if (v.off < v.on) bad.push(`${k}: ${v.on} に鳴らした音が、止まらない`);
+      const p = plains[pi];
+      // 元の音は、エコーなしの MIDI にある「鳴らす合図」と、時刻・強さが同じもの（前から順に合わせる）。合わない音は、エコーの音
+      if (!p || p.on !== v.on || p.vel !== v.vel) continue;
+      pi++;
+      if (count) count.mains++;
+      if (v.off !== p.off) bad.push(`${k}: ${v.on} に鳴らした元の音が、エコーなしの ${p.off} ではなく ${v.off} で止まる`);
+    }
+    if (pi !== plains.length) bad.push(`${k}: エコーなしの音 ${plains.length} 個のうち、${pi} 個しか見つからない`);
+  }
+  return bad;
+}
+/** 直す前（echoCut: true）の MIDI とくらべて、ちがうのが「止める合図の時刻」だけか。鳴らす合図・ほかの合図は、時刻も中身も同じで、止める合図の数も同じ。 */
+function onlyOffTimesDiffer(score: Score): boolean {
+  const a = midiEvents(scoreToMidi(score)), b = midiEvents(scoreToMidi({ ...score, echoCut: true }));
+  const others = (evs: MidiEv[]): string[] => evs.filter((e) => e.kind !== 0x80).map((e) => `${e.tick}|${e.ch}|${e.kind}|${e.d1}|${e.d2}`);
+  const offs = (evs: MidiEv[]): string[] => evs.filter((e) => e.kind === 0x80).map((e) => `${e.ch}|${e.d1}`).sort();
+  const oa = others(a), ob = others(b), fa = offs(a), fb = offs(b);
+  return oa.length === ob.length && oa.every((v, i) => v === ob[i]) && fa.length === fb.length && fa.every((v, i) => v === fb[i]);
 }
 /** 音が出しっぱなしにならない: どのチャンネル・どの高さも、鳴らした音が全部、あとで止まる。 */
 function noStuckNotes(score: Score): boolean {
@@ -190,11 +240,11 @@ describe("自動のエコーが、のばしている音を止めない", () => {
     expect(old[0]).toEqual([0, beats(1.75)]);
     expect(old[1]).toEqual([beats(0.5), beats(2.25)]);
   });
-  it("同じ時刻に、元の音を止める合図と、エコーを止める合図が重なる: 元の音の合図を先に数えて、のばしている音を止めない", () => {
+  it("同じ高さの元の音どうしが重なる所は、エコーなしで書いたときと同じ（先に鳴らした元の音から止まる）", () => {
     // 3本のリード（同じ通り道）。1本め: はじめに8分音符のド（エコーが付く。2つめのエコーは 1.5拍〜、止める合図は 953）。
     // 2本め: 1.6拍めから、同じドを4拍のばす。3本め: 2つめのエコーが止まるのと同じ時刻（953）に終わる、短いド。
-    // 953 に来る合図は2つ（3本めの音を止める合図・エコーを止める合図）。鳴っている音は、古い順に「2つめのエコー・2本めの長い音・3本めの短い音」。
-    // 元の音の合図を先に数えると、いちばん古い「2つめのエコー」が止まり、エコーの合図は、長い音の終わりまで待つ。長い音は、書いた長さまで鳴る
+    // エコーなしで書くと、3本めの音を止める合図（953）は、先に鳴らした2本めの長い音を止め、3本めの音は、2本めの音を止める合図まで鳴る
+    // （同じチャンネルで同じ高さが重なる所の、もとからの鳴り方）。エコーが付いても、元の音は、これと同じに鳴る
     const a = tr("lead", [n("C5", 0.5), n("R", 7.5)]);
     const b = tr("lead", [n("R", 1.6), n("C5", 4), n("R", 2.4)], { noRestrike: true });
     const c = tr("lead", [n("R", 1.74375), n("C5", 0.25), n("R", 6.00625)], { noRestrike: true });
@@ -205,34 +255,211 @@ describe("自動のエコーが、のばしている音を止めない", () => {
     const short = Math.round(0.5 * PPQ * 0.97), longOn = beats(1.6), longOff = beats(1.6) + END4;
     const cOn = beats(1.74375), cOff = cOn + Math.round(0.25 * PPQ * 0.97);
     expect(cOff).toBe(beats(1.5) + short); // 3本めの音の終わりと、2つめのエコーを止める合図が、同じ時刻
-    const { spans, offs } = keyEvents(s, C5);
-    expect(spans).toEqual([
+    expect(keyEvents(s, C5).spans).toEqual([
       [0, short],                            // 1本めのド
       [beats(0.75), beats(0.75) + short],    // 1つめのエコー
       [beats(1.5), cOff],                    // 2つめのエコー: 自分の長さで止まる
-      [longOn, longOff],                     // 2本めの長い音: 書いた長さまで鳴る
-      [cOn, longOff],                        // 3本めの短い音: 長い音の終わりに止まる（同じ高さが重なる所は、エコーがなくても、先に鳴らした音から止まる）
+      [longOn, cOff],                        // 2本めの長い音: 3本めの音を止める合図で止まる（エコーなしでも同じ）
+      [cOn, longOff],                        // 3本めの短い音: 2本めの音を止める合図まで鳴る（エコーなしでも同じ）
     ]);
-    // 動いたのは、エコーを止める合図1つだけ
-    expect(offs).toEqual([short, beats(0.75) + short, cOff, longOff, longOff]);
-    expect(info.echoOffsHeld).toBe(1);
-    expect(noStuckNotes(s)).toBe(true);
+    // エコーなしで書いたとき（1本めにも noRestrike）の、元の音3つ
+    const plain = keyEvents(song({ ...a, noRestrike: true }, b, c), C5).spans;
+    expect(plain).toEqual([[0, short], [longOn, cOff], [cOn, longOff]]);
+    // 動かす合図は無い（直す前と同じ MIDI）
+    expect([info.echoOffsHeld, info.echoOffsPulled]).toEqual([0, 0]);
+    expect(sha(s)).toBe(sha({ ...s, echoCut: true }));
+    expect(mainNotesDiffer(s)).toEqual([]);
   });
 });
 
-describe("待たせるのは「エコーを止める合図」だけ", () => {
-  it("元の音を止める合図は、動かさない（同じ通り道の別のトラックが、長い音の最中に同じ高さの短い音を弾く曲は、直す前と同じ MIDI）", () => {
-    // 2本のリード（同じチャンネル）。2本めが、ドを4拍のばす。1本めが、その最中（1拍め）に、同じドを8分音符で弾く。
-    // シンセは先に鳴らした音から止めるので、1本めの短い音の終わりで、2本めの長い音が止まる。これはエコーのせいではないので、今までのまま
+describe("短い音も、書いた長さで止まる（エコーなしで書いたときと同じ）", () => {
+  it("前の音のエコーが鳴っているうちに、同じ高さの短い音を弾く: 短い音は、書いた長さで止まる（前は、エコーを止める合図が来るまで鳴りつづけた）", () => {
+    // ド（1拍）→ 半拍休み → ド（16分音符）。16分のドを弾く時刻（1.5拍）に、前のドの2つめのエコーも鳴りはじめる。
+    // 直す前は、16分のドを止める合図が、先に鳴っている「前のドの2つめのエコー」を止めてしまい、16分のドは、そのエコーを止める合図（2.47拍）まで鳴っていた
+    const s = song(tr("lead", [n("C5", 1), n("R", 0.5), n("C5", 0.25), n("R", 6.25)]));
+    const len1 = Math.round(PPQ * 0.97), len16 = Math.round(0.25 * PPQ * 0.97), bOn = beats(1.5);
+    const { spans, offs } = keyEvents(s, C5);
+    expect(spans).toEqual([
+      [0, len1],                           // 前のド
+      [beats(0.75), beats(0.75) + len1],   // 前のドの1つめのエコー: 自分の長さで止まる
+      [beats(1.5), bOn + len16],           // 前のドの2つめのエコー: 16分のドと一緒に止まる（直す前も、ここで止まっていた）
+      [bOn, bOn + len16],                  // 16分のド: 書いた長さで止まる
+    ]);
+    // エコーを止める合図1つ（2.47拍）を、16分のドが止まる時刻へ寄せた
+    expect(offs).toEqual([len1, beats(0.75) + len1, bOn + len16, bOn + len16]);
+    const info = scoreToMidiInfo(s);
+    expect([info.echoOffsHeld, info.echoOffsPulled]).toEqual([0, 1]);
+    expect(mainNotesDiffer(s)).toEqual([]);
+    expect(onlyOffTimesDiffer(s)).toBe(true);
+    // 直す前: 16分のドが、2つめのエコーを止める合図（1.5拍＋1拍ぶんの長さ）まで鳴っていた
+    expect(keyEvents({ ...s, echoCut: true }, C5).spans).toEqual([[0, len1], [beats(0.75), beats(0.75) + len1], [beats(1.5), bOn + len16], [bOn, beats(1.5) + len1]]);
+  });
+  it("先に鳴っているエコーが2つあれば、合図を2つとも寄せる", () => {
+    // ド（1拍）のエコーが2つとも鳴りはじめたあと（1.52拍）に、同じドを32分音符で弾く。直す前は、32分のドが、2つめのエコーを止める合図（2.47拍）まで鳴っていた
+    const s = song(tr("lead", [n("C5", 1), n("R", 250 / 480), n("C5", 0.125), n("R", 6)]));
+    const len1 = Math.round(PPQ * 0.97), bOn = 730, bOff = bOn + Math.round(0.125 * PPQ * 0.97);
+    expect(keyEvents(s, C5).spans).toEqual([[0, len1], [beats(0.75), bOff], [beats(1.5), bOff], [bOn, bOff]]);
+    const info = scoreToMidiInfo(s);
+    expect([info.echoOffsHeld, info.echoOffsPulled]).toEqual([0, 2]);
+    expect(mainNotesDiffer(s)).toEqual([]);
+    expect(keyEvents({ ...s, echoCut: true }, C5).spans).toEqual([[0, len1], [beats(0.75), bOff], [beats(1.5), beats(0.75) + len1], [bOn, beats(1.5) + len1]]);
+  });
+  it("寄せるのは、いちばん早い合図。あとから鳴るエコーは、自分の長さで鳴る", () => {
+    // ド（1拍）の1つめのエコーが鳴っているうち（1.46拍）に、同じドを16分音符で弾く。そのあと（1.5拍）に、2つめのエコーが鳴りはじめる。
+    // 16分のドが止まる時刻（1.7拍）には、1つめのエコー・16分のド・2つめのエコーが鳴っている。寄せる合図は1つ（1つめのエコーぶん）で、
+    // いちばん早い合図（1.72拍）を使う。2つめのエコーは、16分のドよりあとに鳴らした音なので、自分の合図（2.47拍）で止まる
+    const s = song(tr("lead", [n("C5", 1), n("R", 220 / 480), n("C5", 0.25), n("R", 6)]));
+    const len1 = Math.round(PPQ * 0.97), bOn = 700, bOff = bOn + Math.round(0.25 * PPQ * 0.97);
+    const { spans, offs } = keyEvents(s, C5);
+    expect(spans).toEqual([[0, len1], [beats(0.75), bOff], [bOn, bOff], [beats(1.5), beats(1.5) + len1]]);
+    expect(offs).toEqual([len1, bOff, bOff, beats(1.5) + len1]);
+    const info = scoreToMidiInfo(s);
+    expect([info.echoOffsHeld, info.echoOffsPulled]).toEqual([0, 1]);
+    expect(mainNotesDiffer(s)).toEqual([]);
+    // 直す前: 16分のドが、1つめのエコーを止める合図（1.72拍）まで鳴っていた
+    expect(keyEvents({ ...s, echoCut: true }, C5).spans[2]).toEqual([bOn, beats(0.75) + len1]);
+  });
+  it("同じ時刻に「元の音を止める合図」と「新しいエコーを鳴らす合図」が来る: 止める合図を先に読む（新しいエコーの合図を、寄せるのに使わない）", () => {
+    // ド（1拍）→ ド（8分）→ ド（短い音）。短いドが止まる時刻（900）ちょうどに、8分のドの1つめのエコーが鳴りはじめる。
+    // 900 で寄せる合図は、先に鳴っている「1拍のドの2つめのエコー」のぶん（1186 → 900）。
+    // いま鳴りはじめるエコーを止める合図（1133）は、まだ使えない合図なので、そのまま（そのエコーは、自分の長さで鳴る）
+    const s = song(tr("lead", [n("C5", 1), n("R", 60 / 480), n("C5", 0.5), n("R", 20 / 480), n("C5", 0.215), n("R", 6)]));
+    const len1 = Math.round(PPQ * 0.97), short = Math.round(0.5 * PPQ * 0.97);
+    const xOn = 540, xOff = xOn + short, bOn = 800, bOff = bOn + Math.round(0.215 * PPQ * 0.97);
+    expect(bOff).toBe(xOn + beats(0.75)); // 短いドの終わり＝8分のドの1つめのエコーの鳴りはじめ（900）
+    expect(keyEvents(s, C5).spans).toEqual([
+      [0, len1],                                       // 1拍のド
+      [beats(0.75), xOff],                             // その1つめのエコー: 8分のドと一緒に止まる
+      [xOn, xOff],                                     // 8分のド: 書いた長さ
+      [beats(1.5), bOff],                              // 1拍のドの2つめのエコー: 短いドと一緒に止まる
+      [bOn, bOff],                                     // 短いド: 書いた長さ
+      [xOn + beats(0.75), xOn + beats(0.75) + short],  // 8分のドの1つめのエコー: 自分の長さ
+      [xOn + beats(1.5), xOn + beats(1.5) + short],    // 8分のドの2つめのエコー: 自分の長さ
+    ]);
+    const info = scoreToMidiInfo(s);
+    expect([info.echoOffsHeld, info.echoOffsPulled]).toEqual([0, 2]);
+    expect(mainNotesDiffer(s)).toEqual([]);
+  });
+  it("エコーどうしのずれ（古いエコーが、新しいエコーを止める合図で止まる）は、元の音に関わらないので、今までのまま", () => {
+    // ド（1拍）→ ド（8分）。1拍のドの2つめのエコー（1.5拍〜。止める合図は 2.47拍）より、8分のドの1つめのエコー（1.79拍〜）を止める合図（2.28拍）のほうが早い。
+    // シンセは先に鳴らした音から止めるので、2.28拍の合図で、古いほう（1拍のドの2つめのエコー）が止まり、2.47拍の合図で、新しいほうが止まる。直す前と同じ
+    const s = song(tr("lead", [n("C5", 1), n("R", 20 / 480), n("C5", 0.5), n("R", 6)]));
+    const len1 = Math.round(PPQ * 0.97), short = Math.round(0.5 * PPQ * 0.97), xOn = 500, xOff = xOn + short;
+    const { spans } = keyEvents(s, C5);
+    expect(spans).toEqual([
+      [0, len1],                                         // 1拍のド
+      [beats(0.75), xOff],                               // その1つめのエコー: 8分のドと一緒に止まる（合図を寄せる）
+      [xOn, xOff],                                       // 8分のド: 書いた長さ
+      [beats(1.5), xOn + beats(0.75) + short],           // 1拍のドの2つめのエコー: 新しいエコーを止める合図（2.28拍）で止まる
+      [xOn + beats(0.75), beats(1.5) + len1],            // 8分のドの1つめのエコー: 古いエコーを止める合図（2.47拍）で止まる
+      [xOn + beats(1.5), xOn + beats(1.5) + short],      // 8分のドの2つめのエコー: 自分の長さ
+    ]);
+    const info = scoreToMidiInfo(s);
+    expect([info.echoOffsHeld, info.echoOffsPulled]).toEqual([0, 1]);
+    expect(mainNotesDiffer(s)).toEqual([]);
+    // エコーの音2つ（4つめ・5つめ）の止まる時刻は、直す前と同じ
+    const old = keyEvents({ ...s, echoCut: true }, C5).spans;
+    expect([spans[3], spans[4]]).toEqual([old[3], old[4]]);
+  });
+  it("前の音のエコーを止める合図が、あとから弾いた音を止めない（1.5拍の音が、書いた長さまで鳴る）", () => {
+    // ド（8分）→ 0.75拍休み → ド（1.5拍）。前のドの2つめのエコー（1.5拍〜）を止める合図（1.99拍）が、先に鳴っている「あとのド」を止めていた
+    const s = song(tr("lead", [n("C5", 0.5), n("R", 0.75), n("C5", 1.5), n("R", 5.25)]));
+    const short = Math.round(0.5 * PPQ * 0.97), bOn = beats(1.25), bOff = bOn + Math.round(1.5 * PPQ * 0.97);
+    const { spans } = keyEvents(s, C5);
+    expect(spans).toEqual([
+      [0, short],                                  // 前のド
+      [beats(0.75), beats(0.75) + short],          // 前のドの1つめのエコー
+      [bOn, bOff],                                 // あとのド: 書いた長さ（1.5拍）まで鳴る
+      [beats(1.5), bOff],                          // 前のドの2つめのエコー: あとのドと一緒に止まる（直す前も、ここで止まっていた）
+      [bOn + beats(0.75), bOn + beats(1.75)],      // あとのドのエコー: 自分の長さ（1拍）で止まる
+      [bOn + beats(1.5), bOn + beats(2.5)],
+    ]);
+    const info = scoreToMidiInfo(s);
+    expect([info.echoOffsHeld, info.echoOffsPulled]).toEqual([1, 0]);
+    expect(mainNotesDiffer(s)).toEqual([]);
+    expect(onlyOffTimesDiffer(s)).toBe(true);
+    // 直す前: あとのドが、前のドの2つめのエコーを止める合図で止まっていた
+    expect(keyEvents({ ...s, echoCut: true }, C5).spans[2]).toEqual([bOn, beats(1.5) + short]);
+  });
+  it("エコーギターの 1.75拍の音も、前の音のエコーを止める合図で止まらない", () => {
+    // エコーギターのド（1.75拍）を2回。1回めのドの2つめのエコー（2拍〜）を止める合図（3拍）が、2回めのド（1.75拍〜）を止めていた
+    const s = song(tr("echoGuitar", [n("C4", 1.75), n("C4", 1.75), n("R", 0.5)]));
+    const len = Math.round(1.75 * PPQ * 0.97), on2 = beats(1.75), end = beats(4);
+    const C4 = 60;
+    expect(keyEvents(s, C4).spans).toEqual([
+      [0, len],                            // 1回めのド
+      [beats(1), beats(2)],                // 1回めのドの、1つめのエコー（1拍〜2拍）
+      [on2, on2 + len],                    // 2回めのド: 書いた長さまで鳴る
+      [beats(2), on2 + len],               // 1回めのドの、2つめのエコー: 2回めのドと一緒に止まる（直す前も、ここで止まっていた）
+      [on2 + beats(1), on2 + beats(2)],    // 2回めのドの、1つめのエコー
+      [beats(3), end],                     // 1回めのドの、3つめのエコー（曲の終わりまで）
+      [on2 + beats(2), end],               // 2回めのドの、2つめのエコー（曲の終わりまで）
+    ]);
+    const info = scoreToMidiInfo(s);
+    expect([info.echoOffsHeld, info.echoOffsPulled]).toEqual([1, 0]);
+    expect(onlyOffTimesDiffer(s)).toBe(true);
+    expect(noStuckNotes(s)).toBe(true);
+    // 直す前: 2回めのドが、3拍で止まっていた
+    expect(keyEvents({ ...s, echoCut: true }, C4).spans[2]).toEqual([on2, beats(3)]);
+  });
+  it("同じ通り道の別のトラックが、長い音の最中に、同じ高さの短い音を弾く: のびている音が、エコーを止める合図で止まらない", () => {
+    // 2本のリード（同じチャンネル）。2本めが、ドを4拍のばす。1本めが、その最中（1拍め）に、同じドを8分音符で弾く（エコーが付く）。
+    // シンセは先に鳴らした音から止めるので、8分のドを止める合図は、2本めの音を止め、8分のドのほうが、2本めの音を止める合図（4拍）まで鳴る
+    // （エコーなしでも同じ。聞こえる音は、ドが4拍まで続く）。直す前は、その「続いている音」を、エコーを止める合図が 2.2拍で止めていた
     const a = tr("lead", [n("R", 1), n("C5", 0.5), n("R", 6.5)]);
     const b = tr("lead", [n("C5", 4), n("R", 4)], { noRestrike: true });
     const s = song(a, b);
-    const { offs } = keyEvents(s, C5);
-    const short = Math.round(0.5 * PPQ * 0.97);
-    expect(offs).toEqual([beats(1) + short, beats(1.75) + short, beats(2.5) + short, Math.round(4 * PPQ * 0.97)]);
-    expect(scoreToMidiInfo(s).echoOffsHeld).toBe(0);
-    expect(sha(s)).toBe(sha({ ...s, echoCut: true }));
+    const short = Math.round(0.5 * PPQ * 0.97), end4 = Math.round(4 * PPQ * 0.97);
+    const { spans, offs } = keyEvents(s, C5);
+    expect(spans).toEqual([
+      [0, beats(1) + short],        // 2本めのド: 8分のドを止める合図で止まる（エコーなしでも同じ）
+      [beats(1), end4],             // 8分のド: 4拍まで鳴る（エコーなしでも同じ）
+      [beats(1.75), end4],          // エコーの音は、それと一緒に止まる
+      [beats(2.5), end4],
+    ]);
+    expect(offs).toEqual([beats(1) + short, end4, end4, end4]);
+    const info = scoreToMidiInfo(s);
+    expect([info.echoOffsHeld, info.echoOffsPulled]).toEqual([2, 0]);
+    expect(mainNotesDiffer(s)).toEqual([]);
     expect(noStuckNotes(s)).toBe(true);
+    // 直す前: 続いている音が、1つめのエコーを止める合図（1.75拍＋8分の長さ）で止まっていた
+    expect(keyEvents({ ...s, echoCut: true }, C5).spans[1]).toEqual([beats(1), beats(1.75) + short]);
+  });
+  it("でたらめに作った曲（同じ高さのくり返し・長さいろいろ・ゆらぎあり・同じ通り道の2本）でも、元の音は、エコーなしと同じ時刻に止まる", () => {
+    // 決まった種から作る、でたらめな数（毎回同じ曲になる）
+    let seed = 20261223;
+    const rnd = (): number => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 0x100000000; };
+    const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(rnd() * arr.length)];
+    let moved = 0, songs = 0;
+    const count = { mains: 0 };
+    for (const inst of ["lead", "leadGuitar", "keys", "bell"] as const) for (let k = 0; k < 10; k++) {
+      const line = (len: number): NoteEvent[] => {
+        const notes: NoteEvent[] = [];
+        let total = 0;
+        while (total < len) {
+          const d = Math.min(len - total, pick([0.25, 0.25, 0.5, 0.5, 0.75, 1, 1, 1.5, 2, 3, 4.5] as const));
+          notes.push(n(rnd() < 0.2 ? "R" : pick(["C5", "C5", "D5", "E5"] as const), d));
+          total += d;
+        }
+        return notes;
+      };
+      // 1本めはエコーあり・ゆらぎあり。2本めは同じ通り道で、エコーあり／なしを混ぜる
+      const a: Track = { waveform: "sawtooth", instrument: inst, volume: 0.15, human: 0.8, notes: line(32) };
+      const b: Track = { waveform: "sawtooth", instrument: inst, volume: 0.15, human: 0.8, notes: line(32), ...(k % 2 ? { noRestrike: true } : {}) };
+      const s: Score = { tempoBpm: pick([96, 120, 174] as const), loop: false, tracks: k % 3 === 0 ? [a] : [a, b] };
+      const info = scoreToMidiInfo(s);
+      if (s.tracks.length === 2) expect(info.trackChannels[0]).toBe(info.trackChannels[1]);
+      expect(mainNotesDiffer(s, undefined, count), `${inst} ${k}`).toEqual([]);
+      expect(onlyOffTimesDiffer(s), `${inst} ${k}`).toBe(true);
+      // 直す前の MIDI と同じなのは、動かした合図が1つも無いときだけ
+      expect(sha(s) === sha({ ...s, echoCut: true }), `${inst} ${k}`).toBe(info.echoOffsHeld + info.echoOffsPulled === 0);
+      if (info.echoOffsHeld + info.echoOffsPulled > 0) moved++;
+      songs++;
+    }
+    // ちゃんと「動かす合図のある曲」で確かめている
+    expect(songs).toBe(40);
+    expect(moved).toBeGreaterThan(30);
+    expect(count.mains).toBeGreaterThan(1500);
   });
 });
 
@@ -246,14 +473,15 @@ describe("変えていない所（直す前の MIDI と、1バイトも変わら
     ["noRestrike のリードの長い音", song(tr("lead", [n("C5", 4), n("E5", 4)], { noRestrike: true })), "6382a4ab3ca83f63"],
     ["エコーのない楽器の長い音（ストリングス・ベース・クリーンギター）", song(tr("strings", [n("C4", 4), n("C4", 4)]), tr("bass", [n("C2", 2), n("C2", 2), n("C2", 4)]), tr("guitar", [n("E3", 3), n("E3", 5)])), "f4d137bb55da0781"],
     ["ゆらぎ（human）ありの、短いリードとドラム", song({ waveform: "sawtooth", instrument: "lead", volume: 0.15, notes: pitches.map((p) => n(p, 0.5)) }, { waveform: "square", instrument: "kick", volume: 0.3, notes: [n("C2", 1), n("C2", 1), n("C2", 1), n("C2", 1)] }), "2feea963ba8e1566"],
-    ["同じ高さの8分音符を続けて弾くリードギター（前の音のエコーに、途中で止められる。今までのまま）", song(tr("leadGuitar", Array.from({ length: 16 }, () => n("E5", 0.5)))), "7cc71b873d9b7f48"],
-    ["同じ高さの4分音符を続けて弾くリード（今までのまま）", song(tr("lead", [n("C5", 1), n("C5", 1), n("C5", 1), n("E5", 1.5), n("E5", 1.5), n("C5", 1.75)])), "e9747a1a97f2e7d9"],
-    ["1.75拍ちょうどの音と、エコーギターの1.75拍の音（今までのまま）", song(tr("lead", [n("C5", 1.75), n("C5", 1.75), n("D5", 0.5)]), tr("echoGuitar", [n("C4", 1.75), n("C4", 1.75), n("R", 0.5)], { pan: -0.3 })), "95e3c471a5ba5bb2"],
+    ["同じ高さの8分音符を続けて弾くリードギター（止める合図が、鳴らした順に来るので、動かす合図が無い）", song(tr("leadGuitar", Array.from({ length: 16 }, () => n("E5", 0.5)))), "7cc71b873d9b7f48"],
+    ["同じ高さの4分音符・1.5拍・1.75拍を続けて弾くリード（同じく、動かす合図が無い）", song(tr("lead", [n("C5", 1), n("C5", 1), n("C5", 1), n("E5", 1.5), n("E5", 1.5), n("C5", 1.75)])), "e9747a1a97f2e7d9"],
   ];
   for (const [name, score, hash] of cases) {
     it(name, () => {
       expect(sha(score)).toBe(hash);
-      expect(scoreToMidiInfo(score).echoOffsHeld).toBe(0);
+      const info = scoreToMidiInfo(score);
+      expect([info.echoOffsHeld, info.echoOffsPulled]).toEqual([0, 0]);
+      expect(mainNotesDiffer(score)).toEqual([]);
     });
   }
   it("同じ高さの4分音符を続けて弾く: どの音も、書いた長さで鳴る（止める合図が、鳴らした順に来るので、もともと止められていない）", () => {
@@ -299,61 +527,28 @@ describe("echoCut: true（前の鳴り方にもどす）", () => {
 });
 
 describe("ゲームの曲の一覧の、全部の曲で", () => {
-  /** チャンネル・高さごとに、鳴った音（シンセと同じ読み方）。ドラムはのぞく。 */
-  function voicesByKey(bytes: Uint8Array): Map<string, Voice[]> {
-    const m = new Map<string, { voices: Voice[]; oldest: number }>();
-    for (const e of midiEvents(bytes)) {
-      if (e.ch === 9 || (e.kind !== 0x90 && e.kind !== 0x80)) continue;
-      const k = `${e.ch}:${e.d1}`;
-      let st = m.get(k);
-      if (!st) m.set(k, (st = { voices: [], oldest: 0 }));
-      if (e.kind === 0x90 && e.d2 > 0) st.voices.push({ on: e.tick, off: -1, vel: e.d2 });
-      else if (st.oldest < st.voices.length) st.voices[st.oldest++].off = e.tick;
-    }
-    return new Map([...m].map(([k, st]) => [k, st.voices]));
-  }
-  it("エコーが付く楽器の長い音（1.75拍より長い音）は、エコーなしで書いたときより早く止まらない。音が出しっぱなしにならない", () => {
-    const ECHO = new Set(["lead", "leadGuitar", "keys", "bell", "cowbell"]);
-    const LONG = Math.round(1.75 * PPQ);
-    let songs = 0, changed = 0, longNotes = 0;
+  it("元の音は、どれも、エコーなしで書いたときと同じ時刻に止まる。音が出しっぱなしにならない", () => {
+    let songs = 0, changed = 0;
+    const count = { mains: 0 };
     const bad: string[] = [];
     for (const e of allEntries()) {
       let sc: Score;
       try { sc = getTrackEdition(e.id, "real"); } catch { continue; }
       songs++;
-      let held = 0;
+      let moved = 0;
       // チャンネルが 15 をこえる曲は、書き出すときと同じように、組ごとの MIDI で見る
       for (const g of channelGroups(sc) ?? [null]) {
         const opts = g ? { only: new Set(g) } : undefined;
         const info = scoreToMidiInfo(sc, opts);
-        held += info.echoOffsHeld;
-        // エコーなしで書いたときの鳴り方（全部のパートに noRestrike）。エコーギターは noRestrike でもエコーが鳴るので、ここでは見ない
-        const plain = scoreToMidiInfo({ ...sc, tracks: sc.tracks.map((t) => ({ ...t, noRestrike: true })) }, opts);
-        const instOf = new Map<number, string>();
-        sc.tracks.forEach((t, i) => { if (plain.trackChannels[i] >= 0 && t.instrument) instOf.set(plain.trackChannels[i], t.instrument); });
-        const pv = voicesByKey(plain.midi);
-        for (const [k, voices] of voicesByKey(info.midi)) {
-          if (voices.some((v) => v.off < v.on)) bad.push(`${e.id} ${k}: 出しっぱなし`);
-          if (!ECHO.has(instOf.get(Number(k.split(":")[0])) ?? "")) continue;
-          const plains = pv.get(k) ?? [];
-          let pi = 0;
-          for (const v of voices) {
-            const p = plains[pi];
-            // 元の音は、エコーなしの MIDI にある「鳴らす合図」と、時刻・強さが同じもの（前から順に合わせる）
-            if (!p || p.on !== v.on || p.vel !== v.vel) continue;
-            pi++;
-            if (p.off - p.on <= LONG) continue;
-            longNotes++;
-            if (v.off < p.off) bad.push(`${e.id} ${k}: ${v.on} に鳴らした長い音が、${p.off} ではなく ${v.off} で止まる`);
-          }
-        }
+        moved += info.echoOffsHeld + info.echoOffsPulled;
+        for (const msg of mainNotesDiffer(sc, opts, count)) if (bad.length < 10) bad.push(`${e.id} ${msg}`);
       }
-      if (held > 0) changed++;
+      if (moved > 0) changed++;
     }
-    expect(bad.slice(0, 10)).toEqual([]);
-    // 曲の一覧が読めていること（2026-12-23 は、120曲のうち 106曲に、待たせる合図があった。長い音は 5,114個）
+    expect(bad).toEqual([]);
+    // 曲の一覧が読めていること（2026-12-23 は、120曲のうち 107曲に、動かす合図があった。元の音は 33万個）
     expect(songs).toBeGreaterThan(100);
     expect(changed).toBeGreaterThan(50);
-    expect(longNotes).toBeGreaterThan(3000);
+    expect(count.mains).toBeGreaterThan(200000);
   }, 120000);
 });
