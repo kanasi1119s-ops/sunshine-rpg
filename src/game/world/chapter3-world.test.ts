@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHAPTER3_MAPS, CHAPTER3_NPCS, CHAPTER3_OPENING_COMMANDS } from "./chapter3-world";
 import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpTargets } from "../event/inspect";
-import { createTileMap, isWalkable } from "../map/tile-map";
+import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
 
@@ -14,7 +14,7 @@ function orcaNpc() {
 }
 
 function dorunNpc() {
-  const dorun = CHAPTER3_NPCS["tetsukusari-mine"]?.find((npc) => npc.id === "tetsukusari-dorun");
+  const dorun = CHAPTER3_NPCS["tetsukusari-deep"]?.find((npc) => npc.id === "tetsukusari-dorun");
   if (!dorun) {
     throw new Error("tetsukusari-dorun が見つからない");
   }
@@ -128,7 +128,7 @@ describe("第3章・オルカとのやり取り", () => {
 describe("第3章・鉱山の調査と伏線", () => {
   it("装置を調べるとC-006（人為的な実験の確定）が立つ", () => {
     const flags: Flags = {};
-    runScripted(npcById("tetsukusari-mine", "tetsukusari-machine").commands, flags);
+    runScripted(npcById("tetsukusari-deep", "tetsukusari-machine").commands, flags);
     expect(flags.chapter3_machine_found).toBe(true);
   });
 
@@ -138,7 +138,7 @@ describe("第3章・鉱山の調査と伏線", () => {
   });
 
   it("討伐前は指示書（C-007）が見つからず、討伐後に「静まりの年」が見つかる", () => {
-    const machine = npcById("tetsukusari-mine", "tetsukusari-machine");
+    const machine = npcById("tetsukusari-deep", "tetsukusari-machine");
     const before: Flags = {};
     runScripted(machine.commands, before);
     expect(before.chapter3_clue_c007_found).toBeUndefined();
@@ -147,5 +147,42 @@ describe("第3章・鉱山の調査と伏線", () => {
     const texts = runScripted(machine.commands, after);
     expect(after.chapter3_clue_c007_found).toBe(true);
     expect(texts.join("")).toContain("静まりの年");
+  });
+});
+
+describe("第3章・出かける前の聞き込みと、奥の階層", () => {
+  const npc = (id: string) => CHAPTER3_NPCS["tetsukusari-town"].find((n) => n.id === id)!;
+  const exit = (from: string, to: string) => CHAPTER3_MAPS[from].exits!.find((e) => e.targetMapId === to)!;
+  const ids = ['tetsukusari-clerk', 'tetsukusari-miner', 'tetsukusari-carter'];
+
+  it("1か所でも聞きもらすと、先へ進めない", () => {
+    const flags: Flags = { chapter3_quest_accepted: true };
+    ids.slice(0, 2).forEach((id) => runScripted(npc(id).commands, flags));
+    runScripted(orcaNpc().commands, flags);
+    expect(flags.chapter3_shaft_narrowed).toBeUndefined();
+    expect(exitProblems(exit("tetsukusari-town", "tetsukusari-mine"), flags).length).toBeGreaterThan(0);
+  });
+
+  it("3か所で聞いて考えれば、どの答えでも先へ進める", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = { chapter3_quest_accepted: true };
+      ids.forEach((id) => runScripted(npc(id).commands, flags));
+      runScripted(orcaNpc().commands, flags, [answer]);
+      expect(flags.chapter3_shaft_narrowed).toBe(true);
+      expect(exitProblems(exit("tetsukusari-town", "tetsukusari-mine"), flags)).toEqual([]);
+    }
+  });
+
+  it("依頼の前に話しても、聞いたことにならない", () => {
+    const flags: Flags = {};
+    ids.forEach((id) => runScripted(npc(id).commands, flags));
+    expect(Object.keys(flags)).toEqual([]);
+  });
+
+  it("奥の階層へは、条件がそろうまで下りられない。倒したあとの古いセーブは通れる", () => {
+    const down = exit("tetsukusari-mine", "tetsukusari-deep");
+    expect(exitProblems(down, {}).length).toBeGreaterThan(0);
+    expect(exitProblems(down, { chapter3_miners_found: true })).toEqual([]);
+    expect(exitProblems(down, { chapter3_yugami_defeated: true })).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHAPTER2_MAPS, CHAPTER2_NPCS, CHAPTER2_OPENING_COMMANDS } from "./chapter2-world";
 import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpTargets } from "../event/inspect";
-import { createTileMap, isWalkable } from "../map/tile-map";
+import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
 
@@ -14,7 +14,7 @@ function guideNpc() {
 }
 
 function dorunNpc() {
-  const dorun = CHAPTER2_NPCS["garasuko-warehouse"]?.find((npc) => npc.id === "garasuko-dorun");
+  const dorun = CHAPTER2_NPCS["garasuko-cellar"]?.find((npc) => npc.id === "garasuko-dorun");
   if (!dorun) {
     throw new Error("garasuko-dorun が見つからない");
   }
@@ -149,5 +149,42 @@ describe("第2章・ドルンとの遭遇", () => {
     const texts = runScripted(dorunNpc().commands, flags);
     expect(texts.join("")).toContain("静かになった");
     expect(texts.join("")).not.toContain("灯芯都からの依頼でね");
+  });
+});
+
+describe("第2章・出かける前の聞き込みと、奥の階層", () => {
+  const npc = (id: string) => CHAPTER2_NPCS["garasuko-town"].find((n) => n.id === id)!;
+  const exit = (from: string, to: string) => CHAPTER2_MAPS[from].exits!.find((e) => e.targetMapId === to)!;
+  const ids = ['garasuko-merchant', 'garasuko-ferryman', 'garasuko-fisher'];
+
+  it("1か所でも聞きもらすと、先へ進めない", () => {
+    const flags: Flags = { chapter2_quest_accepted: true };
+    ids.slice(0, 2).forEach((id) => runScripted(npc(id).commands, flags));
+    runScripted(guideNpc().commands, flags);
+    expect(flags.chapter2_route_narrowed).toBeUndefined();
+    expect(exitProblems(exit("garasuko-town", "garasuko-warehouse"), flags).length).toBeGreaterThan(0);
+  });
+
+  it("3か所で聞いて考えれば、どの答えでも先へ進める", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = { chapter2_quest_accepted: true };
+      ids.forEach((id) => runScripted(npc(id).commands, flags));
+      runScripted(guideNpc().commands, flags, [answer]);
+      expect(flags.chapter2_route_narrowed).toBe(true);
+      expect(exitProblems(exit("garasuko-town", "garasuko-warehouse"), flags)).toEqual([]);
+    }
+  });
+
+  it("依頼の前に話しても、聞いたことにならない", () => {
+    const flags: Flags = {};
+    ids.forEach((id) => runScripted(npc(id).commands, flags));
+    expect(Object.keys(flags)).toEqual([]);
+  });
+
+  it("奥の階層へは、条件がそろうまで下りられない。倒したあとの古いセーブは通れる", () => {
+    const down = exit("garasuko-warehouse", "garasuko-cellar");
+    expect(exitProblems(down, {}).length).toBeGreaterThan(0);
+    expect(exitProblems(down, { chapter2_crates_found: true })).toEqual([]);
+    expect(exitProblems(down, { chapter2_yugami_defeated: true })).toEqual([]);
   });
 });

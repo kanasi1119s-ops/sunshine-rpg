@@ -44,7 +44,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "garasuko-town", giver: "ガイド", place: "密輸倉庫", next: "東の街道の先の、鉄鏈鉱山の町",
+    mapId: "garasuko-town", giver: "ガイド", place: "密輸倉庫（その前に、町の番頭・船頭・漁師から聞きこみ）", next: "東の街道の先の、鉄鏈鉱山の町",
     accepted: "chapter2_quest_accepted", defeated: "chapter2_yugami_defeated", reported: "chapter2_reported_to_guide",
     guide: { name: "湖の水先案内人", tileX: 13, tileY: 5 },
     locals: [
@@ -53,7 +53,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "tetsukusari-town", giver: "組合代表のオルカ", place: "北の坑道", next: "東の街道の先の、砂音の町",
+    mapId: "tetsukusari-town", giver: "組合代表のオルカ", place: "北の坑道（その前に、町の事務員・坑夫・荷車引きから聞きこみ）", next: "東の街道の先の、砂音の町",
     accepted: "chapter3_quest_accepted", defeated: "chapter3_yugami_defeated", reported: "chapter3_reported_to_orca",
     guide: { name: "坑道の案内人", tileX: 4, tileY: 12 },
     locals: [

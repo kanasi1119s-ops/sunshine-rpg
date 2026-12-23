@@ -116,6 +116,10 @@ export function createGarasukoTownData(): TileMapData {
         targetMapId: "garasuko-warehouse",
         targetTileX: 5,
         targetTileY: 11,
+        requires: {
+          anyFlag: ["chapter2_route_narrowed", "chapter2_yugami_defeated"],
+          messages: ["桟橋の先へ行く前に、町で話を聞いて、ガイドと荷の通り道を考えよう。"],
+        },
       },
     ],
   };
@@ -134,5 +138,6 @@ export const GARASUKO_TOWN_WAREHOUSE_RETURN = { tileX: SOUTH_GATE.x, tileY: SOUT
 export const GARASUKO_TOWN_LANDMARKS = {
   merchant: { tileX: STALL_A_ORIGIN.x + 1, tileY: STALL_A_ORIGIN.y + 2 },
   guide: { tileX: STALL_B_ORIGIN.x + 1, tileY: STALL_B_ORIGIN.y + 2 },
-  ferryman: { tileX: DOCK_X, tileY: LAKE_Y - 1 },
+  ferryman: { tileX: DOCK_X - 1, tileY: LAKE_Y - 1 },
+  fisher: { tileX: 8, tileY: LAKE_Y - 1 },
 };

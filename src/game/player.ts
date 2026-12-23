@@ -26,6 +26,12 @@ const DIRECTION_VECTOR: Record<Direction, { dx: number; dy: number }> = {
 
 const SPEED_PX_PER_SEC = 64;
 
+/** 通れない出入り口に踏みこんだとき、来た向きの逆へ1マス戻す。 */
+export function pushBack(state: PlayerState, tileSize: number): PlayerState {
+  const { dx, dy } = DIRECTION_VECTOR[state.direction];
+  return { ...state, x: state.x - dx * tileSize, y: state.y - dy * tileSize, moving: false };
+}
+
 /** プレイヤーの足元4隅すべてが通れるタイルなら移動を許可する。 */
 function canMoveTo(map: TileMap, nextX: number, nextY: number, width: number, height: number): boolean {
   const tileWidth = map.data.tileWidth;

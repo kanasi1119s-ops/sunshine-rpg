@@ -5,7 +5,8 @@ const WALL = 2;
 const ORE = 3;
 const RAIL = 4;
 const DOOR = 5;
-const MACHINE = 6;
+/** 実験区画へ下りる穴。 */
+const HOLE = 7;
 
 const TILE_COLORS: Record<number, string> = {
   [FLOOR]: "#5b544a",
@@ -13,21 +14,21 @@ const TILE_COLORS: Record<number, string> = {
   [ORE]: "#6fa8c8",
   [RAIL]: "#7a6a52",
   [DOOR]: "#b79a68",
-  [MACHINE]: "#5a4a70",
+  [HOLE]: "#141210",
 };
 
-const NON_WALKABLE = new Set([WALL, ORE, MACHINE]);
+const NON_WALKABLE = new Set([WALL, ORE]);
 
 const WIDTH = 18;
 const HEIGHT = 16;
 
 const SOUTH_GATE = { x: 8, y: HEIGHT - 1 };
-/** 奥の実験装置（3x2、「歪みを人為的に作る実験」の証拠）。 */
-const MACHINE_ORIGIN = { x: 7, y: 2 };
+/** 一番奥の、実験区画へ続く穴。 */
+const HOLE_POS = { x: 8, y: 2 };
 
 /**
  * 第3章の事件現場、鉄鏈鉱山の内部（`docs/story/mystery.md` 第3章参照）。
- * 労働争議の目くらましの奥で、歪みを人為的に作る実験装置が隠されている。
+ * 戻らない組合の者がここにいる。一番奥の穴は、実験区画（`tetsukusari-deep`）へ続く。
  */
 export function createTetsukusariMineData(): TileMapData {
   const ground: number[] = new Array(WIDTH * HEIGHT).fill(FLOOR);
@@ -64,12 +65,8 @@ export function createTetsukusariMineData(): TileMapData {
     set(x, y, ORE);
   }
 
-  // 奥の実験装置（3x2、事件の証拠）。
-  for (let dx = 0; dx < 3; dx++) {
-    for (let dy = 0; dy < 2; dy++) {
-      set(MACHINE_ORIGIN.x + dx, MACHINE_ORIGIN.y + dy, MACHINE);
-    }
-  }
+  set(SOUTH_GATE.x, 3, RAIL);
+  set(HOLE_POS.x, HOLE_POS.y, HOLE);
 
   return {
     width: WIDTH,
@@ -88,6 +85,18 @@ export function createTetsukusariMineData(): TileMapData {
         targetTileX: 11,
         targetTileY: 2,
       },
+      {
+        // 線路の先の穴から、実験区画へ。
+        tileX: HOLE_POS.x,
+        tileY: HOLE_POS.y,
+        targetMapId: "tetsukusari-deep",
+        targetTileX: 9,
+        targetTileY: 16,
+        requires: {
+          anyFlag: ["chapter3_miners_found", "chapter3_yugami_defeated"],
+          messages: ["奥へ下りる穴がある。……その前に、戻らない組合の人を捜そう。"],
+        },
+      },
     ],
   };
 }
@@ -97,6 +106,5 @@ export const TETSUKUSARI_MINE_ENTRY = { tileX: SOUTH_GATE.x, tileY: HEIGHT - 3 }
 
 /** 鉱山内のNPC・仕掛けを置く座標（イベントデータ側で使う）。 */
 export const TETSUKUSARI_MINE_LANDMARKS = {
-  machine: { tileX: MACHINE_ORIGIN.x + 1, tileY: MACHINE_ORIGIN.y + 2 },
-  dorun: { tileX: 8, tileY: 6 },
+  lostMiner: { tileX: 4, tileY: 11 },
 };

@@ -113,6 +113,10 @@ export function createTetsukusariTownData(): TileMapData {
         targetMapId: "tetsukusari-mine",
         targetTileX: 8,
         targetTileY: 13,
+        requires: {
+          anyFlag: ["chapter3_shaft_narrowed", "chapter3_yugami_defeated"],
+          messages: ["坑道は閉ざされている。町で話を聞いて、オルカと中の様子を考えてから入ろう。"],
+        },
       },
     ],
   };
@@ -132,4 +136,5 @@ export const TETSUKUSARI_TOWN_LANDMARKS = {
   orca: { tileX: UNION_HALL_ORIGIN.x + 1, tileY: UNION_HALL_ORIGIN.y + 2 },
   officeClerk: { tileX: OFFICE_ORIGIN.x + 1, tileY: OFFICE_ORIGIN.y + 2 },
   miner: { tileX: 8, tileY: WEST_GATE.y - 1 },
+  carter: { tileX: 14, tileY: WEST_GATE.y + 2 },
 };

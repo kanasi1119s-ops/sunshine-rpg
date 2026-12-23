@@ -36,7 +36,7 @@ import { PORTRAITS } from "./game/portrait/portraits";
 import { propFeetY, renderProps } from "./render/prop-renderer";
 import { renderDialogue } from "./render/dialogue-renderer";
 import { createTileMap, exitProblems, findExitAt } from "./game/map/tile-map";
-import { createPlayer, updatePlayer } from "./game/player";
+import { createPlayer, pushBack, updatePlayer } from "./game/player";
 import { findNpcAt, getFacingTile } from "./game/npc";
 import { DialogueController } from "./game/dialogue/dialogue-controller";
 import type { Flags } from "./game/event/types";
@@ -95,6 +95,8 @@ import { MUGIKANO_WATER_SOURCE_ENTRY } from "./game/map/chapter1/mugikano-water-
 import { MUGIKANO_PIT_ENTRY } from "./game/map/chapter1/mugikano-pit";
 import { GARASUKO_TOWN_ENTRY } from "./game/map/chapter2/garasuko-town";
 import { GARASUKO_WAREHOUSE_ENTRY } from "./game/map/chapter2/garasuko-warehouse";
+import { GARASUKO_CELLAR_ENTRY } from "./game/map/chapter2/garasuko-cellar";
+import { TETSUKUSARI_DEEP_ENTRY } from "./game/map/chapter3/tetsukusari-deep";
 import { TETSUKUSARI_TOWN_ENTRY } from "./game/map/chapter3/tetsukusari-town";
 import { SANONE_TOWN_ENTRY } from "./game/map/chapter4/sanone-town";
 import { SANONE_CAMP_ENTRY } from "./game/map/chapter4/sanone-camp";
@@ -346,8 +348,10 @@ const MAP_BGM_ID: Record<string, string> = {
   "mugikano-pit": "water-source",
   "garasuko-town": "town-garasuko",
   "garasuko-warehouse": "warehouse",
+  "garasuko-cellar": "warehouse",
   "tetsukusari-town": "town-tetsu",
   "tetsukusari-mine": "mine",
+  "tetsukusari-deep": "mine",
   "sanone-town": "town-sanone",
   "sanone-camp": "camp",
   "kiri-town": "town-kiri",
@@ -1051,12 +1055,20 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
     action: () => switchMap("garasuko-warehouse", GARASUKO_WAREHOUSE_ENTRY.tileX, GARASUKO_WAREHOUSE_ENTRY.tileY),
   },
   {
+    label: () => "ワープ: 硝子湖の地下水路",
+    action: () => switchMap("garasuko-cellar", GARASUKO_CELLAR_ENTRY.tileX, GARASUKO_CELLAR_ENTRY.tileY),
+  },
+  {
     label: () => "マップ: 鉄鏈鉱山の町 へワープ",
     action: () => switchMap("tetsukusari-town", TETSUKUSARI_TOWN_ENTRY.tileX, TETSUKUSARI_TOWN_ENTRY.tileY),
   },
   {
     label: () => "マップ: 鉄鏈鉱山・坑内 へワープ",
     action: () => switchMap("tetsukusari-mine", TETSUKUSARI_MINE_ENTRY.tileX, TETSUKUSARI_MINE_ENTRY.tileY),
+  },
+  {
+    label: () => "ワープ: 鉄鏈鉱山の実験区画",
+    action: () => switchMap("tetsukusari-deep", TETSUKUSARI_DEEP_ENTRY.tileX, TETSUKUSARI_DEEP_ENTRY.tileY),
   },
   {
     label: () => "マップ: 砂音の町 へワープ",
@@ -1540,7 +1552,7 @@ const loop = createGameLoop({
       // 世界地図から入る場所と、条件つきの出入り口には、通る条件がある。足りなければ、ヒントを出して押し戻す。
       const problems = currentMapId === "world-map" ? worldEntryProblems(exit.targetMapId, flags) : exitProblems(exit, flags);
       if (problems.length > 0) {
-        player = { ...player, y: player.y + map.data.tileHeight, moving: false };
+        player = pushBack(player, map.data.tileHeight);
         dialogue.start(problems.map((text) => ({ type: "message" as const, text })));
         return;
       }

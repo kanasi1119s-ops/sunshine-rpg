@@ -6,6 +6,8 @@ import {
   createGarasukoWarehouseData,
   GARASUKO_WAREHOUSE_LANDMARKS,
 } from "../map/chapter2/garasuko-warehouse";
+import { createGarasukoCellarData, GARASUKO_CELLAR_LANDMARKS } from "../map/chapter2/garasuko-cellar";
+import { investigateCommands, whenAllFound } from "./investigate";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
@@ -18,6 +20,7 @@ import type { Npc } from "../npc";
 export const CHAPTER2_MAPS: Record<string, TileMapData> = {
   "garasuko-town": createGarasukoTownData(),
   "garasuko-warehouse": createGarasukoWarehouseData(),
+  "garasuko-cellar": createGarasukoCellarData(),
 };
 
 /**
@@ -36,6 +39,9 @@ export const CHAPTER2_OPENING_COMMANDS: EventCommand[] = [
   { type: "setFlag", flag: "chapter2_intro_seen", value: true },
 ];
 
+/** 倉庫へ行く前に、町の3か所で話を聞く（roadmap 7-12c）。 */
+const GATHER = { quest: "chapter2_quest_accepted", defeated: "chapter2_yugami_defeated" };
+
 export const CHAPTER2_NPCS: Record<string, Npc[]> = {
   "garasuko-town": [
     {
@@ -46,6 +52,7 @@ export const CHAPTER2_NPCS: Record<string, Npc[]> = {
       spriteName: "ガイド",
       commands: guideCommands(),
     },
+    ...gatherNpcs(),
   ],
   "garasuko-warehouse": [
     {
@@ -55,16 +62,155 @@ export const CHAPTER2_NPCS: Record<string, Npc[]> = {
       color: "#8a6a3f",
       commands: cratePileCommands(),
     },
+  ],
+  "garasuko-cellar": [
+    {
+      id: "garasuko-cellar-ledger",
+      tileX: GARASUKO_CELLAR_LANDMARKS.labels.tileX,
+      tileY: GARASUKO_CELLAR_LANDMARKS.labels.tileY,
+      color: "#8a7a5a",
+      commands: [
+        { type: "message", text: "水にぬれた帳面がある。荷の数と日付が、細かい字で書きつけてある。" },
+        { type: "message", text: "届け先の欄だけ、どのページも、ていねいに切り取られている。", speaker: "ミナ" },
+        { type: "message", text: "誰に送ったのかだけは、残したくないらしいな。", speaker: "レト" },
+      ],
+    },
+    {
+      id: "garasuko-cellar-ferry",
+      tileX: GARASUKO_CELLAR_LANDMARKS.boat.tileX,
+      tileY: GARASUKO_CELLAR_LANDMARKS.boat.tileY,
+      color: "#6a5030",
+      commands: [
+        { type: "message", text: "底の平たい小舟がつないである。舟底には、灯り石のかけらが散らばっている。" },
+        { type: "message", text: "夜のうちに湖を渡って、この水路から倉庫へ運びこんでいたんだ。", speaker: "ユーリ" },
+      ],
+    },
+    {
+      id: "garasuko-cellar-chest",
+      tileX: GARASUKO_CELLAR_LANDMARKS.chest.tileX,
+      tileY: GARASUKO_CELLAR_LANDMARKS.chest.tileY,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter2_cellar_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の手箱だ。" }],
+          else: [
+            { type: "message", text: "荷置き場のすみに、手箱が残されている。中には、灯貨の包みが入っていた。" },
+            { type: "message", text: "120灯貨を手に入れた。" },
+            { type: "giveGold", amount: 120 },
+            { type: "setFlag", flag: "chapter2_cellar_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
     {
       id: "garasuko-dorun",
-      tileX: GARASUKO_WAREHOUSE_LANDMARKS.dorun.tileX,
-      tileY: GARASUKO_WAREHOUSE_LANDMARKS.dorun.tileY,
+      tileX: GARASUKO_CELLAR_LANDMARKS.dorun.tileX,
+      tileY: GARASUKO_CELLAR_LANDMARKS.dorun.tileY,
       color: "#5a3a6a",
       spriteName: "ドルン",
       commands: dorunCommands(),
     },
   ],
 };
+
+function gatherNpcs(): Npc[] {
+  const at = (key: "merchant" | "ferryman" | "fisher") => GARASUKO_TOWN_LANDMARKS[key];
+  return [
+    {
+      id: "garasuko-merchant",
+      ...at("merchant"),
+      color: "#a88a5a",
+      commands: investigateCommands({
+        ...GATHER,
+        flag: "chapter2_ask_merchant",
+        speaker: "荷受けの番頭",
+        idle: "市場の荷は、ぜんぶうちの帳面を通るんだ。",
+        after: "帳面の数が合うようになったよ。胸のつかえが取れた。",
+        found: [
+          { type: "message", text: "変な話でね。市場を通る灯り石は、ふだんと変わらない数なんだ。", speaker: "荷受けの番頭" },
+          { type: "message", text: "なのに、町には灯り石があふれてるって噂だ。表を通らない荷があるとしか思えないよ。", speaker: "荷受けの番頭" },
+          { type: "message", text: "（帳面にのらない荷がある）" },
+        ],
+      }),
+    },
+    {
+      id: "garasuko-ferryman",
+      ...at("ferryman"),
+      color: "#5a7a8a",
+      commands: investigateCommands({
+        ...GATHER,
+        flag: "chapter2_ask_ferry",
+        speaker: "渡し舟の船頭",
+        idle: "夜の湖には出ないことにしてる。冷えるからな。",
+        after: "夜の舟も見かけなくなった。湖は静かなのがいちばんだ。",
+        found: [
+          { type: "message", text: "灯りを消した舟が、夜中に桟橋の下へ入っていくのを、何度か見たよ。", speaker: "渡し舟の船頭" },
+          { type: "message", text: "倉庫の戸口からじゃない。下のほうへ、すうっと消えるんだ。", speaker: "渡し舟の船頭" },
+          { type: "message", text: "（夜の舟は、倉庫の下へ向かっている）" },
+        ],
+      }),
+    },
+    {
+      id: "garasuko-fisher",
+      ...at("fisher"),
+      color: "#7a8a6a",
+      commands: investigateCommands({
+        ...GATHER,
+        flag: "chapter2_ask_fisher",
+        speaker: "網をつくろう漁師",
+        idle: "網は、破れる前につくろうのがこつさ。",
+        after: "網に変なものが掛からなくなったよ。魚もそのうち戻るだろう。",
+        found: [
+          { type: "message", text: "このあいだ、網が桟橋の下で何かに引っかかってね。引き上げたら、光る石のかけらだった。", speaker: "網をつくろう漁師" },
+          { type: "message", text: "あのあたりの水の下には、昔の水路があるって、じいさんが言ってたな。", speaker: "網をつくろう漁師" },
+          { type: "message", text: "（桟橋の下に、古い水路があるらしい）" },
+        ],
+      }),
+    },
+  ];
+}
+
+/** 3か所で話を聞いたあと、荷の通り道を考える。まちがえても、レトが正して先へ進める。 */
+function narrowRouteCommands(): EventCommand[] {
+  const remind: EventCommand = { type: "message", text: "桟橋の先の倉庫だよ。舟の通り道に気をつけてね。", speaker: "ガイド" };
+  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter2_route_narrowed", value: true }, remind];
+  const option = (label: string, text: string, speaker: string) => ({
+    label,
+    commands: [{ type: "message" as const, text, speaker }, ...narrowed],
+  });
+  const deduce: EventCommand[] = [
+    { type: "message", text: "町で話を聞いてきたんだね。で、荷はどこを通ってると思う？", speaker: "ガイド" },
+    {
+      type: "choice",
+      text: "灯り石は、どこを通って倉庫へ運ばれている？",
+      options: [
+        option("市場の表通り", "いや、市場の帳面の数は変わっていない。表は通っていないな。舟だろう。", "レト"),
+        option("山の街道", "街道なら、町の人の目につく。夜の舟の話があっただろう。湖の上だ。", "レト"),
+        option("夜の湖の舟", "灯りを消した舟が、桟橋の下の古い水路から運びこんでいる。そう思います。", "ユーリ"),
+      ],
+    },
+  ];
+  return [
+    {
+      type: "if",
+      flag: "chapter2_route_narrowed",
+      equals: true,
+      then: [remind],
+      else: whenAllFound(
+        [
+          { flag: "chapter2_ask_merchant", hint: "市場の西の番頭さんには会った？ 帳面のことなら、あの人だよ。" },
+          { flag: "chapter2_ask_ferry", hint: "桟橋のそばの船頭さんにも聞いてみて。夜の湖をよく知ってるから。" },
+          { flag: "chapter2_ask_fisher", hint: "桟橋の西の岸で網をつくろってる漁師さんも、何か見てるかも。" },
+        ],
+        "ガイド",
+        deduce,
+      ),
+    },
+  ];
+}
 
 function guideCommands(): EventCommand[] {
   return [
@@ -153,13 +299,7 @@ function guideCommands(): EventCommand[] {
           type: "if",
           flag: "chapter2_quest_accepted",
           equals: true,
-          then: [
-            {
-              type: "message",
-              text: "頼んだよ。桟橋の先の倉庫だから、気をつけてね。",
-              speaker: "ガイド",
-            },
-          ],
+          then: narrowRouteCommands(),
           else: [
             { type: "message", text: "見ない顔だね。旅の調査員か何か？", speaker: "ガイド" },
             {
@@ -180,7 +320,12 @@ function guideCommands(): EventCommand[] {
                   label: "調べます",
                   commands: [
                     { type: "setFlag", flag: "chapter2_quest_accepted", value: true },
-                    { type: "message", text: "わかった。見てくる。", speaker: "ユーリ" },
+                    { type: "message", text: "わかった。調べてみる。", speaker: "ユーリ" },
+                    {
+                      type: "message",
+                      text: "いきなり倉庫に行っても、しっぽはつかめないよ。番頭さんと船頭さん、それに網の漁師さんに話を聞いてきて。",
+                      speaker: "ガイド",
+                    },
                     {
                       type: "message",
                       text: "助かる。あたしは町の用があるから、ここで待ってるね。",
@@ -229,7 +374,7 @@ function dorunCommands(): EventCommand[] {
       type: "if",
       flag: "chapter2_yugami_defeated",
       equals: true,
-      then: [{ type: "message", text: "倉庫はすっかり静かになった。木箱の灯り石も、もう暴れ出す気配はない。" }],
+      then: [{ type: "message", text: "地下はすっかり静かになった。積まれた灯り石も、もう暴れ出す気配はない。" }],
       else: [
         { type: "message", text: "闇の中から、静かな声がした。「……客とは珍しい」" },
         { type: "message", text: "姿を見せたのは、人当たりのよさそうな、それでいてどこか底の読めない男だった。", speaker: "ユーリ" },
@@ -245,7 +390,7 @@ function dorunCommands(): EventCommand[] {
           text: "さあね。……っと、そろそろお暇するとしよう。荷物の始末は、こいつに任せた。",
           speaker: "ドルン",
         },
-        { type: "message", text: "男が木箱に軽く触れると、積まれた灯り石が唸りを上げて歪み始めた！" },
+        { type: "message", text: "男がそばの木箱に軽く触れると、積まれた灯り石が唸りを上げて歪み始めた！" },
         {
           type: "message",
           text: "悪いが、灯芯都からの依頼でね。……邪魔はさせないよ。",

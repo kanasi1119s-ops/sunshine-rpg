@@ -4,12 +4,15 @@ const FLOOR = 1;
 const WALL = 2;
 const CRATE = 3;
 const DOOR = 4;
+/** 地下水路へ下りる床の戸。 */
+const HATCH = 5;
 
 const TILE_COLORS: Record<number, string> = {
   [FLOOR]: "#6a5a48",
   [WALL]: "#3a3028",
   [CRATE]: "#8a6a3f",
   [DOOR]: "#b79a68",
+  [HATCH]: "#1c2228",
 };
 
 const NON_WALKABLE = new Set([WALL, CRATE]);
@@ -18,6 +21,7 @@ const WIDTH = 16;
 const HEIGHT = 14;
 
 const SOUTH_GATE = { x: 5, y: HEIGHT - 1 };
+const HATCH_POS = { x: 7, y: 2 };
 /** 密輸された灯り石の木箱の山（伏線・事件の証拠、奥の壁際）。 */
 const CRATE_PILE_ORIGIN = { x: 9, y: 2 };
 
@@ -62,6 +66,8 @@ export function createGarasukoWarehouseData(): TileMapData {
     }
   }
 
+  set(HATCH_POS.x, HATCH_POS.y, HATCH);
+
   return {
     width: WIDTH,
     height: HEIGHT,
@@ -79,6 +85,18 @@ export function createGarasukoWarehouseData(): TileMapData {
         targetTileX: 11,
         targetTileY: 14,
       },
+      {
+        // 床の戸から地下水路へ。木箱の山を調べるまでは気づかない。
+        tileX: HATCH_POS.x,
+        tileY: HATCH_POS.y,
+        targetMapId: "garasuko-cellar",
+        targetTileX: 9,
+        targetTileY: 16,
+        requires: {
+          anyFlag: ["chapter2_crates_found", "chapter2_yugami_defeated"],
+          messages: ["床に、大きな戸がある。……先に、奥の木箱の山を調べておこう。"],
+        },
+      },
     ],
   };
 }
@@ -89,5 +107,4 @@ export const GARASUKO_WAREHOUSE_ENTRY = { tileX: SOUTH_GATE.x, tileY: HEIGHT - 3
 /** 倉庫内のNPC・仕掛けを置く座標（イベントデータ側で使う）。 */
 export const GARASUKO_WAREHOUSE_LANDMARKS = {
   cratePile: { tileX: CRATE_PILE_ORIGIN.x + 1, tileY: CRATE_PILE_ORIGIN.y + 2 },
-  dorun: { tileX: 8, tileY: 6 },
 };

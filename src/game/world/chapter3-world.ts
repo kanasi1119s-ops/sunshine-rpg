@@ -1,8 +1,10 @@
 import { createTetsukusariMineData, TETSUKUSARI_MINE_LANDMARKS } from "../map/chapter3/tetsukusari-mine";
 import { createTetsukusariTownData, TETSUKUSARI_TOWN_LANDMARKS } from "../map/chapter3/tetsukusari-town";
+import { createTetsukusariDeepData, TETSUKUSARI_DEEP_LANDMARKS } from "../map/chapter3/tetsukusari-deep";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
+import { investigateCommands, whenAllFound } from "./investigate";
 
 /**
  * 第3章（鉄鏈鉱山）の世界。`docs/story/structure.md`「第3章（鉄鏈鉱山）」・
@@ -11,6 +13,7 @@ import type { Npc } from "../npc";
 export const CHAPTER3_MAPS: Record<string, TileMapData> = {
   "tetsukusari-town": createTetsukusariTownData(),
   "tetsukusari-mine": createTetsukusariMineData(),
+  "tetsukusari-deep": createTetsukusariDeepData(),
 };
 
 /** 鉄鏈鉱山へ到着したとき、一度だけ流す短い場面つなぎ（`chapter3_intro_seen` フラグで管理）。 */
@@ -26,6 +29,9 @@ export const CHAPTER3_OPENING_COMMANDS: EventCommand[] = [
   },
   { type: "setFlag", flag: "chapter3_intro_seen", value: true },
 ];
+
+/** 坑道へ入る前に、町の3人に話を聞く（roadmap 7-12e）。 */
+const GATHER = { quest: "chapter3_quest_accepted", defeated: "chapter3_yugami_defeated" };
 
 export const CHAPTER3_NPCS: Record<string, Npc[]> = {
   "tetsukusari-town": [
@@ -51,25 +57,148 @@ export const CHAPTER3_NPCS: Record<string, Npc[]> = {
       color: "#9a8a5a",
       commands: minerCommands(),
     },
+    {
+      id: "tetsukusari-carter",
+      tileX: TETSUKUSARI_TOWN_LANDMARKS.carter.tileX,
+      tileY: TETSUKUSARI_TOWN_LANDMARKS.carter.tileY,
+      color: "#8a6a5a",
+      commands: investigateCommands({
+        ...GATHER,
+        flag: "chapter3_ask_carter",
+        speaker: "荷車引き",
+        idle: "坑道が閉まっちまって、運ぶ物がねえや。",
+        after: "また昼間の荷が運べるようになったよ。やっぱり仕事はお天道さまの下だな。",
+        found: [
+          { type: "message", text: "運ぶ物がねえって言ったが……夜はちがうんだ。覆いをかけた荷車が、坑道へ上っていく。", speaker: "荷車引き" },
+          { type: "message", text: "下りてくるんじゃねえ。何かを、中へ運びこんでるのさ。", speaker: "荷車引き" },
+          { type: "message", text: "（閉じた坑道へ、夜に荷が運びこまれている）" },
+        ],
+      }),
+    },
   ],
   "tetsukusari-mine": [
     {
+      id: "tetsukusari-lost-miner",
+      tileX: TETSUKUSARI_MINE_LANDMARKS.lostMiner.tileX,
+      tileY: TETSUKUSARI_MINE_LANDMARKS.lostMiner.tileY,
+      color: "#a07a4a",
+      commands: lostMinerCommands(),
+    },
+  ],
+  "tetsukusari-deep": [
+    {
+      id: "tetsukusari-deep-record",
+      tileX: TETSUKUSARI_DEEP_LANDMARKS.notice.tileX,
+      tileY: TETSUKUSARI_DEEP_LANDMARKS.notice.tileY,
+      color: "#8a7a5a",
+      commands: [
+        { type: "message", text: "見張りの当番表が、壁に貼ってある。名前はなく、番号だけだ。" },
+        { type: "message", text: "どの番も夜。組合にも会社にも見られない時間を選んでいる。", speaker: "レト" },
+      ],
+    },
+    {
+      id: "tetsukusari-deep-chest",
+      tileX: TETSUKUSARI_DEEP_LANDMARKS.chest.tileX,
+      tileY: TETSUKUSARI_DEEP_LANDMARKS.chest.tileY,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter3_deep_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の道具箱だ。" }],
+          else: [
+            { type: "message", text: "灯り石の置き場に、道具箱がある。中には、灯貨の袋が入っていた。" },
+            { type: "message", text: "180灯貨を手に入れた。" },
+            { type: "giveGold", amount: 180 },
+            { type: "setFlag", flag: "chapter3_deep_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
+    {
       id: "tetsukusari-machine",
-      tileX: TETSUKUSARI_MINE_LANDMARKS.machine.tileX,
-      tileY: TETSUKUSARI_MINE_LANDMARKS.machine.tileY,
+      tileX: TETSUKUSARI_DEEP_LANDMARKS.machine.tileX,
+      tileY: TETSUKUSARI_DEEP_LANDMARKS.machine.tileY,
       color: "#5a4a70",
       commands: machineCommands(),
     },
     {
       id: "tetsukusari-dorun",
-      tileX: TETSUKUSARI_MINE_LANDMARKS.dorun.tileX,
-      tileY: TETSUKUSARI_MINE_LANDMARKS.dorun.tileY,
+      tileX: TETSUKUSARI_DEEP_LANDMARKS.dorun.tileX,
+      tileY: TETSUKUSARI_DEEP_LANDMARKS.dorun.tileY,
       color: "#5a3a6a",
       spriteName: "ドルン",
       commands: dorunCommands(),
     },
   ],
 };
+
+function lostMinerCommands(): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter3_yugami_defeated",
+      equals: true,
+      then: [{ type: "message", text: "足の具合もよくなった。次は、明るいうちに掘りに来るさ。", speaker: "組合の坑夫" }],
+      else: [
+        {
+          type: "if",
+          flag: "chapter3_miners_found",
+          equals: true,
+          then: [{ type: "message", text: "おれたちは、ゆっくり外へ出る。奥の穴を頼んだぜ。", speaker: "組合の坑夫" }],
+          else: [
+            { type: "message", text: "たいまつの消えた横道で、坑夫がうずくまっていた。" },
+            { type: "message", text: "組合の人ですね？ オルカさんに頼まれて来ました。", speaker: "ユーリ" },
+            { type: "message", text: "助かった……。覆面の連中に道をふさがれて、足をくじいてな。仲間は先に逃がした。", speaker: "組合の坑夫" },
+            { type: "message", text: "連中は、線路の先の穴から下へ行った。灯り石を、ありったけ運びこんでいたよ。", speaker: "組合の坑夫" },
+            { type: "message", text: "手当てをしておきます。動けますか？", speaker: "ミナ" },
+            { type: "setFlag", flag: "chapter3_miners_found", value: true },
+          ],
+        },
+      ],
+    },
+  ];
+}
+
+/** 3人の話を聞いたあと、閉じた坑道で何が起きているかを考える。まちがえても、レトが正して先へ進める。 */
+function narrowShaftCommands(): EventCommand[] {
+  const remind: EventCommand = { type: "message", text: "……北の坑道だ。戻らない者たちも、頼む。", speaker: "オルカ" };
+  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter3_shaft_narrowed", value: true }, remind];
+  const option = (label: string, text: string, speaker: string) => ({
+    label,
+    commands: [{ type: "message" as const, text, speaker }, ...narrowed],
+  });
+  const deduce: EventCommand[] = [
+    { type: "message", text: "……話は聞けたか。あんたは、中で何が起きていると思う。", speaker: "オルカ" },
+    {
+      type: "choice",
+      text: "閉じた坑道では、何が起きている？",
+      options: [
+        option("ただの安全点検", "点検なら、夜に荷を運びこむ必要はない。誰かが中で何かをしているんだ。", "レト"),
+        option("落盤の片づけ", "片づけなら、土は外へ出るはずだ。荷は中へ入っている。別の作業だな。", "レト"),
+        option("夜の隠れた作業", "点検と言いながら、夜に荷を運びこんでいます。中で、何かを作っているのかもしれません。", "ユーリ"),
+      ],
+    },
+  ];
+  return [
+    {
+      type: "if",
+      flag: "chapter3_shaft_narrowed",
+      equals: true,
+      then: [remind],
+      else: whenAllFound(
+        [
+          { flag: "chapter3_ask_clerk", hint: "……会社の事務所の者に、まず話を聞け。東の建物の前だ。" },
+          { flag: "chapter3_ask_miner", hint: "……広場の西の坑夫にも聞け。石のことをよく知っている。" },
+          { flag: "chapter3_ask_carter", hint: "……南東の荷車引きにも聞け。荷の動きは、あいつが見ている。" },
+        ],
+        "オルカ",
+        deduce,
+      ),
+    },
+  ];
+}
 
 function orcaCommands(): EventCommand[] {
   return [
@@ -144,7 +273,7 @@ function orcaCommands(): EventCommand[] {
           type: "if",
           flag: "chapter3_quest_accepted",
           equals: true,
-          then: [{ type: "message", text: "坑道は北の崖だ。奥に、見慣れない装置があるらしい。気をつけて。", speaker: "オルカ" }],
+          then: narrowShaftCommands(),
           else: [
             { type: "message", text: "……調査員か。組合の代表のオルカだ。", speaker: "オルカ" },
             {
@@ -166,7 +295,7 @@ function orcaCommands(): EventCommand[] {
                   commands: [
                     { type: "setFlag", flag: "chapter3_quest_accepted", value: true },
                     { type: "message", text: "わかった。行ってくる。", speaker: "ユーリ" },
-                    { type: "message", text: "……頼む。入口は町の北、崖の上だ。", speaker: "オルカ" },
+                    { type: "message", text: "……頼む。だが、閉じた坑道にいきなり入るな。事務員と坑夫、それに荷車引きの話を聞け。", speaker: "オルカ" },
                   ],
                 },
                 {
@@ -183,35 +312,33 @@ function orcaCommands(): EventCommand[] {
 }
 
 function clerkCommands(): EventCommand[] {
-  return [
-    {
-      type: "if",
-      flag: "chapter3_yugami_defeated",
-      equals: true,
-      then: [
-        { type: "message", text: "坑道の件、上から「立ち入り禁止を解く」と連絡がありました。……私は何も知らないんです、本当に。", speaker: "事務員" },
-      ],
-      else: [
-        { type: "message", text: "組合の方々は誤解しています。坑道は、ただの安全点検で閉じているだけですよ。", speaker: "事務員" },
-        { type: "message", text: "……ただ、点検の指示書は本社からで、私も中身は見せてもらえないんです。", speaker: "事務員" },
-      ],
-    },
-  ];
+  return investigateCommands({
+    ...GATHER,
+    flag: "chapter3_ask_clerk",
+    speaker: "事務員",
+    idle: "組合の方々は誤解しています。坑道は、ただの安全点検で閉じているだけですよ。",
+    after: "坑道の件、上から「立ち入り禁止を解く」と連絡がありました。……私は何も知らないんです、本当に。",
+    found: [
+      { type: "message", text: "坑道は、ただの安全点検で閉じているだけですよ。……そう言うように言われています。", speaker: "事務員" },
+      { type: "message", text: "点検の指示書は本社からで、私も中身は見せてもらえないんです。", speaker: "事務員" },
+      { type: "message", text: "（会社の下の者も、中で何があるのか知らない）" },
+    ],
+  });
 }
 
 function minerCommands(): EventCommand[] {
-  return [
-    {
-      type: "if",
-      flag: "chapter3_yugami_defeated",
-      equals: true,
-      then: [{ type: "message", text: "坑道の唸り声が止んだな。あんたたちのおかげか。ありがとよ。" }],
-      else: [
-        { type: "message", text: "会社も組合も、言い分ばかりで話にならねえ。おれたちは灯り石を掘りたいだけなんだがな。" },
-        { type: "message", text: "最近の灯り石は、掘り出すたびに妙な熱を持ってやがる。気味が悪い。" },
-      ],
-    },
-  ];
+  return investigateCommands({
+    ...GATHER,
+    flag: "chapter3_ask_miner",
+    speaker: "坑夫",
+    idle: "会社も組合も、言い分ばかりで話にならねえ。おれたちは灯り石を掘りたいだけなんだがな。",
+    after: "坑道の唸り声が止んだな。あんたたちのおかげか。ありがとよ。",
+    found: [
+      { type: "message", text: "閉まる少し前から、掘り出す灯り石が妙な熱を持ちはじめた。", speaker: "坑夫" },
+      { type: "message", text: "奥のほうで、誰かが石に何かしてるんじゃねえかって、仲間と話してたんだ。", speaker: "坑夫" },
+      { type: "message", text: "（灯り石の熱は、坑道の奥と関係がありそうだ）" },
+    ],
+  });
 }
 
 function machineCommands(): EventCommand[] {
