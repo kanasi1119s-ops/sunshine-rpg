@@ -5,6 +5,7 @@
 //   1. エコーが自動で鳴る楽器（lead・leadGuitar・keys・bell・cowbell・echoGuitar）の長い音（4拍）が、1.75拍で急に小さくなるか。noRestrike（エコーなし）と同じ大きさで鳴るか
 //      （2026-12-23 にエンジンで直した。直す前の鳴り方を見るには、曲に echoCut: true を書く）
 //   2. ベースだけで、音量 -12dB が、どれだけ届くか（重ねの音がある・ない）
+//      （2026-12-24 にエンジンで直した。ここではかるのは、前の決まり（曲に mixRules を書かない）の数字。新しい決まりは mix-rules-audio.mjs ではかる）
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -390,6 +390,65 @@ ok(await posOf(knob("歪み")) === 600, "「音づくり」で 600 にすると�
   ok(s.tracks.every((t) => !("gainDb" in t)), "ダブルクリックで、どちらも 0dB にもどす（gainDb は、どのトラックにも残らない）");
 }
 
+// ---- 5d. ミキサーの決まりのスイッチ（音量を動かしたら、残響も一緒に動かす。2026-12-24） ----
+{
+  const reopen = async () => {
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => "__composer" in window && document.querySelectorAll(".kn").length > 0, undefined, { timeout: 900000 });
+    await page.waitForTimeout(500);
+  };
+  const box = mix.locator("label.mix-rules input[type=checkbox]");
+  const note = async () => (await mix.locator("label.mix-rules").textContent()).replace(/\s+/g, " ").trim();
+  const g5 = byName(gainRow, /^5\. /);
+  await box.scrollIntoViewIfNeeded();
+  s = await score();
+  let m = await mixInfo();
+  ok(await box.count() === 1 && await box.isChecked() && s.mixRules === 2 && m.mixRules === 2, "はじめに開く曲には、ミキサーの新しい決まりが入っている（スイッチが入っていて、曲に mixRules: 2）", `曲の値 ${s.mixRules}`);
+  ok(m.change.sends === 0 && Object.keys(m.synthGainDb).length === 0, "音量をどこも動かしていないあいだは、決まりを入れても音が変わる所は無い（シンセの中の音量は、どれもそのまま）", JSON.stringify(m.change));
+  ok(/^音量を動かしたら、残響も一緒に動かす/.test(await note()) && /入っています/.test(await note()) && !/外すと/.test(await note()), "スイッチの横に、名前と「入っています」の説明が出る", (await note()).slice(0, 60));
+  // ベースの音量を動かす → エンジンに届く値: 増幅（アンプのあと）と、シンセの中の音量が、同じ dB
+  await typeNum(g5, 301);
+  m = await mixInfo();
+  const ch = m.trackChannels[4];
+  let e4 = await engineOf(4);
+  ok(near(e4.gain, -4.786) && near(m.synthGainDb[ch], -4.786) && Object.keys(m.synthGainDb).length === 1, "決まりが入っているとき: ベースの音量 301（-4.786dB）は、増幅と、シンセの中の音量（残響にも効く）の両方に入る", `増幅 ${e4.gain}・シンセ ${JSON.stringify(m.synthGainDb)}`);
+  ok(/外すと、前の決まりにもどります（音量を動かしてある 1 か所で、残響の量が変わります）/.test(await note()), "音量を動かしたあとは、説明に「外すと、前の決まりにもどります」と、残響の量が変わる所の数が出る", (await note()).slice(-60));
+  // 外す
+  await box.uncheck();
+  s = await score();
+  m = await mixInfo();
+  e4 = await engineOf(4);
+  ok(!(await box.isChecked()) && s.mixRules === 1 && near(e4.gain, -4.786) && Object.keys(m.synthGainDb).length === 0 && Object.keys(m.layerOf).length === 0, "外すと、曲に mixRules: 1 と書かれ、シンセの中の音量は動かさない（前の決まり。増幅は -4.786dB のまま）", `曲の値 ${s.mixRules}・シンセ ${JSON.stringify(m.synthGainDb)}`);
+  ok(/入っていません（前の決まり/.test(await note()) && /入れると、音量を動かしてある 1 か所で、残響の量が変わります/.test(await note()) && /入れないままがおすすめ/.test(await note()), "外したときの説明: 「入っていません（前の決まり）」「入れると、…1 か所で、残響の量が変わります」「入れないままがおすすめ」", (await note()).slice(0, 90));
+  ok(await posOf(g5) === 301 && await rowBar(4).inputValue() === "301", "スイッチを動かしても、音量のつまみと横棒は、そのまま（301）");
+  // 開き直しても、外したまま（自分で外した曲には、勝手に入れない）
+  await reopen();
+  ok(!(await box.isChecked()) && (await mixInfo()).mixRules === 1, "開き直しても、外したまま");
+  // 入れ直す
+  await box.check();
+  s = await score();
+  m = await mixInfo();
+  ok(await box.isChecked() && s.mixRules === 2 && near(m.synthGainDb[m.trackChannels[4]], -4.786), "入れ直すと、曲に mixRules: 2 と書かれ、シンセの中の音量に -4.786dB が入る");
+  // 音量を元にもどすと、どちらでも音が変わらない曲になる
+  await g5.locator(".kn-dial").dblclick();
+  await box.uncheck();
+  ok(/入っていません。入れても、いまの音は変わりません/.test(await note()), "音量をどこも動かしていない曲で外したときの説明: 「入れても、いまの音は変わりません」", (await note()).slice(0, 80));
+  // 前に作った曲（決まりを書いていない曲）を開く: 音量を動かしてある曲には、入れない。動かしていない曲には、入れる
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("sunshine-composer")); delete d.score.mixRules; d.score.tracks[4].gainDb = -6; localStorage.setItem("sunshine-composer", JSON.stringify(d)); });
+  await reopen();
+  m = await mixInfo();
+  ok(!(await box.isChecked()) && m.mixRules === undefined && m.change.sends === 1 && Object.keys(m.synthGainDb).length === 0, "決まりを書いていない曲で、音量を動かしてあるもの（前に仕上げた曲）は、開いても、前の決まりのまま（スイッチは外れている）", `曲の値 ${m.mixRules}・変わる所 ${JSON.stringify(m.change)}`);
+  ok(await posOf(g5) === 251 && await valOf(g5) === "-6dB" && /入っていません（前の決まり/.test(await note()), "その曲のベースの音量は 251（-6dB）と出て、説明は「入っていません（前の決まり）」", `目盛り ${await posOf(g5)}・表示「${await valOf(g5)}」`);
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("sunshine-composer")); delete d.score.mixRules; for (const t of d.score.tracks) delete t.gainDb; localStorage.setItem("sunshine-composer", JSON.stringify(d)); });
+  await reopen();
+  m = await mixInfo();
+  ok(await box.isChecked() && m.mixRules === 2, "決まりを書いていない曲で、音量をどこも動かしていないものは、開いたときに、新しい決まりが入る（音は変わらない）", `曲の値 ${m.mixRules}`);
+  // 何か動かして保存させ、もどしておく（このあとの確かめのため）
+  await typeNum(g5, 501); await typeNum(g5, 500);
+  s = await score();
+  ok(s.mixRules === 2 && s.tracks.every((t) => !("gainDb" in t)), "もどす: 決まりは入ったまま・音量は全部 0dB");
+}
+
 // ---- 6. 読み上げ用の情報・画面のはみ出し ----
 {
   const dial = v1.locator(".kn-dial");

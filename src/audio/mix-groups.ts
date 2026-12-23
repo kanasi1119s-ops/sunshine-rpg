@@ -10,7 +10,7 @@
  *   ・チャンネルのエフェクターと増幅は、そのチャンネルのトラックのうち、fx か gainDb を書いた「最後の」トラックのものだけが使われる。
  * この決まりに合わせて、まとまりを作り、いま実際に使われる値を読み、まとまり全体に効くように書く。
  */
-import { scoreToMidiInfo } from "./midi-export";
+import { channelGroups, scoreToMidiInfo } from "./midi-export";
 import type { Score, Track } from "./score";
 
 /** ドラムの MIDI チャンネル（0 から数えて 9）。 */
@@ -86,4 +86,24 @@ export function trackNumbersLabel(indices: readonly number[]): string {
     i = j + 1;
   }
   return parts.join("・");
+}
+
+/**
+ * ミキサーの新しい決まり（Score.mixRules: 2。2026-12-24）を入れたら、いまの音が変わる所の数。入れる前（前の決まり）とくらべる。
+ *   sends＝残響・コーラスの量が変わる通り道の数（音量を動かしてあるパートと、その重ねの音。ドラムは、まとめて 1）。
+ *   layers＝新しく、元のパートのエフェクター・音量を通るようになる「重ねの音」の数（元のパートにエフェクターも音量も無ければ、数えない）。
+ * どちらも 0 なら、入れても、いまの音は変わらない（これから音量を動かしたときの効き方だけが変わる）。
+ * score には、鳴らす曲（版（実楽器版など）をかけたあとの曲）を渡す。
+ */
+export function mixRulesChange(score: Score): { sends: number; layers: number } {
+  const next: Score = { ...score, mixRules: 2 };
+  // チャンネルが 15 をこえる曲は、書き出しと同じく、組ごとに数える
+  const groups = channelGroups(next);
+  let sends = 0, layers = 0;
+  for (const only of groups ? groups.map((g) => new Set(g)) : [undefined]) {
+    const info = scoreToMidiInfo(next, only ? { only } : undefined);
+    sends += Object.keys(info.synthGainDb).length;
+    layers += Object.values(info.layerOf).filter((main) => info.fx[main]?.length).length;
+  }
+  return { sends, layers };
 }

@@ -1,7 +1,7 @@
 import { Sequencer, WorkletSynthesizer } from "spessasynth_lib";
 import processorUrl from "spessasynth_lib/dist/spessasynth_processor.min.js?url";
 import soundfontUrl from "./soundfont/game.sf3?url";
-import { AmpRack } from "./amp-rack";
+import { AmpRack, applySynthGain } from "./amp-rack";
 import type { NamHost } from "./nam/nam-host";
 import { scoreToMidiInfo } from "./midi-export";
 import type { Score } from "./score";
@@ -158,8 +158,10 @@ export class SampledBgm {
     if (!this.seq) {
       return;
     }
-    const { midi, programs, amps, fx } = scoreToMidiInfo(score);
-    this.rack?.configure(programs, score.tone ?? "rock", 9, amps, score.namModels ?? {}, score.ampPlugins ?? {}, fx);
+    const { midi, programs, amps, fx, layerOf, synthGainDb } = scoreToMidiInfo(score);
+    this.rack?.configure(programs, score.tone ?? "rock", 9, amps, score.namModels ?? {}, score.ampPlugins ?? {}, fx, { layerOf, synthGainDb });
+    // 新しいミキサーの決まり（mixRules: 2）: 音量（dB）を、シンセの中のチャンネルの音量にもかける（前の曲の値が残らないように、毎回、全部のチャンネルに書く）
+    if (this.synth) applySynthGain(this.synth, synthGainDb);
     this.pendingOffset = offsetSec;
     this.playing = true;
     const binary = midi.buffer.slice(midi.byteOffset, midi.byteOffset + midi.byteLength) as ArrayBuffer;

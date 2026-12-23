@@ -406,6 +406,8 @@ export interface AiSong extends RhythmSongFields, AiSongExtras, AiSongJpop {
   guitarWobble?: boolean;
   /** true なら、自動のエコーを止める合図を動かさない、2026-12-23 より前の鳴り方にする（のばしている音が 1.75拍で止まり、短い音も長さがずれることがある。Score.echoCut）。 */
   echoCut?: boolean;
+  /** ミキサーの決まりの版（Score.mixRules）。新しく作る曲には 2 を書く: 音量（gainDb）が残響の送りにも効き、重ねの音もエフェクターと音量を通る。省略は、前の決まり。 */
+  mixRules?: number;
   /** ドラムの太鼓ごとのミックス。{ hat: { level: 0.7, pan: -0.4 }, snare: { reverb: 0.3 } } のように。level＝音量の倍率（1が標準）、pan＝左右、reverb＝残響の送り（0〜1）。real版で効く。 */
   drumMix?: Partial<Record<"kick" | "snare" | "hat" | "tom" | "crash", { level?: number; pan?: number; reverb?: number; spread?: number; tune?: number }>>;
   /** false にすると、sections の場面の変わり目にドラムのおかず（フィル）を自動で入れない（省略は入れる）。 */
@@ -518,6 +520,7 @@ export const AI_SONG_SCHEMA = {
     snareTune: { type: "number" },
     autoScoop: { type: "boolean" },
     echoCut: { type: "boolean" },
+    mixRules: { type: "number" },
     drumMix: { type: "object" },
     fills: { type: "boolean" },
     sections: { anyOf: [{ type: "string", enum: ["auto"] }, { type: "array", items: { type: "object", additionalProperties: false, required: ["kind", "bars"], properties: { kind: { type: "string", enum: SECTION_KINDS }, bars: { type: "number" }, from: { type: "string", enum: TRANSITIONS }, crash: { anyOf: [{ type: "boolean" }, { type: "number" }] }, add: { type: "array", items: { type: "string" } }, gain: { type: "number" } } } }] },
@@ -655,6 +658,7 @@ export const AI_SONG_GUIDE = `あなたは、いろいろなジャンルの曲�
 - fills: false にすると、sections の場面の変わり目にドラムのおかずを自動で入れない（省略は入れる）。おかずの型は docs/sound/drum-fills.md。
 - autoScoop: false にすると、ギターの長い音（1拍以上）に自動でかかる「半音下から持ち上げて入る」しゃくりを止める。「ギターがキュインキュインする／しゃくりすぎ」と言われたときに使う。メロディの「/」（しゃくり）や「\\」（フォール）の記号も減らし、旋律を高い音域（A5以上）に置かないとなおよい。
 - echoCut: true にすると、2026-12-23 より前の鳴り方にもどす。lead・leadGuitar・keys・bell・cowbell・echoGuitar は、弾いた音のあとに自動でエコーを鳴らす（noRestrike: true のパートをのぞく。echoGuitar は noRestrike でも鳴る）。前は、このエコーを止める合図が、弾いた音のほうを止めていて、1.75拍より長い音は、必ずそこで小さなエコーの音だけになっていた（4拍のばしても、1.75拍ぶんしか鳴らない）。短い音も、前の音のエコーが鳴っているうちに同じ高さを弾くと、長さがずれていた。いまは、弾いた音は、エコーなしで書いたときと同じ長さで鳴る（エコーは今までどおり付く）。前に作った曲を、前とまったく同じ音で書き出したいときだけ書く。
+- mixRules: 2（**新しく作る曲には、必ず書く**。2026-12-24）。ミキサーの新しい決まりで鳴らす: ① パートの音量（gainDb）が、残響（reverb）・コーラスの送りにも効く。gainDb を下げると、そのパートの残響も同じだけ下がる（前は、残響だけ残って、下げたパートほど奥へ引っこんだ）。パートの奥行きは reverb で決め、大きさは gainDb で決める ② ベース・キーボード・パッドの「重ねの音」（program を書かないときに薄く重なる音色）が、そのパートのエフェクター（fx）と音量を通る。書かない曲は、前の決まりのまま（前に作った曲は、前の決まりで大きさと残響を決めてあるので、書き足さない。書き足すと、残響の量が変わる）。
 - snareTune: スネアの音程（半音。-6〜6、0.5刻み。マイナスで低く＝太く落ち着いた音、プラスで高く＝抜けのいい音）。「スネアが高い／低い」と言われたときに使う。録音音源（real版）でだけ効く。
 - human: 0〜1。「打ち込みっぽい」と感じるときに足す。各パートのタイミングのずれを大きく、バンド全体を少し走らせたり溜めたり、音の強さ・長さをばらつかせ、長い音（リード・パッド・弦・ブラス）に音量の山をつけ、リード・ギター・弦の音程をごくわずかにずらす。0.3〜0.6が自然、1はかなりラフ。同じ小節のくり返しが多いほど効く（くり返しは、手で書くときに少しずつ変えるのが本筋で、human はその上に重ねる仕上げ）。録音音源（real版）でだけ効く。
 - sections: 自動の伴奏（autoAccompaniment: true）に、曲の起伏をつける。"auto" なら定番の構成（導入4 → Aメロ8 → Bメロ4 → サビ8 → 間奏4 → Aメロ → Bメロ → サビ → サビ → 終わり4。曲の小節数に合わせて自動で区切る）。自分で決めるなら [{"kind":"intro","bars":4},{"kind":"verse","bars":8},{"kind":"pre","bars":4},{"kind":"chorus","bars":8}] のように書く（kind は intro・verse・pre・chorus・interlude・bridge・outro と、build（ビルド＝キック・ハイハット・スネア・ベースだけで、スネアを4分→8分→16分と密にして強くする）・break（ブレイク＝鍵盤と弦だけ）・drop（ドロップ＝全部＋頭のクラッシュ。キックとベースが同時に戻る）・solo（ソロ＝リズム隊を小さくして旋律側を立てる）・tag（余韻＝ベース・鍵盤・弦の長音だけ）。bars の合計が曲の小節数になるようにする。ちがうときは最後を延ばすか、後ろを切る）。導入＝ピアノと弦だけ、Aメロ＝ドラム（キックとハイハット）とベースを足す、Bメロ＝スネアとギターを足して少しずつ強く、サビ＝全部とクラッシュ、間奏＝ドラムを抜く、Cメロ・終わり＝静かに。サビの前の小節は、スネアとキックで助走をつける。メロディなど自分で書いたパートには効かないので、メロディ側の強弱は phrase や ! , で付ける。
@@ -892,7 +896,11 @@ export function fitToLength(events: NoteEvent[], total: number): NoteEvent[] {
   while (at < total - 1e-6) {
     const e = events[i % events.length];
     const dur = Math.min(e.durationBeats, total - at);
-    out.push({ ...e, durationBeats: Math.round(dur * 1e6) / 1e6 });
+    // 2026-12-24: 残りが1ティック（1/480拍）より短いときは、音を鳴らさずに休みで埋める。
+    // 3連符の長さ（0.333333）は、小数6けたに丸めてあるので、足していくと曲の長さに少しだけ足りなくなる（200個で 0.0002拍）。
+    // その端数を「型のはじめの音」で埋めていたので、書いていない音が、曲のいちばん終わりに1つ鳴っていた（止める合図も効かない）
+    const sliver = total - at < 1 / 480 && e.note !== REST;
+    out.push(sliver ? { note: REST, durationBeats: Math.round(dur * 1e6) / 1e6 } : { ...e, durationBeats: Math.round(dur * 1e6) / 1e6 });
     at += dur;
     i++;
   }
@@ -1197,6 +1205,7 @@ export function aiSongToScore(input: unknown): { score: Score; song: AiSong; war
     ...(song.autoScoop === false ? { autoScoop: false } : {}),
     ...(song.guitarWobble === false ? { guitarWobble: false } : {}),
     ...(song.echoCut === true ? { echoCut: true } : {}),
+    ...(Number(song.mixRules) >= 2 ? { mixRules: Math.floor(Number(song.mixRules)) } : {}),
     ...(song.dynamics === "natural" ? { dynamicRange: "wide" as const } : {}),
     ...(Number(song.snareTune) && Number.isFinite(Number(song.snareTune)) ? { snareTune: Math.max(-6, Math.min(6, Math.round(Number(song.snareTune) * 2) / 2)) } : {}),
     ...(mergedDrumMix ? { drumMix: mergedDrumMix } : {}),

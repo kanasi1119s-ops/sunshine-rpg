@@ -122,6 +122,16 @@ export async function openSongKit() {
       }
       }
     }
+    // ミキサーの決まり（2026-12-24）: どちらの決まりで鳴らすかを出す。新しく作る曲には "mixRules": 2 を書く（音量が残響にも効く・重ねの音にも音量とエフェクターが効く）。
+    // 前に作った曲は、前の決まりで大きさと残響を決めてあるので、書き足さない（書き足すと音が変わる所の数を出す）
+    {
+      const { mixRulesChange } = await load("/src/audio/mix-groups.ts");
+      if ((score.mixRules ?? 1) >= 2) console.log("  ミキサーの決まり: 新しい決まり（音量が、残響にも効く）");
+      else {
+        const c = mixRulesChange(edition === "real" ? realEdition(score) : edition === "ps2" ? ps2Edition(score) : score);
+        console.log(`  ミキサーの決まり: 前の決まり（音量を下げても、残響は残る）${c.sends || c.layers ? `。新しく作る曲には "mixRules": 2 を書く（書くと変わる所: 残響 ${c.sends}・重ねの音 ${c.layers}）` : ""}`);
+      }
+    }
     const out = path.resolve(outDir ?? path.join(ROOT, "dist-songs"));
     fs.mkdirSync(out, { recursive: true });
     let reportLine = null;

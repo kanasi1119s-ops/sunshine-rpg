@@ -154,33 +154,55 @@ export class AmpRack {
     return this.inputs[channel];
   }
 
-  /** 曲が変わるたびに、各チャンネルの楽器（GMの番号）と曲の音色に合わせて、機材をつなぎ直す。 */
-  configure(programs: Record<number, number>, tone: Tone, drumChannel = 9, amps: Record<number, ChannelAmp> = {}, models: Record<string, string> = {}, plugins: Record<string, AmpPluginDef> = {}, fx: Record<number, FxSpec[]> = {}): void {
+  /**
+   * 曲が変わるたびに、各チャンネルの楽器（GMの番号）と曲の音色に合わせて、機材をつなぎ直す。
+   *
+   * mix（新しいミキサーの決まり。midi-export.ts の mix2。書かなければ、前の決まり）:
+   *   ・layerOf（重ねの音のチャンネル → 元のチャンネル）: 重ねの音は、自分のアンプを通ったあと、元のチャンネルのエフェクターと音量（fx）へ入る。
+   *     アンプの前に置くエフェクター（pre）は、元のチャンネルと同じものを、重ねの音にも1つ作る。
+   *   ・synthGainDb（チャンネル → dB）: シンセの中で、そのチャンネルの音量にかけてある分（残響・コーラスにも音量を効かせるため）。
+   *     入口で、その分をもどす（1/k 倍）。アンプとエフェクターに入る音は、前の決まりと同じ大きさになり、音量は、今までどおりエフェクターの最後の増幅でかかる。
+   */
+  configure(programs: Record<number, number>, tone: Tone, drumChannel = 9, amps: Record<number, ChannelAmp> = {}, models: Record<string, string> = {}, plugins: Record<string, AmpPluginDef> = {}, fx: Record<number, FxSpec[]> = {}, mix: { layerOf?: Record<number, number>; synthGainDb?: Record<number, number> } = {}): void {
+    const layerOf = mix.layerOf ?? {};
+    const synthGainDb = mix.synthGainDb ?? {};
     this.generation++;
     this.models = models;
     this.plugins = plugins;
     this.pending = [];
     this.failures = [];
     for (let ch = 0; ch < 16; ch++) {
-      const input = this.inputs[ch];
-      input.disconnect();
+      this.inputs[ch].disconnect();
       for (const node of this.built[ch]) {
         node.disconnect();
         stopSource(node);
       }
       this.built[ch] = [];
+    }
+    // アンプのあとのエフェクター（と音量）は、先に全部のチャンネルぶんを作っておく（重ねの音のチャンネルが、元のチャンネルのものへつなげるように）
+    const chains = Array.from({ length: 16 }, (_, ch) => (fx[ch]?.some((s) => !s.pre) ? buildFxChain(this.ctx, fx[ch].filter((s) => !s.pre)) : null));
+    for (let ch = 0; ch < 16; ch++) {
+      // シンセの中でかけた音量を、入口でもどす（0dB・数でない値は、何もしない）
+      const back = Number(synthGainDb[ch]);
+      const undo = Number.isFinite(back) && back !== 0 ? this.gain(Math.pow(10, -back / 20)) : null;
+      if (undo) this.inputs[ch].connect(undo);
+      const input = undo ?? this.inputs[ch];
+      // 重ねの音のチャンネルは、元のチャンネルのエフェクター・出口を使う
+      // （元のチャンネルが、さらに別のチャンネルの重ねになっている・ドラム・自分自身、のような指定は、つながずに、今までどおり自分の出口へ出す）
+      const want = layerOf[ch];
+      const main = want !== undefined && want !== ch && want !== drumChannel && ch !== drumChannel && want >= 0 && want < 16 && layerOf[want] === undefined ? want : ch;
       const override = ch === drumChannel ? undefined : amps[ch];
       const role = override && override.amp.type !== "auto" ? this.roleFromType(genreToType(override.amp), ch === drumChannel ? -1 : programs[ch], tone) : this.roleOf(ch === drumChannel ? -1 : programs[ch], tone);
       // fx の pre: true は、アンプの前（ペダルボードの本来の位置）。それ以外はアンプのあと
-      const chain = fx[ch]?.some((s) => !s.pre) ? buildFxChain(this.ctx, fx[ch].filter((s) => !s.pre)) : null;
-      const preChain = fx[ch]?.some((s) => s.pre) ? buildFxChain(this.ctx, fx[ch].filter((s) => s.pre)) : null;
-      this.destination = this.destFor(ch);
-      if (chain) chain.output.connect(this.destination);
+      const chain = chains[main];
+      const preChain = fx[main]?.some((s) => s.pre) ? buildFxChain(this.ctx, fx[main].filter((s) => s.pre)) : null;
+      this.destination = this.destFor(main);
+      if (chain && main === ch) chain.output.connect(this.destination);
       this.dest = chain ? chain.input : this.destination;
       if (preChain) input.connect(preChain.input);
       const nodes = this.build(role, preChain ? preChain.output : input, override);
       this.dest = this.destination;
-      this.built[ch] = [...nodes, ...(chain ? [chain.input, chain.output, ...chain.nodes] : []), ...(preChain ? [preChain.input, preChain.output, ...preChain.nodes] : [])];
+      this.built[ch] = [...nodes, ...(undo ? [undo] : []), ...(chain && main === ch ? [chain.input, chain.output, ...chain.nodes] : []), ...(preChain ? [preChain.input, preChain.output, ...preChain.nodes] : [])];
     }
   }
 
@@ -648,5 +670,17 @@ export class AmpRack {
     c.attack.value = attack;
     c.release.value = release;
     return c;
+  }
+}
+
+/**
+ * シンセ（SpessaSynth）のチャンネルごとの音量（システムの設定の gain。1＝そのまま）を、gainDb（チャンネル → dB）に合わせる。書いていないチャンネルは 1 にもどす。
+ * この音量は、シンセの中で、そのチャンネルの音・残響へ送る音・コーラスへ送る音に、同じ倍率でかかる。MIDI のリセットでは変わらないので、曲を替えるたびに呼ぶ。
+ * AmpRack.configure の mix.synthGainDb に同じ値を渡して、アンプの入口でもどすこと（新しいミキサーの決まり。midi-export.ts の mix2）。
+ */
+export function applySynthGain(synth: { midiChannels: readonly { setSystemParameter(parameter: "gain", value: number): void }[] }, gainDb: Record<number, number>): void {
+  for (let ch = 0; ch < 16; ch++) {
+    const db = Number(gainDb[ch]);
+    synth.midiChannels[ch]?.setSystemParameter("gain", Number.isFinite(db) && db !== 0 ? Math.pow(10, db / 20) : 1);
   }
 }

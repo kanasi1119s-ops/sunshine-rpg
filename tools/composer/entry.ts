@@ -421,7 +421,7 @@ import { addNotes, copyNotes, moveNotes, quantizeNotes, notesInRange, notesToEve
 import { composeFinale, FINALES } from "../../src/audio/finale";
 import { GM_PROGRAM } from "../../src/audio/gm-map";
 import { scoreToMidi, scoreToMidiInfo, setHihatHalfKey, volumeCeiling } from "../../src/audio/midi-export";
-import { groupGainDb, mixGroupsOf, setGroupGainDb, trackNumbersLabel, type MixGroup } from "../../src/audio/mix-groups";
+import { groupGainDb, mixGroupsOf, mixRulesChange, setGroupGainDb, trackNumbersLabel, type MixGroup } from "../../src/audio/mix-groups";
 import { analyzeChannels, type Analysis } from "../../src/audio/auto-mix";
 import { AMP_PRESETS, AMP_PRESET_NAMES, type AmpPresetName } from "../../src/audio/amp";
 import { NamHost } from "../../src/audio/nam/nam-host";
@@ -924,6 +924,32 @@ const finaleSel = select(FINALES.map((f) => [f.id, `${f.title}（${f.scene}）`]
 const nameIn = h("input", { type: "text", value: state.name });
 
 const ORCH_PROGRAMS = new Set([9, 12, 19, 20, 40, 41, 42, 43, 45, 47, 48, 49, 56, 57, 58, 60, 61, 68, 70, 71, 72, 73, 117, 118, 119, 120, 121]);
+/**
+ * ミキサーの新しい決まり（Score.mixRules: 2。2026-12-24）を入れても、いまの音が変わる所の数（3つの版のうち、いちばん多い数）。
+ * 版（実楽器版など）で楽器やエフェクターが変わるので、どの版で鳴らしても変わらないときだけ「変わらない」と言えるように、3つとも数える。
+ */
+function mixRulesChangeAll(score: Score): { sends: number; layers: number } {
+  let sends = 0, layers = 0;
+  for (const sc of [score, ps2Edition(score), realEdition(score)]) {
+    const c = mixRulesChange(sc);
+    sends = Math.max(sends, c.sends);
+    layers = Math.max(layers, c.layers);
+  }
+  return { sends, layers };
+}
+/**
+ * 開いた曲・新しく作った曲に、ミキサーの決まりが書いていなくて、新しい決まりを入れても音が変わらないなら、入れておく。
+ * （これから音量のつまみを動かしたときに、残響も一緒に動くように。音量を動かして仕上げてある曲は、音が変わるので、入れない。ミキサーのスイッチで入れられる）
+ */
+function adoptMixRules(score: Score): void {
+  if (score.mixRules !== undefined) return;
+  try {
+    const c = mixRulesChangeAll(score);
+    if (c.sends === 0 && c.layers === 0) score.mixRules = 2;
+  } catch {
+    // 数えられない曲は、そのまま（前の決まり）
+  }
+}
 function loadScore(score: Score, name: string): void {
   // 曲が「patch で選んだ」オーケストラの楽器（バイオリン・チェロ・フルート・ホルンなど）を使うときは、オーケストラ音源を自動で選ぶ
   if (orchId === "std" && score.tracks.some((t) => t.program !== undefined && ORCH_PROGRAMS.has(t.program))) {
@@ -931,6 +957,7 @@ function loadScore(score: Score, name: string): void {
   }
   engine.stopBgm();
   state.playing = false;
+  adoptMixRules(score);
   state.score = score;
   state.name = name;
   state.selected = 0;
@@ -1195,6 +1222,8 @@ function setTrackGain(i: number, db: number, from?: Bar | KnobHandle): void {
   }
   const k = groupGainKnobs.get(g.tracks[0]);
   if (k && k !== from) k.setValue(db);
+  // ミキサーの決まりのスイッチの説明（音量を動かしてある所の数）を合わせる
+  refreshMixRules();
   restartSoon();
   save();
 }
@@ -1208,6 +1237,7 @@ function refreshGainUiSoon(): void {
   window.clearTimeout(gainUiTimer);
   gainUiTimer = window.setTimeout(() => {
     if (JSON.stringify(mixGroups()) !== gainUiSig) renderGainRow();
+    refreshMixRules();
   }, 250);
 }
 
@@ -1684,6 +1714,7 @@ function restore(): void {
     if (!raw) return;
     const data = JSON.parse(raw) as { name?: string; edition?: State["edition"]; score?: Score };
     if (data.score && data.score.tracks?.length) {
+      adoptMixRules(data.score);
       state.score = data.score;
       state.name = data.name ?? state.name;
       nameIn.value = state.name;
@@ -1946,9 +1977,14 @@ let lastStemRate = 44100;
    * 版（実楽器版など）をかけた曲（ミュート・ソロは入れない）について、トラックごとのチャンネルと、チャンネルごとのエフェクター（音量の増幅は type "boost"）を返す。
    * groups＝画面が出している「音量（dB）」のまとまり、fresh＝おぼえを使わずに数え直したまとまり（同じはず）。
    */
-  mixInfo(): { trackChannels: number[]; fx: Record<number, unknown[]>; groups: MixGroup[]; fresh: MixGroup[] } {
+  mixInfo(): { trackChannels: number[]; fx: Record<number, unknown[]>; groups: MixGroup[]; fresh: MixGroup[]; mixRules: number | undefined; layerOf: Record<number, number>; synthGainDb: Record<number, number>; change: { sends: number; layers: number } } {
     const info = scoreToMidiInfo(editedScore());
-    return { trackChannels: info.trackChannels.slice(0, state.score.tracks.length), fx: info.fx, groups: mixGroups(), fresh: mixGroupsOf(editedScore(), state.score.tracks.length) };
+    // mixRules＝曲に書いてあるミキサーの決まり。layerOf＝重ねの音のチャンネル → 元のチャンネル。synthGainDb＝シンセの中でもかける音量（dB）。change＝新しい決まりを入れたら音が変わる所の数
+    return { trackChannels: info.trackChannels.slice(0, state.score.tracks.length), fx: info.fx, groups: mixGroups(), fresh: mixGroupsOf(editedScore(), state.score.tracks.length), mixRules: state.score.mixRules, layerOf: info.layerOf, synthGainDb: info.synthGainDb, change: mixRulesChange(editedScore()) };
+  },
+  /** その場で鳴らすエンジン（再生ボタン）が、録音音源で鳴らせるようになったか（画面のテスト用。何も変えない）。 */
+  liveReady(): boolean {
+    return engine.isSampledReady();
   },
   /** 録音音源を切りかえる（"game" か "gu"）。WAVの書き出し（song.mjs --soundfont）が使う。 */
   /** ベース・ドラムの追加の音源を切りかえる（bass: "std"|"finger"|"pick"、drums: "std"|"muldjord"）。 */
@@ -2164,6 +2200,57 @@ function renderGainRow(): void {
 function strengthText(v: number, scale: KnobScale, ceiling: number): string {
   return `${formatKnobValue(v, scale)}${v >= ceiling - 1e-9 ? " 頭打ち" : ""}`;
 }
+/**
+ * いまの曲に新しい決まりを入れたら、音が変わる所の数。曲の設定が変わったときだけ、数え直す（音量のつまみをなぞっている間、動かすたびに数えると重いので）。
+ * 数は、音量が「0dB か、そうでないか」で決まり、何 dB かでは変わらない。だから、見分けの文字には、音量を「ある・なし」だけで入れる。
+ */
+let mixRulesMemo: { sig: string; change: { sends: number; layers: number } } | null = null;
+function mixRulesChangeNow(): { sends: number; layers: number } {
+  const sc = state.score;
+  const top = Object.entries(sc).filter(([key, v]) => key !== "tracks" && (v === null || typeof v !== "object"));
+  // トラックは、音符以外の全部（音量は、ある・なしだけ）と、「音符があるか」（ドラムは、鳴らすトラックがあるかで数が変わる）
+  const tracks = sc.tracks.map((tr) => JSON.stringify(tr, (key, v) => (key === "notes" ? undefined : key === "gainDb" ? (v ? 1 : 0) : v)) + (tr.notes.some((nt) => nt.note !== REST) ? "+" : "-"));
+  const sig = JSON.stringify([state.edition, top, tracks]);
+  if (mixRulesMemo?.sig !== sig) {
+    let change = { sends: 0, layers: 0 };
+    try {
+      change = mixRulesChange(editedScore());
+    } catch {
+      // 数えられない曲は、0 のまま
+    }
+    mixRulesMemo = { sig, change };
+  }
+  return mixRulesMemo.change;
+}
+/**
+ * ミキサーの決まりのスイッチ（Score.mixRules。2026-12-24、人間「直して」）。
+ * 入れると: 音量（dB）が、そのパートの残響・コーラスにも効く。ベース・キーボード・パッドの「重ねの音」にも、音量とエフェクターが効く。
+ * 前に作った曲は、前の決まりで大きさと残響を決めてあるので、外したまま開く（入れると、いまの音が変わる所の数を出す）。
+ * 外したときは 1 と書く（何も書いていない曲は、開いたときに、音が変わらなければ自動で入るため）。
+ */
+const mixRulesBox = h("input", { type: "checkbox" });
+const mixRulesNote = h("span", {});
+const mixRulesLabel = h("label", { class: "muted mix-rules", style: "display:flex;gap:8px;align-items:flex-start;margin-top:8px" }, mixRulesBox, h("span", {}, h("b", {}, "音量を動かしたら、残響も一緒に動かす"), "　", mixRulesNote));
+mixRulesBox.onchange = () => {
+  state.score.mixRules = mixRulesBox.checked ? 2 : 1;
+  refreshMixRules();
+  restartSoon();
+  save();
+};
+/** スイッチの入り・外れと、横の説明を、いまの曲に合わせる（音量のつまみを回したときにも呼ぶ。説明の中の数が変わるため）。 */
+function refreshMixRules(): void {
+  const on = (state.score.mixRules ?? 1) >= 2;
+  mixRulesBox.checked = on;
+  const c = mixRulesChangeNow();
+  const differs = c.sends > 0 || c.layers > 0;
+  // 入れたとき・外したときに、いまの音が変わる所（音量を動かしてある通り道の残響と、エフェクター・音量を通るようになる重ねの音）
+  const where = `音量を動かしてある ${c.sends} か所で、残響の量が変わります${c.layers ? `。重ねの音 ${c.layers} つにも、音量とエフェクターが効くようになります` : ""}`;
+  mixRulesNote.textContent = on
+    ? `入っています。音量を下げると、そのパートの残響も同じだけ下がります。${differs ? `外すと、前の決まりにもどります（${where}）。` : ""}`
+    : differs
+      ? `入っていません（前の決まり: 音量を下げても、残響は残ります）。入れると、${where}。前の決まりで仕上げた曲は、入れないままがおすすめです。`
+      : "入っていません。入れても、いまの音は変わりません。";
+}
 function renderMix(): void {
   mixBox.replaceChildren();
   mixAmpKnobs.clear();
@@ -2173,6 +2260,8 @@ function renderMix(): void {
   // 音量（dB）: 本当に音の大きさが変わるつまみ。500＝そのまま（0dB）
   renderGainRow();
   mixBox.append(h("div", { class: "muted", style: "margin-top:8px" }, "音量（dB。500＝そのまま。左へ回すと小さく、右へ回すと大きく。楽器と左右の位置が同じトラック・ドラムは、まとめて1つ）"), gainRow);
+  refreshMixRules();
+  mixBox.append(mixRulesLabel);
   // 弾く強さ: 音符を弾く強さ（Track.volume）。強いほど大きく、音色も少し硬くなる。0.2〜0.25 で頭打ち・0 でも消えない
   const all = h("div", { class: "strips mix-strength" });
   state.score.tracks.forEach((tr, i) => {
@@ -2850,6 +2939,8 @@ app.append(
 );
 ui.rollBox.append(ui.canvas);
 restore();
+// はじめて開いたときの曲（自動で作った曲）にも、ミキサーの新しい決まりを入れておく（音は変わらない）
+adoptMixRules(state.score);
 renderAll();
 
 // 再生位置の表示と、ピアノロールの再生位置の線（描き直さず、スクロールだけ追う）

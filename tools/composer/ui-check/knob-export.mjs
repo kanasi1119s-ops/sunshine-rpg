@@ -1,6 +1,6 @@
 // 作曲ソフトの画面のつまみで決めた値が、書き出した音に入るかを確かめる（docs/sound/composer-knobs.md）。音は本物の音源で鳴らす。
 //   node tools/composer/build.mjs                   … 先に、作曲ソフトを作る
-//   node tools/composer/ui-check/knob-export.mjs    … 約7分（音を 20 回ほど書き出す）。ffmpeg が要る
+//   node tools/composer/ui-check/knob-export.mjs    … 約8分（音を 25 回ほど書き出す）。ffmpeg が要る
 // 画面でつまみを動かす → 画面が保存した曲を読む → そのパートだけを音にして、大きさ（平均）をはかる。
 //   A. 音量（dB）のつまみ: ベースを -4.8dB・+7.2dB にすると、音がその分だけ変わる
 //   B. 弾く強さのつまみ: 頭打ちより上では変わらない・下げると小さくなる・0 でも消えない
@@ -8,10 +8,10 @@
 //   D. 同じ通り道の2本（ブラス 14・16）: 2本とも・片方だけ鳴らしても、同じだけ変わる
 //   E. 全部のパートを鳴らした曲の中で、パートごとの音（仕上げの段に入る前）をはかる: つまみの dB と、0.05dB 以内で同じ
 //   F. 全部のパートを鳴らした音・画面の「書き出す」ボタンの WAV でも、ベースを下げると低い音が減る
-// A〜D は、そのパートだけを鳴らして、仕上げの段（まとめのコンプレッサー・リミッター）を通った音ではかる。つまみの dB より少し小さく出るのは、
-//   ・シンセの中の残響（空気感）が、音量のつまみを通らない（下げても残響は残る・上げても残響は増えない）
-//   ・大きい音は、仕上げの段のリミッターが押さえる
-// ため。つまみの dB がそのまま届いていることは、E で見る。
+//   G. ミキサーの決まりのスイッチ（2026-12-24）: 入っていると、音量を下げたときに残響も一緒に下がる。外す（前の決まり）と、残響が残る
+// A〜D・G は、そのパートだけを鳴らして、仕上げの段（まとめのコンプレッサー・リミッター）を通った音ではかる。
+//   はじめに開く曲には、ミキサーの新しい決まり（曲の mixRules: 2）が入っているので、シンセの中の残響（空気感）も、音量と一緒に動く。
+//   上げたときに、つまみの dB より少し小さく出るのは、大きい音を、仕上げの段のリミッターが押さえるため。つまみの dB がそのまま届いていることは、E で見る。
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { mkdirSync } from "node:fs";
@@ -59,6 +59,12 @@ const rmsOf = (file, filter = "") => {
   const rms = /RMS level dB: (-?[\d.inf]+)/.exec(r)?.[1];
   return rms === "-inf" ? -200 : Number(rms);
 };
+/** 書き出した音の、終わりの2秒（曲が終わったあとの余韻）の大きさ。 */
+const tailOf = (file) => {
+  const r = execFileSync("bash", ["-c", `ffmpeg -hide_banner -nostats -sseof -2 -i ${file} -af astats=metadata=0:measure_perchannel=none -f null - 2>&1 | grep -E "RMS level dB" | head -1`], { encoding: "utf8" });
+  const rms = /RMS level dB: (-?[\d.inf]+)/.exec(r)?.[1];
+  return rms === "-inf" ? -200 : Number(rms);
+};
 const part = async (name, pick) => rmsOf(await render(name, pick));
 const f2 = (v) => (v >= 0 ? "+" : "") + v.toFixed(2);
 const within = (v, lo, hi) => v >= lo && v <= hi;
@@ -85,7 +91,7 @@ const a0 = await part("a0-bass", BASS);
 await setKnob(bassGain, 301);
 s = await saved();
 const a1 = await part("a1-bass-301", BASS);
-ok(Math.abs(s.tracks[4].gainDb - -4.786) < 1e-9 && within(a1 - a0, -4.9, -3.9), `ベースの音量を 301（${s.tracks[4].gainDb}dB）にすると、音が小さくなる（残響の分だけ、つまみの値より少し小さい差）`, `平均 ${a0.toFixed(2)}dB → ${a1.toFixed(2)}dB（差 ${f2(a1 - a0)}dB）`);
+ok(Math.abs(s.tracks[4].gainDb - -4.786) < 1e-9 && within(a1 - a0, -4.9, -4.5), `ベースの音量を 301（${s.tracks[4].gainDb}dB）にすると、音が、その分だけ小さくなる（残響も一緒に下がるので、つまみの値とほぼ同じ差）`, `平均 ${a0.toFixed(2)}dB → ${a1.toFixed(2)}dB（差 ${f2(a1 - a0)}dB）`);
 await setKnob(bassGain, 700);
 s = await saved();
 const a2 = await part("a2-bass-700", BASS);
@@ -127,8 +133,30 @@ s = await saved();
 const d1 = { both: await part("d1-brass-both", [13, 15]), a: await part("d1-brass-14", [13]), b: await part("d1-brass-16", [15]) };
 ok(Math.abs(s.tracks[13].gainDb - 6.012) < 1e-9 && Math.abs(s.tracks[15].gainDb - 6.012) < 1e-9, "ブラス（14・16）の音量を 667 にすると、2本とも +6.012dB");
 const dd = [d1.both - d0.both, d1.a - d0.a, d1.b - d0.b];
-ok(dd.every((v) => within(v, 4.8, 6.3)) && Math.max(...dd) - Math.min(...dd) < 0.3, "2本とも鳴らしても・14 だけ・16 だけ鳴らしても、同じだけ大きくなる（ミュートやソロで変わらない。3つの差は 0.3dB 以内）", `2本 ${f2(d1.both - d0.both)}dB・14 だけ ${f2(d1.a - d0.a)}dB・16 だけ ${f2(d1.b - d0.b)}dB`);
+ok(dd.every((v) => within(v, 5.7, 6.3)) && Math.max(...dd) - Math.min(...dd) < 0.3, "2本とも鳴らしても・14 だけ・16 だけ鳴らしても、つまみの値とほぼ同じだけ大きくなる（残響も一緒に上がる。ミュートやソロで変わらない。3つの差は 0.3dB 以内）", `2本 ${f2(d1.both - d0.both)}dB・14 だけ ${f2(d1.a - d0.a)}dB・16 だけ ${f2(d1.b - d0.b)}dB`);
 await setKnob(brassGain, 500);
+
+// ---- G. ミキサーの決まりのスイッチ: 入っていると残響も一緒に下がり、外す（前の決まり）と残響が残る ----
+{
+  const ruleBox = mix.locator("label.mix-rules input[type=checkbox]");
+  s = await saved();
+  ok(await ruleBox.isChecked() && s.mixRules === 2, "はじめに開く曲には、ミキサーの新しい決まりが入っている（スイッチが入っていて、曲に mixRules: 2）", `曲の値 ${s.mixRules}`);
+  const g0 = await render("g0-bass", BASS);
+  await setKnob(bassGain, 1); // -12dB
+  const g1 = await render("g1-bass-new", BASS);
+  await ruleBox.uncheck();
+  s = await saved();
+  const g2 = await render("g2-bass-old", BASS);
+  const neu = { all: rmsOf(g1) - rmsOf(g0), tail: tailOf(g1) - tailOf(g0) }, old = { all: rmsOf(g2) - rmsOf(g0), tail: tailOf(g2) - tailOf(g0) };
+  console.log(`   （余韻の大きさ: 0dB のとき ${tailOf(g0).toFixed(1)}dB）`);
+  ok(within(neu.all, -12.2, -11.7) && within(neu.tail, -12.4, -11.6), "決まりが入っているとき: ベースを 1（-12dB）にすると、ベースの音も、曲が終わったあとの余韻（残響）も、約 -12dB", `全体 ${f2(neu.all)}dB・余韻 ${f2(neu.tail)}dB`);
+  ok(s.mixRules === 1 && s.tracks[4].gainDb === -12 && old.all > neu.all + 0.3 && old.tail > neu.tail + 1, "スイッチを外すと（前の決まり。曲に mixRules: 1）、同じ -12dB でも、残響が残る（全体で 0.3dB より大きく、余韻で 1dB より大きく、下がり方が小さい）", `全体 ${f2(old.all)}dB・余韻 ${f2(old.tail)}dB`);
+  await ruleBox.check();
+  await setKnob(bassGain, 500);
+  s = await saved();
+  const g3 = await part("g3-bass-back", BASS);
+  ok(s.mixRules === 2 && !("gainDb" in s.tracks[4]) && Math.abs(g3 - rmsOf(g0)) < 0.05, "スイッチを入れ直して、音量を 500 にもどすと、元の音にもどる", `差 ${f2(g3 - rmsOf(g0))}dB`);
+}
 
 // ---- E. 全部のパートを鳴らした曲の中で、パートごとの音をはかる（仕上げの段に入る前の音。自動ミックスと同じ取り出し口） ----
 /** 画面が保存した曲を、全部のパートで鳴らし、ベース・ドラム・ブラス・リードの音だけを取り出して、大きさ（平均）を返す。 */

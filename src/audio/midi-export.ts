@@ -272,11 +272,30 @@ export function scoreToMidi(score: Score): Uint8Array {
 }
 
 /** MIDIと、チャンネルごとの楽器（GMの番号）。機材（アンプ・ドラムの仕上げ）を選ぶために使う。 */
-export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { midi: Uint8Array; programs: Record<number, number>; amps: Record<number, { amp: AmpSetting; pan: number }>; fx: Record<number, FxSpec[]>; stemChannels: Record<string, number[]>; trackChannels: number[]; channelKeys: string[][]; /** 動かした「エコーを止める合図」の数（settleEchoOffs）。echoOffsHeld は、元の音が止まるまで待たせた数。echoOffsPulled は、元の音が止まる時刻へ寄せた数。 */ echoOffsHeld: number; echoOffsPulled: number } {
+export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { midi: Uint8Array; programs: Record<number, number>; amps: Record<number, { amp: AmpSetting; pan: number }>; fx: Record<number, FxSpec[]>; stemChannels: Record<string, number[]>; trackChannels: number[]; channelKeys: string[][]; /** 動かした「エコーを止める合図」の数（settleEchoOffs）。echoOffsHeld は、元の音が止まるまで待たせた数。echoOffsPulled は、元の音が止まる時刻へ寄せた数。 */ echoOffsHeld: number; echoOffsPulled: number; /** 重ねの音のチャンネル → 元のチャンネル（新しいミキサーの決まり mixRules: 2 の曲だけ。重ねの音を、元のチャンネルのエフェクターと音量に通すために使う）。 */ layerOf: Record<number, number>; /** チャンネルごとの音量（dB）のうち、シンセの中でかける分（mixRules: 2 の曲だけ。0dB のチャンネルは入らない。重ねの音のチャンネルには、元のチャンネルと同じ値が入る）。鳴らす側（offline-render.ts・sampled-engine.ts）が、シンセのチャンネルの音量に k 倍をかけ、アンプの入口（AmpRack）で 1/k 倍にもどす。 */ synthGainDb: Record<number, number> } {
   /** トラックごとの、チャンネルの見分け（楽器・左右・残響など。同じ見分けのトラックは1つのチャンネルを共有する）。channelGroups が使う */
   const keysOf = new Map<number, string[]>();
   let curTrack = -1;
   const fx: Record<number, FxSpec[]> = {};
+  /**
+   * 新しいミキサーの決まり（Score.mixRules が 2 以上。2026-12-24）:
+   *   ・音量（gainDb）が、シンセの中の残響・コーラスにも効く（音量を下げると、残響も同じだけ下がる）。
+   *     残響とコーラスは、シンセの中で混ぜて、アンプ・エフェクター・音量（エフェクターの最後の増幅）を通らずに出てくる。だから、音量を k 倍にするチャンネルは、
+   *     シンセの中のチャンネルの音量も k 倍にして（残響・コーラスへ送る音も k 倍になる）、アンプの入口で 1/k 倍にもどす（アンプとエフェクターに入る音は、前と同じ大きさ）。
+   *     MIDI は変えない（synthGainDb で、鳴らす側に伝える）。
+   *   ・ベース・キーボード・パッドの「重ねの音」が、元のチャンネルのエフェクターと音量を通る（layerOf で、鳴らす側に伝える）。
+   * 書いていない曲（前に作った曲）は、前の決まりのまま（音が変わらない）。
+   */
+  const mix2 = (score.mixRules ?? 1) >= 2;
+  /** チャンネルごとの音量（dB）。fx と同じく、そのチャンネルで fx か gainDb を書いた最後のトラックの値。 */
+  const chanGainDb = new Map<number, number>();
+  /** 重ねの音のチャンネル → 元のチャンネル（mix2 のときだけ）。トラックを全部見たあとに決める。 */
+  const layerOf: Record<number, number> = {};
+  /** [重ねの音のチャンネル, 元のチャンネル] の組と、元の音（重ねではない音）が使っているチャンネル。 */
+  const layerPairs: [number, number][] = [];
+  const mainChans = new Set<number>();
+  /** チャンネルごとの音量（dB）のうち、シンセの中でかける分（mix2 のときだけ）。 */
+  const synthGainDb: Record<number, number> = {};
   /** stemKey ごとの MIDI チャンネル（自動ミックスの解析用。stemKey のあるトラックだけ） */
   const stemChannels: Record<string, number[]> = {};
   /** トラックごとの MIDI チャンネル（同じチャンネルを共有するパートの見分けに使う） */
@@ -476,12 +495,17 @@ export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { 
     // ばらつきの種は、チャンネルごと。同じチャンネルに重ねた声部（ギターのストロークの各弦など）は、同じようにずれて、和音がそろったままになる
     const trackSeed = (channel + 1) * 7.31;
     if (channel !== DRUM_CHANNEL) programs[channel] = program;
-    if (track.fx?.length || track.gainDb) fx[channel] = [...(track.fx ?? []), ...(track.gainDb ? [{ type: "boost" as const, gain: Math.max(-12, Math.min(18, track.gainDb)) }] : [])];
+    if (track.fx?.length || track.gainDb) {
+      fx[channel] = [...(track.fx ?? []), ...(track.gainDb ? [{ type: "boost" as const, gain: Math.max(-12, Math.min(18, track.gainDb)) }] : [])];
+      chanGainDb.set(channel, track.gainDb ? Math.max(-12, Math.min(18, track.gainDb)) : 0);
+    }
     if (channel !== DRUM_CHANNEL && track.amp) amps[channel] = { amp: track.amp, pan: track.pan ?? 0 };
     const list = main.list;
     const layerSpec = inst && track.program === undefined ? GM_LAYER[inst] : undefined;
     const layer = layerSpec ? setupChannel(layerSpec.program, `${channelKey(track, layerSpec.program)}|layer`, 1) : null;
     if (layer && layer.channel !== DRUM_CHANNEL) programs[layer.channel] = layerSpec!.program;
+    mainChans.add(channel);
+    if (layer && layer.channel !== DRUM_CHANNEL && channel !== DRUM_CHANNEL) layerPairs.push([layer.channel, channel]);
     if (layer && stemList && !stemList.includes(layer.channel)) stemList.push(layer.channel);
     // ピアノ系は、およそ1小節ごとにペダルを踏み替えて、音をつなげる
     if ((inst === "piano" || inst === "keys") && track.pedal) {
@@ -555,6 +579,11 @@ export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { 
       // バンド全体の、ゆるやかな走り・溜め（全パート同じだけずれるので、アンサンブルはそろったまま）
       const drift = H > 0 && !quant ? Math.round(H * (12 * Math.sin((startBeat * 2 * Math.PI) / 17.3) + 8 * Math.sin((startBeat * 2 * Math.PI) / 41 + 1.3))) : 0;
       const tick = Math.max(0, Math.round(startBeat * PPQ) + jitter + grooveTicks + drift);
+      // 曲の終わりの時刻か、それより後ろに始まる音は、書かない（2026-12-24）。鳴る時間が無く、止める合図（曲の終わりまでに切りつめる）が
+      // 鳴らす合図より先に並んで、止まらない音になっていた。
+      // 曲のいちばん終わりにある、1ティックより短い音も、書かない。計算の端数でできた「書いていない音」（ai-song.ts の fitToLength が、
+      // 曲の長さに足りない端数を、型のはじめの音で埋めていた）で、保存してあるプロジェクトには、まだ入っている
+      if (tick >= endTick || (n.durationBeats < 1 / PPQ && Math.round((startBeat + n.durationBeats) * PPQ) >= endTick)) continue;
       let vol = track.volume * velocityScale(n.velocity) * (inst && !quant ? 1 + (hz(secStart + trackSeed * 0.37) - 1) * (1 + 3 * Hv) : 1);
       let drumKey = drumNote;
       // タム: 音名でタムの高さを選ぶ（C4 高い → A2 低いフロア）。C2（既定）は今までどおり 47
@@ -775,6 +804,20 @@ export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { 
     }
   }
 
+  if (mix2) {
+    // 重ねの音のチャンネルを、元のチャンネルにつなぐ。チャンネルが 16 を超えて使い回しになり、重ねの音のチャンネルが、ほかのパートの元の音や、
+    // 別のパートの重ねの音と共用になっているときは、つながない（ほかのパートの音まで、このパートのエフェクターと音量を通ってしまうため）
+    const owners = new Map<number, Set<number>>();
+    for (const [l, m] of layerPairs) owners.set(l, (owners.get(l) ?? new Set<number>()).add(m));
+    for (const [l, set] of owners) if (set.size === 1 && !mainChans.has(l)) layerOf[l] = [...set][0];
+    // 音量（dB）を、シンセの中でもかけるチャンネル: 音量を書いたチャンネルと、その重ねの音のチャンネル（ドラムも同じ）
+    for (const [ch, db] of chanGainDb) {
+      if (!db) continue;
+      synthGainDb[ch] = db;
+      for (const l of Object.keys(layerOf).map(Number)) if (layerOf[l] === ch) synthGainDb[l] = db;
+    }
+  }
+
   for (const list of events) {
     list.sort((a, b) => a.tick - b.tick || a.order - b.order);
     const bytes: number[] = [];
@@ -793,7 +836,7 @@ export function scoreToMidiInfo(score: Score, opts?: { only?: Set<number> }): { 
     out.push(0x4d, 0x54, 0x72, 0x6b, ...u32(t.length));
     for (let i = 0; i < t.length; i++) out.push(t[i]);
   }
-  return { midi: Uint8Array.from(out), programs, amps, fx, stemChannels, trackChannels: score.tracks.map((t) => trackChannelOf.get(t) ?? -1), channelKeys: score.tracks.map((_, i) => keysOf.get(i) ?? []), echoOffsHeld, echoOffsPulled };
+  return { midi: Uint8Array.from(out), programs, amps, fx, stemChannels, trackChannels: score.tracks.map((t) => trackChannelOf.get(t) ?? -1), channelKeys: score.tracks.map((_, i) => keysOf.get(i) ?? []), echoOffsHeld, echoOffsPulled, layerOf, synthGainDb };
 }
 
 /**
