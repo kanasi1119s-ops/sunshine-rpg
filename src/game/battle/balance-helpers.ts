@@ -6,6 +6,10 @@ import { COMPANIONS, createCompanionCombatant } from "./companions";
 import { createInitialHeroStats, SAMPLE_GROWTH, SAMPLE_WEAPON } from "./sample-battle";
 import { statsAtLevel } from "../growth/level-up";
 import { SHOP_ITEMS_BY_ID } from "../economy/shop";
+import { battleSkillsOf, withJobBonus } from "../job/party-job";
+import { masteryExpForStar } from "../job/mastery";
+import type { JobId, JobState } from "../job/types";
+import type { Skill } from "./types";
 
 /**
  * バランス調整の自動シミュレーション用の共通部品（QA roles.md 3-6）。
@@ -21,24 +25,42 @@ export const JOIN_ORDER = ["reto", "mina", "guide", "orca", "ayame"] as const;
  * `gearTier` が0なら最初の剣（+4）だけ。1〜9なら、お店のその段の武器・防具・飾りをユーリが持つ
  * （仲間は装備できない）。
  */
-export function partyAtLevel(level: number, companionCount: number, gearTier = 0): Combatant[] {
+export function partyAtLevel(level: number, companionCount: number, gearTier = 0, jobStars = 0): Combatant[] {
   const heroStats = statsAtLevel(createInitialHeroStats(), SAMPLE_GROWTH, level);
   const bonus = (kind: "weapon" | "armor" | "charm", key: "attack" | "defense" | "maxHp") =>
     gearTier > 0 ? (SHOP_ITEMS_BY_ID[`${kind}-${gearTier}`].statBonus[key] ?? 0) : 0;
   const attack = gearTier > 0 ? bonus("weapon", "attack") : (SAMPLE_WEAPON.statBonus.attack ?? 0);
   const maxHp = heroStats.maxHp + bonus("charm", "maxHp");
-  const party = createChapter0Party(level, {
+  const equipped = {
     ...heroStats,
     attack: heroStats.attack + attack,
     defense: heroStats.defense + bonus("armor", "defense"),
     maxHp,
     hp: maxHp,
-  });
+  };
+  const party = createChapter0Party(level, withJobBonus(equipped, jobStateFor("hero", jobStars), jobStars > 0));
   for (const id of JOIN_ORDER.slice(0, companionCount)) {
     const def = COMPANIONS[id];
-    party.push(createCompanionCombatant(def, statsAtLevel(def.createInitialStats(), def.growth, level)));
+    const stats = statsAtLevel(def.createInitialStats(), def.growth, level);
+    party.push(createCompanionCombatant(def, withJobBonus(stats, jobStateFor(id, jobStars), jobStars > 0)));
   }
   return party;
+}
+
+/** ジョブ込みの計算で使う、役割に合わせた標準的な初期ジョブの割り当て。 */
+export const SIM_JOBS: Record<string, JobId> = {
+  hero: "sword-guard",
+  reto: "fist-fighter",
+  mina: "ripple-mage",
+  guide: "archer",
+  orca: "earth-guard",
+  ayame: "flame-mage",
+};
+
+/** そのキャラクターが、標準のジョブを☆`stars`まで育てた状態。0ならジョブなし。 */
+function jobStateFor(id: string, stars: number): JobState | undefined {
+  const job = SIM_JOBS[id];
+  return stars > 0 ? { equipped: job, mastery: { [job]: masteryExpForStar(stars) } } : undefined;
 }
 
 function skillOf(id: string) {
@@ -52,7 +74,7 @@ export interface FightResult {
 }
 
 /** 1回の戦闘を最後まで進める。敵は先頭の生きている1体を全員で狙う。 */
-export function simulateFight(party: Combatant[], enemies: Combatant[], seed: number): FightResult {
+export function simulateFight(party: Combatant[], enemies: Combatant[], seed: number, jobStars = 0): FightResult {
   const rng = createRng(seed);
   let state = createBattleState(party.map((c) => ({ ...c })), enemies.map((c) => ({ ...c })));
   let itemCharges = CHAPTER0_STARTING_ITEM_COUNT;
@@ -69,7 +91,17 @@ export function simulateFight(party: Combatant[], enemies: Combatant[], seed: nu
         itemCharges--;
         continue;
       }
-      const skill = skillOf(member.id);
+      const jobSkills: Skill[] = battleSkillsOf(jobStateFor(member.id, jobStars), jobStars > 0).filter((s) => s.mpCost <= member.mp);
+      const heal = jobSkills.filter((s) => s.effect === "heal" || s.effect === "healAll").at(-1);
+      if (heal && lowest && lowest.hp <= lowest.maxHp * 0.5) {
+        actions.push({ type: "skill", actorId: member.id, targetId: lowest.id, skill: heal });
+        continue;
+      }
+      // ダメージの特技は、自分のとくぎと比べて、合計の倍率がいちばん高いものを使う。
+      const power = (s: Skill) => s.powerMultiplier * (s.effect === "multi" ? (s.hits ?? 1) : 1);
+      const skill = jobSkills
+        .filter((s) => s.effect === undefined || s.effect === "multi" || s.effect === "damageAll")
+        .reduce((best, s) => (power(s) > power(best) || best.mpCost > member.mp ? s : best), skillOf(member.id));
       if (member.mp >= skill.mpCost) {
         actions.push({ type: "skill", actorId: member.id, targetId: target.id, skill });
       } else {
@@ -88,11 +120,16 @@ export function simulateFight(party: Combatant[], enemies: Combatant[], seed: nu
   return { won: checkOutcome(state) === "won", hpRatio: hpSum / maxSum };
 }
 
-export function winRate(party: Combatant[], makeEnemies: () => Combatant[], trials = 300): { rate: number; hpRatio: number } {
+/** ジョブを装備し、覚えた特技も使う場合の勝率。 */
+export function jobWinRate(level: number, companionCount: number, gearTier: number, jobStars: number, makeEnemies: () => Combatant[]): { rate: number; hpRatio: number } {
+  return winRate(partyAtLevel(level, companionCount, gearTier, jobStars), makeEnemies, 300, jobStars);
+}
+
+export function winRate(party: Combatant[], makeEnemies: () => Combatant[], trials = 300, jobStars = 0): { rate: number; hpRatio: number } {
   let wins = 0;
   let hp = 0;
   for (let seed = 0; seed < trials; seed++) {
-    const result = simulateFight(party, makeEnemies(), seed);
+    const result = simulateFight(party, makeEnemies(), seed, jobStars);
     if (result.won) {
       wins++;
       hp += result.hpRatio;

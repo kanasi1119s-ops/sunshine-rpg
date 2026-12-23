@@ -24,22 +24,22 @@ export function withJobBonus(
   return applyStatBonus(stats, computeJobBonus(state));
 }
 
-/** 戦闘に勝ったとき、その戦闘に出た全員の装備中ジョブの熟練度経験値を増やす（数値は仮）。 */
-export function masteryFromVictoryExp(expGained: number): number {
-  return Math.max(1, Math.round(expGained / 2));
-}
+/**
+ * 1回の勝利で入る熟練度経験値（数値は仮）。敵の強さや経験値に関係なく、いつも同じ。
+ * ☆2は1回、☆5は8回、☆9は32回、☆15は98回の勝利で届く。
+ * 以前は「経験値の半分」だったので、ジョブ解禁後の数戦で☆15になっていた（`docs/decisions.md`）。
+ */
+export const MASTERY_PER_VICTORY = 12;
 
 export function awardVictoryMastery(
   states: Record<string, JobState>,
   memberIds: string[],
-  expGained: number,
 ): Record<string, JobState> {
-  const amount = masteryFromVictoryExp(expGained);
   const next = { ...states };
   for (const id of memberIds) {
     const state = next[id];
     if (state) {
-      next[id] = gainMastery(state, amount);
+      next[id] = gainMastery(state, MASTERY_PER_VICTORY);
     }
   }
   return next;

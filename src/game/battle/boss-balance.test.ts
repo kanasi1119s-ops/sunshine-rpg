@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partyAtLevel, winRate } from "./balance-helpers";
+import { jobWinRate, partyAtLevel, winRate } from "./balance-helpers";
 import type { Combatant } from "./types";
 import { createMugikanoYugami } from "./chapter1-enemies";
 import { createGarasukoYugami } from "./chapter2-enemies";
@@ -75,6 +75,16 @@ describe("ボスのバランス（想定レベルの仲間つきパーティ、3
       const { rate } = winRate(partyAtLevel(c.level + 8, c.companions), () => [c.make()]);
       expect(rate, `${c.name} 勝率 ${(rate * 100).toFixed(1)}%`).toBeGreaterThanOrEqual(0.5);
     }
+  });
+
+  it("ジョブ（アヤメ加入後の第7章から）を使うと、使わないより勝ちにくくなることはない", () => {
+    // ☆の数は、その章までに勝つ回数の見積もり（仮）。ジョブ込みの勝率は `docs/design/battle.md` に記録している。
+    const stars = [5, 7, 8];
+    CASES.slice(6, 9).forEach((c, i) => {
+      const plain = winRate(partyAtLevel(c.level, c.companions, c.gear), () => [c.make()]).rate;
+      const withJobs = jobWinRate(c.level, c.companions, c.gear, stars[i], () => [c.make()]).rate;
+      expect(withJobs, `${c.name} ジョブあり ${(withJobs * 100).toFixed(1)}%`).toBeGreaterThanOrEqual(plain);
+    });
   });
 
   it("章が進むほど、ボスの体力は大きくなる（本編のボス）", () => {

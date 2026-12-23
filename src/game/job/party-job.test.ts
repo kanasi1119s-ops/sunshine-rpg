@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createInitialHeroStats } from "../battle/sample-battle";
-import { battleSkillsOf, awardVictoryMastery, changeJob, isJobSystemUnlocked, masteryFromVictoryExp, withJobBonus } from "./party-job";
+import { battleSkillsOf, awardVictoryMastery, changeJob, isJobSystemUnlocked, MASTERY_PER_VICTORY, withJobBonus } from "./party-job";
 import { createJobState, equipJob, starsOf } from "./mastery";
 
 describe("ジョブの戦闘への接続", () => {
@@ -24,19 +24,25 @@ describe("ジョブの戦闘への接続", () => {
       hero: equipJob(createJobState(), "archer"),
       reto: createJobState(),
     };
-    const next = awardVictoryMastery(states, ["hero", "reto", "nobody"], 40);
-    expect(next.hero.mastery.archer).toBe(masteryFromVictoryExp(40));
+    const next = awardVictoryMastery(states, ["hero", "reto", "nobody"]);
+    expect(next.hero.mastery.archer).toBe(MASTERY_PER_VICTORY);
     expect(next.reto.mastery).toEqual({});
     expect(states.hero.mastery.archer).toBeUndefined();
   });
 
-  it("経験値が0でも最低1は入り、何度か勝つと☆が上がる", () => {
-    expect(masteryFromVictoryExp(0)).toBe(1);
+  it("勝った回数に合わせて☆が上がる（1回で☆2、8回で☆5、32回で☆9、98回で☆15。数戦では最大にならない）", () => {
     let states = changeJob({}, "hero", "flame-mage");
-    for (let i = 0; i < 10; i++) {
-      states = awardVictoryMastery(states, ["hero"], 30);
+    const starsAt: Record<number, number> = {};
+    for (let wins = 1; wins <= 98; wins++) {
+      states = awardVictoryMastery(states, ["hero"]);
+      starsAt[wins] = starsOf(states.hero, "flame-mage");
     }
-    expect(starsOf(states.hero, "flame-mage")).toBeGreaterThan(1);
+    expect(starsAt[1]).toBe(2);
+    expect(starsAt[4]).toBeLessThan(5);
+    expect(starsAt[8]).toBe(5);
+    expect(starsAt[32]).toBe(9);
+    expect(starsAt[97]).toBe(14);
+    expect(starsAt[98]).toBe(15);
   });
 
   it("効果つきの特技（全体攻撃・複数回・回復）も、戦闘用の特技として効果の種類が引き継がれる", () => {

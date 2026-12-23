@@ -1228,7 +1228,7 @@ function applyVictoryExpIfNeeded(finishedBattle: BattleController): void {
     }
   }
   if (isJobSystemUnlocked(flags)) {
-    jobStates = awardVictoryMastery(jobStates, ["hero", ...Object.keys(companionStats)], expGained);
+    jobStates = awardVictoryMastery(jobStates, ["hero", ...Object.keys(companionStats)]);
   }
   if (levelUpNames.length > 0) {
     window.setTimeout(() => audio.playSe(seOf("level-up")), 1800);
