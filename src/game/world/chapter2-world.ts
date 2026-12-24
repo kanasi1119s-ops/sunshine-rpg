@@ -8,6 +8,7 @@ import {
 } from "../map/chapter2/garasuko-warehouse";
 import { createGarasukoCellarData, GARASUKO_CELLAR_LANDMARKS } from "../map/chapter2/garasuko-cellar";
 import { investigateCommands, whenAllFound } from "./investigate";
+import { FISHER_WITNESS_COMMANDS, SWAP_START_COMMANDS, swapNpcs } from "./chapter2-swap";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
@@ -53,6 +54,7 @@ export const CHAPTER2_NPCS: Record<string, Npc[]> = {
       commands: guideCommands(),
     },
     ...gatherNpcs(),
+    ...swapNpcs(),
   ],
   "garasuko-warehouse": [
     {
@@ -157,7 +159,7 @@ function gatherNpcs(): Npc[] {
       id: "garasuko-fisher",
       ...at("fisher"),
       color: "#7a8a6a",
-      commands: investigateCommands({
+      commands: fisherCommands(investigateCommands({
         ...GATHER,
         flag: "chapter2_ask_fisher",
         speaker: "網をつくろう漁師",
@@ -168,7 +170,28 @@ function gatherNpcs(): Npc[] {
           { type: "message", text: "あのあたりの水の下には、昔の水路があるって、じいさんが言ってたな。", speaker: "網をつくろう漁師" },
           { type: "message", text: "（桟橋の下に、古い水路があるらしい）" },
         ],
-      }),
+      })),
+    },
+  ];
+}
+
+/** 船頭が疑われている間だけ、漁師は夜の舟の話をする。 */
+function fisherCommands(usual: EventCommand[]): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter2_swap_solved",
+      equals: true,
+      then: usual,
+      else: [
+        {
+          type: "if",
+          flag: "chapter2_yugami_defeated",
+          equals: true,
+          then: usual,
+          else: [{ type: "if", flag: "chapter2_swap_started", equals: true, then: FISHER_WITNESS_COMMANDS, else: usual }],
+        },
+      ],
     },
   ];
 }
@@ -176,7 +199,24 @@ function gatherNpcs(): Npc[] {
 /** 3か所で話を聞いたあと、荷の通り道を考える。まちがえても、レトが正して先へ進める。 */
 function narrowRouteCommands(): EventCommand[] {
   const remind: EventCommand = { type: "message", text: "桟橋の先の倉庫だよ。舟の通り道に気をつけてね。", speaker: "ガイド" };
-  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter2_route_narrowed", value: true }, remind];
+  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter2_route_narrowed", value: true }, ...SWAP_START_COMMANDS];
+  const afterNarrowed: EventCommand[] = [
+    {
+      type: "if",
+      flag: "chapter2_swap_solved",
+      equals: true,
+      then: [remind],
+      else: [
+        {
+          type: "if",
+          flag: "chapter2_swap_started",
+          equals: true,
+          then: [{ type: "message", text: "まず船頭さんの疑いを晴らして。荷札と舟を調べて、荷改めの旦那に話すの。", speaker: "ガイド" }],
+          else: SWAP_START_COMMANDS,
+        },
+      ],
+    },
+  ];
   const option = (label: string, text: string, speaker: string) => ({
     label,
     commands: [{ type: "message" as const, text, speaker }, ...narrowed],
@@ -198,7 +238,7 @@ function narrowRouteCommands(): EventCommand[] {
       type: "if",
       flag: "chapter2_route_narrowed",
       equals: true,
-      then: [remind],
+      then: afterNarrowed,
       else: whenAllFound(
         [
           { flag: "chapter2_ask_merchant", hint: "市場の西の番頭さんには会った？ 帳面のことなら、あの人だよ。" },

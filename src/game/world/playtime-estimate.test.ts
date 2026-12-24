@@ -9,6 +9,7 @@ import type { EventCommand, Flags } from "../event/types";
 import { createTileMap, isWalkable } from "../map/tile-map";
 import { ENCOUNTER_ZONES, MAX_STEPS, MIN_STEPS } from "../encounter/encounter";
 import type { Npc } from "../npc";
+import { openMaps } from "./open-maps";
 
 /**
  * プレイ時間の見積もりを、いま入っている会話の量と地図の広さから計算する（`docs/playtime-budget.md` 6章）。
@@ -67,8 +68,9 @@ function mainStory(includeExtra: boolean): { chars: number; bosses: number } {
     play(opening, flags, seen, onBattle);
   }
   for (const maps of MAIN_MAPS) {
-    const npcs = maps.flatMap((id) => WORLD_NPCS[id] ?? []).filter((npc) => includeExtra || !isExtra(npc));
     for (let pass = 0; pass < 12; pass++) {
+      // 通行条件を満たした地図だけを回る（途中の段階を飛ばさないように）。
+      const npcs = openMaps(maps, flags).flatMap((id) => WORLD_NPCS[id] ?? []).filter((npc) => includeExtra || !isExtra(npc));
       for (const npc of npcs) {
         play(npc.commands, flags, seen, onBattle);
       }

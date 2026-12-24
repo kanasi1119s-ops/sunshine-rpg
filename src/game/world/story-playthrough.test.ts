@@ -3,6 +3,7 @@ import { WORLD_NPCS } from "./world";
 import { availableJobs, LEGEND_UNLOCK_FLAGS } from "../job/jobs";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
+import { openMaps } from "./open-maps";
 
 /**
  * 序章〜終章の自動通しプレイ。各章のNPCを、プレイヤーが話しかける順（章の順、依頼→調査→ボス→報告）に
@@ -59,9 +60,11 @@ function recordingFlags(order: string[]): Flags {
   });
 }
 
-function playAllNpcs(mapIds: string[], flags: Flags): void {
-  const npcs = mapIds.flatMap((id) => WORLD_NPCS[id] ?? []);
+function playAllNpcs(mapIds: string[], flags: Flags, gated = false): void {
   for (let pass = 0; pass < 12; pass++) {
+    // 本編の章は、通行条件を満たした地図だけを回る（通れない出入り口で進行不能にならないかも確かめる）。
+    const open = gated ? openMaps(mapIds, flags) : mapIds;
+    const npcs = open.flatMap((id) => WORLD_NPCS[id] ?? []);
     for (const npc of npcs) {
       const runner = createEventRunner(npc.commands, flags, {
         onStartBattle: (battleId) => {
@@ -82,7 +85,7 @@ function playAllNpcs(mapIds: string[], flags: Flags): void {
 describe("序章〜終章の自動通しプレイ", () => {
   const order: string[] = [];
   const flags = recordingFlags(order);
-  CHAPTER_MAPS.forEach((maps) => playAllNpcs(maps, flags));
+  CHAPTER_MAPS.forEach((maps, chapter) => playAllNpcs(maps, flags, chapter <= 9));
 
   it("各章のボスに勝てて、仲間が順に加わる", () => {
     for (const flag of [

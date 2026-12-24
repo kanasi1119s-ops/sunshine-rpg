@@ -176,6 +176,25 @@ describe("第1章・水源へ行く前の聞き込み", () => {
       }
       runScripted(elderNpc().commands, flags, [answer]);
       expect(flags.chapter1_cause_narrowed).toBe(true);
+      expect(flags.chapter1_quarrel_started).toBe(true);
+      expect(exitProblems(northExit, flags).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("夜の灯りの言い争いは、3つの手がかりがそろうまで収まらず、どの答えでも収まれば北の道が通れる", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = { chapter1_quest_accepted: true, chapter1_cause_narrowed: true };
+      runScripted(elderNpc().commands, flags);
+      expect(flags.chapter1_quarrel_started).toBe(true);
+      runScripted(npc("mugikano-village", "mugikano-quarrel-trace").commands, flags);
+      runScripted(npc("mugikano-village", "mugikano-gauge-record").commands, flags);
+      const early = runScripted(npc("mugikano-village", "mugikano-farmer").commands, flags, [answer]);
+      expect(early.join("")).toContain("水車番の言い分");
+      expect(flags.chapter1_quarrel_settled).toBeUndefined();
+      runScripted(npc("mugikano-village", "mugikano-miller").commands, flags);
+      const texts = runScripted(npc("mugikano-village", "mugikano-farmer").commands, flags, [answer]);
+      expect(texts.join("")).toContain("夜の灯りは、わたしです");
+      expect(flags.chapter1_quarrel_settled).toBe(true);
       expect(exitProblems(northExit, flags)).toEqual([]);
     }
   });

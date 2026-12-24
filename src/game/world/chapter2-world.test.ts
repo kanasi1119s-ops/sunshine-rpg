@@ -171,7 +171,8 @@ describe("第2章・出かける前の聞き込みと、奥の階層", () => {
       ids.forEach((id) => runScripted(npc(id).commands, flags));
       runScripted(guideNpc().commands, flags, [answer]);
       expect(flags.chapter2_route_narrowed).toBe(true);
-      expect(exitProblems(exit("garasuko-town", "garasuko-warehouse"), flags)).toEqual([]);
+      expect(flags.chapter2_swap_started).toBe(true);
+      expect(exitProblems(exit("garasuko-town", "garasuko-warehouse"), flags)).not.toEqual([]);
     }
   });
 
@@ -186,5 +187,27 @@ describe("第2章・出かける前の聞き込みと、奥の階層", () => {
     expect(exitProblems(down, {}).length).toBeGreaterThan(0);
     expect(exitProblems(down, { chapter2_crates_found: true })).toEqual([]);
     expect(exitProblems(down, { chapter2_yugami_defeated: true })).toEqual([]);
+  });
+});
+
+describe("第2章・すり替えられた荷", () => {
+  const talk = (id: string, flags: Flags, choices: number[] = []) =>
+    runScripted(CHAPTER2_NPCS["garasuko-town"].find((n) => n.id === id)!.commands, flags, choices);
+  const exit = CHAPTER2_MAPS["garasuko-town"].exits!.find((e) => e.targetMapId === "garasuko-warehouse")!;
+
+  it("3つの手がかりがそろうまで疑いは晴れず、どの答えでも晴れれば桟橋の先へ行ける", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = { chapter2_quest_accepted: true, chapter2_route_narrowed: true };
+      talk("garasuko-guide", flags);
+      expect(flags.chapter2_swap_started).toBe(true);
+      talk("garasuko-swap-record", flags);
+      talk("garasuko-swap-ferry", flags);
+      expect(talk("garasuko-inspector", flags, [answer]).join("")).toContain("漁師");
+      expect(flags.chapter2_swap_solved).toBeUndefined();
+      talk("garasuko-fisher", flags);
+      talk("garasuko-inspector", flags, [answer]);
+      expect(flags.chapter2_swap_solved).toBe(true);
+      expect(exitProblems(exit, flags)).toEqual([]);
+    }
   });
 });

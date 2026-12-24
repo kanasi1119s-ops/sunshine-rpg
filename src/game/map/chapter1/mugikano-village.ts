@@ -122,8 +122,8 @@ export function createMugikanoVillageData(): TileMapData {
         targetTileX: 9,
         targetTileY: 12,
         requires: {
-          anyFlag: ["chapter1_cause_narrowed", "chapter1_yugami_defeated"],
-          messages: ["（北の水源へ向かう前に、村長の依頼を聞いて、村の中を調べておこう）"],
+          anyFlag: ["chapter1_quarrel_settled", "chapter1_yugami_defeated"],
+          messages: ["（北の水源へ向かう前に、村長の依頼を聞いて、村の中の問題を片づけておこう）"],
         },
       },
       {

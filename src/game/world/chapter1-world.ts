@@ -7,6 +7,7 @@ import {
   MUGIKANO_WATER_SOURCE_LANDMARKS,
 } from "../map/chapter1/mugikano-water-source";
 import { createMugikanoPitData, MUGIKANO_PIT_LANDMARKS } from "../map/chapter1/mugikano-pit";
+import { MILLER_ALIBI_COMMANDS, QUARREL_START_COMMANDS, quarrelNpcs } from "./chapter1-quarrel";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
@@ -59,11 +60,11 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
       tileX: MUGIKANO_VILLAGE_LANDMARKS.miller.tileX,
       tileY: MUGIKANO_VILLAGE_LANDMARKS.miller.tileY,
       color: "#a88a6a",
-      commands: askCommands("chapter1_ask_mill", "水車番", "水車が止まって、粉がひけんのだよ。", [
+      commands: millerCommands(askCommands("chapter1_ask_mill", "水車番", "水車が止まって、粉がひけんのだよ。", [
         { type: "message", text: "水車はどこも壊れておらん。歯車も羽根も、この前手入れしたばかりだ。", speaker: "水車番" },
         { type: "message", text: "ある朝、上手から来る水が、ぱったり細くなった。そういう止まり方だったよ。", speaker: "水車番" },
         { type: "message", text: "（水車の故障ではない。水そのものが、届いていないようだ）" },
-      ]),
+      ])),
     },
     {
       id: "mugikano-sluice-crate",
@@ -90,6 +91,7 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
         { type: "message", text: "（北の水源で、何かが起きた晩があるらしい）" },
       ]),
     },
+    ...quarrelNpcs(),
   ],
   "mugikano-water-source": [
     {
@@ -152,6 +154,27 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
   ],
 };
 
+/** 言い争いの間だけ、水車番は夜の言い分を話す。 */
+function millerCommands(usual: EventCommand[]): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter1_quarrel_settled",
+      equals: true,
+      then: usual,
+      else: [
+        {
+          type: "if",
+          flag: "chapter1_yugami_defeated",
+          equals: true,
+          then: usual,
+          else: [{ type: "if", flag: "chapter1_quarrel_started", equals: true, then: MILLER_ALIBI_COMMANDS, else: usual }],
+        },
+      ],
+    },
+  ];
+}
+
 /** 依頼を受けたあと、村の中を調べる場所。調べ終えた印に `flag` を立てる。 */
 function askCommands(flag: string, speaker: string | undefined, idle: string, found: EventCommand[]): EventCommand[] {
   const idleLine: EventCommand = { type: "message", text: idle, speaker };
@@ -178,7 +201,24 @@ function askCommands(flag: string, speaker: string | undefined, idle: string, fo
 function narrowCauseCommands(): EventCommand[] {
   const narrowed: EventCommand[] = [
     { type: "setFlag", flag: "chapter1_cause_narrowed", value: true },
-    { type: "message", text: "北の水源、頼んだよ。危ないと思ったら、決して無理はしないでおくれ。", speaker: "村長" },
+    ...QUARREL_START_COMMANDS,
+  ];
+  const afterNarrowed: EventCommand[] = [
+    {
+      type: "if",
+      flag: "chapter1_quarrel_settled",
+      equals: true,
+      then: [{ type: "message", text: "北の水源、頼んだよ。危ないと思ったら、決して無理はしないでおくれ。", speaker: "村長" }],
+      else: [
+        {
+          type: "if",
+          flag: "chapter1_quarrel_started",
+          equals: true,
+          then: [{ type: "message", text: "畑の主と水車番の言い争いを、収めてやってくれんか。せきのまわりを調べるといい。", speaker: "村長" }],
+          else: QUARREL_START_COMMANDS,
+        },
+      ],
+    },
   ];
   const deduce: EventCommand[] = [
     { type: "message", text: "村の中を調べてくれたそうだね。何か分かったかい？", speaker: "村長" },
@@ -221,7 +261,7 @@ function narrowCauseCommands(): EventCommand[] {
       type: "if",
       flag: "chapter1_cause_narrowed",
       equals: true,
-      then: [{ type: "message", text: "北の水源、頼んだよ。危ないと思ったら、決して無理はしないでおくれ。", speaker: "村長" }],
+      then: afterNarrowed,
       else: ifAsked(
         "chapter1_ask_mill",
         ifAsked("chapter1_ask_sluice", ifAsked("chapter1_ask_well", deduce, "西の井戸端"), "東の水路のせき"),
