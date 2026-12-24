@@ -169,7 +169,8 @@ describe("第4章・出かける前の聞き込みと、奥の階層", () => {
       ids.forEach((id) => runScripted(npc(id).commands, flags));
       runScripted(guild().commands, flags, [answer]);
       expect(flags.chapter4_trail_narrowed).toBe(true);
-      expect(exitProblems(exit("sanone-town", "sanone-camp"), flags)).toEqual([]);
+      expect(flags.chapter4_water_started).toBe(true);
+      expect(exitProblems(exit("sanone-town", "sanone-camp"), flags).length).toBeGreaterThan(0);
     }
   });
 
@@ -184,5 +185,33 @@ describe("第4章・出かける前の聞き込みと、奥の階層", () => {
     expect(exitProblems(down, {}).length).toBeGreaterThan(0);
     expect(exitProblems(down, { chapter4_wagon_found: true })).toEqual([]);
     expect(exitProblems(down, { chapter4_yugami_defeated: true })).toEqual([]);
+  });
+});
+
+describe("第4章・にせの水札", () => {
+  const talk = (id: string, flags: Flags, choices: number[] = []) =>
+    runScripted(CHAPTER4_NPCS["sanone-town"].find((n) => n.id === id)!.commands, flags, choices);
+  const exit = CHAPTER4_MAPS["sanone-town"].exits!.find((e) => e.targetMapId === "sanone-camp")!;
+
+  it("3つの手がかりがそろうまで先へ進めず、どの答えでもそろえば進める", () => {
+    for (const answer of [0, 1, 2]) {
+      // 町の考えごとまで済んだ古いセーブから始める。
+      const flags: Flags = { chapter4_quest_accepted: true, chapter4_trail_narrowed: true };
+      expect(exitProblems(exit, flags).length).toBeGreaterThan(0);
+      talk("sanone-guildmaster", flags);
+      expect(flags.chapter4_water_started).toBe(true);
+      talk("sanone-water-record", flags);
+      talk("sanone-water-trace", flags);
+      talk("sanone-water-keeper", flags, [answer]);
+      expect(flags.chapter4_water_solved).toBeUndefined();
+      talk("sanone-camel-keeper", flags);
+      talk("sanone-water-keeper", flags, [answer]);
+      expect(flags.chapter4_water_solved).toBe(true);
+      expect(exitProblems(exit, flags)).toEqual([]);
+    }
+  });
+
+  it("ボスを倒したあとの古いセーブは通れる", () => {
+    expect(exitProblems(exit, { chapter4_yugami_defeated: true })).toEqual([]);
   });
 });

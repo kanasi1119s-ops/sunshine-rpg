@@ -169,7 +169,8 @@ describe("第3章・出かける前の聞き込みと、奥の階層", () => {
       ids.forEach((id) => runScripted(npc(id).commands, flags));
       runScripted(orcaNpc().commands, flags, [answer]);
       expect(flags.chapter3_shaft_narrowed).toBe(true);
-      expect(exitProblems(exit("tetsukusari-town", "tetsukusari-mine"), flags)).toEqual([]);
+      expect(flags.chapter3_roster_started).toBe(true);
+      expect(exitProblems(exit("tetsukusari-town", "tetsukusari-mine"), flags).length).toBeGreaterThan(0);
     }
   });
 
@@ -184,5 +185,33 @@ describe("第3章・出かける前の聞き込みと、奥の階層", () => {
     expect(exitProblems(down, {}).length).toBeGreaterThan(0);
     expect(exitProblems(down, { chapter3_miners_found: true })).toEqual([]);
     expect(exitProblems(down, { chapter3_yugami_defeated: true })).toEqual([]);
+  });
+});
+
+describe("第3章・消えた当番表", () => {
+  const talk = (id: string, flags: Flags, choices: number[] = []) =>
+    runScripted(CHAPTER3_NPCS["tetsukusari-town"].find((n) => n.id === id)!.commands, flags, choices);
+  const exit = CHAPTER3_MAPS["tetsukusari-town"].exits!.find((e) => e.targetMapId === "tetsukusari-mine")!;
+
+  it("3つの手がかりがそろうまで先へ進めず、どの答えでもそろえば進める", () => {
+    for (const answer of [0, 1, 2]) {
+      // 町の考えごとまで済んだ古いセーブから始める。
+      const flags: Flags = { chapter3_quest_accepted: true, chapter3_shaft_narrowed: true };
+      expect(exitProblems(exit, flags).length).toBeGreaterThan(0);
+      talk("tetsukusari-orca", flags);
+      expect(flags.chapter3_roster_started).toBe(true);
+      talk("tetsukusari-roster-record", flags);
+      talk("tetsukusari-roster-trace", flags);
+      talk("tetsukusari-orca", flags, [answer]);
+      expect(flags.chapter3_roster_solved).toBeUndefined();
+      talk("tetsukusari-miner", flags);
+      talk("tetsukusari-orca", flags, [answer]);
+      expect(flags.chapter3_roster_solved).toBe(true);
+      expect(exitProblems(exit, flags)).toEqual([]);
+    }
+  });
+
+  it("ボスを倒したあとの古いセーブは通れる", () => {
+    expect(exitProblems(exit, { chapter3_yugami_defeated: true })).toEqual([]);
   });
 });

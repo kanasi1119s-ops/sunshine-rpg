@@ -114,8 +114,8 @@ export function createTetsukusariTownData(): TileMapData {
         targetTileX: 8,
         targetTileY: 13,
         requires: {
-          anyFlag: ["chapter3_shaft_narrowed", "chapter3_yugami_defeated"],
-          messages: ["坑道は閉ざされている。町で話を聞いて、オルカと中の様子を考えてから入ろう。"],
+          anyFlag: ["chapter3_roster_solved", "chapter3_yugami_defeated"],
+          messages: ["坑道は閉ざされている。町で話を聞いて、町の騒ぎを片づけてから入ろう。"],
         },
       },
     ],

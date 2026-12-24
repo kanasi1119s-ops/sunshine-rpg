@@ -5,6 +5,7 @@ import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 import { investigateCommands, whenAllFound } from "./investigate";
+import { MINER_ROSTER_COMMANDS, ROSTER_START_COMMANDS, rosterNpcs, rosterReadyCommands } from "./chapter3-roster";
 
 /**
  * 第3章（鉄鏈鉱山）の世界。`docs/story/structure.md`「第3章（鉄鏈鉱山）」・
@@ -75,6 +76,7 @@ export const CHAPTER3_NPCS: Record<string, Npc[]> = {
         ],
       }),
     },
+    ...rosterNpcs(),
   ],
   "tetsukusari-mine": [
     {
@@ -164,7 +166,7 @@ function lostMinerCommands(): EventCommand[] {
 /** 3人の話を聞いたあと、閉じた坑道で何が起きているかを考える。まちがえても、レトが正して先へ進める。 */
 function narrowShaftCommands(): EventCommand[] {
   const remind: EventCommand = { type: "message", text: "……北の坑道だ。戻らない者たちも、頼む。", speaker: "オルカ" };
-  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter3_shaft_narrowed", value: true }, remind];
+  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter3_shaft_narrowed", value: true }, ...ROSTER_START_COMMANDS];
   const option = (label: string, text: string, speaker: string) => ({
     label,
     commands: [{ type: "message" as const, text, speaker }, ...narrowed],
@@ -186,7 +188,16 @@ function narrowShaftCommands(): EventCommand[] {
       type: "if",
       flag: "chapter3_shaft_narrowed",
       equals: true,
-      then: [remind],
+      // 当番表の段階（7-14e）。考えたあとの古いセーブは、ここから始まる。
+      then: [
+        {
+          type: "if",
+          flag: "chapter3_roster_solved",
+          equals: true,
+          then: [remind],
+          else: [{ type: "if", flag: "chapter3_roster_started", equals: true, then: rosterReadyCommands(), else: ROSTER_START_COMMANDS }],
+        },
+      ],
       else: whenAllFound(
         [
           { flag: "chapter3_ask_clerk", hint: "……会社の事務所の者に、まず話を聞け。東の建物の前だ。" },
@@ -327,6 +338,19 @@ function clerkCommands(): EventCommand[] {
 }
 
 function minerCommands(): EventCommand[] {
+  const usual = minerAskCommands();
+  return [
+    {
+      type: "if",
+      flag: "chapter3_roster_solved",
+      equals: true,
+      then: usual,
+      else: [{ type: "if", flag: "chapter3_roster_started", equals: true, then: MINER_ROSTER_COMMANDS, else: usual }],
+    },
+  ];
+}
+
+function minerAskCommands(): EventCommand[] {
   return investigateCommands({
     ...GATHER,
     flag: "chapter3_ask_miner",

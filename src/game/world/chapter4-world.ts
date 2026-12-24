@@ -5,6 +5,7 @@ import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 import { investigateCommands, whenAllFound } from "./investigate";
+import { CAMEL_WITNESS_COMMANDS, WATER_START_COMMANDS, waterNpcs } from "./chapter4-water";
 
 /**
  * 第4章（砂音）の世界。`docs/story/structure.md`「第4章（砂音）」・`docs/story/mystery.md`を反映。
@@ -62,18 +63,7 @@ export const CHAPTER4_NPCS: Record<string, Npc[]> = {
       tileX: SANONE_TOWN_LANDMARKS.camelKeeper.tileX,
       tileY: SANONE_TOWN_LANDMARKS.camelKeeper.tileY,
       color: "#a0804a",
-      commands: investigateCommands({
-        ...GATHER,
-        flag: "chapter4_ask_camel",
-        speaker: "ラクダ番",
-        idle: "ラクダは正直だよ。重けりゃ座りこむし、軽けりゃすぐ歩く。",
-        after: "荷の重さが帳面どおりに戻った。ラクダも機嫌がいいや。",
-        found: [
-          { type: "message", text: "このごろ、帳面より重い荷を背負わされるラクダがいる。どれも野営地を通る隊だ。", speaker: "ラクダ番" },
-          { type: "message", text: "ところが町に着くころには、ちょうど帳面どおりの重さになってるのさ。", speaker: "ラクダ番" },
-          { type: "message", text: "（荷の一部は、野営地で下ろされている）" },
-        ],
-      }),
+      commands: camelKeeperCommands(),
     },
     {
       id: "sanone-water-seller",
@@ -93,6 +83,7 @@ export const CHAPTER4_NPCS: Record<string, Npc[]> = {
         ],
       }),
     },
+    ...waterNpcs(),
   ],
   "sanone-camp": [
     {
@@ -260,6 +251,31 @@ function guildMasterCommands(): EventCommand[] {
   ];
 }
 
+/** ラクダ番。水札の段階のあいだは、夜の水袋の話をする。 */
+function camelKeeperCommands(): EventCommand[] {
+  const usual = investigateCommands({
+    ...GATHER,
+    flag: "chapter4_ask_camel",
+    speaker: "ラクダ番",
+    idle: "ラクダは正直だよ。重けりゃ座りこむし、軽けりゃすぐ歩く。",
+    after: "荷の重さが帳面どおりに戻った。ラクダも機嫌がいいや。",
+    found: [
+      { type: "message", text: "このごろ、帳面より重い荷を背負わされるラクダがいる。どれも野営地を通る隊だ。", speaker: "ラクダ番" },
+      { type: "message", text: "ところが町に着くころには、ちょうど帳面どおりの重さになってるのさ。", speaker: "ラクダ番" },
+      { type: "message", text: "（荷の一部は、野営地で下ろされている）" },
+    ],
+  });
+  return [
+    {
+      type: "if",
+      flag: "chapter4_water_solved",
+      equals: true,
+      then: usual,
+      else: [{ type: "if", flag: "chapter4_water_started", equals: true, then: CAMEL_WITNESS_COMMANDS, else: usual }],
+    },
+  ];
+}
+
 function merchantCommands(): EventCommand[] {
   return [
     {
@@ -286,7 +302,7 @@ function merchantCommands(): EventCommand[] {
 /** 3人の話を聞いたあと、荷がどこで入れ替わるかを考える。まちがえても、レトが正して先へ進める。 */
 function narrowTrailCommands(): EventCommand[] {
   const remind: EventCommand = { type: "message", text: "調査は、南の野営地の荷馬車列から頼む。あそこの帳面に、答えがあるはずだ。", speaker: "組合長" };
-  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter4_trail_narrowed", value: true }, remind];
+  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter4_trail_narrowed", value: true }, ...WATER_START_COMMANDS];
   const option = (label: string, text: string, speaker: string) => ({
     label,
     commands: [{ type: "message" as const, text, speaker }, ...narrowed],
@@ -308,7 +324,24 @@ function narrowTrailCommands(): EventCommand[] {
       type: "if",
       flag: "chapter4_trail_narrowed",
       equals: true,
-      then: [remind],
+      // 水札の段階（7-14f）。考えたあとの古いセーブは、ここから始まる。
+      then: [
+        {
+          type: "if",
+          flag: "chapter4_water_solved",
+          equals: true,
+          then: [remind],
+          else: [
+            {
+              type: "if",
+              flag: "chapter4_water_started",
+              equals: true,
+              then: [{ type: "message", text: "水番の話を片づけてやってくれ。オアシスの南にいる。", speaker: "組合長" }],
+              else: WATER_START_COMMANDS,
+            },
+          ],
+        },
+      ],
       else: whenAllFound(
         [
           { flag: "chapter4_ask_merchant", hint: "まずは市場の商人に話を聞いてくれ。荷の数に一番くわしい。" },
