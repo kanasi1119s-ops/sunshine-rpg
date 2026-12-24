@@ -172,3 +172,37 @@ describe("第6章・雪の戦跡で扉を探す", () => {
     expect(exitProblems(door(), { chapter6_yugami_defeated: true })).toEqual([]);
   });
 });
+
+describe("第6章・片道の足あと", () => {
+  const talk = (id: string, flags: Flags, choices: number[] = []) =>
+    runScripted(CHAPTER6_NPCS["shimohara-town"].find((n) => n.id === id)!.commands, flags, choices).join("");
+  const exit = CHAPTER6_MAPS["shimohara-town"].exits!.find((e) => e.targetMapId === "shimohara-field")!;
+
+  it("依頼を受けると段階が始まり、3つの手がかりがそろえば、どの答えでも戦跡へ出られる", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = {};
+      talk("shimohara-watchman", flags, [0]);
+      expect(flags.chapter6_steps_started).toBe(true);
+      talk("shimohara-oneway-trace", flags);
+      talk("shimohara-swept-trace", flags);
+      talk("shimohara-watchman", flags, [answer]);
+      expect(flags.chapter6_steps_solved).toBeUndefined();
+      expect(exitProblems(exit, flags).length).toBeGreaterThan(0);
+      talk("shimohara-innkeeper", flags);
+      talk("shimohara-watchman", flags, [answer]);
+      expect(flags.chapter6_steps_solved).toBe(true);
+      expect(exitProblems(exit, flags)).toEqual([]);
+    }
+  });
+
+  it("依頼を受けただけの古いセーブは、番所で段階が始まる", () => {
+    const flags: Flags = { chapter6_quest_accepted: true };
+    talk("shimohara-watchman", flags);
+    expect(flags.chapter6_steps_started).toBe(true);
+  });
+
+  it("扉を見つけた・ボスを倒した古いセーブは通れる", () => {
+    expect(exitProblems(exit, { chapter6_door_found: true })).toEqual([]);
+    expect(exitProblems(exit, { chapter6_yugami_defeated: true })).toEqual([]);
+  });
+});

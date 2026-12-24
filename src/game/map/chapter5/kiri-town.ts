@@ -115,8 +115,8 @@ export function createKiriTownData(): TileMapData {
         targetTileX: 9,
         targetTileY: 12,
         requires: {
-          anyFlag: ["chapter5_history_narrowed", "chapter5_yugami_defeated"],
-          messages: ["記録の間には、古い巻物が山ほどある。町で話を聞いて、何を調べるか決めてから入ろう。"],
+          anyFlag: ["chapter5_bell_solved", "chapter5_yugami_defeated"],
+          messages: ["記録の間へ行く前に、町で話を聞き、気がかりを片づけてから入ろう。"],
         },
       },
     ],

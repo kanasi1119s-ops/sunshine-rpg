@@ -156,7 +156,8 @@ describe("第5章・出かける前の聞き込みと、奥の階層", () => {
       ids.forEach((id) => runScripted(npc(id).commands, flags));
       runScripted(priest().commands, flags, [answer]);
       expect(flags.chapter5_history_narrowed).toBe(true);
-      expect(exitProblems(exit("kiri-town", "kiri-archive"), flags)).toEqual([]);
+      expect(flags.chapter5_bell_started).toBe(true);
+      expect(exitProblems(exit("kiri-town", "kiri-archive"), flags).length).toBeGreaterThan(0);
     }
   });
 
@@ -171,5 +172,33 @@ describe("第5章・出かける前の聞き込みと、奥の階層", () => {
     expect(exitProblems(down, {}).length).toBeGreaterThan(0);
     expect(exitProblems(down, { chapter5_record_found: true })).toEqual([]);
     expect(exitProblems(down, { chapter5_yugami_defeated: true })).toEqual([]);
+  });
+});
+
+describe("第5章・鳴らないはずの鐘", () => {
+  const talk = (id: string, flags: Flags, choices: number[] = []) =>
+    runScripted(CHAPTER5_NPCS["kiri-town"].find((n) => n.id === id)!.commands, flags, choices);
+  const exit = CHAPTER5_MAPS["kiri-town"].exits!.find((e) => e.targetMapId === "kiri-archive")!;
+
+  it("3つの手がかりがそろうまで先へ進めず、どの答えでもそろえば進める", () => {
+    for (const answer of [0, 1, 2]) {
+      // 町の考えごとまで済んだ古いセーブから始める。
+      const flags: Flags = { chapter5_quest_accepted: true, chapter5_history_narrowed: true };
+      expect(exitProblems(exit, flags).length).toBeGreaterThan(0);
+      talk("kiri-priest", flags);
+      expect(flags.chapter5_bell_started).toBe(true);
+      talk("kiri-belfry-record", flags);
+      talk("kiri-chime-trace", flags);
+      talk("kiri-priest", flags, [answer]);
+      expect(flags.chapter5_bell_solved).toBeUndefined();
+      talk("kiri-bell-ringer", flags);
+      talk("kiri-priest", flags, [answer]);
+      expect(flags.chapter5_bell_solved).toBe(true);
+      expect(exitProblems(exit, flags)).toEqual([]);
+    }
+  });
+
+  it("ボスを倒したあとの古いセーブは通れる", () => {
+    expect(exitProblems(exit, { chapter5_yugami_defeated: true })).toEqual([]);
   });
 });

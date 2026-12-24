@@ -5,6 +5,7 @@ import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 import { investigateCommands, whenAllFound } from "./investigate";
+import { BELL_START_COMMANDS, bellNpcs, bellReadyCommands, RINGER_WITNESS_COMMANDS } from "./chapter5-bell";
 
 /**
  * 第5章（霧断崖）の世界。`docs/story/structure.md`「第5章（霧断崖）」・`docs/story/mystery.md`を反映。
@@ -62,19 +63,9 @@ export const CHAPTER5_NPCS: Record<string, Npc[]> = {
       tileX: KIRI_TOWN_LANDMARKS.bellRinger.tileX,
       tileY: KIRI_TOWN_LANDMARKS.bellRinger.tileY,
       color: "#8a7060",
-      commands: investigateCommands({
-        ...GATHER,
-        flag: "chapter5_ask_bell",
-        speaker: "鐘つき",
-        idle: "霧の日は、鐘を多めにつくんだ。道に迷う人が出ないようにな。",
-        after: "町の人の顔が明るくなった。鐘の音まで、軽く聞こえるよ。",
-        found: [
-          { type: "message", text: "夜の鐘をつきに出ると、記録の間に灯りがともっていることがある。", speaker: "鐘つき" },
-          { type: "message", text: "朝になると誰もいない。あそこには、下の階へ続く階段があったはずだがね。", speaker: "鐘つき" },
-          { type: "message", text: "（夜のうちに、記録の間で誰かが働いている）" },
-        ],
-      }),
+      commands: bellRingerCommands(),
     },
+    ...bellNpcs(),
   ],
   "kiri-archive": [
     {
@@ -220,6 +211,31 @@ function priestCommands(): EventCommand[] {
   ];
 }
 
+/** 鐘つき。鐘の段階のあいだは、夜に聞いた音の話をする。 */
+function bellRingerCommands(): EventCommand[] {
+  const usual = investigateCommands({
+    ...GATHER,
+    flag: "chapter5_ask_bell",
+    speaker: "鐘つき",
+    idle: "霧の日は、鐘を多めにつくんだ。道に迷う人が出ないようにな。",
+    after: "町の人の顔が明るくなった。鐘の音まで、軽く聞こえるよ。",
+    found: [
+      { type: "message", text: "夜の鐘をつきに出ると、記録の間に灯りがともっていることがある。", speaker: "鐘つき" },
+      { type: "message", text: "朝になると誰もいない。あそこには、下の階へ続く階段があったはずだがね。", speaker: "鐘つき" },
+      { type: "message", text: "（夜のうちに、記録の間で誰かが働いている）" },
+    ],
+  });
+  return [
+    {
+      type: "if",
+      flag: "chapter5_bell_solved",
+      equals: true,
+      then: usual,
+      else: [{ type: "if", flag: "chapter5_bell_started", equals: true, then: RINGER_WITNESS_COMMANDS, else: usual }],
+    },
+  ];
+}
+
 function pilgrimCommands(): EventCommand[] {
   return [
     {
@@ -270,7 +286,7 @@ function scribeCommands(): EventCommand[] {
 /** 3人の話を聞いたあと、記録の間で何を調べるかを決める。まちがえても、レトが正して先へ進める。 */
 function narrowHistoryCommands(): EventCommand[] {
   const remind: EventCommand = { type: "message", text: "調べは、北の岩壁の「記録の間」からお願いします。碑文の原本は、そこにあります。", speaker: "司祭" };
-  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter5_history_narrowed", value: true }, remind];
+  const narrowed: EventCommand[] = [{ type: "setFlag", flag: "chapter5_history_narrowed", value: true }, ...BELL_START_COMMANDS];
   const option = (label: string, text: string, speaker: string) => ({
     label,
     commands: [{ type: "message" as const, text, speaker }, ...narrowed],
@@ -292,7 +308,16 @@ function narrowHistoryCommands(): EventCommand[] {
       type: "if",
       flag: "chapter5_history_narrowed",
       equals: true,
-      then: [remind],
+      // 鐘の段階（7-14g）。考えたあとの古いセーブは、ここから始まる。
+      then: [
+        {
+          type: "if",
+          flag: "chapter5_bell_solved",
+          equals: true,
+          then: [remind],
+          else: [{ type: "if", flag: "chapter5_bell_started", equals: true, then: bellReadyCommands(), else: BELL_START_COMMANDS }],
+        },
+      ],
       else: whenAllFound(
         [
           { flag: "chapter5_ask_pilgrim", hint: "まずは、宿坊の前の巡礼者の話を聞いてあげてください。" },

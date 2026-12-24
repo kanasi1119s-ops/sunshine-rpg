@@ -116,6 +116,10 @@ export function createShimoharaTownData(): TileMapData {
         targetMapId: "shimohara-field",
         targetTileX: 11,
         targetTileY: 18,
+        requires: {
+          anyFlag: ["chapter6_steps_solved", "chapter6_door_found", "chapter6_yugami_defeated"],
+          messages: ["戦跡へ出る前に、番所の守りの話を聞いて、気がかりを片づけよう。"],
+        },
       },
     ],
   };

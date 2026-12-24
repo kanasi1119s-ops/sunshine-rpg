@@ -6,6 +6,7 @@ import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 import { investigateCommands, whenAllFound } from "./investigate";
+import { FOOTPRINT_START_COMMANDS, footprintNpcs, footprintReadyCommands, INNKEEPER_WITNESS_COMMANDS } from "./chapter6-footprints";
 
 /**
  * 第6章（霜原）の世界。`docs/story/structure.md`「第6章（霜原）」・`docs/story/mystery.md`を反映。
@@ -50,7 +51,7 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
       tileX: SHIMOHARA_TOWN_LANDMARKS.innkeeper.tileX,
       tileY: SHIMOHARA_TOWN_LANDMARKS.innkeeper.tileY,
       color: "#9a7a5a",
-      commands: innTalkCommands(6, innkeeperCommands()),
+      commands: innkeeperStageCommands(),
     },
     {
       id: "shimohara-ayame",
@@ -60,6 +61,7 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
       spriteName: "アヤメ",
       commands: ayameCommands(),
     },
+    ...footprintNpcs(),
   ],
   "shimohara-field": [
     {
@@ -239,13 +241,7 @@ function watchmanCommands(): EventCommand[] {
                 },
                 { type: "setFlag", flag: "chapter6_reported", value: true },
               ],
-              else: [
-                {
-                  type: "message",
-                  text: "町の北、古い柵の先の戦跡です。夜ごと青白い光が漏れますが、扉は雪に埋もれています。残った跡を手がかりに探してください。",
-                  speaker: "番所の守り",
-                },
-              ],
+              else: stepsStageCommands(),
             },
           ],
           else: [
@@ -265,6 +261,7 @@ function watchmanCommands(): EventCommand[] {
                     { type: "setFlag", flag: "chapter6_quest_accepted", value: true },
                     { type: "message", text: "任せてください。", speaker: "ユーリ" },
                     { type: "message", text: "ありがとうございます。どうか、お気をつけて。", speaker: "番所の守り" },
+                    ...FOOTPRINT_START_COMMANDS,
                   ],
                 },
                 {
@@ -276,6 +273,40 @@ function watchmanCommands(): EventCommand[] {
           ],
         },
       ],
+    },
+  ];
+}
+
+/** 番所の守り。依頼のあと、片道の足あと（7-14h）を片づけてから戦跡の話をする。 */
+function stepsStageCommands(): EventCommand[] {
+  const remind: EventCommand[] = [
+    {
+      type: "message",
+      text: "町の北、古い柵の先の戦跡です。夜ごと青白い光が漏れますが、扉は雪に埋もれています。残った跡を手がかりに探してください。",
+      speaker: "番所の守り",
+    },
+  ];
+  return [
+    {
+      type: "if",
+      flag: "chapter6_steps_solved",
+      equals: true,
+      then: remind,
+      else: [{ type: "if", flag: "chapter6_steps_started", equals: true, then: footprintReadyCommands(), else: FOOTPRINT_START_COMMANDS }],
+    },
+  ];
+}
+
+/** 宿屋の主人。足あとの段階のあいだは、夜の裏口の話をする。 */
+function innkeeperStageCommands(): EventCommand[] {
+  const usual = innTalkCommands(6, innkeeperCommands());
+  return [
+    {
+      type: "if",
+      flag: "chapter6_steps_solved",
+      equals: true,
+      then: usual,
+      else: [{ type: "if", flag: "chapter6_steps_started", equals: true, then: INNKEEPER_WITNESS_COMMANDS, else: usual }],
     },
   ];
 }
