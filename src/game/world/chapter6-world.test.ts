@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHAPTER6_MAPS, CHAPTER6_NPCS, CHAPTER6_OPENING_COMMANDS } from "./chapter6-world";
 import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpTargets } from "../event/inspect";
-import { createTileMap, isWalkable } from "../map/tile-map";
+import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
 
@@ -143,5 +143,32 @@ describe("第6章の報告・ドルンの捨て台詞・アヤメの加入", () 
     const texts = runScripted(ayame().commands, flags, [0]).join("");
     expect(texts).toContain("静まりの年");
     expect(flags.chapter6_ayame_joined).toBe(true);
+  });
+});
+
+describe("第6章・雪の戦跡で扉を探す", () => {
+  const spot = (id: string) => npcById("shimohara-field", id);
+  const door = () => CHAPTER6_MAPS["shimohara-field"].exits!.find((e) => e.targetMapId === "shimohara-facility")!;
+  const traces = ["shimohara-trace-pipe", "shimohara-tablet-post", "shimohara-trace-steps"];
+
+  it("痕跡が1つでも足りないと、扉は見つからない", () => {
+    const flags: Flags = { chapter6_quest_accepted: true };
+    traces.slice(0, 2).forEach((id) => runScripted(spot(id).commands, flags));
+    runScripted(spot("shimohara-mound").commands, flags);
+    expect(flags.chapter6_door_found).toBeUndefined();
+    expect(exitProblems(door(), flags).length).toBeGreaterThan(0);
+  });
+
+  it("3つ調べて考えれば、どの答えでも扉が開く", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = { chapter6_quest_accepted: true };
+      traces.forEach((id) => runScripted(spot(id).commands, flags));
+      runScripted(spot("shimohara-mound").commands, flags, [answer]);
+      expect(exitProblems(door(), flags)).toEqual([]);
+    }
+  });
+
+  it("倒したあとの古いセーブは通れる", () => {
+    expect(exitProblems(door(), { chapter6_yugami_defeated: true })).toEqual([]);
   });
 });

@@ -67,12 +67,12 @@ export function createShimoharaFacilityData(): TileMapData {
     collision,
     exits: [
       {
-        // 南の扉から、霜原の町へ。
+        // 南の扉から、雪の戦跡へ。
         tileX: SOUTH_DOOR.x,
         tileY: SOUTH_DOOR.y,
-        targetMapId: "shimohara-town",
-        targetTileX: 12,
-        targetTileY: 2,
+        targetMapId: "shimohara-field",
+        targetTileX: 11,
+        targetTileY: 1,
       },
     ],
   };

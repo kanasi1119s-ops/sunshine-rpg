@@ -37,3 +37,16 @@ export function getFacingTile(
 export function findNpcAt(npcs: Npc[], tileX: number, tileY: number): Npc | undefined {
   return npcs.find((npc) => npc.tileX === tileX && npc.tileY === tileY);
 }
+
+/**
+ * 「決定」で話す・調べる相手。向いている先を先に見て、いなければ足元を見る
+ * （人や物は通り抜けられるので、上に重なったままでも調べられるようにする）。
+ */
+export function findNpcToTalk(npcs: Npc[], player: PlayerState, tileWidth: number, tileHeight: number): Npc | undefined {
+  const facing = getFacingTile(player, tileWidth, tileHeight);
+  const here = {
+    tileX: Math.floor((player.x + player.width / 2) / tileWidth),
+    tileY: Math.floor((player.y + player.height / 2) / tileHeight),
+  };
+  return findNpcAt(npcs, facing.tileX, facing.tileY) ?? findNpcAt(npcs, here.tileX, here.tileY);
+}

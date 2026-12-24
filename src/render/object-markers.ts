@@ -4,17 +4,20 @@ import { shadeColor } from "../game/color-utils";
  * マップ上の「物」（宝箱・木箱・階段・石碑・機械・祭壇・焦げ跡・荷馬車）の絵。1マス（16×16）に、
  * 縁取り・地の色・影の2〜3段で描く（ハイライトなし、光は左上）。種類は、物のIDに含まれる言葉で決める（`character-specs.ts`の OBJECT_WORDS）。
  */
-export type ObjectKind = "beacon" | "boat" | "chest" | "crate" | "stairs" | "tablet" | "machine" | "altar" | "scorch" | "wagon" | "generic";
+export type ObjectKind = "beacon" | "boat" | "chest" | "crate" | "stairs" | "tablet" | "machine" | "altar" | "scorch" | "wagon" | "trace" | "mound" | "lamp" | "generic";
 
 export function objectKindOf(id: string): ObjectKind {
   const words = id.split("-");
   const has = (...ws: string[]): boolean => words.some((w) => ws.includes(w));
   if (has("beacon")) return "beacon";
+  if (has("trace")) return "trace";
+  if (has("mound")) return "mound";
+  if (has("lamp")) return "lamp";
   if (has("ferry")) return "boat";
   if (has("chest")) return "chest";
   if (has("crate")) return "crate";
   if (has("stairs", "entrance")) return "stairs";
-  if (has("tablet", "mural", "lore", "record", "ledger", "log", "echo", "truth")) return "tablet";
+  if (has("tablet", "note", "mural", "lore", "record", "ledger", "log", "echo", "truth")) return "tablet";
   if (has("machine", "panel", "console")) return "machine";
   if (has("altar", "pedestal", "circle", "fork", "gate")) return "altar";
   if (has("scorch", "excavation")) return "scorch";
@@ -28,6 +31,12 @@ const INK = "#1c1410";
 let litBeacons = new Set<number>();
 export function setLitBeacons(lit: Set<number>): void {
   litBeacons = lit;
+}
+
+/** ともっている灯柱のID（`main.ts` が、毎フレーム、フラグから入れる）。 */
+let litLamps = new Set<string>();
+export function setLitLamps(lit: Set<string>): void {
+  litLamps = lit;
 }
 
 function r(ctx: CanvasRenderingContext2D, c: string, x: number, y: number, w: number, h: number): void {
@@ -73,6 +82,34 @@ export function drawObjectMarker(ctx: CanvasRenderingContext2D, kind: ObjectKind
         ctx.fillRect(tx - 24, ty - 26, 56, 56);
         ctx.restore();
       }
+      return true;
+    }
+    case "trace": {
+      // 地面に残った跡（点々と続くくぼみ）
+      for (const [dx, dy] of [[3, 10], [6, 7], [8, 11], [11, 5]]) {
+        r(ctx, "#5a6a7a", x + dx, top + dy, 3, 3);
+        r(ctx, shadeColor(color, -0.15), x + dx + 1, top + dy + 1, 2, 2);
+      }
+      return true;
+    }
+    case "mound": {
+      // 雪の吹きだまり
+      r(ctx, "#5a6a7a", x + 2, top + 6, w - 4, 8);
+      r(ctx, "#5a6a7a", x + 5, top + 3, w - 9, 3);
+      r(ctx, color, x + 3, top + 7, w - 6, 6);
+      r(ctx, color, x + 6, top + 4, w - 11, 3);
+      r(ctx, "#ffffff", x + 4, top + 7, 5, 2);
+      r(ctx, shadeColor(color, -0.2), x + 9, top + 10, w - 12, 3);
+      return true;
+    }
+    case "lamp": {
+      // 灯柱。ともると、青白い灯りがつく。
+      const lit = litLamps.has(id);
+      r(ctx, INK, x + 6, top + 2, 4, 12);
+      r(ctx, "#7a7a88", x + 7, top + 3, 2, 10);
+      r(ctx, INK, x + 4, top - 4, 8, 8);
+      r(ctx, lit ? "#bfe8ff" : "#3a3a44", x + 5, top - 3, 6, 6);
+      if (lit) r(ctx, "#ffffff", x + 7, top - 2, 2, 3);
       return true;
     }
     case "boat": {

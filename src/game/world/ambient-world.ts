@@ -80,7 +80,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "shimohara-town", giver: "番所の守り", place: "戦跡の施設", next: "空の乗り物で行く、浮嶼",
+    mapId: "shimohara-town", giver: "番所の守り", place: "北の雪の戦跡（扉を探してから施設へ）", next: "空の乗り物で行く、浮嶼",
     accepted: "chapter6_quest_accepted", defeated: "chapter6_yugami_defeated", reported: "chapter6_reported",
     guide: { name: "雪原の道案内", tileX: 5, tileY: 6 },
     locals: [
@@ -89,7 +89,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "fushima-town", giver: "雲海衆の長老", place: "北の整備区画", next: "空の乗り物で行く、灯芯都",
+    mapId: "fushima-town", giver: "雲海衆の長老", place: "北の整備区画（係留庫の灯りをともして奥へ）", next: "空の乗り物で行く、灯芯都",
     accepted: "chapter7_quest_accepted", defeated: "chapter7_yugami_defeated", reported: "chapter7_reported",
     guide: { name: "島の案内人", tileX: 5, tileY: 7 },
     locals: [

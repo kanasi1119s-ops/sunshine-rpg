@@ -32,8 +32,10 @@ export const MAP_TILE_ART: Record<string, Record<number, string>> = {
   "kiri-archive": { 1: T("flagstone"), 2: T("brick"), 3: T("plank"), 4: T("plank"), 5: T("plank"), 6: T("void") },
   "kiri-vault": { 1: T("flagstone"), 2: T("brick"), 3: T("crate") },
   "shimohara-town": { 1: T("snow"), 2: T("flagstone"), 3: T("snow"), 4: "treeCanopy", 5: T("roof"), 6: T("brick"), 7: T("plank") },
+  "shimohara-field": { 1: T("snow"), 2: T("snow"), 3: "treeCanopy", 4: T("brick"), 5: T("snow"), 6: T("plank") },
   "shimohara-facility": { 1: T("flagstone"), 2: T("brick"), 3: T("machine"), 4: T("pipe"), 5: T("plank") },
   "fushima-town": { 1: T("plank"), 2: T("cloud"), 3: T("plank"), 4: T("plank"), 5: T("plank"), 6: T("crate") },
+  "fushima-dock": { 1: T("plank"), 2: T("cloud"), 3: T("crate"), 4: T("plank") },
   "fushima-base": { 1: T("flagstone"), 2: T("brick"), 3: T("machine"), 4: T("pipe"), 5: T("plank") },
   "toushin-town": { 1: T("flagstone"), 2: T("brick"), 3: T("roof"), 4: T("plank"), 5: "water", 6: "grass", 7: T("plank") },
   "toushin-hall": { 1: T("flagstone"), 2: T("brick"), 3: T("flagstone"), 4: T("plank"), 5: T("plank"), 6: T("carpet") },
@@ -46,7 +48,7 @@ export const MAP_TILE_ART: Record<string, Record<number, string>> = {
 };
 
 /** 雪の地方の地図（木のタイルに雪をのせる）。 */
-const SNOWY_MAPS = new Set(["shimohara-town"]);
+const SNOWY_MAPS = new Set(["shimohara-town", "shimohara-field"]);
 
 /** 床と壁の描き方（`render/dungeon-tiles.ts`）を使う地図。 */
 const MAP_THEME: Record<string, string> = {

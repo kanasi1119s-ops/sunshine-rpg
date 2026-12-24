@@ -28,7 +28,7 @@ import { buildVehicleCollision, canLandOn, groundIdAt, OCEAN, closeVortexChannel
 import { WORLD_AIRSHIP_START, WORLD_SHIP_START } from "./game/map/world/world-map.generated";
 import { drawAirship, drawSailcartBack, drawSailcartFront, drawShip } from "./render/vehicle-renderer";
 import { renderStorm, renderVortex } from "./render/vortex-renderer";
-import { setLitBeacons } from "./render/object-markers";
+import { setLitBeacons, setLitLamps } from "./render/object-markers";
 import { renderWorldOverview } from "./render/world-overview";
 import { renderFollowers } from "./render/follower-renderer";
 import { spriteSpecFromPortrait } from "./game/sprite/character-specs";
@@ -37,7 +37,7 @@ import { propFeetY, renderProps } from "./render/prop-renderer";
 import { renderDialogue } from "./render/dialogue-renderer";
 import { createTileMap, exitProblems, findExitAt } from "./game/map/tile-map";
 import { createPlayer, pushBack, updatePlayer } from "./game/player";
-import { findNpcAt, getFacingTile } from "./game/npc";
+import { findNpcToTalk } from "./game/npc";
 import { DialogueController } from "./game/dialogue/dialogue-controller";
 import type { Flags } from "./game/event/types";
 import { InputState } from "./input/input-state";
@@ -105,8 +105,10 @@ import { KIRI_VAULT_ENTRY } from "./game/map/chapter5/kiri-vault";
 import { KIRI_TOWN_ENTRY } from "./game/map/chapter5/kiri-town";
 import { KIRI_ARCHIVE_ENTRY } from "./game/map/chapter5/kiri-archive";
 import { SHIMOHARA_TOWN_ENTRY } from "./game/map/chapter6/shimohara-town";
+import { SHIMOHARA_FIELD_ENTRY } from "./game/map/chapter6/shimohara-field";
 import { SHIMOHARA_FACILITY_ENTRY } from "./game/map/chapter6/shimohara-facility";
 import { FUSHIMA_TOWN_ENTRY } from "./game/map/chapter7/fushima-town";
+import { FUSHIMA_DOCK_ENTRY } from "./game/map/chapter7/fushima-dock";
 import { FUSHIMA_BASE_ENTRY } from "./game/map/chapter7/fushima-base";
 import { TOUSHIN_TOWN_ENTRY } from "./game/map/chapter8/toushin-town";
 import { TOUSHIN_HALL_ENTRY } from "./game/map/chapter8/toushin-hall";
@@ -361,8 +363,10 @@ const MAP_BGM_ID: Record<string, string> = {
   "kiri-archive": "archive",
   "kiri-vault": "archive",
   "shimohara-town": "town-shimo",
+  "shimohara-field": "facility",
   "shimohara-facility": "facility",
   "fushima-town": "town-ukishima",
+  "fushima-dock": "town-ukishima",
   "fushima-base": "ruins-ukishima",
   "toushin-town": "town-toushin",
   "toushin-hall": "hall-gikai",
@@ -593,6 +597,12 @@ if (import.meta.env.DEV) {
       title = { ...title, open: false };
     },
     startBattle: (battleId: string) => startStoryBattle(battleId),
+    /** 開発用: 進み具合の印（フラグ）を立てる・読む。場面を再現して確かめるのに使う。 */
+    setFlags: (values: Record<string, boolean>) => Object.assign(flags, values),
+    getFlags: () => ({ ...flags }),
+    currentMapId: () => currentMapId,
+    isTalking: () => dialogue.isActive(),
+    inBattle: () => !!battle,
     /** 開発用: いまの状態を保存データにして、すぐ読み込み直す（乗り物の保存の確認用）。保存した乗り物の情報を返す。 */
     saveLoadRoundtrip: () => {
       const saved = buildSaveData();
@@ -1103,12 +1113,20 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
     action: () => switchMap("shimohara-town", SHIMOHARA_TOWN_ENTRY.tileX, SHIMOHARA_TOWN_ENTRY.tileY),
   },
   {
+    label: () => "マップ: 霜原・雪の戦跡 へワープ",
+    action: () => switchMap("shimohara-field", SHIMOHARA_FIELD_ENTRY.tileX, SHIMOHARA_FIELD_ENTRY.tileY),
+  },
+  {
     label: () => "マップ: 霜原・戦跡の施設 へワープ",
     action: () => switchMap("shimohara-facility", SHIMOHARA_FACILITY_ENTRY.tileX, SHIMOHARA_FACILITY_ENTRY.tileY),
   },
   {
     label: () => "マップ: 浮嶼の町 へワープ",
     action: () => switchMap("fushima-town", FUSHIMA_TOWN_ENTRY.tileX, FUSHIMA_TOWN_ENTRY.tileY),
+  },
+  {
+    label: () => "マップ: 浮嶼・係留庫 へワープ",
+    action: () => switchMap("fushima-dock", FUSHIMA_DOCK_ENTRY.tileX, FUSHIMA_DOCK_ENTRY.tileY),
   },
   {
     label: () => "マップ: 浮嶼・隠れ拠点 へワープ",
@@ -1607,8 +1625,7 @@ const loop = createGameLoop({
     }
 
     if (actionPressed && !actionUsed && vehicle === "foot") {
-      const facing = getFacingTile(player, map.data.tileWidth, map.data.tileHeight);
-      const npc = findNpcAt(npcs, facing.tileX, facing.tileY);
+      const npc = findNpcToTalk(npcs, player, map.data.tileWidth, map.data.tileHeight);
       if (npc) {
         faceNpc(npc, opposite(player.direction));
         dialogue.start(npc.commands);
@@ -1659,6 +1676,9 @@ const loop = createGameLoop({
     }
 
     setLitBeacons(new Set([1, 2, 3, 4, 5, 6, 7, 8].filter((n) => flags[`beacon${n}_lit`])));
+    // 係留庫の灯柱。扉が開いたあとは、3本ともともったまま。
+    const dockOpen = flags["chapter7_dock_open"] || flags["chapter7_yugami_defeated"];
+    setLitLamps(new Set(["east", "west", "door"].filter((n) => dockOpen || flags[`chapter7_lamp_${n}`]).map((n) => `fushima-lamp-${n}`)));
     if (worldOverviewOpen) {
       renderWorldOverview(
         ctx,

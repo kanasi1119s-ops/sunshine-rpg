@@ -1,4 +1,5 @@
 import { createFushimaBaseData, FUSHIMA_BASE_LANDMARKS } from "../map/chapter7/fushima-base";
+import { createFushimaDockData, FUSHIMA_DOCK_LANDMARKS } from "../map/chapter7/fushima-dock";
 import { createFushimaTownData, FUSHIMA_TOWN_LANDMARKS } from "../map/chapter7/fushima-town";
 import { TOUSHIN_TOWN_ENTRY } from "../map/chapter8/toushin-town";
 import { TOURI_TOWN_SPAWN } from "../map/chapter0/touri-town";
@@ -55,6 +56,7 @@ export const AIRSHIP_DESTINATIONS: { area: string; towns: { label: string; mapId
 export const CHAPTER7_MAPS: Record<string, TileMapData> = {
   "fushima-town": createFushimaTownData(),
   "fushima-base": createFushimaBaseData(),
+  "fushima-dock": createFushimaDockData(),
 };
 
 /** 浮嶼へ到着したとき、一度だけ流す場面つなぎ（`chapter7_intro_seen` フラグで管理）。 */
@@ -95,6 +97,60 @@ export const CHAPTER7_NPCS: Record<string, Npc[]> = {
       commands: ferrymanCommands(),
     },
   ],
+  "fushima-dock": [
+    {
+      id: "fushima-dock-note",
+      tileX: FUSHIMA_DOCK_LANDMARKS.note.tileX,
+      tileY: FUSHIMA_DOCK_LANDMARKS.note.tileY,
+      color: "#b8a878",
+      commands: [
+        { type: "message", text: "荷下ろし場の柱に、古い覚え書きが打ちつけてある。" },
+        { type: "message", text: "「扉の灯は三つ。はじめに、朝日の昇る側。つぎに、夕日の沈む側。おわりに、扉の前」" },
+        { type: "message", text: "順をまちがえると、ぜんぶ消える……とも書いてある。", speaker: "レト" },
+      ],
+    },
+    {
+      id: "fushima-lamp-east",
+      tileX: FUSHIMA_DOCK_LANDMARKS.eastLamp.tileX,
+      tileY: FUSHIMA_DOCK_LANDMARKS.eastLamp.tileY,
+      color: "#e0b050",
+      commands: lampCommands("chapter7_lamp_east", [], "東の灯柱"),
+    },
+    {
+      id: "fushima-lamp-west",
+      tileX: FUSHIMA_DOCK_LANDMARKS.westLamp.tileX,
+      tileY: FUSHIMA_DOCK_LANDMARKS.westLamp.tileY,
+      color: "#d08850",
+      commands: lampCommands("chapter7_lamp_west", ["chapter7_lamp_east"], "西の灯柱"),
+    },
+    {
+      id: "fushima-lamp-door",
+      tileX: FUSHIMA_DOCK_LANDMARKS.doorLamp.tileX,
+      tileY: FUSHIMA_DOCK_LANDMARKS.doorLamp.tileY,
+      color: "#f0e0a0",
+      commands: lampCommands("chapter7_dock_open", ["chapter7_lamp_east", "chapter7_lamp_west"], "扉の前の灯柱"),
+    },
+    {
+      id: "fushima-dock-chest",
+      tileX: FUSHIMA_DOCK_LANDMARKS.chest.tileX,
+      tileY: FUSHIMA_DOCK_LANDMARKS.chest.tileY,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter7_dock_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の船箱だ。" }],
+          else: [
+            { type: "message", text: "置き去りの船箱に、灯貨の袋が残っていた。" },
+            { type: "message", text: "420灯貨を手に入れた。" },
+            { type: "giveGold", amount: 420 },
+            { type: "setFlag", flag: "chapter7_dock_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
+  ],
   "fushima-base": [
     {
       id: "fushima-ledger",
@@ -120,6 +176,44 @@ export const CHAPTER7_NPCS: Record<string, Npc[]> = {
     },
   ],
 };
+
+/**
+ * 係留庫の灯柱（roadmap 7-12j）。`before` がともっていれば `flag` を立てる。順がちがえば、ぜんぶ消える。
+ */
+function lampCommands(flag: string, before: string[], name: string): EventCommand[] {
+  const reset: EventCommand[] = [
+    { type: "message", text: "灯りが一度ふくらんで、すべて消えた。順番がちがうようだ。" },
+    { type: "setFlag", flag: "chapter7_lamp_east", value: false },
+    { type: "setFlag", flag: "chapter7_lamp_west", value: false },
+  ];
+  const light: EventCommand[] = [
+    { type: "message", text: `${name}に、青白い灯りがともった。` },
+    { type: "setFlag", flag, value: true },
+    ...(flag === "chapter7_dock_open" ? [{ type: "message" as const, text: "三つの灯りがそろった。重い音をたてて、奥の扉が開いていく。" }] : []),
+  ];
+  const ordered = before.reduceRight<EventCommand[]>(
+    (then, need) => [{ type: "if", flag: need, equals: true, then, else: reset }],
+    light,
+  );
+  const lit: EventCommand = { type: "message", text: `${name}は、ともっている。` };
+  return [
+    {
+      type: "if",
+      flag: "chapter7_dock_open",
+      equals: true,
+      then: [lit],
+      else: [
+        {
+          type: "if",
+          flag: "chapter7_quest_accepted",
+          equals: true,
+          then: [{ type: "if", flag, equals: true, then: [lit], else: ordered }],
+          else: [{ type: "message", text: `${name}は消えている。勝手にさわらないほうがよさそうだ。` }],
+        },
+      ],
+    },
+  ];
+}
 
 function elderCommands(): EventCommand[] {
   return [
@@ -158,7 +252,7 @@ function elderCommands(): EventCommand[] {
               else: [
                 {
                   type: "message",
-                  text: "北の整備区画は、町の北の入口です。夜ごと、見知らぬ船が出入りしていると、渡し守が言っていました。",
+                  text: "町の北の入口から、係留庫に出ます。その奥の扉は、灯りを順にともさないと開かぬと聞いております。",
                   speaker: "雲海衆の長老",
                 },
               ],

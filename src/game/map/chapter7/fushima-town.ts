@@ -100,12 +100,12 @@ export function createFushimaTownData(): TileMapData {
         targetTileY: 10,
       },
       {
-        // 北の整備区画から、隠れ拠点へ。
+        // 北の整備区画（係留庫）へ。
         tileX: BASE_GATE_POS.x,
         tileY: BASE_GATE_POS.y,
-        targetMapId: "fushima-base",
-        targetTileX: 9,
-        targetTileY: 12,
+        targetMapId: "fushima-dock",
+        targetTileX: 10,
+        targetTileY: 18,
       },
     ],
   };

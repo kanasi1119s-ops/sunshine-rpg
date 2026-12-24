@@ -67,12 +67,12 @@ export function createFushimaBaseData(): TileMapData {
     collision,
     exits: [
       {
-        // 南の扉から、浮嶼の町へ。
+        // 南の扉から、係留庫へ。
         tileX: SOUTH_DOOR.x,
         tileY: SOUTH_DOOR.y,
-        targetMapId: "fushima-town",
-        targetTileX: 12,
-        targetTileY: 2,
+        targetMapId: "fushima-dock",
+        targetTileX: 10,
+        targetTileY: 1,
       },
     ],
   };

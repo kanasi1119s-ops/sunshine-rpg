@@ -110,12 +110,12 @@ export function createShimoharaTownData(): TileMapData {
         targetTileY: 10,
       },
       {
-        // 北の雪原の入口から、戦跡の施設へ。
+        // 北の柵の先の、雪の戦跡へ。
         tileX: FACILITY_GATE_POS.x,
         tileY: FACILITY_GATE_POS.y,
-        targetMapId: "shimohara-facility",
-        targetTileX: 9,
-        targetTileY: 12,
+        targetMapId: "shimohara-field",
+        targetTileX: 11,
+        targetTileY: 18,
       },
     ],
   };

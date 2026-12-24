@@ -1,8 +1,10 @@
 import { createShimoharaFacilityData, SHIMOHARA_FACILITY_LANDMARKS } from "../map/chapter6/shimohara-facility";
+import { createShimoharaFieldData, SHIMOHARA_FIELD_LANDMARKS } from "../map/chapter6/shimohara-field";
 import { createShimoharaTownData, SHIMOHARA_TOWN_LANDMARKS } from "../map/chapter6/shimohara-town";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
+import { investigateCommands, whenAllFound } from "./investigate";
 
 /**
  * 第6章（霜原）の世界。`docs/story/structure.md`「第6章（霜原）」・`docs/story/mystery.md`を反映。
@@ -13,7 +15,11 @@ import type { Npc } from "../npc";
 export const CHAPTER6_MAPS: Record<string, TileMapData> = {
   "shimohara-town": createShimoharaTownData(),
   "shimohara-facility": createShimoharaFacilityData(),
+  "shimohara-field": createShimoharaFieldData(),
 };
+
+/** 雪の戦跡で、施設の扉を探す（roadmap 7-12i）。 */
+const SEARCH = { quest: "chapter6_quest_accepted", defeated: "chapter6_yugami_defeated" };
 
 /** 霜原へ到着したとき、一度だけ流す場面つなぎ（`chapter6_intro_seen` フラグで管理）。 */
 export const CHAPTER6_OPENING_COMMANDS: EventCommand[] = [
@@ -54,6 +60,83 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
       commands: ayameCommands(),
     },
   ],
+  "shimohara-field": [
+    {
+      id: "shimohara-trace-pipe",
+      tileX: SHIMOHARA_FIELD_LANDMARKS.pipe.tileX,
+      tileY: SHIMOHARA_FIELD_LANDMARKS.pipe.tileY,
+      color: "#7a9ab0",
+      commands: investigateCommands({
+        ...SEARCH,
+        flag: "chapter6_trace_pipe",
+        idle: "雪が、細い筋の形にへこんでいる。",
+        after: "溶けていた筋は、新しい雪でうまりはじめている。",
+        found: [
+          { type: "message", text: "雪が、細い筋の形に溶けている。さわると、地面がほんのり温かい。" },
+          { type: "message", text: "地下に熱い管が通っているんだわ。筋は、北へ向かって太くなってる。", speaker: "ガイド" },
+        ],
+      }),
+    },
+    {
+      id: "shimohara-tablet-post",
+      tileX: SHIMOHARA_FIELD_LANDMARKS.post.tileX,
+      tileY: SHIMOHARA_FIELD_LANDMARKS.post.tileY,
+      color: "#8a7a5a",
+      commands: investigateCommands({
+        ...SEARCH,
+        flag: "chapter6_trace_post",
+        idle: "古い標柱が、雪から頭を出している。",
+        after: "古い標柱は、今も北をさしている。",
+        found: [
+          { type: "message", text: "大乱期の軍の標柱だ。雪をはらうと、刻まれた文字が出てきた。「北の壕、二本の壁の間」。" },
+          { type: "message", text: "軍が使った穴があるってことだ。二本の壁……北の奥に立ってる、あれか。", speaker: "オルカ" },
+        ],
+      }),
+    },
+    {
+      id: "shimohara-trace-steps",
+      tileX: SHIMOHARA_FIELD_LANDMARKS.steps.tileX,
+      tileY: SHIMOHARA_FIELD_LANDMARKS.steps.tileY,
+      color: "#9aa8b8",
+      commands: investigateCommands({
+        ...SEARCH,
+        flag: "chapter6_trace_steps",
+        idle: "雪の上に、足跡のようなくぼみがある。",
+        after: "足跡は、もう雪に消えている。",
+        found: [
+          { type: "message", text: "深い靴の跡が、北へ続いている。行きの跡と帰りの跡が、何度も重なっている。" },
+          { type: "message", text: "迷った跡がない。扉の場所を、よく知っている人だね。", speaker: "ミナ" },
+        ],
+      }),
+    },
+    {
+      id: "shimohara-mound",
+      tileX: SHIMOHARA_FIELD_LANDMARKS.mound.tileX,
+      tileY: SHIMOHARA_FIELD_LANDMARKS.mound.tileY,
+      color: "#d0dce8",
+      commands: moundCommands(),
+    },
+    {
+      id: "shimohara-field-chest",
+      tileX: SHIMOHARA_FIELD_LANDMARKS.chest.tileX,
+      tileY: SHIMOHARA_FIELD_LANDMARKS.chest.tileY,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter6_field_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の軍用の箱だ。" }],
+          else: [
+            { type: "message", text: "崩れた壁のかげに、軍用の箱が凍りついている。中には、灯貨の袋があった。" },
+            { type: "message", text: "360灯貨を手に入れた。" },
+            { type: "giveGold", amount: 360 },
+            { type: "setFlag", flag: "chapter6_field_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
+  ],
   "shimohara-facility": [
     {
       id: "shimohara-log",
@@ -79,6 +162,51 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
     },
   ],
 };
+
+/** 3つの痕跡がそろったら、扉の場所を考える。まちがえても、仲間が正して先へ進める。 */
+function moundCommands(): EventCommand[] {
+  const open: EventCommand[] = [
+    { type: "message", text: "二本の壁の間の雪をかき分けると、鉄の扉が現れた。北の端から、施設へ入れる。" },
+    { type: "setFlag", flag: "chapter6_door_found", value: true },
+  ];
+  const option = (label: string, text: string, speaker: string) => ({
+    label,
+    commands: [{ type: "message" as const, text, speaker }, ...open],
+  });
+  return [
+    {
+      type: "if",
+      flag: "chapter6_door_found",
+      equals: true,
+      then: [{ type: "message", text: "雪をかき分けた跡の奥に、鉄の扉がある。" }],
+      else: investigateCommands({
+        ...SEARCH,
+        flag: "chapter6_mound_seen",
+        idle: "大きな雪の吹きだまりがある。",
+        after: "雪の吹きだまりの奥は、静まり返っている。",
+        found: whenAllFound(
+          [
+            { flag: "chapter6_trace_pipe", hint: "扉を探す手がかりが足りない。西の、雪が筋のように溶けた所を調べよう。" },
+            { flag: "chapter6_trace_post", hint: "東に、古い標柱が見えた。何か書いてあるかもしれない。" },
+            { flag: "chapter6_trace_steps", hint: "崩れた防壁の向こうに、足跡があった。どこへ続くか確かめよう。" },
+          ],
+          "レト",
+          [
+            {
+              type: "choice",
+              text: "施設の扉は、どこに隠れている？",
+              options: [
+                option("足跡がいちばん乱れた所", "乱れているのは行き帰りが重なったからだ。跡の「先」を見よう。標柱の言う、二本の壁の間だ。", "レト"),
+                option("二本の壁の間の吹きだまり", "熱の筋も、足跡も、標柱の言葉も、ぜんぶここを指してる。掘ってみよう！", "ユーリ"),
+                option("標柱の真下", "標柱は道しるべよ。書いてあるのは「二本の壁の間」。北の奥だわ。", "ガイド"),
+              ],
+            },
+          ],
+        ),
+      }),
+    },
+  ];
+}
 
 function watchmanCommands(): EventCommand[] {
   return [
@@ -113,7 +241,7 @@ function watchmanCommands(): EventCommand[] {
               else: [
                 {
                   type: "message",
-                  text: "入口は町の北、古い柵の先です。雪の下から、夜ごと青白い光が漏れています。",
+                  text: "町の北、古い柵の先の戦跡です。夜ごと青白い光が漏れますが、扉は雪に埋もれています。残った跡を手がかりに探してください。",
                   speaker: "番所の守り",
                 },
               ],

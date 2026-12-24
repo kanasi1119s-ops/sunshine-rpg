@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { WORLD_MAPS } from "./world";
 import { AIRSHIP_DESTINATIONS, CHAPTER7_MAPS, CHAPTER7_NPCS, CHAPTER7_OPENING_COMMANDS } from "./chapter7-world";
 import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpTargets } from "../event/inspect";
-import { createTileMap, isWalkable } from "../map/tile-map";
+import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
 
@@ -150,5 +150,38 @@ describe("第7章の依頼・拠点調査・章の引き", () => {
     runScripted(elder().commands, flags);
     expect(flags.chapter7_reported).toBe(true);
     expect(flags.chapter7_airship_obtained).toBe(true);
+  });
+});
+
+describe("第7章・係留庫の灯り", () => {
+  const door = () => CHAPTER7_MAPS["fushima-dock"].exits!.find((e) => e.targetMapId === "fushima-base")!;
+  const press = (flags: Flags, ...names: string[]) => {
+    for (const name of names) {
+      const npc = CHAPTER7_NPCS["fushima-dock"].find((n) => n.id === `fushima-lamp-${name}`)!;
+      const runner = createEventRunner(npc.commands, flags);
+      for (let r = runner.next(); !r.done; r = runner.next({ kind: "advance" }));
+    }
+  };
+
+  it("東・西・扉の前の順にともすと、扉が開く", () => {
+    const flags: Flags = { chapter7_quest_accepted: true };
+    press(flags, "east", "west", "door");
+    expect(exitProblems(door(), flags)).toEqual([]);
+  });
+
+  it("順をまちがえると消えて、やり直せる", () => {
+    const flags: Flags = { chapter7_quest_accepted: true };
+    press(flags, "east", "door");
+    expect(flags.chapter7_lamp_east).toBe(false);
+    expect(exitProblems(door(), flags).length).toBeGreaterThan(0);
+    press(flags, "west", "east", "west", "door");
+    expect(flags.chapter7_dock_open).toBe(true);
+  });
+
+  it("依頼の前は、ともらない。倒したあとの古いセーブは通れる", () => {
+    const flags: Flags = {};
+    press(flags, "east", "west", "door");
+    expect(Object.keys(flags)).toEqual([]);
+    expect(exitProblems(door(), { chapter7_yugami_defeated: true })).toEqual([]);
   });
 });
