@@ -137,4 +137,6 @@ export const TETSUKUSARI_TOWN_LANDMARKS = {
   officeClerk: { tileX: OFFICE_ORIGIN.x + 1, tileY: OFFICE_ORIGIN.y + 2 },
   miner: { tileX: 8, tileY: WEST_GATE.y - 1 },
   carter: { tileX: 14, tileY: WEST_GATE.y + 2 },
+  /** 宿屋の主人（仲間との語らい）。 */
+  inn: { tileX: 17, tileY: 6 },
 };

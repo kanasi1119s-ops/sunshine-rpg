@@ -155,4 +155,6 @@ export const MUGIKANO_VILLAGE_LANDMARKS = {
   miller: { tileX: 7, tileY: 6 },
   sluice: { tileX: 17, tileY: 10 },
   wellWoman: { tileX: 9, tileY: 5 },
+  /** 宿屋の主人（仲間との語らい）。 */
+  inn: { tileX: 15, tileY: 5 },
 };

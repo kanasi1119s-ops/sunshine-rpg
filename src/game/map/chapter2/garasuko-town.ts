@@ -140,4 +140,6 @@ export const GARASUKO_TOWN_LANDMARKS = {
   guide: { tileX: STALL_B_ORIGIN.x + 1, tileY: STALL_B_ORIGIN.y + 2 },
   ferryman: { tileX: DOCK_X - 1, tileY: LAKE_Y - 1 },
   fisher: { tileX: 8, tileY: LAKE_Y - 1 },
+  /** 宿屋の主人（仲間との語らい）。 */
+  inn: { tileX: 14, tileY: 5 },
 };

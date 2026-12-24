@@ -138,4 +138,6 @@ export const KIRI_TOWN_LANDMARKS = {
   pilgrim: { tileX: HOSTEL_ORIGIN.x + 1, tileY: HOSTEL_ORIGIN.y + 2 },
   scribe: { tileX: 8, tileY: WEST_GATE.y - 1 },
   bellRinger: { tileX: 15, tileY: WEST_GATE.y + 1 },
+  /** 宿屋の主人（仲間との語らい）。 */
+  inn: { tileX: 17, tileY: 6 },
 };

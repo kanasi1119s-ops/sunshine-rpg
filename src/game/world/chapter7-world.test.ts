@@ -33,8 +33,8 @@ function runScripted(
 
 const KNOWN_BATTLE_IDS = new Set(["fushima-yugami"]);
 
-/** main.ts側（戦闘勝利）で立てられるフラグ。 */
-const EXTERNALLY_SET_FLAGS = new Set(["chapter7_yugami_defeated", "chapter8_kyotoukyu_open"]);
+/** main.ts側（戦闘勝利）や、ほかの章（宿屋の語らいが参照する）で立てられるフラグ。 */
+const EXTERNALLY_SET_FLAGS = new Set(["chapter7_yugami_defeated", "chapter8_kyotoukyu_open", "chapter3_orca_joined"]);
 
 function allNpcCommands() {
   return Object.values(CHAPTER7_NPCS).flatMap((npcs) => npcs.flatMap((npc) => npc.commands));

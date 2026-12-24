@@ -14,6 +14,7 @@ import { CHAPTER12_MAPS, CHAPTER12_NPCS } from "./chapter12-world";
 import { SIDE_STORY_NPCS } from "./side-stories";
 import { SHOP_NPCS } from "./shops-world";
 import { AMBIENT_NPCS } from "./ambient-world";
+import { INN_NPCS } from "./inn-talks";
 import { applyMapTileArt } from "../tile-art/map-tile-art";
 import { applyMapProps } from "../map/map-props";
 import { createWorldMapData } from "../map/world/world-map";
@@ -72,6 +73,7 @@ const NPC_SOURCES: Record<string, Npc[]>[] = [
   SIDE_STORY_NPCS,
   SHOP_NPCS,
   AMBIENT_NPCS,
+  INN_NPCS,
 ];
 
 /** 章のNPC・サブストーリーの依頼人・8神の禁域の入口などを、地図ごとに1つにまとめたもの。 */

@@ -1,3 +1,4 @@
+import { innTalkCommands } from "./inn-talks";
 import { createShimoharaFacilityData, SHIMOHARA_FACILITY_LANDMARKS } from "../map/chapter6/shimohara-facility";
 import { createShimoharaFieldData, SHIMOHARA_FIELD_LANDMARKS } from "../map/chapter6/shimohara-field";
 import { createShimoharaTownData, SHIMOHARA_TOWN_LANDMARKS } from "../map/chapter6/shimohara-town";
@@ -49,7 +50,7 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
       tileX: SHIMOHARA_TOWN_LANDMARKS.innkeeper.tileX,
       tileY: SHIMOHARA_TOWN_LANDMARKS.innkeeper.tileY,
       color: "#9a7a5a",
-      commands: innkeeperCommands(),
+      commands: innTalkCommands(6, innkeeperCommands()),
     },
     {
       id: "shimohara-ayame",

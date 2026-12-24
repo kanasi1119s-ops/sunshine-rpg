@@ -37,7 +37,7 @@ const MAIN_MAPS: string[][] = [
 ];
 
 /** 本筋ではないNPC（寄り道・町の人・お店・クリア後の入口）。 */
-const isExtra = (npc: Npc): boolean => /^(side-|ambient-|shop-|god-)/.test(npc.id);
+const isExtra = (npc: Npc): boolean => /^(side-|ambient-|shop-|god-|inn-)|-innkeeper$/.test(npc.id);
 
 /** 会話を最後まで進め、画面に出た文を `seen` に集める。同じ文は1回だけ数える。 */
 function play(commands: EventCommand[], flags: Flags, seen: Set<string>, onBattle: (id: string) => void): void {

@@ -1,3 +1,4 @@
+import { innTalkCommands } from "./inn-talks";
 import { createFushimaBaseData, FUSHIMA_BASE_LANDMARKS } from "../map/chapter7/fushima-base";
 import { createFushimaDockData, FUSHIMA_DOCK_LANDMARKS } from "../map/chapter7/fushima-dock";
 import { createFushimaTownData, FUSHIMA_TOWN_LANDMARKS } from "../map/chapter7/fushima-town";
@@ -87,7 +88,7 @@ export const CHAPTER7_NPCS: Record<string, Npc[]> = {
       tileX: FUSHIMA_TOWN_LANDMARKS.innkeeper.tileX,
       tileY: FUSHIMA_TOWN_LANDMARKS.innkeeper.tileY,
       color: "#9a7a5a",
-      commands: innkeeperCommands(),
+      commands: innTalkCommands(7, innkeeperCommands()),
     },
     {
       id: "fushima-ferryman",

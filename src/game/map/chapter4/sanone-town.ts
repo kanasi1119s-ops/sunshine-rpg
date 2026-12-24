@@ -144,4 +144,6 @@ export const SANONE_TOWN_LANDMARKS = {
   informant: { tileX: 8, tileY: WEST_GATE.y - 1 },
   camelKeeper: { tileX: 8, tileY: 8 },
   waterSeller: { tileX: 16, tileY: WEST_GATE.y + 1 },
+  /** 宿屋の主人（仲間との語らい）。 */
+  inn: { tileX: 19, tileY: 6 },
 };
