@@ -1,3 +1,4 @@
+import { createToushinLaneData, TOUSHIN_LANE_LANDMARKS } from "../map/chapter8/toushin-lane";
 import { createToushinHallData, TOUSHIN_HALL_LANDMARKS } from "../map/chapter8/toushin-hall";
 import { createToushinTownData, TOUSHIN_TOWN_LANDMARKS } from "../map/chapter8/toushin-town";
 import type { TileMapData } from "../map/types";
@@ -6,13 +7,14 @@ import type { Npc } from "../npc";
 
 /**
  * 第8章（灯芯都）の世界。`docs/story/structure.md`「第8章（灯芯都）」・`docs/story/mystery.md`を反映。
- * 議長の審問で集めた手がかりを突きつける推理パート（正解しなくても進む）→ エドレアの正体・動機の告白（伏線 C-016）
+ * 議場裏の旧通りで隠れていたドルンを捜す（roadmap 7-12k）→ 議長の審問で集めた手がかりを突きつける推理パート（正解しなくても進む）→ エドレアの正体・動機の告白（伏線 C-016）
  * → ボス「灯芯都の番人の歪み」（4-38、`src/game/battle/chapter8-enemies.ts`）→ エドレアが虚灯宮へ去る（章の引き）。
  * 仮: 町の人のセリフは簡易、地形は単色タイル。
  */
 export const CHAPTER8_MAPS: Record<string, TileMapData> = {
   "toushin-town": createToushinTownData(),
   "toushin-hall": createToushinHallData(),
+  "toushin-lane": createToushinLaneData(),
 };
 
 /** 灯芯都へ着いたとき、一度だけ流す場面つなぎ（`chapter8_intro_seen` フラグで管理）。 */
@@ -56,6 +58,42 @@ export const CHAPTER8_NPCS: Record<string, Npc[]> = {
       ],
     },
   ],
+  "toushin-lane": [
+    {
+      id: "toushin-lane-vendor",
+      tileX: TOUSHIN_LANE_LANDMARKS.vendor.tileX,
+      tileY: TOUSHIN_LANE_LANDMARKS.vendor.tileY,
+      color: "#a87a5a",
+      commands: laneVendorCommands(),
+    },
+    {
+      id: "toushin-lane-trace",
+      tileX: TOUSHIN_LANE_LANDMARKS.cloak.tileX,
+      tileY: TOUSHIN_LANE_LANDMARKS.cloak.tileY,
+      color: "#6a5a4a",
+      commands: laneClueCommands("chapter8_lane_cloak", "石畳のすみに、ほつれた布きれが落ちている。", [
+        { type: "message", text: "この生地……霜原で見た、ドルンの外套と同じだ。", speaker: "レト" },
+        { type: "message", text: "布は、北東の荷箱のほうへ引きずられた跡と一緒に残っている。", speaker: "オルカ" },
+      ]),
+    },
+    {
+      id: "toushin-lane-record",
+      tileX: TOUSHIN_LANE_LANDMARKS.record.tileX,
+      tileY: TOUSHIN_LANE_LANDMARKS.record.tileY,
+      color: "#b8a878",
+      commands: laneClueCommands("chapter8_lane_memo", "壁の割れ目に、小さく折った紙がはさまっている。", [
+        { type: "message", text: "灯り石の調整の手順だ。……書いた人は、何度も同じ行を消して、直してる。", speaker: "アヤメ" },
+        { type: "message", text: "裏に走り書きがある。「議場が見える所で待つ」。", speaker: "ガイド" },
+      ]),
+    },
+    {
+      id: "toushin-lane-crate",
+      tileX: TOUSHIN_LANE_LANDMARKS.hideout.tileX,
+      tileY: TOUSHIN_LANE_LANDMARKS.hideout.tileY,
+      color: "#9a8058",
+      commands: dornCommands(),
+    },
+  ],
   "toushin-hall": [
     {
       id: "toushin-chair",
@@ -90,6 +128,111 @@ export const CHAPTER8_NPCS: Record<string, Npc[]> = {
   ],
 };
 
+/** 旧通りの手がかり。審問の証言を引き受けてから調べられる。 */
+function laneClueCommands(flag: string, found: string, talk: EventCommand[]): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter8_quest_accepted",
+      equals: true,
+      then: [
+        {
+          type: "if",
+          flag,
+          equals: true,
+          then: [{ type: "message", text: "もう調べた。ドルンが通ったのは、まちがいなさそうだ。" }],
+          else: [{ type: "message", text: found }, ...talk, { type: "setFlag", flag, value: true }],
+        },
+      ],
+      else: [{ type: "message", text: "古い通りだ。今は、気になるものはない。" }],
+    },
+  ];
+}
+
+function laneVendorCommands(): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter8_reported",
+      equals: true,
+      then: [{ type: "message", text: "あの外套の人、裁きの場で全部話したんだってね。……今度は、温かいうちに食べさせてやりたいよ。", speaker: "屋台の女将" }],
+      else: [
+        {
+          type: "if",
+          flag: "chapter8_quest_accepted",
+          equals: true,
+          then: [
+            { type: "message", text: "人を捜してる？ ……外套がぼろぼろの男なら、ゆうべ、パンをひとつ買っていったよ。", speaker: "屋台の女将" },
+            { type: "message", text: "お代を置いて、こう言ったんだ。「明日、俺が戻らなかったら、残りは誰かにやってくれ」って。", speaker: "屋台の女将" },
+            { type: "message", text: "……逃げる人の言葉じゃない。何かを決めた人の言葉だ。", speaker: "ミナ" },
+            { type: "setFlag", flag: "chapter8_lane_vendor", value: true },
+          ],
+          else: [{ type: "message", text: "焼きたてのパンはいかが。審問の日は、通りもそわそわしてるねえ。", speaker: "屋台の女将" }],
+        },
+      ],
+    },
+  ];
+}
+
+/** 荷箱の裏の隠れ場所。3つの手がかりがそろうと、ドルンが見つかる。 */
+function dornCommands(): EventCommand[] {
+  const talk: EventCommand[] = [
+    { type: "message", text: "布きれの跡、走り書き、女将の話。……議場が見えるのは、この荷箱の裏だけだ。", speaker: "ユーリ" },
+    { type: "message", text: "荷箱をどけると、ぼろぼろの外套の男が、ひざを抱えて座っていた。" },
+    { type: "message", text: "……来たのか。笑いに来たんなら、早く笑え。", speaker: "ドルン" },
+    { type: "message", text: "子どものころに拾われて、灯り石の扱いを仕込まれた。「平和のためだ」と言われて、信じた。……それで、あちこちの村を歪ませた。", speaker: "ドルン" },
+    { type: "message", text: "麦香野の水も、硝子湖の荷も……！ 信じてたからって、なかったことにはならないよ。", speaker: "ミナ" },
+    { type: "message", text: "ならない。……だから、ここから足が動かない。", speaker: "ドルン" },
+    {
+      type: "choice",
+      text: "ドルンに、どう声をかける？",
+      options: [
+        {
+          label: "許すためじゃなく、本当のことを残すために来てほしい",
+          commands: [{ type: "message", text: "許すかどうかは、まだ決められない。でも、あなたが黙ったら、本当のことがまた消される。", speaker: "ユーリ" }],
+        },
+        {
+          label: "祖父の時間を取り戻す手がかりがほしい",
+          commands: [{ type: "message", text: "祖父は、二十年前に消えました。あなたの言葉が、そこへ続く道になるかもしれないんです。", speaker: "ユーリ" }],
+        },
+      ],
+    },
+    { type: "message", text: "わたしも、二十年待ちました。あなたを責める言葉は、裁きの場で言います。……そこまで、歩いてください。", speaker: "アヤメ" },
+    { type: "message", text: "ドルンは長いあいだ黙って、それから、のろのろと立ち上がった。" },
+    { type: "message", text: "……議場の後ろで聞いてる。言うべき時が来たら、出る。裏口は、開けておいた。", speaker: "ドルン" },
+    { type: "setFlag", flag: "chapter8_dorn_found", value: true },
+  ];
+  const needAll = ["chapter8_lane_cloak", "chapter8_lane_memo", "chapter8_lane_vendor"].reduceRight<EventCommand[]>(
+    (then, flag) => [
+      {
+        type: "if",
+        flag,
+        equals: true,
+        then,
+        else: [{ type: "message", text: "荷箱が積んである。決め手がないのに、他人の荷を崩すわけにはいかない。通りをもっと調べよう。" }],
+      },
+    ],
+    talk,
+  );
+  return [
+    {
+      type: "if",
+      flag: "chapter8_dorn_found",
+      equals: true,
+      then: [{ type: "message", text: "荷箱の裏は、もう空だ。パンの包み紙だけが、きれいにたたんで置いてある。" }],
+      else: [
+        {
+          type: "if",
+          flag: "chapter8_quest_accepted",
+          equals: true,
+          then: needAll,
+          else: [{ type: "message", text: "荷箱が積んである。" }],
+        },
+      ],
+    },
+  ];
+}
+
 function guardCommands(): EventCommand[] {
   return [
     {
@@ -116,7 +259,7 @@ function clerkCommands(): EventCommand[] {
           type: "if",
           flag: "chapter8_quest_accepted",
           equals: true,
-          then: [{ type: "message", text: "審問は合議会堂の議長席で行います。集めた手がかりを、議長へお示しください。", speaker: "議事官" }],
+          then: [{ type: "message", text: "審問は合議会堂の議長席で行います。北の旧通りを抜けてお進みください。", speaker: "議事官" }],
           else: [
             { type: "message", text: "灯りの相談所の方々ですね。エドレア代表から、お通しするよう言いつかっております。", speaker: "議事官" },
             {
@@ -136,7 +279,7 @@ function clerkCommands(): EventCommand[] {
                 {
                   label: "証言します",
                   commands: [
-                    { type: "message", text: "ありがとうございます。北の青い扉が合議会堂です。議長がお待ちです。", speaker: "議事官" },
+                    { type: "message", text: "ありがとうございます。北の青い扉の先の旧通りを抜けると、合議会堂です。……それと、あの通りで、ドルンという男を見たという話があります。", speaker: "議事官" },
                     { type: "setFlag", flag: "chapter8_quest_accepted", value: true },
                   ],
                 },

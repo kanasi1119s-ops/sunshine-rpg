@@ -90,12 +90,12 @@ export function createToushinTownData(): TileMapData {
         targetTileY: 9,
       },
       {
-        // 北の入口から、合議会堂へ。
+        // 北の入口から、議場裏の旧通りを抜けて合議会堂へ。
         tileX: HALL_GATE_POS.x,
         tileY: HALL_GATE_POS.y,
-        targetMapId: "toushin-hall",
-        targetTileX: 10,
-        targetTileY: 13,
+        targetMapId: "toushin-lane",
+        targetTileX: 12,
+        targetTileY: 16,
       },
     ],
   };

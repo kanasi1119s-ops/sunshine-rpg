@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { WORLD_MAPS } from "./world";
 import { CHAPTER8_MAPS, CHAPTER8_NPCS, CHAPTER8_OPENING_COMMANDS } from "./chapter8-world";
 import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpTargets } from "../event/inspect";
-import { createTileMap, isWalkable } from "../map/tile-map";
+import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
 
@@ -139,5 +139,31 @@ describe("第8章の審問・エドレアの告白・章の引き", () => {
     runScripted(chair().commands, flags);
     expect(flags.chapter8_reported).toBe(true);
     expect(flags.chapter8_kyotoukyu_open).toBe(true);
+  });
+});
+
+describe("第8章・議場裏の旧通り", () => {
+  const door = () => CHAPTER8_MAPS["toushin-lane"].exits!.find((e) => e.targetMapId === "toushin-hall")!;
+  const talk = (flags: Flags, id: string) => {
+    const npc = CHAPTER8_NPCS["toushin-lane"].find((n) => n.id === id)!;
+    const runner = createEventRunner(npc.commands, flags);
+    for (let r = runner.next(); !r.done; r = runner.next(r.step?.kind === "choice" ? { kind: "choose", index: 0 } : { kind: "advance" }));
+  };
+
+  it("3つの手がかりがそろうまで、ドルンは見つからず、裏口は開かない", () => {
+    const flags: Flags = { chapter8_quest_accepted: true };
+    talk(flags, "toushin-lane-trace");
+    talk(flags, "toushin-lane-record");
+    talk(flags, "toushin-lane-crate");
+    expect(flags.chapter8_dorn_found).toBeUndefined();
+    expect(exitProblems(door(), flags).length).toBeGreaterThan(0);
+    talk(flags, "toushin-lane-vendor");
+    talk(flags, "toushin-lane-crate");
+    expect(flags.chapter8_dorn_found).toBe(true);
+    expect(exitProblems(door(), flags)).toEqual([]);
+  });
+
+  it("審問が済んだ古いセーブは、そのまま通れる", () => {
+    expect(exitProblems(door(), { chapter8_hearing_done: true })).toEqual([]);
   });
 });

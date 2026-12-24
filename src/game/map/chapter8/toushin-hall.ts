@@ -75,12 +75,12 @@ export function createToushinHallData(): TileMapData {
     collision,
     exits: [
       {
-        // 南の扉から、灯芯都の広場へ。
+        // 南の扉から、議場裏の旧通りへ。
         tileX: SOUTH_DOOR.x,
         tileY: SOUTH_DOOR.y,
-        targetMapId: "toushin-town",
-        targetTileX: 13,
-        targetTileY: 2,
+        targetMapId: "toushin-lane",
+        targetTileX: 12,
+        targetTileY: 1,
       },
     ],
   };

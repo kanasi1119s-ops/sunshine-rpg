@@ -133,7 +133,7 @@ export function createKyotoukyuCorridorData(): TileMapData {
     },
     [
       { x: COR_SOUTH.x, y: COR_SOUTH.y, targetMapId: "kyotoukyu-court", targetTileX: 12, targetTileY: 2 },
-      { x: COR_NORTH.x, y: COR_NORTH.y, targetMapId: "kyotoukyu-sanctum", targetTileX: 9, targetTileY: 11 },
+      { x: COR_NORTH.x, y: COR_NORTH.y, targetMapId: "kyotoukyu-sleep", targetTileX: 10, targetTileY: 16 },
     ],
   );
 }
@@ -163,7 +163,7 @@ export function createKyotoukyuSanctumData(): TileMapData {
         set(x, y, PILLAR);
       }
     },
-    [{ x: SAN_SOUTH.x, y: SAN_SOUTH.y, targetMapId: "kyotoukyu-corridor", targetTileX: 6, targetTileY: 2 }],
+    [{ x: SAN_SOUTH.x, y: SAN_SOUTH.y, targetMapId: "kyotoukyu-sleep", targetTileX: 10, targetTileY: 1 }],
   );
 }
 export const KYOTOUKYU_SANCTUM_ENTRY = { tileX: SAN_SOUTH.x, tileY: SAN_SOUTH.y - 2 };

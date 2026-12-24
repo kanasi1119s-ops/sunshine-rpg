@@ -32,8 +32,8 @@ const MAIN_MAPS: string[][] = [
   ["kiri-town", "kiri-archive", "kiri-vault"],
   ["shimohara-town", "shimohara-field", "shimohara-facility"],
   ["fushima-town", "fushima-dock", "fushima-base"],
-  ["toushin-town", "toushin-hall"],
-  ["kyotoukyu-court", "kyotoukyu-corridor", "kyotoukyu-sanctum"],
+  ["toushin-town", "toushin-lane", "toushin-hall"],
+  ["kyotoukyu-court", "kyotoukyu-corridor", "kyotoukyu-sleep", "kyotoukyu-sanctum"],
 ];
 
 /** 本筋ではないNPC（寄り道・町の人・お店・クリア後の入口）。 */

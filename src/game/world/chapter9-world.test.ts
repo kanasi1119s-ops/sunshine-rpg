@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { WORLD_MAPS } from "./world";
 import { CHAPTER9_MAPS, CHAPTER9_NPCS, CHAPTER9_OPENING_COMMANDS } from "./chapter9-world";
 import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpTargets } from "../event/inspect";
-import { createTileMap, isWalkable } from "../map/tile-map";
+import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
 
@@ -118,5 +118,30 @@ describe("終章の壁画・最終決戦・祖父の救出・エンディング"
     expect(flags.chapter9_cleared).toBe(true);
     expect(flags.chapter9_secret_open).toBe(true);
     expect(texts).toContain("まだ、何かが眠っておる");
+  });
+});
+
+describe("終章・眠りの間", () => {
+  const door = () => CHAPTER9_MAPS["kyotoukyu-sleep"].exits!.find((e) => e.targetMapId === "kyotoukyu-sanctum")!;
+  const call = (flags: Flags, side: "west" | "east", index: number) => {
+    const npc = CHAPTER9_NPCS["kyotoukyu-sleep"].find((n) => n.id === `kyotoukyu-sleep-lore-${side}`)!;
+    const runner = createEventRunner(npc.commands, flags);
+    for (let r = runner.next(); !r.done; r = runner.next(r.step?.kind === "choice" ? { kind: "choose", index } : { kind: "advance" }));
+  };
+
+  it("二人の名を呼ぶと扉が開く。まちがえても、仲間が正して先へ進む", () => {
+    const flags: Flags = {};
+    call(flags, "west", 0);
+    expect(exitProblems(door(), flags).length).toBeGreaterThan(0);
+    call(flags, "east", 0); // 東の寝台は、先頭がまちがいの名
+    expect(flags.chapter9_names_called).toBe(true);
+    expect(exitProblems(door(), flags)).toEqual([]);
+  });
+
+  it("「名簿を確かめてから」を選ぶと、何も進まない。倒したあとの古いセーブは通れる", () => {
+    const flags: Flags = {};
+    call(flags, "west", 2);
+    expect(Object.keys(flags)).toEqual([]);
+    expect(exitProblems(door(), { chapter9_yugami_defeated: true })).toEqual([]);
   });
 });

@@ -112,6 +112,8 @@ import { FUSHIMA_DOCK_ENTRY } from "./game/map/chapter7/fushima-dock";
 import { FUSHIMA_BASE_ENTRY } from "./game/map/chapter7/fushima-base";
 import { TOUSHIN_TOWN_ENTRY } from "./game/map/chapter8/toushin-town";
 import { TOUSHIN_HALL_ENTRY } from "./game/map/chapter8/toushin-hall";
+import { TOUSHIN_LANE_ENTRY } from "./game/map/chapter8/toushin-lane";
+import { KYOTOUKYU_SLEEP_ENTRY } from "./game/map/chapter9/kyotoukyu-sleep";
 import { TETSUKUSARI_MINE_ENTRY } from "./game/map/chapter3/tetsukusari-mine";
 import { createRng } from "./game/random";
 import { computeVictoryExp } from "./game/battle/battle-engine";
@@ -369,9 +371,11 @@ const MAP_BGM_ID: Record<string, string> = {
   "fushima-dock": "town-ukishima",
   "fushima-base": "ruins-ukishima",
   "toushin-town": "town-toushin",
+  "toushin-lane": "town-toushin",
   "toushin-hall": "hall-gikai",
   "kyotoukyu-court": "kyoto-road",
   "kyotoukyu-corridor": "kyoto-road",
+  "kyotoukyu-sleep": "unease",
   "kyotoukyu-sanctum": "unease",
   "deep-1": "kyoto-deep",
   "deep-2": "kyoto-deep",
@@ -1137,6 +1141,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
     action: () => switchMap("toushin-town", TOUSHIN_TOWN_ENTRY.tileX, TOUSHIN_TOWN_ENTRY.tileY),
   },
   {
+    label: () => "マップ: 灯芯都・議場裏の旧通り へワープ",
+    action: () => switchMap("toushin-lane", TOUSHIN_LANE_ENTRY.tileX, TOUSHIN_LANE_ENTRY.tileY),
+  },
+  {
     label: () => "マップ: 灯芯都・合議会堂 へワープ",
     action: () => switchMap("toushin-hall", TOUSHIN_HALL_ENTRY.tileX, TOUSHIN_HALL_ENTRY.tileY),
   },
@@ -1147,6 +1155,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
   {
     label: () => "マップ: 虚灯宮・環の回廊 へワープ",
     action: () => switchMap("kyotoukyu-corridor", KYOTOUKYU_CORRIDOR_ENTRY.tileX, KYOTOUKYU_CORRIDOR_ENTRY.tileY),
+  },
+  {
+    label: () => "マップ: 虚灯宮・眠りの間 へワープ",
+    action: () => switchMap("kyotoukyu-sleep", KYOTOUKYU_SLEEP_ENTRY.tileX, KYOTOUKYU_SLEEP_ENTRY.tileY),
   },
   {
     label: () => "マップ: 虚灯宮・奥の間 へワープ",

@@ -98,7 +98,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "toushin-town", giver: "議事官", place: "合議会堂", next: "議長の許しが出たあとの、最果ての虚灯宮",
+    mapId: "toushin-town", giver: "議事官", place: "合議会堂（北の旧通りを抜けて）", next: "議長の許しが出たあとの、最果ての虚灯宮",
     accepted: "chapter8_quest_accepted", defeated: "chapter8_yugami_defeated", reported: "chapter8_reported",
     guide: { name: "都の案内人", tileX: 3, tileY: 10 },
     locals: [

@@ -6,6 +6,7 @@ import {
   KYOTOUKYU_COURT_LANDMARKS,
   KYOTOUKYU_SANCTUM_LANDMARKS,
 } from "../map/chapter9/kyotoukyu-maps";
+import { createKyotoukyuSleepData, KYOTOUKYU_SLEEP_LANDMARKS } from "../map/chapter9/kyotoukyu-sleep";
 import type { TileMapData } from "../map/types";
 import { say } from "./side-story";
 import type { EventCommand } from "../event/types";
@@ -13,7 +14,7 @@ import type { Npc } from "../npc";
 
 /**
  * 終章（虚灯宮）の世界。`docs/story/structure.md`「終章（虚灯宮）」・`docs/story/mystery.md`を反映。
- * 壁画で「灯の環」と「静めの仕組み」の由来を知る（真相の完全解明）→ エドレアの最後の計画 → 最終決戦
+ * 壁画で「灯の環」と「静めの仕組み」の由来を知る（真相の完全解明）→ 眠りの間で、眠らされた二人の名を呼ぶ（roadmap 7-12l）→ エドレアの最後の計画 → 最終決戦
  * → 祖父ソウイチの救出（C-017の回収）→ エンディング → 「まだ何かが眠っている」（C-020、裏ボスへの入口）。
  * ボスは `src/game/battle/chapter9-enemies.ts`。仮: 守り手・壁画の文章は簡易、地形は単色タイル。
  */
@@ -21,6 +22,7 @@ export const CHAPTER9_MAPS: Record<string, TileMapData> = {
   "kyotoukyu-court": createKyotoukyuCourtData(),
   "kyotoukyu-corridor": createKyotoukyuCorridorData(),
   "kyotoukyu-sanctum": createKyotoukyuSanctumData(),
+  "kyotoukyu-sleep": createKyotoukyuSleepData(),
 };
 
 /** 虚灯宮へ着いたとき、一度だけ流す場面つなぎ（`chapter9_intro_seen` フラグで管理）。 */
@@ -99,6 +101,64 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
       ],
     },
   ],
+  "kyotoukyu-sleep": [
+    {
+      id: "kyotoukyu-sleep-record",
+      tileX: KYOTOUKYU_SLEEP_LANDMARKS.roster.tileX,
+      tileY: KYOTOUKYU_SLEEP_LANDMARKS.roster.tileY,
+      color: "#b8a878",
+      commands: [
+        { type: "message", text: "石の台に、古い名簿が開いたまま置かれている。「静めの間に預かる者」。" },
+        { type: "message", text: "「ハクロウ。議場では、いつも薄紫の襟巻きをしていた。孫の話ばかりする」", speaker: "アヤメ" },
+        { type: "message", text: "「ミツバ。水路の係を長く務めた。袖に、いつも小さな木の定規を入れている」", speaker: "オルカ" },
+        { type: "message", text: "三人目の行には、「ソウイチ。奥の間へ」とだけ書かれている。", speaker: "ユーリ" },
+      ],
+    },
+    {
+      id: "kyotoukyu-sleep-lore-west",
+      tileX: KYOTOUKYU_SLEEP_LANDMARKS.westBed.tileX,
+      tileY: KYOTOUKYU_SLEEP_LANDMARKS.westBed.tileY,
+      color: "#b8a8c8",
+      commands: sleeperCommands("chapter9_name_mitsuba", "寝台で、白い髪の女性が眠っている。枕元には、すり減った小さな木の定規。", "ミツバ", "ハクロウ", true, [
+        { type: "message", text: "名を呼ぶと、眠る人の指が、定規をそっとなぞった。" },
+        { type: "message", text: "「……水は、低いほうへ……みなに、分けて……」", speaker: "ミツバ" },
+        { type: "message", text: "眠っていても、仕事の続きをしてるんだな。二十年、ずっと。", speaker: "オルカ" },
+      ]),
+    },
+    {
+      id: "kyotoukyu-sleep-lore-east",
+      tileX: KYOTOUKYU_SLEEP_LANDMARKS.eastBed.tileX,
+      tileY: KYOTOUKYU_SLEEP_LANDMARKS.eastBed.tileY,
+      color: "#b8a8c8",
+      commands: sleeperCommands("chapter9_name_hakurou", "寝台で、年老いた男性が眠っている。首には、色のあせた薄紫の襟巻き。", "ハクロウ", "ミツバ", false, [
+        { type: "message", text: "アヤメは、すぐには声が出なかった。" },
+        { type: "message", text: "……おじいさま。アヤメです。あなたが抱いてくれた赤ん坊は、こんなに大きくなりました。", speaker: "アヤメ" },
+        { type: "message", text: "「……アヤ、メ……花の、季節に……生まれた子……」", speaker: "ハクロウ" },
+        { type: "message", text: "アヤメは寝台のそばに膝をつき、しばらく顔を上げなかった。" },
+        { type: "message", text: "行きましょう。この人を眠らせた仕組みを、止めに。", speaker: "アヤメ" },
+      ]),
+    },
+    {
+      id: "kyotoukyu-sleep-chest",
+      tileX: KYOTOUKYU_SLEEP_LANDMARKS.chest.tileX,
+      tileY: KYOTOUKYU_SLEEP_LANDMARKS.chest.tileY,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter9_sleep_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の箱だ。" }],
+          else: [
+            { type: "message", text: "灯守りが置いた箱に、札がある。「ここまで来た旅人へ。道中の役に立てなさい」。" },
+            { type: "message", text: "600灯貨を手に入れた。" },
+            { type: "giveGold", amount: 600 },
+            { type: "setFlag", flag: "chapter9_sleep_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
+  ],
   "kyotoukyu-sanctum": [
     {
       id: "kyotoukyu-grandfather",
@@ -139,6 +199,56 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
     },
   ],
 };
+
+/** 眠る人の寝台。名簿と持ち物を手がかりに名を呼ぶ。まちがえても、仲間が気づいて呼び直す。 */
+function sleeperCommands(flag: string, sight: string, name: string, other: string, rightFirst: boolean, after: EventCommand[]): EventCommand[] {
+  const call: EventCommand[] = [
+    { type: "setFlag", flag, value: true },
+    ...after,
+    ...["chapter9_name_mitsuba", "chapter9_name_hakurou"].reduceRight<EventCommand[]>(
+      (then, need) => [{ type: "if", flag: need, equals: true, then }],
+      [
+        { type: "setFlag", flag: "chapter9_names_called", value: true },
+        { type: "message", text: "二人の名が、宮に響いた。北の扉を閉ざしていた光が、ほどけるように消えていく。" },
+      ],
+    ),
+  ];
+  const right: EventCommand[] = [{ type: "message", text: `${name}さん。……聞こえますか。`, speaker: "ユーリ" }, ...call];
+  const wrong: EventCommand[] = [
+    { type: "message", text: `${other}さん……。`, speaker: "ユーリ" },
+    { type: "message", text: `眠る人は、動かない。……待って。持ち物を見て。この人は${name}さんだよ。`, speaker: "ミナ" },
+    ...right,
+  ];
+  return [
+    {
+      type: "if",
+      flag: "chapter9_cleared",
+      equals: true,
+      then: [{ type: "message", text: "寝台は空だ。二人は目を覚まし、灯芯都へ帰っていった。" }],
+      else: [
+        {
+          type: "if",
+          flag,
+          equals: true,
+          then: [{ type: "message", text: `${name}さんは、おだやかな顔で眠っている。` }],
+          else: [
+            { type: "message", text: sight },
+            {
+              type: "choice",
+              text: "どの名で呼びかける？",
+              options: [
+                ...(rightFirst
+                  ? [{ label: name, commands: right }, { label: other, commands: wrong }]
+                  : [{ label: other, commands: wrong }, { label: name, commands: right }]),
+                { label: "名簿を確かめてから", commands: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ];
+}
 
 function edreaCommands(): EventCommand[] {
   return [
@@ -218,6 +328,7 @@ function grandfatherCommands(): EventCommand[] {
             { type: "message", text: "エドレアが杖に手を触れると、腕輪の光が静かに解けていった。老人のまぶたが、ゆっくりと開く。" },
             { type: "message", text: "……ユーリ、か。ずいぶん、背が伸びたな。長い夢を、見ていた気がする。", speaker: "ソウイチ" },
             { type: "setFlag", flag: "chapter9_grandfather_rescued", value: true },
+            { type: "message", text: "灯守りが駆けてきて告げた。眠りの間の二人も、ゆっくりと目を開けはじめたという。アヤメの肩が、小さくふるえた。" },
             { type: "message", text: "ユーリは、言葉にならないまま、祖父の胸に飛びこんだ。レトもミナも、そっと目をそらして笑った。" },
             {
               type: "message",
