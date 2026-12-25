@@ -22,6 +22,7 @@ import { connectWorldMap, SHIP_PART_NPCS, WORLD_MAP_NPCS } from "./world-map-wor
 import { ISLET_MAPS, ISLET_NPCS } from "./islets-world";
 import { VILLAGE_MAPS, VILLAGE_NPCS } from "./villages-world";
 import { applyAutoDecor } from "../map/auto-decor";
+import { spreadNpcs } from "../map/spread-npcs";
 import type { TileMapData } from "../map/types";
 import type { Npc } from "../npc";
 
@@ -88,4 +89,5 @@ export const WORLD_NPCS: Record<string, Npc[]> = (() => {
 })();
 
 connectWorldMap(WORLD_MAPS, WORLD_NPCS);
+spreadNpcs(WORLD_MAPS, WORLD_NPCS);
 applyAutoDecor(WORLD_MAPS, WORLD_NPCS);
