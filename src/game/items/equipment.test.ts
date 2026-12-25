@@ -10,7 +10,7 @@ import type { ItemData } from "./types";
 
 const sword: ItemData = {
   id: "sword",
-  name: "どうのつるぎ（仮）",
+  name: "鉄の短剣（仮）",
   category: "weapon",
   price: 100,
   statBonus: { attack: 5 },

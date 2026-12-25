@@ -25,6 +25,18 @@ export const TREASURE_ITEMS: EquipmentItemData[] = [
   { id: "kanou-3", name: "境庭の花冠", category: "accessory", price: 0, statBonus: { maxHp: 160, maxMp: 30 } },
 ];
 
+/**
+ * サブストーリーのごほうびの飾り（roadmap 7-20）。もらう頃の町の店の飾りより、少しだけ強い。数値は仮。
+ */
+export const SIDE_REWARD_ITEMS: EquipmentItemData[] = [
+  { id: "side-s001", name: "灯り草の匂い袋", category: "accessory", price: 0, statBonus: { maxHp: 12 } },
+  { id: "side-s005", name: "麦の穂の飾り", category: "accessory", price: 0, statBonus: { maxHp: 18, speed: 2 } },
+  { id: "side-s016", name: "ひかりの小石", category: "accessory", price: 0, statBonus: { maxHp: 60, maxMp: 8 } },
+  { id: "side-s030", name: "澄んだ灯り石", category: "accessory", price: 0, statBonus: { maxHp: 70, maxMp: 14 } },
+  { id: "side-s020", name: "霜原の肩掛け毛布", category: "accessory", price: 0, statBonus: { maxHp: 82 } },
+  { id: "side-s033", name: "空鳥の木彫り", category: "accessory", price: 0, statBonus: { maxHp: 96, speed: 6 } },
+];
+
 export const TREASURE_ITEMS_BY_ID: Record<string, EquipmentItemData> = Object.fromEntries(
-  TREASURE_ITEMS.map((item) => [item.id, item]),
+  [...TREASURE_ITEMS, ...SIDE_REWARD_ITEMS].map((item) => [item.id, item]),
 );

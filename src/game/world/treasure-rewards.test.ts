@@ -4,6 +4,7 @@ import { TREASURE_ITEMS_BY_ID } from "../economy/treasure";
 import { CHAPTER11_NPCS } from "./chapter11-world";
 import { CHAPTER12_NPCS } from "./chapter12-world";
 import { ISLET_NPCS } from "./islets-world";
+import { SIDE_STORY_NPCS } from "./side-stories";
 
 /** 会話の命令を、分岐の中まで含めてすべて並べる。 */
 function flatten(commands: EventCommand[]): EventCommand[] {
@@ -14,7 +15,7 @@ function flatten(commands: EventCommand[]): EventCommand[] {
   });
 }
 
-const all = [CHAPTER11_NPCS, CHAPTER12_NPCS, ISLET_NPCS]
+const all = [CHAPTER11_NPCS, CHAPTER12_NPCS, ISLET_NPCS, SIDE_STORY_NPCS]
   .flatMap((maps) => Object.values(maps).flat())
   .flatMap((npc) => flatten(npc.commands));
 

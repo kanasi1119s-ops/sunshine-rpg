@@ -1,4 +1,6 @@
 import type { EventCommand } from "../event/types";
+import { describeBonus } from "../economy/shop";
+import { TREASURE_ITEMS_BY_ID } from "../economy/treasure";
 import type { Npc } from "../npc";
 import type { ObjectKind } from "../../render/object-markers";
 
@@ -7,7 +9,7 @@ import type { ObjectKind } from "../../render/object-markers";
  * 1本のサブストーリーは「依頼人（giver）」と、調べる場所（steps）と、報告で終わる。
  * 依頼人の会話は、状態（未解放→受注前→受注中→報告できる→完了）でフラグを見て切り替わる。
  * フラグの名前は `side_<key>_accepted` / `side_<key>_step<番号>` / `side_<key>_done`。
- * 報酬は、灯貨・所持品の仕組みができるまで「ごほうび（仮）」の会話として見せ、`side_<key>_done` で記録する。
+ * 報酬は、灯貨と飾り（本物）。品物のない思い出などは、かっこ書きの一文で見せる。`side_<key>_done` で記録する。
  */
 export interface SideStoryStep {
   mapId: string;
@@ -45,8 +47,10 @@ export interface SideStory {
   steps: SideStoryStep[];
   /** すべて調べ終わって報告したときの会話。 */
   complete: EventCommand[];
-  /** 「ごほうび」の一文（品物など、まだ仕組みが無いものの説明。仮）。 */
-  reward: string;
+  /** 灯貨や飾りのほかに起きたこと（思い出・手帳の記録など）の一文。 */
+  reward?: string;
+  /** 手に入る飾りのID（`economy/treasure.ts` の `SIDE_REWARD_ITEMS`）。 */
+  itemId?: string;
   /** 手に入る灯貨（本物のごほうび。`side-stories.ts` の表で章ごとに決める）。 */
   gold?: number;
   /** 完了後の会話。 */
@@ -68,15 +72,22 @@ function whenAll(flags: string[], then: EventCommand[], otherwise: EventCommand[
   return [{ type: "if", flag: first, equals: true, then: whenAll(rest, then, otherwise), else: otherwise }];
 }
 
-/** 完了のごほうび: 灯貨（本物）と、品物などの説明（仮）。 */
+/** 完了のごほうび: 灯貨と飾り（どちらも本物）、そのほかに起きたことの一文。 */
 function rewardCommands(story: SideStory): EventCommand[] {
   const commands: EventCommand[] = [];
   if (story.gold) {
     commands.push({ type: "giveGold", amount: story.gold }, say(undefined, `【ごほうび】灯貨${story.gold}を手に入れた！`));
   }
-  // 「灯貨をもらった。」だけの説明は、上の本物の灯貨と重なるので出さない。
-  if (!story.gold || !/^灯貨(をもらった|の入った)/.test(story.reward)) {
-    commands.push(say(undefined, `【ごほうび（仮）】${story.reward}`));
+  const item = story.itemId ? TREASURE_ITEMS_BY_ID[story.itemId] : undefined;
+  if (item) {
+    commands.push(
+      { type: "giveEquipment", itemId: item.id },
+      say(undefined, `【ごほうび】${item.name}を手に入れた！（${describeBonus(item)}）強ければ、その場で身につけた。`),
+    );
+  }
+  if (story.reward) {
+    // 灯貨も飾りも無い話は、起きたことそのものを「ごほうび」として見せる。
+    commands.push(say(undefined, story.gold || item ? `（${story.reward}）` : `【ごほうび】${story.reward}`));
   }
   return commands;
 }

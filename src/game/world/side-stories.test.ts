@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SIDE_STORIES } from "./side-stories";
+import { TREASURE_ITEMS_BY_ID } from "../economy/treasure";
 import { WORLD_MAPS, WORLD_NPCS } from "./world";
 import { createEventRunner } from "../event/event-runner";
 import { collectReferencedFlags, collectSetFlags } from "../event/inspect";
@@ -178,5 +179,19 @@ describe("サブストーリーの進行", () => {
     run(npc("side-s013-step1").commands, flags, 1);
     expect(flags.side_s013_let_go).toBe(true);
     expect(flags.side_s013_kept_rule).toBeUndefined();
+  });
+});
+
+describe("サブストーリーのごほうび", () => {
+  it("飾りのIDは実在し、完了の会話で手に入る。「（仮）」の表示は残らない", () => {
+    const withItem = SIDE_STORIES.filter((s) => s.itemId);
+    expect(withItem.length).toBeGreaterThanOrEqual(6);
+    for (const story of withItem) {
+      expect(TREASURE_ITEMS_BY_ID[story.itemId!], story.id).toBeDefined();
+      expect(JSON.stringify(npc(`side-${story.key}-giver`).commands)).toContain(`"itemId":"${story.itemId}"`);
+    }
+    for (const story of SIDE_STORIES) {
+      expect(JSON.stringify(npc(`side-${story.key}-giver`).commands), story.id).not.toContain("ごほうび（仮）");
+    }
   });
 });
