@@ -96,6 +96,18 @@ export function createToushinTownData(): TileMapData {
         targetMapId: "toushin-lane",
         targetTileX: 12,
         targetTileY: 16,
+        requires: {
+          anyFlag: [
+            "chapter8_witness_solved",
+            "chapter8_lane_cloak",
+            "chapter8_lane_memo",
+            "chapter8_lane_vendor",
+            "chapter8_dorn_found",
+            "chapter8_hearing_done",
+            "chapter8_yugami_defeated",
+          ],
+          messages: ["合議会堂へ行く前に、議事官の話を聞いて、気がかりを片づけよう。"],
+        },
       },
     ],
   };

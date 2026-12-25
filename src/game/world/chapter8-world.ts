@@ -1,3 +1,4 @@
+import { GUARD_WITNESS_COMMANDS, WITNESS_START_COMMANDS, witnessNpcs, witnessReadyCommands } from "./chapter8-witness";
 import { createToushinLaneData, TOUSHIN_LANE_LANDMARKS } from "../map/chapter8/toushin-lane";
 import { createToushinHallData, TOUSHIN_HALL_LANDMARKS } from "../map/chapter8/toushin-hall";
 import { createToushinTownData, TOUSHIN_TOWN_LANDMARKS } from "../map/chapter8/toushin-town";
@@ -45,7 +46,7 @@ export const CHAPTER8_NPCS: Record<string, Npc[]> = {
       tileX: TOUSHIN_TOWN_LANDMARKS.guard.tileX,
       tileY: TOUSHIN_TOWN_LANDMARKS.guard.tileY,
       color: "#8a8a9a",
-      commands: guardCommands(),
+      commands: guardStageCommands(),
     },
     {
       id: "toushin-innkeeper",
@@ -57,6 +58,7 @@ export const CHAPTER8_NPCS: Record<string, Npc[]> = {
         { type: "message", text: "エドレア様は公正なお方だ。何があっても、きっと正しく裁いてくださる。……そう信じたいですがね。", speaker: "宿屋の主人" },
       ],
     },
+    ...witnessNpcs(),
   ],
   "toushin-lane": [
     {
@@ -245,6 +247,48 @@ function guardCommands(): EventCommand[] {
   ];
 }
 
+/** 議事官。依頼のあと、証人の取り下げ（7-14j）を片づけてから審問へ送り出す。 */
+function witnessStageCommands(): EventCommand[] {
+  const remind: EventCommand[] = [
+    { type: "message", text: "審問は合議会堂の議長席で行います。北の旧通りを抜けてお進みください。", speaker: "議事官" },
+  ];
+  const stage: EventCommand[] = [
+    { type: "if", flag: "chapter8_witness_started", equals: true, then: witnessReadyCommands(), else: WITNESS_START_COMMANDS },
+  ];
+  return [
+    {
+      type: "if",
+      flag: "chapter8_witness_solved",
+      equals: true,
+      then: remind,
+      // ドルンを見つけた・審問が済んだ古いセーブには、段階を始めない。
+      else: [
+        {
+          type: "if",
+          flag: "chapter8_dorn_found",
+          equals: true,
+          then: remind,
+          else: [{ type: "if", flag: "chapter8_hearing_done", equals: true, then: remind, else: stage }],
+        },
+      ],
+    },
+  ];
+}
+
+/** 衛兵。取り下げの段階のあいだは、夜の使いの話をする。 */
+function guardStageCommands(): EventCommand[] {
+  const usual = guardCommands();
+  return [
+    {
+      type: "if",
+      flag: "chapter8_witness_solved",
+      equals: true,
+      then: usual,
+      else: [{ type: "if", flag: "chapter8_witness_started", equals: true, then: GUARD_WITNESS_COMMANDS, else: usual }],
+    },
+  ];
+}
+
 function clerkCommands(): EventCommand[] {
   return [
     {
@@ -259,7 +303,7 @@ function clerkCommands(): EventCommand[] {
           type: "if",
           flag: "chapter8_quest_accepted",
           equals: true,
-          then: [{ type: "message", text: "審問は合議会堂の議長席で行います。北の旧通りを抜けてお進みください。", speaker: "議事官" }],
+          then: witnessStageCommands(),
           else: [
             { type: "message", text: "灯りの相談所の方々ですね。エドレア代表から、お通しするよう言いつかっております。", speaker: "議事官" },
             {
@@ -281,6 +325,7 @@ function clerkCommands(): EventCommand[] {
                   commands: [
                     { type: "message", text: "ありがとうございます。北の青い扉の先の旧通りを抜けると、合議会堂です。……それと、あの通りで、ドルンという男を見たという話があります。", speaker: "議事官" },
                     { type: "setFlag", flag: "chapter8_quest_accepted", value: true },
+                    ...WITNESS_START_COMMANDS,
                   ],
                 },
                 {

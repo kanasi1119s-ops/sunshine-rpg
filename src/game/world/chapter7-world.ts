@@ -1,4 +1,5 @@
 import { innTalkCommands } from "./inn-talks";
+import { CARGO_START_COMMANDS, cargoNpcs, cargoReadyCommands, FERRYMAN_WITNESS_COMMANDS } from "./chapter7-cargo";
 import { createFushimaBaseData, FUSHIMA_BASE_LANDMARKS } from "../map/chapter7/fushima-base";
 import { createFushimaDockData, FUSHIMA_DOCK_LANDMARKS } from "../map/chapter7/fushima-dock";
 import { createFushimaTownData, FUSHIMA_TOWN_LANDMARKS } from "../map/chapter7/fushima-town";
@@ -95,8 +96,9 @@ export const CHAPTER7_NPCS: Record<string, Npc[]> = {
       tileX: FUSHIMA_TOWN_LANDMARKS.ferryman.tileX,
       tileY: FUSHIMA_TOWN_LANDMARKS.ferryman.tileY,
       color: "#6a9a8a",
-      commands: ferrymanCommands(),
+      commands: ferrymanStageCommands(),
     },
+    ...cargoNpcs(),
   ],
   "fushima-dock": [
     {
@@ -250,13 +252,7 @@ function elderCommands(): EventCommand[] {
                 { type: "setFlag", flag: "chapter7_airship_obtained", value: true },
                 { type: "setFlag", flag: "chapter7_reported", value: true },
               ],
-              else: [
-                {
-                  type: "message",
-                  text: "町の北の入口から、係留庫に出ます。その奥の扉は、灯りを順にともさないと開かぬと聞いております。",
-                  speaker: "雲海衆の長老",
-                },
-              ],
+              else: cargoStageCommands(),
             },
           ],
           else: [
@@ -281,6 +277,7 @@ function elderCommands(): EventCommand[] {
                     { type: "setFlag", flag: "chapter7_quest_accepted", value: true },
                     { type: "message", text: "任せてください。", speaker: "ユーリ" },
                     { type: "message", text: "ありがとうございます。空の上の風は気まぐれです。どうか、お気をつけて。", speaker: "雲海衆の長老" },
+                    ...CARGO_START_COMMANDS,
                   ],
                 },
                 {
@@ -292,6 +289,44 @@ function elderCommands(): EventCommand[] {
           ],
         },
       ],
+    },
+  ];
+}
+
+/** 長老。依頼のあと、数の合わない荷（7-14i）を片づけてから係留庫の話をする。 */
+function cargoStageCommands(): EventCommand[] {
+  const remind: EventCommand[] = [
+    {
+      type: "message",
+      text: "町の北の入口から、係留庫に出ます。その奥の扉は、灯りを順にともさないと開かぬと聞いております。",
+      speaker: "雲海衆の長老",
+    },
+  ];
+  const stage: EventCommand[] = [
+    { type: "if", flag: "chapter7_cargo_started", equals: true, then: cargoReadyCommands(), else: CARGO_START_COMMANDS },
+  ];
+  return [
+    {
+      type: "if",
+      flag: "chapter7_cargo_solved",
+      equals: true,
+      then: remind,
+      // 扉を開けたあとの古いセーブには、段階を始めない。
+      else: [{ type: "if", flag: "chapter7_dock_open", equals: true, then: remind, else: stage }],
+    },
+  ];
+}
+
+/** 渡し守。荷の段階のあいだは、夜の舟の話をする。 */
+function ferrymanStageCommands(): EventCommand[] {
+  const usual = ferrymanCommands();
+  return [
+    {
+      type: "if",
+      flag: "chapter7_cargo_solved",
+      equals: true,
+      then: usual,
+      else: [{ type: "if", flag: "chapter7_cargo_started", equals: true, then: FERRYMAN_WITNESS_COMMANDS, else: usual }],
     },
   ];
 }

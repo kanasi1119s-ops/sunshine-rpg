@@ -167,3 +167,38 @@ describe("第8章・議場裏の旧通り", () => {
     expect(exitProblems(door(), { chapter8_hearing_done: true })).toEqual([]);
   });
 });
+
+describe("第8章・証人の取り下げ", () => {
+  const talk = (id: string, flags: Flags, choices: number[] = []) =>
+    runScripted(CHAPTER8_NPCS["toushin-town"].find((n) => n.id === id)!.commands, flags, choices).join("");
+  const exit = CHAPTER8_MAPS["toushin-town"].exits!.find((e) => e.targetMapId === "toushin-lane")!;
+
+  it("依頼を受けると段階が始まり、3つの手がかりがそろえば、どの答えでも先へ進める", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = {};
+      talk("toushin-clerk", flags, [0]);
+      expect(flags.chapter8_witness_started).toBe(true);
+      talk("toushin-withdrawal", flags);
+      talk("toushin-seal-scrap", flags);
+      talk("toushin-clerk", flags, [answer]);
+      expect(flags.chapter8_witness_solved).toBeUndefined();
+      expect(exitProblems(exit, flags).length).toBeGreaterThan(0);
+      talk("toushin-guard", flags);
+      talk("toushin-clerk", flags, [answer]);
+      expect(flags.chapter8_witness_solved).toBe(true);
+      expect(exitProblems(exit, flags)).toEqual([]);
+    }
+  });
+
+  it("依頼を受けただけの古いセーブは、話しかけると段階が始まる", () => {
+    const flags: Flags = { chapter8_quest_accepted: true };
+    talk("toushin-clerk", flags);
+    expect(flags.chapter8_witness_started).toBe(true);
+  });
+
+  it("先へ進んだあとの古いセーブは通れる", () => {
+    for (const flag of ["chapter8_dorn_found", "chapter8_hearing_done", "chapter8_lane_memo"]) {
+      expect(exitProblems(exit, { [flag]: true })).toEqual([]);
+    }
+  });
+});

@@ -185,3 +185,38 @@ describe("第7章・係留庫の灯り", () => {
     expect(exitProblems(door(), { chapter7_yugami_defeated: true })).toEqual([]);
   });
 });
+
+describe("第7章・数の合わない荷", () => {
+  const talk = (id: string, flags: Flags, choices: number[] = []) =>
+    runScripted(CHAPTER7_NPCS["fushima-town"].find((n) => n.id === id)!.commands, flags, choices).join("");
+  const exit = CHAPTER7_MAPS["fushima-town"].exits!.find((e) => e.targetMapId === "fushima-dock")!;
+
+  it("依頼を受けると段階が始まり、3つの手がかりがそろえば、どの答えでも先へ進める", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = {};
+      talk("fushima-elder", flags, [0]);
+      expect(flags.chapter7_cargo_started).toBe(true);
+      talk("fushima-cargo-tags", flags);
+      talk("fushima-cargo-rope", flags);
+      talk("fushima-elder", flags, [answer]);
+      expect(flags.chapter7_cargo_solved).toBeUndefined();
+      expect(exitProblems(exit, flags).length).toBeGreaterThan(0);
+      talk("fushima-ferryman", flags);
+      talk("fushima-elder", flags, [answer]);
+      expect(flags.chapter7_cargo_solved).toBe(true);
+      expect(exitProblems(exit, flags)).toEqual([]);
+    }
+  });
+
+  it("依頼を受けただけの古いセーブは、話しかけると段階が始まる", () => {
+    const flags: Flags = { chapter7_quest_accepted: true };
+    talk("fushima-elder", flags);
+    expect(flags.chapter7_cargo_started).toBe(true);
+  });
+
+  it("先へ進んだあとの古いセーブは通れる", () => {
+    for (const flag of ["chapter7_dock_open", "chapter7_yugami_defeated"]) {
+      expect(exitProblems(exit, { [flag]: true })).toEqual([]);
+    }
+  });
+});

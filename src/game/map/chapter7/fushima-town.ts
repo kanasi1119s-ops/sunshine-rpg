@@ -106,6 +106,10 @@ export function createFushimaTownData(): TileMapData {
         targetMapId: "fushima-dock",
         targetTileX: 10,
         targetTileY: 18,
+        requires: {
+          anyFlag: ["chapter7_cargo_solved", "chapter7_dock_open", "chapter7_yugami_defeated"],
+          messages: ["整備区画へ行く前に、長老の話を聞いて、荷の疑いを晴らそう。"],
+        },
       },
     ],
   };
