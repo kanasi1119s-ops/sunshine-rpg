@@ -451,6 +451,7 @@ def build(path):
 # ================= 書き出したステムの仕上げ（ミックスダウンの前に1回だけ） =================
 #   MIX: 場面ごとの音量（dB）。"*" は歌以外の全部、"全部" は全部の場面。静かな場面は、音量ではなく音の種類を減らして作る
 #   BARS: 場面の中の一部の小節だけ（はじめ, おわりの次, dB）。歌以外の全部にかける
+#   STOP: 止め。（はじめ, おわり, dB, 残す音）＝ 全員が同時に音を止めて、響きも引く所。譜面で休みにしても、残響で埋まって止まって聞こえないときに使う。おわりは次の小節の頭の少し手前（7.985 など）にする
 #   EQ: ("hs", 高さHz, dB) 高い所の棚・("pk", 高さHz, dB, Q) 山・("hp", 高さHz) いらない低音を切る・("lp", 高さHz)
 EQ0 = {"piano-piano-keys": [("hp", 85), ("pk", 360, -2.0, 1.0), ("hs", 3200, 5.0)], "glass-keys": [("hp", 160)], "organ-keys": [("hp", 180)], "top-bass": [("lp", 5000)], "drums-break": [("hp", 240), ("hs", 6000, -2.0)]}
 def biquad(kind, sr, f, g=0.0, q=0.707):
@@ -485,7 +486,12 @@ def scene_mix(key, n, sr):
         d = sum(v.get(name, 0) + v.get("全部", 0) for k, v in MIX.items() if (k == "*" and key != "vocal") or (k != "*" and (key == k or key.endswith(k))))
         g[int(B0[name] * bar * sr):int((B0[name] + L_) * bar * sr) if name != SC[-1][0] else n] = d
         for a, z, e in BARS.get(name, []) if key != "vocal" else []: g[int((B0[name] + a) * bar * sr):int((B0[name] + z) * bar * sr)] += e
-    c = np.cumsum(np.concatenate([np.full(fade, g[0]), g, np.full(fade, g[-1])])); return ((c[2 * fade:] - c[:-2 * fade]) / (2 * fade))[:n]
+    c = np.cumsum(np.concatenate([np.full(fade, g[0]), g, np.full(fade, g[-1])])); g = ((c[2 * fade:] - c[:-2 * fade]) / (2 * fade))[:n]
+    for name, items in CFG.get("STOP", {}).items():                                           # 止め: 30ミリ秒で引いて、8ミリ秒でもどす（次の音の頭にはかからない）
+        for a, z, e, *skip in items:
+            if key == "vocal" or any(key.endswith(k) for k in (skip[0] if skip else ())): continue
+            i, j = int((B0[name] + a) * bar * sr), min(n, int((B0[name] + z) * bar * sr)); d, u = int(0.03 * sr), int(0.008 * sr); w = np.full(j - i, float(e)); w[:d] = e * np.arange(d) / d; w[-u:] = e * np.arange(u)[::-1] / u; g[i:j] += w
+    return g
 def shape(key, x, sr, say=False):
     """1本のステムに、その曲だけの音の処理（CFG["stem"]）→ 音色（EQ）→ 音の頭 → 場面ごとの音量 をかける"""
     if "stem" in CFG: x = CFG["stem"](key, x, sr)
