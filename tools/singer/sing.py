@@ -434,6 +434,8 @@ def render_piece(oto, out_len, f0_target, vel, sr_out, opts=None):
     # 子音の強さ: 子音（伸ばさない部分）だけ大きく。「ぶ」「ば」などが埋もれないように
     cg = float(o.get("consonant", 1.0))
     if is_unvoiced_cons(o.get("_lyric", "")): cg = 1.0   # カ・サ・タ・ハ・パ行は強めない（破裂の「プチッ」になる）
+    # ら行だけの子音の強さ（2026-12-25）: "rCons" を書いた歌だけ。ら行ははじく音が短いので、強めると「ら」が「だ」に聞こえる。書いていない歌は、これまでと同じ
+    if o.get("rCons") is not None and o.get("_lyric", "")[:1] in "らりるれろ": cg = float(o["rCons"])
     # 息の子音（か・さ・た・は行、「ち」「つ」など）のやわらかさ（2026-11-13）: "softCons": 0〜1。子音の部分だけを小さくする（0.5 で 約 −6dB）。
     #   速い曲で「ち」「し」が続くと、子音が母音と同じくらいの大きさで並んで、息のノイズに聞こえるため。母音は変えない
     sc_ = float(o.get("softCons", 0.0))
@@ -1052,6 +1054,8 @@ def main():
         if len(v) < n: v = np.vstack([v, np.zeros((n - len(v), 2))])
         g = float(song.get("vocalLevel", 1.0))
         v = v[:n]
+        # 2026-12-25: 聞こえない大きさ（−240dB）のざらつき。長い無音にフィルタをかけると、計算が 10〜30倍おそくなるのを防ぐ
+        grain_ = np.random.default_rng(1).standard_normal((n, 1)) * 1e-12; acc = acc + grain_; v = v + grain_
         # 歌の大きさを、伴奏の大きさに合わせて場所ごとに乗せる（ミックスのフェーダー操作のかわり）:
         #   2 秒ごとに「歌 − 伴奏」の差を合わせ（下の K 特性の重みで）、なめらかにつなぐ
         win = int(4.0 * sr); hop = int(0.25 * sr)

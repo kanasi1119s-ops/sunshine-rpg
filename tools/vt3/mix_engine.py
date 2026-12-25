@@ -87,6 +87,11 @@ def merge(a, b):
 
 def db(x): return 20 * np.log10(np.maximum(x, 1e-9))
 
+def grain(x):
+    """聞こえない大きさ（−240dB）のざらつきを足す。音が止まったあとの長い無音にフィルタをかけると、計算が「0 にとても近い数」だらけになって 10〜30倍おそくなるため
+    （2026-12-25: 17本・4分28秒の曲で、ミックスが 15分たっても終わらなかった → 足すと数分。音のちがいは 0.0000000001 より小さい）"""
+    return x + (np.random.default_rng(1).standard_normal(len(x), dtype=np.float32) * np.float32(1e-12)).reshape((-1,) + (1,) * (x.ndim - 1))
+
 def env(x, sr, att_ms, rel_ms, hop_ms=1.0):
     """1ms ごとの大きさ（RMS）を、アタック・リリースで追いかける。返すのは (dB の列, 1こま の長さ)"""
     mono = x.mean(1) if x.ndim > 1 else x
@@ -247,7 +252,7 @@ def place(stems, sr, cfg, log, vocal=None):
 def cmd_vocal(a):
     """歌の存在感: 並列のコンプ・言葉の帯域の倍音・はっきりさせる帯域（4.5kHz）と空気感（11kHz）を少し。別のファイルに書く"""
     cfg = merge(DEFAULT, json.load(open(a.cfg)) if a.cfg else {}); P = cfg["presence"]; V = P["vocal"]; log = []
-    x, sr = sf.read(a.wav, dtype="float32", always_2d=True)
+    x, sr = sf.read(a.wav, dtype="float32", always_2d=True); x = grain(x)
     if P.get("on"):
         x = par_comp(x, sr, V["par_comp"], P, log, "歌")
         x = par_sat(x, sr, V["sat"], V["sat_lo"], V["sat_hi"], P["sat_drive"], log, "歌")
@@ -272,7 +277,7 @@ def cmd_stems(a):
         x, sr = sf.read(s["wav"], dtype="float32", always_2d=True)          # float32: 16本でもメモリが足りるように（64bit だと 2〜3GB）
         stems[s["key"]] = x * np.float32(10 ** (gains.get(s["key"], 0) / 20))
     n = max(len(x) for x in stems.values())
-    stems = {k: np.pad(x, ((0, n - len(x)), (0, 0))) for k, x in stems.items()}
+    stems = {k: grain(np.pad(x, ((0, n - len(x)), (0, 0)))) for k, x in stems.items()}
     # 1・2: パートごとのハイパスと低中域
     for k, x in stems.items():
         r = role(k); f = cfg["hpf"].get(r, cfg["hpf"]["other"])
@@ -285,7 +290,7 @@ def cmd_stems(a):
                 log.append(f"{k}: 低中域が中域より {lm - md:+.1f}dB → 300Hz を {c:.1f}dB けずった")
     stems = presence(stems, sr, cfg, log)                               # 8: 存在感（並列のコンプ・倍音・アタック・前後）
     vw0 = (man.get("vocal") or {}).get("wav"); v0 = None
-    if vw0 and os.path.exists(vw0) and "vocal" not in (a.mute or ""): v0, _ = sf.read(vw0, dtype="float32", always_2d=True)
+    if vw0 and os.path.exists(vw0) and "vocal" not in (a.mute or ""): v0, _ = sf.read(vw0, dtype="float32", always_2d=True); v0 = grain(v0)
     stems = place(stems, sr, cfg, log, v0)                              # 9: 配置（左右・広がり・奥行き・高さ）
     # 3: キック→ベースの低い所
     dk = [k for k in stems if role(k) == "drums"]; bk = [k for k in stems if role(k) == "bass"]
@@ -301,7 +306,7 @@ def cmd_stems(a):
     # 4: 歌のあいだ、伴奏の 1〜4kHz をへこませる
     vw = (man.get("vocal") or {}).get("wav")
     if vw and os.path.exists(vw) and cfg["vocal_carve_db"] > 0 and "vocal" not in (a.mute or ""):
-        v, _ = sf.read(vw, dtype="float64", always_2d=True); v = np.pad(v, ((0, max(0, n - len(v))), (0, 0)))[:n]
+        v, _ = sf.read(vw, dtype="float64", always_2d=True); v = grain(np.pad(v, ((0, max(0, n - len(v))), (0, 0)))[:n])
         vb, _ = split(v, sr, cfg["vocal_carve_lo"], cfg["vocal_carve_hi"])
         e, hop = env(vb, sr, cfg["vocal_carve_attack_ms"], cfg["vocal_carve_release_ms"])
         act = e[e > e.max() - 35]; top = np.percentile(act, 75) if len(act) else e.max()
@@ -341,7 +346,7 @@ def cmd_stems(a):
 def cmd_bus(a):
     cfg = merge(DEFAULT, json.load(open(a.cfg)) if a.cfg else {}); log = []
     ROLES.update(cfg.get("roles", {}))
-    x, sr = sf.read(a.wav, dtype="float64", always_2d=True); b = cfg["mix_bus"]
+    x, sr = sf.read(a.wav, dtype="float64", always_2d=True); x = grain(x); b = cfg["mix_bus"]
     y = compress(x, sr, b["ratio"], b["attack_ms"], b["release_ms"], b["target_gr_db"], sc_hpf=b["sc_hpf"], log=log, name="全体のバス")
     pk = np.abs(y).max()
     if pk > 0.98: y *= 0.98 / pk

@@ -16,6 +16,9 @@
 import json, sys, subprocess, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt
 
+def grain(x):  # 聞こえない大きさ（−240dB）のざらつき。長い無音にフィルタをかけると計算が 10〜30倍おそくなるのを防ぐ（mix_engine.py の grain と同じ）
+    return x + np.random.default_rng(1).standard_normal(len(x), dtype=np.float32) * np.float32(1e-12)
+
 def kw(x, sr):  # K特性に近い重み（低域を少し下げ、高域を少し上げる）
     x = sosfilt(butter(2, 60, "hp", fs=sr, output="sos"), x)
     return x + 0.4 * sosfilt(butter(1, 1500, "hp", fs=sr, output="sos"), x)
@@ -46,7 +49,7 @@ def measure(stems_json):
         try: x, sr = sf.read(wav, dtype="float32")
         except Exception: continue
         if x.ndim > 1: x = x.mean(1)
-        sr0 = sr
+        x = grain(x); sr0 = sr
         r = {"全体": frames_db(kw(x, sr), sr)}
         for b, (lo, hi) in BANDS.items(): r[b] = frames_db(band(x, sr, lo, hi), sr)
         res[s["key"]] = r
@@ -54,7 +57,7 @@ def measure(stems_json):
     vw = stems_json.replace(".stems.json", "-stem-vocal.wav")
     if not os.path.exists(vw): vw = vw[:-4] + ".flac"
     try:
-        x, sr = sf.read(vw, dtype="float32"); x = x.mean(1) if x.ndim > 1 else x
+        x, sr = sf.read(vw, dtype="float32"); x = grain(x.mean(1) if x.ndim > 1 else x)
         r = {"全体": frames_db(kw(x, sr), sr)}
         for b, (lo, hi) in BANDS.items(): r[b] = frames_db(band(x, sr, lo, hi), sr)
         res["vocal"] = r

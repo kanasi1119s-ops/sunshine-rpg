@@ -154,10 +154,11 @@ def main():
         for s_ in man["stems"] + ([man["vocal"]] if man.get("vocal") else []):
             x, sr0 = sf.read(s_["wav"], dtype="float32", always_2d=True); x = x.mean(1)
             if sr0 != SR: x = signal.resample_poly(x, SR, sr0).astype(np.float32)
-            st[s_.get("key", "vocal")] = x
+            # 聞こえない大きさ（−240dB）のざらつき: 長い無音にフィルタをかけると計算が 10〜30倍おそくなるのを防ぐ（2026-12-25）
+            st[s_.get("key", "vocal")] = x + np.random.default_rng(1).standard_normal(len(x), dtype=np.float32) * np.float32(1e-12)
     if st is None: R.add(C, "△", "パートごとの音（ステム）がないので、ドラムの大きさは測っていない（v3_stems.sh で書き出すと測れる）")
     elif "drums" in st:
-        n = min(len(v) for v in st.values()); kst = {k: kweight(v[:n], SR) for k, v in st.items()}; worst = []
+        n = min(len(v) for v in st.values()); kst = {k: kweight(v[:n], SR).astype(np.float32) for k, v in st.items()}; worst = []
         for i, s in enumerate(secs):
             a0, b0 = int(T[i] * SR), min(int(T[i + 1] * SR), n)
             if b0 - a0 < SR: continue
@@ -166,6 +167,7 @@ def main():
         if worst:
             mx = max(worst); R.add(C, "△" if mx[0] > TH["drums_loud"] else "○", f"ドラム − ほかの全部: いちばん大きい場面 {mx[1]} {mx[0]:+.1f}dB（目安 {TH['drums_loud']:+.1f} 以下）・中央値 {np.median([w[0] for w in worst]):+.1f}dB")
 
+    kst = None                                                 # ここで捨てる（ステムが 17本の曲で、メモリが足りずに止まったため・2026-12-25）
     # 2026-12-09 ミックスダウン（パートごとに数値で測って上げ下げ）をしたか。人間「ミックスダウンを調べて必ず行うようにして」。してなければ ×
     mx_f = f"/mnt/user-data/outputs/vt3/mixdown/{base}.txt"
     if os.path.exists(mx_f): R.add(C, "○", "ミックスダウン: " + " / ".join(l.strip() for l in open(mx_f).read().splitlines()[1:4]))
@@ -194,7 +196,7 @@ def main():
     if not cand: R.add(C, "○", "プチッ・パチパチ・音の途切れ: なし")
     elif st is None: R.add(C, "△", f"プチッ・パチパチ・音の途切れの候補 {len(cand)} か所（ステムがないので、打った音か雑音かは要確認。v3_stems.sh で書き出すと分けられる）")
     else:
-        sos = signal.butter(4, 6000 / (SR / 2), "high", output="sos"); hp = {k: signal.sosfilt(sos, v) for k, v in st.items()}
+        sos = signal.butter(4, 6000 / (SR / 2), "high", output="sos"); hp = {k: signal.sosfilt(sos, v).astype(np.float32) for k, v in st.items()}
         JN = {"drums": "ドラム", "vocal": "歌", "bass": "ベース", "guitar": "ギター・効果音", "keys": "鍵盤", "pad": "パッド・和音", "lead": "リード", "backing": "伴奏"}
         hit, sus = collections.Counter(), []
         base_e = {k: np.median(v[::441] ** 2) + 1e-12 for k, v in hp.items()}

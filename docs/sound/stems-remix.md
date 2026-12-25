@@ -11,6 +11,7 @@
 | ステムの一覧を見る | `node tools/composer/remix.mjs <曲.stems.json> --list` | すぐ |
 | 抜く・上下して混ぜ直す | `node tools/composer/remix.mjs <曲.stems.json> --out <出力.wav> --mute drums --gain bass-kfbSub=-2` | 30秒ほど（採点・mp3 まで入れて約3〜4分） |
 
+- 長い曲・楽器の多い曲は、何組かに分けて描いて（`--only`・`--fixed-gain`、1組ずつ）、`python3 tools/composer/stems-join.py <曲.json> <フォルダ> --flags "<書き出しの引数>" --fixed-gain <値>` で1つの表にまとめる（2026-12-25）。17 本・4分28秒の曲で、1組 4〜5分。とちゅうで止まっても、その組だけ描き直せる。
 - ステムは「楽器の種類（楽器＋音色）」ごと。ドラムは全部で1本。歌のある曲は、歌だけのステム（vocal）も作る。
 - 混ぜ直しは、作曲ソフトの書き出しと同じ順番でかける: 足す → プチッを直す → 歌を混ぜる（描いておいた歌を使い、歌い直さない。`sing.py mix --vocal-wav`）→ 残響（space）→ 仕上げ（master）。
 - 試し: CC02「スヌーズ10回目」v2 をステムで書き出して混ぜると 7.68 点（ふつうの書き出しは 7.66）。ドラムを抜いた混ぜ直しは 3分35秒（採点まで）。
