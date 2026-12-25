@@ -25,7 +25,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
         mapId: "kiri-town", tileX: 15, tileY: 6, color: "#b0a080", appearance: "post",
         commands: [
           say(undefined, "ポストの中に、灯里の消印の封筒が届いている。カセンの、いつもの角ばった字だ。"),
-          say("カセン", "……手紙、読んだ。お前たちが、ここまで調べてくれたとは。わしは、言葉が足りんかった。あとで、ゆっくり話そう。"),
+          say("カセン", "……手紙、読んだよ。君たちが、ここまで調べてくれたとはね。私は、言葉が足りなかった。帰ったら、ゆっくり話そう。"),
         ],
       },
     ],
@@ -81,7 +81,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
         mapId: "kiri-archive", tileX: 12, tileY: 3, color: "#b0a078", appearance: "books",
         commands: [
           say(undefined, "書き換えられた頁の余白に、消え入りそうな字で、こう書かれている。「これは、わたしの書いた文ではない」。"),
-          say("アヤメ", "……写字官の本当の字ではないのね。誰かが、あとから書き換えた、その証拠のひとつよ。"),
+          say("レト", "……この頁を、もともと書いた人の字だな。誰かが、あとから中身を変えた。その証拠のひとつだ。"),
         ],
       },
     ],
@@ -183,9 +183,9 @@ export const SIDE_STORIES_LATE: SideStory[] = [
         mapId: "shimohara-town", tileX: 15, tileY: 6, color: "#8aa0b8", appearance: "person", spriteName: "アヤメ",
         commands: [
           say(undefined, "アヤメは、焚き火のそばで、小さな手帳に何かを書いている。ふと顔を上げて、目が合った。"),
-          say("アヤメ", "……！ 見ないで。これは、ただの、観察の記録よ。"),
-          say("ユーリ", "ごめん。でも、ぼくたちのことを書いてくれてるなら、ちょっとうれしいな。"),
-          say("アヤメ", "……別に。あなたたちが、どんな人か、知りたかっただけ。それだけよ。"),
+          say("アヤメ", "……！ 見ないでください。これは、ただの、観察の記録です。"),
+          say("ユーリ", "ごめんなさい。でも、書いてもらえるのは、ちょっとうれしいです。"),
+          say("アヤメ", "……別に。あなたたちが、どんな人か、知りたかっただけです。それだけです。"),
         ],
       },
     ],
@@ -241,7 +241,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
         mapId: "shimohara-facility", tileX: 13, tileY: 5, color: "#b8c0d0", appearance: "person",
         commands: [
           say(undefined, "風よけの岩の陰に、旅人がうずくまっている。唇が紫色だ。"),
-          say("ユーリ", "しっかり！ 上着を、これを着て。もうすぐ、町に着くよ。"),
+          say("ユーリ", "しっかりしてください！ この上着を着て。もうすぐ、町ですから。"),
           say("旅人", "……ありがとう。もう、だめかと思った。"),
         ],
       },
@@ -263,11 +263,11 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     locked: [say("測量士", "浮島の地図を作っているんだが、まだ足りない。")],
     offer: [
       say("測量士", "空の乗り物を持っているなら、頼みたい。行き方の分からない小島へ、足がかりを作りたいんだ。"),
-      say("測量士", "島の四隅に、目印の旗を立ててきてくれないか。町の外れの、四つの角だ。"),
+      say("測量士", "島の端に、目印の旗を立ててきてくれないか。町の外れの、西と北東と東の三か所だ。"),
     ],
     offerPrompt: "目印の旗を立てに行きますか？",
     acceptLabel: "立てに行く",
-    hint: [say("測量士", "町の四隅に旗を立てるだけだ。ロープに気をつけて。")],
+    hint: [say("測量士", "町の外れの三か所に、旗を立てるだけだ。ロープに気をつけて。")],
     steps: [
       { mapId: "fushima-town", tileX: 3, tileY: 6, color: "#d0b878", appearance: "flag", commands: [say(undefined, "西の角に、目印の旗を立てた。雲海から吹き上げる風で、旗がぱたぱたと鳴る。")] },
       { mapId: "fushima-town", tileX: 21, tileY: 3, color: "#d0b878", appearance: "flag", commands: [say(undefined, "北東の角にも旗を立てた。ここからは、雲の切れ間に、別の小島が見える。")] },
@@ -388,8 +388,8 @@ export const SIDE_STORIES_LATE: SideStory[] = [
             type: "choice",
             text: "どう答えますか？",
             options: [
-              { label: "計画を止めるよう伝える", commands: [say("ユーリ", "それをしても、イスカさんは戻らない。荷が止まれば、この島の人たちが、いちばん困る。"), { type: "setFlag", flag: "side_s033_stopped", value: true }] },
-              { label: "悲しみにただ寄り添う", commands: [say("ユーリ", "……つらかったね。話してくれて、ありがとう。"), { type: "setFlag", flag: "side_s033_listened", value: true }] },
+              { label: "計画を止めるよう伝える", commands: [say("ユーリ", "それをしても、イスカさんは戻りません。荷が止まれば、この島の人たちが、いちばん困ります。"), { type: "setFlag", flag: "side_s033_stopped", value: true }] },
+              { label: "悲しみにただ寄り添う", commands: [say("ユーリ", "……おつらかったですね。話してくれて、ありがとうございます。"), { type: "setFlag", flag: "side_s033_listened", value: true }] },
             ],
           },
           say("ヴィオン", "……そうか。これ以上、誰かを傷つけても、イスカは、笑ってくれんな。……舟を止めるのは、やめよう。"),
@@ -443,7 +443,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     locked: [say("配達人", "灯里への便りなら、明日発ちますよ。")],
     offer: [
       say("配達人", "灯里のカセン支部長から、お手紙が届いています。ずいぶん、分厚い封筒ですよ。"),
-      say("配達人", "受け取りに、ご署名を。……あちらの、宿屋の前のポストでもいいですよ。"),
+      say("配達人", "大事なお手紙なので、宿屋の前のポストに、鍵をかけて入れておきました。"),
     ],
     offerPrompt: "手紙を受け取りますか？",
     acceptLabel: "受け取る",
@@ -452,8 +452,8 @@ export const SIDE_STORIES_LATE: SideStory[] = [
       {
         mapId: "toushin-town", tileX: 7, tileY: 5, color: "#b0a080", appearance: "post",
         commands: [
-          say("カセン", "ユーリ、元気か。……お前の祖父、ソウイチは、わしの、いちばん近くにいた同僚じゃった。"),
-          say("カセン", "静まりの年、わしは、何もできなかった。言葉を濁していたのは、そのせいじゃ。……許してくれ。"),
+          say("カセン", "ユーリ、元気にしているかい。……君のおじいさん、ソウイチは、私のいちばん近くにいた同僚だった。"),
+          say("カセン", "静まりの年、私は、何もできなかった。言葉を濁していたのは、そのせいだ。……許しておくれ。"),
           say("ユーリ", "……カセンさん。ずっと、ひとりで、抱えてたんだ。"),
         ],
       },
@@ -515,7 +515,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
           say("澄影", "……ああ、あなた方、ですか。わたしは、もう、輪郭が……保てなくて。"),
           say("ユーリ", "自分の心を、何度も手放したんですね。……戻ってきて。誰かが、あなたの名前を呼んでいる。"),
           say("澄影", "……名前……ああ、そうだ。わたしは……。……ありがとう。少しだけ、思い出せた。"),
-          say(undefined, "澄影は、静かに微笑んで、光のように姿を失った。……あとには、小さな白い灯り石だけが残った。"),
+          say(undefined, "澄影は静かに微笑むと、光に溶けるように姿を消した。……あとには、小さな白い灯り石だけが残った。"),
         ],
       },
     ],
@@ -543,10 +543,10 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("支部の職員", "レト、ミナ、ガイド、オルカ、アヤメ。それぞれの町で、待っています。")],
     steps: [
       { mapId: "touri-town", tileX: 4, tileY: 2, color: "#a0b0d0", appearance: "person", spriteName: "レト", commands: [say("レト", "調べたいことが、また増えたよ。静まりの年の記録を、ちゃんと本にまとめようと思ってる。手伝ってくれる？")] },
-      { mapId: "mugikano-village", tileX: 10, tileY: 5, color: "#a0c0d0", appearance: "person", spriteName: "ミナ", commands: [say("ミナ", "幼なじみと、手紙を書き合ってるの。歪みを怖がらなくなったから、村の水路も、ちゃんと見回れるようになったよ。")] },
+      { mapId: "mugikano-village", tileX: 10, tileY: 5, color: "#a0c0d0", appearance: "person", spriteName: "ミナ", commands: [say("ミナ", "幼なじみと、手紙を書き合っているんです。歪みがこわくて近づけなかった水路も、ちゃんと見回れるようになりました。")] },
       { mapId: "garasuko-town", tileX: 10, tileY: 5, color: "#d0c0a0", appearance: "person", spriteName: "ガイド", commands: [say("ガイド", "従兄と、ちゃんと話せたよ。商会を継ぐのは、まだ先だけど、いつか、みんなの町へ、荷を届けたいんだ。")] },
-      { mapId: "tetsukusari-town", tileX: 7, tileY: 5, color: "#a09080", appearance: "person", spriteName: "オルカ", commands: [say("オルカ", "組合の仕事が、忙しくてね。でも、笑って、ここに立っていられる。それが、いちばんの報告さ。")] },
-      { mapId: "shimohara-town", tileX: 12, tileY: 6, color: "#a0b0c0", appearance: "person", spriteName: "アヤメ", commands: [say("アヤメ", "……手帳、見せてあげる。あなたたちのことが、いちばん、たくさん書いてあるの。……だから、旅は、まだ続けたいの。")] },
+      { mapId: "tetsukusari-town", tileX: 7, tileY: 5, color: "#a09080", appearance: "person", spriteName: "オルカ", commands: [say("オルカ", "組合の仕事は忙しい。……だが、今は笑って立っていられる。それが、いちばんの報告だ。")] },
+      { mapId: "shimohara-town", tileX: 12, tileY: 6, color: "#a0b0c0", appearance: "person", spriteName: "アヤメ", commands: [say("アヤメ", "……手帳、お見せします。あなたたちのことが、いちばんたくさん書いてあるんです。……だから、旅は、まだ続けたくて。")] },
     ],
     complete: [
       say("支部の職員", "みなさん、それぞれの道を、歩いておられるのですね。……ユーリさんたちの旅が、たくさんの人に、光を灯しました。"),
@@ -575,7 +575,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
         mapId: "kyotoukyu-sanctum", tileX: 13, tileY: 5, color: "#a8d4e8", appearance: "stairs",
         commands: [
           say(undefined, "祭壇の裏の床に、ぽっかりと、下へ続く階段が口を開けた。冷たい光が、下から、ゆっくり昇ってくる。"),
-          say("アヤメ", "……深い。この先は、二十年前の事件よりも、ずっと、古い時代につながっている気がする。"),
+          say("アヤメ", "……深いですね。この先は、二十年前の事件よりも、ずっと古い時代につながっている気がします。"),
           say("ユーリ", "行こう。みんなで、確かめよう。"),
         ],
       },
@@ -584,6 +584,6 @@ export const SIDE_STORIES_LATE: SideStory[] = [
       say("灯守り", "扉は、開かれました。……この先で、何を見ても、どうか、灯りを、絶やさないでください。"),
     ],
     reward: "「虚灯宮・深部」への道が開いた。",
-    after: [say("灯守り", "深部の準備が整うまで、もう少しお待ちください。あなたたちの旅は、まだ続いています。")],
+    after: [say("灯守り", "深部への道は、開いています。どうか、お気をつけて。あなたたちの旅は、まだ続いています。")],
   },
 ];

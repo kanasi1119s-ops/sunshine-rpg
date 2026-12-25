@@ -195,3 +195,25 @@ describe("サブストーリーのごほうび", () => {
     }
   });
 });
+
+describe("サブストーリーの会話と仲間の加入順", () => {
+  const JOIN_FLAGS: Record<string, { flag: string; chapter: number }> = {
+    レト: { flag: "chapter0_reto_joined", chapter: 0 },
+    ミナ: { flag: "chapter1_mina_joined", chapter: 1 },
+    ガイド: { flag: "chapter2_guide_joined", chapter: 2 },
+    オルカ: { flag: "chapter3_orca_joined", chapter: 3 },
+    アヤメ: { flag: "chapter6_ayame_joined", chapter: 6 },
+  };
+
+  it("まだ仲間になっていない人が、仲間として話さない", () => {
+    for (const story of SIDE_STORIES) {
+      // 依頼を受けられる時点の章（解放フラグのうち、いちばん後の章）。
+      const chapter = Math.max(...story.unlockFlags.map((f) => Number(f.match(/^chapter(\d+)_/)?.[1] ?? 0)));
+      const text = JSON.stringify([story.offer, story.steps, story.complete]);
+      for (const [name, join] of Object.entries(JOIN_FLAGS)) {
+        if (!text.includes(`"speaker":"${name}"`)) continue;
+        expect(chapter, `${story.id} の ${name}`).toBeGreaterThanOrEqual(join.chapter);
+      }
+    }
+  });
+});
