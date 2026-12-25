@@ -6,6 +6,7 @@ import type { Npc } from "./npc";
  * 町の人の「ぶらぶら歩き」。`wander: true` の町の人だけが、家（最初の位置）から2マスの範囲を、ときどき1マスずつ歩く。
  * 歩く向きに顔を向け、歩いている間は歩きのコマで動く（見た目だけでなく、話しかける位置も歩いた先のマスに変わる）。
  * 出入り口・通れないマス・ほかの人・プレイヤーのいるマスには入らない。
+ * 歩いて、ほかの人や物の新しいとなりになることもしない。
  */
 export interface WanderState {
   homeX: number;
@@ -59,6 +60,8 @@ export function opposite(dir: Direction): Direction {
   return dir === "up" ? "down" : dir === "down" ? "up" : dir === "left" ? "right" : "left";
 }
 
+const isNear = (other: Npc, x: number, y: number): boolean => Math.abs(other.tileX - x) <= 1 && Math.abs(other.tileY - y) <= 1;
+
 /** 毎フレーム呼ぶ。`paused` が true（会話中など）の間は、歩き出さない（歩いている途中の人は、その一歩だけ歩き終える）。 */
 export function updateWander(
   npcs: Npc[],
@@ -101,7 +104,9 @@ export function updateWander(
       !isWalkable(map, tx, ty) ||
       !!findExitAt(map, tx, ty) ||
       (playerTile.x === tx && playerTile.y === ty) ||
-      npcs.some((other) => other !== npc && other.tileX === tx && other.tileY === ty);
+      npcs.some((other) => other !== npc && other.tileX === tx && other.tileY === ty) ||
+      // 歩いた先で、新しくほかの人や物のとなり（ななめも含む）にならないようにする。
+      npcs.some((other) => other !== npc && isNear(other, tx, ty) && !isNear(other, npc.tileX, npc.tileY));
     if (blocked) {
       continue;
     }

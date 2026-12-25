@@ -64,4 +64,13 @@ describe("町の人のぶらぶら歩き", () => {
     faceNpc(n, opposite("up"));
     expect(wanderStateOf("walker-f")!.dir).toBe("down");
   });
+
+  it("歩いて、ほかの人の新しいとなりにはならない。離れる向きには歩ける", () => {
+    const n = npc("walker-g", 5, 5);
+    updateWander([n, npc("far", 7, 5, false)], openMap(), { x: 0, y: 0 }, 5000, false, () => 0.8); // 右(6,5)は(7,5)のとなり
+    expect(n.tileX).toBe(5);
+    const n2 = npc("walker-h", 5, 5);
+    updateWander([n2, npc("near", 4, 5, false)], openMap(), { x: 0, y: 0 }, 5000, false, () => 0.8); // 右へ離れる
+    expect(n2.tileX).toBe(6);
+  });
 });
