@@ -305,7 +305,7 @@ function orcaCommands(): EventCommand[] {
                   label: "調べます",
                   commands: [
                     { type: "setFlag", flag: "chapter3_quest_accepted", value: true },
-                    { type: "message", text: "わかった。行ってくる。", speaker: "ユーリ" },
+                    { type: "message", text: "わかりました。行ってきます。", speaker: "ユーリ" },
                     { type: "message", text: "……頼む。だが、閉じた坑道にいきなり入るな。事務員と坑夫、それに荷車引きの話を聞け。", speaker: "オルカ" },
                   ],
                 },
@@ -412,17 +412,18 @@ function dorunCommands(): EventCommand[] {
       equals: true,
       then: [{ type: "message", text: "男の姿はもうない。足跡だけが、坑道の奥の闇へ消えている。" }],
       else: [
-        { type: "message", text: "「やあ、また会ったね」――見覚えのある声が、坑道に響いた。" },
-        { type: "message", text: "……ドルン！ 硝子湖の倉庫にいた男だな。", speaker: "ユーリ" },
+        { type: "message", text: "「やあ、また会いましたね」――見覚えのある声が、坑道に響いた。" },
+        { type: "message", text: "……あなたは！　硝子湖の倉庫にいた男ですね。", speaker: "ユーリ" },
+        { type: "message", text: "覚えていてくれましたか。ドルンといいます。以後、お見知りおきを。", speaker: "ドルン" },
         {
           type: "message",
-          text: "労働争議は、いい煙幕だったよ。みんな会社と組合の喧嘩に気を取られて、奥で何をしているか、誰も見ない。",
+          text: "労働争議は、いい煙幕でした。みなさん会社と組合の喧嘩に気を取られて、奥で何をしているか、誰も見ない。",
           speaker: "ドルン",
         },
         { type: "message", text: "この装置で何をしている！ 答えろ！", speaker: "レト" },
         {
           type: "message",
-          text: "調整だよ、ただの。……でも、今日はここまでだ。後始末は、装置に任せよう。",
+          text: "調整ですよ、ただの。……でも、今日はここまでです。後始末は、装置に任せましょう。",
           speaker: "ドルン",
         },
         { type: "message", text: "男が装置の栓を引き抜くと、灯り石が悲鳴のような音を立てて歪み始めた！" },

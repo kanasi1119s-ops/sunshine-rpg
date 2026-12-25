@@ -181,7 +181,7 @@ function guildMasterCommands(): EventCommand[] {
                   text: "……そうか。よかった。ずっと胸につかえていたの。",
                   speaker: "ガイド",
                 },
-                { type: "message", text: "（これで、疑いは晴れたんだね）", speaker: "ミナ" },
+                { type: "message", text: "（これで、疑いは晴れたんですね）", speaker: "ミナ" },
                 { type: "setFlag", flag: "chapter4_guide_cleared", value: true },
                 {
                   type: "message",
