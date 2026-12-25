@@ -98,6 +98,11 @@ describe("会話文の表記チェック", () => {
     expect(bad).toEqual([]);
   });
 
+  it("作り手向けのメモ（仮の仕組み・工程の番号など）が、会話に残っていない", () => {
+    const bad = TEXTS.filter((t) => /（仮）|仮だ|仮です|フェーズ|未実装|TODO|仕組みは、まだ/.test(t));
+    expect(bad.slice(0, 5)).toEqual([]);
+  });
+
   it("空の文がない", () => {
     expect(TEXTS.filter((t) => t.trim() === "")).toEqual([]);
   });

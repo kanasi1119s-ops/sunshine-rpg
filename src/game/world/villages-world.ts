@@ -40,7 +40,7 @@ const DEFS: Record<string, VillageDef> = {
   "village-tomoshimori": {
     theme: "grass",
     folks: [
-      { name: "宿の主人", color: "#c89a68", pos: { tileX: 7, tileY: 6 }, lines: ["旅の方、ここは街道の宿場だ。ゆっくり休んでいくといい。（泊まる仕組みは、まだ仮だ）"] },
+      { name: "宿の主人", color: "#c89a68", pos: { tileX: 7, tileY: 6 }, lines: ["旅の方、ここは街道の宿場だ。ゆっくり足を休めていくといい。"] },
       { name: "行商人", color: "#d8b050", pos: { tileX: 12, tileY: 8 }, lines: ["大陸と大陸のあいだは、海さ。渡るには、船がいる。", "砂音の近くの海岸に、古い船が置いてあるそうだ。直せば、動くらしい。"] },
       { name: "物知りの老人", color: "#b8b8c8", pos: { tileX: 5, tileY: 10 }, lines: ["環灯台、というのを知っておるか。大陸の海辺に、八つある古い灯台じゃ。", "いまは、光がない。だが、昔は、ひとつの光の環をなしていたという。"] },
     ],
@@ -65,7 +65,7 @@ const DEFS: Record<string, VillageDef> = {
     theme: "snow",
     folks: [
       { name: "老人", color: "#d8d8e0", pos: { tileX: 7, tileY: 6 }, lines: ["霜原の北には、大昔の戦の跡がある。雪の下には、いまも、折れた剣が眠っておる。"] },
-      { name: "毛皮商人", color: "#b08868", pos: { tileX: 12, tileY: 8 }, lines: ["雪が深くなる前に、技師さんが、霜原の施設へよく通っていたよ。何かを組み立てているらしい。"] },
+      { name: "毛皮商人", color: "#b08868", pos: { tileX: 12, tileY: 8 }, lines: ["雪が深くなる前に、技師さんが、霜原の施設へよく通っていたよ。何かを組み立てていたらしいな。"] },
       { name: "子ども", color: "#c0d8f0", pos: { tileX: 5, tileY: 10 }, lines: ["雪の下にはね、空から落ちた石が埋まってるんだって！ ふわふわ浮くんだよ。"] },
     ],
   },

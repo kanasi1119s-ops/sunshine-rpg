@@ -12,7 +12,7 @@ interface TownAmbient {
   mapId: string;
   /** 依頼を出す人（道案内のセリフに出る）。 */
   giver: string;
-  /** 調査する場所。 */
+  /** やること（道案内がそのまま話す文。文末の「。」は付けない）。 */
   place: string;
   /** 次の行き先。 */
   next: string;
@@ -26,7 +26,7 @@ interface TownAmbient {
 
 const TOWNS: TownAmbient[] = [
   {
-    mapId: "touri-town", giver: "灯りの相談所の支部長カセン", place: "町外れ（歪みの発生地点）", next: "東の街道の先の、麦香野の村",
+    mapId: "touri-town", giver: "灯りの相談所の支部長カセン", place: "町外れの、歪みが出た場所を調べるんだ", next: "東の街道の先の、麦香野の村",
     accepted: "chapter0_quest_accepted", defeated: "chapter0_yugami_defeated", reported: "chapter0_reported_to_kasen",
     guide: { name: "港の案内人", tileX: 4, tileY: 8 },
     locals: [
@@ -35,7 +35,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "mugikano-village", giver: "村長", place: "北の水源（その前に、村で聞きこみをして、言い争いを収める）", next: "東の街道の先の、硝子湖の町",
+    mapId: "mugikano-village", giver: "村長", place: "まずは村で聞きこみをして、言い争いを収める。そのあと、北の水源を調べるんだ", next: "東の街道の先の、硝子湖の町",
     accepted: "chapter1_quest_accepted", defeated: "chapter1_yugami_defeated", reported: "chapter1_reported_to_elder",
     guide: { name: "旅の行商人", tileX: 6, tileY: 6 },
     locals: [
@@ -44,7 +44,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "garasuko-town", giver: "ガイド", place: "密輸倉庫（その前に、町で聞きこみをして、船頭の疑いを晴らす）", next: "東の街道の先の、鉄鏈鉱山の町",
+    mapId: "garasuko-town", giver: "ガイド", place: "まずは町で聞きこみをして、船頭の疑いを晴らす。そのあと、密輸倉庫を調べるんだ", next: "東の街道の先の、鉄鏈鉱山の町",
     accepted: "chapter2_quest_accepted", defeated: "chapter2_yugami_defeated", reported: "chapter2_reported_to_guide",
     guide: { name: "湖の水先案内人", tileX: 13, tileY: 5 },
     locals: [
@@ -53,7 +53,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "tetsukusari-town", giver: "組合代表のオルカ", place: "北の坑道（その前に、町の事務員・坑夫・荷車引きから聞きこみ）", next: "東の街道の先の、砂音の町",
+    mapId: "tetsukusari-town", giver: "組合代表のオルカ", place: "まずは町の事務員さん、坑夫さん、荷車引きに話を聞く。そのあと、北の坑道を調べるんだ", next: "東の街道の先の、砂音の町",
     accepted: "chapter3_quest_accepted", defeated: "chapter3_yugami_defeated", reported: "chapter3_reported_to_orca",
     guide: { name: "坑道の案内人", tileX: 4, tileY: 12 },
     locals: [
@@ -62,7 +62,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "sanone-town", giver: "隊商の組合長", place: "隊商の野営地（その前に、町の商人・ラクダ番・水売りから聞きこみ）", next: "東の街道の先の、霧断崖の町",
+    mapId: "sanone-town", giver: "隊商の組合長", place: "まずは町の商人、ラクダ番、水売りに話を聞く。そのあと、隊商の野営地を調べるんだ", next: "東の街道の先の、霧断崖の町",
     accepted: "chapter4_quest_accepted", defeated: "chapter4_yugami_defeated", reported: "chapter4_reported",
     guide: { name: "砂漠の道案内", tileX: 5, tileY: 7 },
     locals: [
@@ -71,7 +71,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "kiri-town", giver: "司祭", place: "北の記録の間（その前に、町の巡礼者・書記・鐘つきから聞きこみ）", next: "東の街道の先の、霜原の町",
+    mapId: "kiri-town", giver: "司祭", place: "まずは町の巡礼者、書記、鐘つきに話を聞く。そのあと、北の記録の間を調べるんだ", next: "東の街道の先の、霜原の町",
     accepted: "chapter5_quest_accepted", defeated: "chapter5_yugami_defeated", reported: "chapter5_reported",
     guide: { name: "巡礼の案内人", tileX: 3, tileY: 6 },
     locals: [
@@ -80,7 +80,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "shimohara-town", giver: "番所の守り", place: "北の雪の戦跡（扉を探してから施設へ）", next: "空の乗り物で行く、浮嶼",
+    mapId: "shimohara-town", giver: "番所の守り", place: "北の雪の戦跡で扉を探して、奥の施設を調べるんだ", next: "空の乗り物で行く、浮嶼",
     accepted: "chapter6_quest_accepted", defeated: "chapter6_yugami_defeated", reported: "chapter6_reported",
     guide: { name: "雪原の道案内", tileX: 5, tileY: 6 },
     locals: [
@@ -89,7 +89,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "fushima-town", giver: "雲海衆の長老", place: "北の整備区画（係留庫の灯りをともして奥へ）", next: "空の乗り物で行く、灯芯都",
+    mapId: "fushima-town", giver: "雲海衆の長老", place: "北の整備区画を調べるんだ。係留庫の灯りをともすと、奥へ進めるよ", next: "空の乗り物で行く、灯芯都",
     accepted: "chapter7_quest_accepted", defeated: "chapter7_yugami_defeated", reported: "chapter7_reported",
     guide: { name: "島の案内人", tileX: 5, tileY: 7 },
     locals: [
@@ -98,7 +98,7 @@ const TOWNS: TownAmbient[] = [
     ],
   },
   {
-    mapId: "toushin-town", giver: "議事官", place: "合議会堂（北の旧通りを抜けて）", next: "議長の許しが出たあとの、最果ての虚灯宮",
+    mapId: "toushin-town", giver: "議事官", place: "北の旧通りを抜けて、合議会堂へ向かうんだ", next: "議長の許しが出たあとの、最果ての虚灯宮",
     accepted: "chapter8_quest_accepted", defeated: "chapter8_yugami_defeated", reported: "chapter8_reported",
     guide: { name: "都の案内人", tileX: 3, tileY: 10 },
     locals: [
@@ -150,7 +150,7 @@ function guideCommands(town: TownAmbient, name: string): EventCommand[] {
               flag: town.accepted,
               equals: true,
               then: [
-                say(name, `調べるのは、${town.place}だよ。敵に出会ったら、たたかってレベルを上げておくと、奥のボスも戦いやすくなる。`),
+                say(name, `${town.place}。敵に出会ったら、たたかってレベルを上げておくと、奥のボスも戦いやすくなる。`),
                 say(name, "メニュー（Tabキー）で、みんなのつよさが見られるよ。"),
               ],
               else: [say(name, `まずは、${town.giver}に話を聞いてみるといい。依頼をこなして、この町の事件を解決しよう。`)],
