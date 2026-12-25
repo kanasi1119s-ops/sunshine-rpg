@@ -67,7 +67,7 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
           text: "灯の環は、人々の争いを見て、自らを砕いた。……そう読める。砕けた力は山や海になり、一部は「歪み」として地に残ったんだ。",
           speaker: "レト",
         },
-        { type: "message", text: "灯り石は、その歪みを呼び覚ましてしまう欠片。だから、人の手で歪みを起こすこともできてしまう。", speaker: "アヤメ" },
+        { type: "message", text: "灯り石は、その歪みを呼び覚ましてしまう欠片なのですね。だから、人の手で歪みを起こすこともできてしまう……。", speaker: "アヤメ" },
         { type: "setFlag", flag: "chapter9_mural_left", value: true },
       ],
     },
@@ -85,7 +85,7 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
         },
         {
           type: "message",
-          text: "二十年前の「静まりの年」に、要人たちが記憶を失って消えたのは、これのせいか。エドレアは、合議会の古い封印の記録から、この仕組みを知ったのね。",
+          text: "二十年前の「静まりの年」に、要人たちが記憶を失って消えたのは、これのせいか。エドレアは、合議会の古い封印の記録から、この仕組みを知ったわけか。",
           speaker: "オルカ",
         },
         { type: "setFlag", flag: "chapter9_mural_right", value: true },
@@ -216,7 +216,7 @@ function sleeperCommands(flag: string, sight: string, name: string, other: strin
   const right: EventCommand[] = [{ type: "message", text: `${name}さん。……聞こえますか。`, speaker: "ユーリ" }, ...call];
   const wrong: EventCommand[] = [
     { type: "message", text: `${other}さん……。`, speaker: "ユーリ" },
-    { type: "message", text: `眠る人は、動かない。……待って。持ち物を見て。この人は${name}さんだよ。`, speaker: "ミナ" },
+    { type: "message", text: `眠る人は、動きません。……待ってください。持ち物を見てください。この人は${name}さんです。`, speaker: "ミナ" },
     ...right,
   ];
   return [
@@ -335,7 +335,7 @@ function grandfatherCommands(): EventCommand[] {
               text: "……あの日、わしは証拠を集めておった。エドレアが「争いのため」と言いながら、自分の手で争いの種をまいておることを、告発するために。",
               speaker: "ソウイチ",
             },
-            { type: "message", text: "歪みは、この先もまだ、各地に残っている。みんなで、少しずつ鎮めていこう。", speaker: "アヤメ" },
+            { type: "message", text: "歪みは、この先もまだ、各地に残っています。みんなで、少しずつ鎮めていきましょう。", speaker: "アヤメ" },
             { type: "message", text: "こうして、灯りの相談所の旅は、ひとつの終わりを迎えた。灯芯都の合議会は、エドレアとドルンを、公正な場で裁くことになる。" },
             { type: "message", text: "――だが、帰り支度をするユーリの耳に、祖父の小さなつぶやきが届いた。" },
             {

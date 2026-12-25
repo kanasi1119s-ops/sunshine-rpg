@@ -84,7 +84,7 @@ export const CHAPTER8_NPCS: Record<string, Npc[]> = {
       tileY: TOUSHIN_LANE_LANDMARKS.record.tileY,
       color: "#b8a878",
       commands: laneClueCommands("chapter8_lane_memo", "壁の割れ目に、小さく折った紙がはさまっている。", [
-        { type: "message", text: "灯り石の調整の手順だ。……書いた人は、何度も同じ行を消して、直してる。", speaker: "アヤメ" },
+        { type: "message", text: "灯り石の調整の手順です。……書いた人は、何度も同じ行を消して、直しています。", speaker: "アヤメ" },
         { type: "message", text: "裏に走り書きがある。「議場が見える所で待つ」。", speaker: "ガイド" },
       ]),
     },
@@ -166,7 +166,7 @@ function laneVendorCommands(): EventCommand[] {
           then: [
             { type: "message", text: "人を捜してる？ ……外套がぼろぼろの男なら、ゆうべ、パンをひとつ買っていったよ。", speaker: "屋台の女将" },
             { type: "message", text: "お代を置いて、こう言ったんだ。「明日、俺が戻らなかったら、残りは誰かにやってくれ」って。", speaker: "屋台の女将" },
-            { type: "message", text: "……逃げる人の言葉じゃない。何かを決めた人の言葉だ。", speaker: "ミナ" },
+            { type: "message", text: "……逃げる人の言葉ではありません。何かを決めた人の言葉です。", speaker: "ミナ" },
             { type: "setFlag", flag: "chapter8_lane_vendor", value: true },
           ],
           else: [{ type: "message", text: "焼きたてのパンはいかが。審問の日は、通りもそわそわしてるねえ。", speaker: "屋台の女将" }],
@@ -183,7 +183,7 @@ function dornCommands(): EventCommand[] {
     { type: "message", text: "荷箱をどけると、ぼろぼろの外套の男が、ひざを抱えて座っていた。" },
     { type: "message", text: "……来たのか。笑いに来たんなら、早く笑え。", speaker: "ドルン" },
     { type: "message", text: "子どものころに拾われて、灯り石の扱いを仕込まれた。「平和のためだ」と言われて、信じた。……それで、あちこちの村を歪ませた。", speaker: "ドルン" },
-    { type: "message", text: "麦香野の水も、硝子湖の荷も……！ 信じてたからって、なかったことにはならないよ。", speaker: "ミナ" },
+    { type: "message", text: "麦香野の水も、硝子湖の荷も……！ 信じていたからといって、なかったことにはなりません。", speaker: "ミナ" },
     { type: "message", text: "ならない。……だから、ここから足が動かない。", speaker: "ドルン" },
     {
       type: "choice",
@@ -563,8 +563,8 @@ function edreaCommands(): EventCommand[] {
                   text: "灯り石をめぐる争いが再燃すれば、大乱期の炎がまた大陸を焼く。争いの芽になる人を、先に表から消す。それが、いちばん血の流れない平和でした。",
                   speaker: "エドレア",
                 },
-                { type: "message", text: "そんなの、平和じゃない！ 人を消して、村を壊して……！", speaker: "ミナ" },
-                { type: "message", text: "あなたのやり方は、争いの種を自分でまいていただけだ。", speaker: "アヤメ" },
+                { type: "message", text: "そんなの、平和ではありません！ 人を消して、村を壊して……！", speaker: "ミナ" },
+                { type: "message", text: "あなたのやり方は、争いの種を自分でまいていただけです。", speaker: "アヤメ" },
                 {
                   type: "message",
                   text: "お引き取りを願いましょう。この広間には、番人がおります。話は、そのあとで。",

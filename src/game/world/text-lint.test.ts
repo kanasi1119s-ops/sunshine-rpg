@@ -119,4 +119,22 @@ describe("会話文の表記チェック", () => {
     });
     expect(bad.slice(0, 5)).toEqual([]);
   });
+
+  it("ミナとアヤメは、ていねいな言葉で話す（くだけた文末がない）", () => {
+    const rough = /(んだ|てる|いる|いた|じゃない|ないか|のだ|たんだ|ようだ|だけだ|だろう|いこう|だよ|だね|だ)(?=[。？！]|$)/;
+    const bad = SPEAKER_TEXTS.filter(
+      ({ speaker, text }) => (speaker === "ミナ" || speaker === "アヤメ") && !/^[（「]/.test(text) && rough.test(text),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it("オルカ（男性）の言葉に、女性らしい文末がない", () => {
+    const bad = SPEAKER_TEXTS.filter(({ speaker, text }) => speaker === "オルカ" && /(のね|だわ|かしら|わね)[。？！]/.test(text));
+    expect(bad).toEqual([]);
+  });
+
+  it("「序章」「第○章」などの作り手の区切りが、仲間のせりふに出ない", () => {
+    const bad = SPEAKER_TEXTS.filter(({ text }) => /序章|第[0-9一二三四五六七八九０-９]章/.test(text));
+    expect(bad).toEqual([]);
+  });
 });

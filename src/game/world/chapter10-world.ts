@@ -155,7 +155,7 @@ export const CHAPTER10_NPCS: Record<string, Npc[]> = {
           then: [say(undefined, "歪みの残響は静まった。紫の霞が晴れ、道が見える。")],
           else: [
             say(undefined, "紫の霞の中で、これまで戦った歪みの姿が、ゆらめいている。水涸れ、積荷、実験、砂嵐、予言、試作機、監視卓、番人……。"),
-            say("ミナ", "全部、覚えてる。あのときの怖さも、みんなの顔も。"),
+            say("ミナ", "全部、覚えています。あのときの怖さも、みんなの顔も。"),
             say("ガイド", "でも、あのときの自分たちは、もういない。……行くよ。"),
             say(undefined, "歪みたちが一つに溶け合い、巨大な残響となって襲いかかってきた！"),
             { type: "startBattle", battleId: "deep3-yugami" },

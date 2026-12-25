@@ -108,7 +108,7 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
         after: "足跡は、もう雪に消えている。",
         found: [
           { type: "message", text: "深い靴の跡が、北へ続いている。行きの跡と帰りの跡が、何度も重なっている。" },
-          { type: "message", text: "迷った跡がない。扉の場所を、よく知っている人だね。", speaker: "ミナ" },
+          { type: "message", text: "迷った跡がありません。扉の場所を、よく知っている人ですね。", speaker: "ミナ" },
         ],
       }),
     },
@@ -422,7 +422,7 @@ function logCommands(): EventCommand[] {
           text: "「灯り石の暴走を人為的に起こす、発生装置の試作一号機。静まりの年の前年、試験運用を開始」……。",
           speaker: "レト",
         },
-        { type: "message", text: "歪みは、ここで「作られた」んだ。……自然に起きたものじゃなかった。", speaker: "ミナ" },
+        { type: "message", text: "歪みは、ここで「作られた」んですね。……自然に起きたものではありませんでした。", speaker: "ミナ" },
         { type: "setFlag", flag: "chapter6_log_found", value: true },
       ],
     },

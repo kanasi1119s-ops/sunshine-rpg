@@ -427,7 +427,7 @@ function ledgerCommands(): EventCommand[] {
         },
         {
           type: "message",
-          text: "起きた「あと」の記録じゃない。「起こす前」の計画の欄に、印がついてる。……全部、ここで決められていたんだ。",
+          text: "起きた「あと」の記録ではありません。「起こす前」の計画の欄に、印がついています。……全部、ここで決められていたんですね。",
           speaker: "ミナ",
         },
         { type: "setFlag", flag: "chapter7_ledger_found", value: true },
@@ -452,7 +452,7 @@ function consoleCommands(): EventCommand[] {
             { type: "message", text: "奥の大きな卓に、大陸の地図が浮かんでいる。歪みの起きた場所に、赤い光点がともっている。" },
             {
               type: "message",
-              text: "見て。灯里から霜原まで、光点が一本の線でつながってる。……そして、線の行き先は灯芯都だ。",
+              text: "見てください。灯里から霜原まで、光点が一本の線でつながっています。……そして、線の行き先は灯芯都です。",
               speaker: "アヤメ",
             },
             { type: "setFlag", flag: "chapter7_console_found", value: true },
