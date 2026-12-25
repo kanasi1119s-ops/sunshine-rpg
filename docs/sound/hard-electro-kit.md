@@ -35,3 +35,6 @@
 - 355 kfbNumVoiceA・356 kfbNumVoiceU: 数字だけで作った人間っぽい声（tools/surge/num_voice.py）
 - 512鍵のピアノで声を作る道具: tools/singer/piano_voice.py（声の録音 → 1秒に20回、強い高さを512鍵のいちばん近い鍵で弾く。--json で弾いた鍵の列を書き出せる）
 - 分ける道具: tools/audio-check/separate_ai.py（Demucs）・調べる道具: tools/audio-check/sound_recipe.py
+
+## 2026-12-26 追加（人間「これ分析して音源つくって。」参考の録音7）
+- 360 kfbTwinSquare: 1オクターブはなれた2つの矩形波を重ねた、まっすぐのびるリード（ふるえなし・真ん中・立ち上がり 20ミリ秒・5.5kHz から上は丸い）。書いた高さは、低いほうの音。録音の、のびる音の倍音を1つずつ測って、同じ比になるように作った（倍音ごとの差 2〜4dB）。数式で一から作ったので、クレジット不要。作り方は tools/surge/ref7_set.py

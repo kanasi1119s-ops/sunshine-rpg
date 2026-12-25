@@ -14,8 +14,8 @@ const score = (): Score => ({
 } as unknown as Score);
 
 describe("参考の音", () => {
-  it("6つあり、どれもギター・ベース・ドラムの EQ を持つ", () => {
-    expect(Object.keys(REF_TONES)).toHaveLength(6);
+  it("7つあり、どれもギター・ベース・ドラムの EQ を持つ", () => {
+    expect(Object.keys(REF_TONES)).toHaveLength(7);
     for (const t of Object.values(REF_TONES)) for (const k of ["guitar", "bass", "drums"] as const) expect(t[k].length).toBeGreaterThan(0);
   });
   it("EQ とフィルターだけを置きかえ、ルームなどは残す。音量は変えない", () => {
@@ -67,6 +67,32 @@ describe("参考の音", () => {
   it("guitarWide なら左右に分かれた歪みギターを左右いっぱいに", () => {
     const out = applyRefTone(score(), REF_TONES["wide-dark-wall"]);
     expect(out.tracks[0].pan).toBe(-1);
+  });
+  it("アンプもそろえる参考の音: 左右の歪みギターのアンプをかえ、別の参考の音に選びなおすと元のアンプへ戻す", () => {
+    const wall = REF_TONES["running-rock"], other = REF_TONES["glossy-jrock"];
+    const base = score();
+    (base.tracks[0] as { amp?: unknown }).amp = { type: "nam", model: "builtin:dark-days" };
+    base.tracks.push({ ...base.tracks[0], pan: 0.5 });
+    const on = applyRefTone(base, wall);
+    expect(on.tracks[0].amp).toMatchObject({ type: "nam", model: "builtin:jvm-g4", cabIr: "dd-v30-2x12-mix-balanced" });
+    expect(on.tracks[4].amp).toMatchObject({ model: "builtin:jvm-g4", cabIr: "jd-greenback-4x12-01" });   // 右は別の箱
+    expect(on.tracks[1].amp).toBeUndefined();   // 空気の層のギターは、アンプをかえない
+    expect(applyRefTone(on, wall)).toEqual(on);
+    const back = applyRefTone(on, other), plain = applyRefTone(base, other);   // 左右の位置（guitarWide）は、これまでどおり広げたまま
+    expect(back.tracks.map((t) => t.amp)).toEqual(plain.tracks.map((t) => t.amp));
+    expect(back.tracks.map((t) => t.fx)).toEqual(plain.tracks.map((t) => t.fx));
+    expect(back.tracks[0]).not.toHaveProperty("refAmpBefore");
+  });
+  it("アンプもそろえる参考の音: 曲の JSON では、音色の名前（guitarTone）でそろえる", () => {
+    const song = { parts: [
+      { role: "リズム（左）", instrument: "distGuitar", pan: -1, amp: "namDD", ampDrive: 1.4, double: false },
+      { role: "リズム（右）", instrument: "distGuitar", pan: 1, amp: "namDD", double: false },
+    ] };
+    const out = applyRefToneToSong(song as never, REF_TONES["running-rock"]) as unknown as { parts: Record<string, unknown>[] };
+    expect(out.parts[0].guitarTone).toBe("running-wall");
+    expect(out.parts[0].amp).toBeUndefined();
+    expect(out.parts[0].ampDrive).toBeUndefined();
+    expect(song.parts[0].amp).toBe("namDD");   // 元の曲は変えない
   });
   it("何度当てても同じ", () => {
     const t = REF_TONES["glossy-jrock"];

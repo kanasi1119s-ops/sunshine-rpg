@@ -97,6 +97,19 @@ export const GUITAR_TONES: Record<string, GuitarTone> = {
     amp: "namB", ampDrive: 0.7, ampGate: 20, ampTight: 0.6, ampTightHz: 140, ampCabIr: "dd-v30-2x12-mix-balanced", double: { irR: "jd-greenback-4x12-01" },
     fx: [{ type: "eq", low: 0, mid: -2, midHz: 250, high: 0 }, { type: "eq", low: 0, mid: 2, midHz: 2000, high: 0 }], ...LOUD_BASE,
   },
+  // ── 2026-12-26 参考の録音7（人間「これ分析して音源つくって。」）。楽器ごとに分けて測った数値に合わせた。録音の音・旋律は使っていない ──
+  "running-wall": {
+    label: "走るロックの左右の壁（マーシャル系・中域が厚い）",
+    description: "参考の録音7の、左右いっぱいの歪みギター。10種類のアンプで同じ試し弾きをして、いちばん近かった marshall-mid（80Hz〜5kHz のずれ 2.3dB）を、低い所 −2.5dB・330Hz −3dB・1.4kHz +1dB・3.3kHz −2dB で合わせた（試し弾きで測ったずれ 2dB ほど）。左右は別々に弾いた2本（pan ±0.95・右は Greenback）。",
+    amp: "namJVM", ampDrive: 1.0, ampGate: 15, ampTight: 0.5, ampTightHz: 120, ampCabIr: "dd-v30-2x12-mix-balanced", double: { irR: "jd-greenback-4x12-01" },
+    fx: [{ type: "eq", low: -2.5, mid: -3, midHz: 330, high: 0.5 }, { type: "eq", low: 0, mid: 1, midHz: 1400, high: 0 }, { type: "eq", low: 0, mid: -2, midHz: 3300, high: 0 }], ...LOUD_BASE,
+  },
+  "ringing-arp": {
+    label: "鳴らしたまま重ねる分散和音（浅い歪み・ずっと消えない）",
+    description: "参考の録音7の前奏のギター。1音ずつ弾いて、指をはなさずに重ねる。浅めの歪みで、のびているあいだ小さくならない（歪みの深さ 0.25・0.4・0.7・1.0 をくらべて、音の動きと音質の点数が参考にいちばん近かった 0.7）。400Hz と 2kHz を出し、800Hz を少し引いた。弦ごとにパートを分けて書く（2拍くらいずつ重ねる）。",
+    amp: "namJVM", ampDrive: 0.7, ampGate: 0, ampTight: 0.3, ampTightHz: 100, ampCabIr: "dd-v30-2x12-mix-balanced", double: { spread: 0.6, irR: "jd-greenback-4x12-01" }, powerChord: false,
+    fx: [{ type: "filter", kind: "highpass", freq: 140, q: 0.7 }, { type: "eq", low: -2, mid: 3, midHz: 420, high: 1 }, { type: "eq", low: 0, mid: -3, midHz: 800, high: 0 }, { type: "eq", low: 0, mid: 5, midHz: 1850, high: 0 }, { type: "room", mix: 0.12 }], ...LOUD_BASE,
+  },
   // ── 2026-10-21 バンドの音の質感を調べて作った出発点（出典つきの調査: ELLEGARDEN・Meshuggah・Bring Me The Horizon・Linkin Park・Mrs. GREEN APPLE）。
   //    曲・リフはまねず、機材と音の作り方の傾向だけを数値にした。人間の耳での確認はまだ（試作）。──
   "melodic-punk": {

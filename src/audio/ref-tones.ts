@@ -7,7 +7,7 @@
  * 計算の道具: tools/audio-check/guitar-ref-analyze.py・guitar-ref-fit.py。
  */
 import type { FxSpec } from "./fx-chain";
-import type { Score, Track } from "./score";
+import type { AmpSetting, Score, Track } from "./score";
 
 export interface RefTone {
   id: string;
@@ -17,6 +17,13 @@ export interface RefTone {
   /** 左右に分かれた歪みギターを左右いっぱい（±1）にする。 */
   guitarWide: boolean;
   guitar: FxSpec[];
+  /**
+   * 左右の歪みギターのアンプもそろえる参考の音（2026-12-26 参考7から）。guitar の EQ を、このアンプを通した音との差で計算したため、アンプがちがうと合わない。
+   * 書いていない参考の音は、アンプは曲のまま（これまでどおり）。rightCabIr は右のギターの箱（左右で別の音にして広げる）。
+   */
+  guitarAmp?: AmpSetting & { rightCabIr?: string };
+  /** guitarAmp と同じ音の、guitar-tones.ts の名前（曲の JSON に当てるときに使う）。 */
+  guitarTone?: string;
   bass: FxSpec[];
   drums: FxSpec[];
   /** 歌の代わりの旋律（歌・リードなど、帯域の目安は参考の歌）。無いときは当てない。 */
@@ -1596,6 +1603,31 @@ export const REF_TONES: Record<string, RefTone> = {
       "piano": -34.6,
       "other": -12.0
     }
+  },
+  "running-rock": {
+    "id": "running-rock",
+    "label": "左右いっぱいのギターが走るロック（参考7）",
+    "description": "125〜400Hz が厚いマーシャル系の左右のギター、低い所が中心の丸いベース、低く長いキックと胴の太いスネア。選ぶと、左右の歪みギターのアンプもマーシャル系にそろえる。ドラムは crocell-warm、ベースは bnb-loud と組み合わせて使う。",
+    "source": "人間が渡した参考録音（2009年のアニメのロックの曲）を音源分離（demucs htdemucs_6s）して1/3オクターブごとに測り、試し弾き（_gen/ref7_demo.py）との差を埋めた。2026-12-26 人間「これ分析して音源つくって。」",
+    "guitarWide": true,
+    "guitarAmp": { "type": "nam", "model": "builtin:jvm-g4", "cab": "closed", "mic": "center", "drive": 1, "gate": 15, "tight": 0.5, "tightHz": 120, "cabIr": "dd-v30-2x12-mix-balanced", "rightCabIr": "jd-greenback-4x12-01" },
+    "guitarTone": "running-wall",
+    "guitar": [
+      { "type": "filter", "kind": "highpass", "freq": 60, "q": 0.7 },
+      { "type": "eq", "low": -2.5, "mid": -3, "midHz": 330, "high": 0.5 },
+      { "type": "eq", "low": 0, "mid": 1, "midHz": 1400, "high": 0 },
+      { "type": "eq", "low": 0, "mid": -2, "midHz": 3300, "high": 0 }
+    ],
+    "bass": [
+      { "type": "filter", "kind": "highpass", "freq": 38, "q": 0.7 },
+      { "type": "eq", "low": 6, "mid": -6, "midHz": 500, "high": -5 },
+      { "type": "eq", "low": 0, "mid": -4, "midHz": 1300, "high": 0 },
+      { "type": "filter", "kind": "lowpass", "freq": 5200, "q": 0.7 }
+    ],
+    "drums": [
+      { "type": "eq", "low": 0, "mid": -2, "midHz": 230, "high": 2 }
+    ],
+    "refLevelsDb": { "bass": 1.0, "drums": -1.6, "vocals": 3.7, "piano": -30, "other": -3.4 }
   }
 } as unknown as Record<string, RefTone>;
 
@@ -1614,6 +1646,20 @@ function withEq(t: Track, eq: FxSpec[]): Track {
 
 const dbGain = (db: number | undefined): number => Math.pow(10, (db ?? 0) / 20);
 const scaled = <T extends { volume?: number }>(t: T, db: number | undefined): T => (db ? { ...t, volume: Math.round((t.volume ?? 0) * dbGain(db) * 10000) / 10000 } : t);
+
+/** 参考の音がアンプをかえたパート。refAmpBefore は、かえる前のアンプ（null は、書いていなかった）。選びなおすときに元へ戻す。 */
+type WithAmp = Track & { refAmpBefore?: AmpSetting | null };
+function restoreAmp(t: Track): Track {
+  const w = t as WithAmp;
+  if (w.refAmpBefore === undefined) return t;
+  const { refAmpBefore, amp: _now, ...rest } = w;
+  return (refAmpBefore ? { ...rest, amp: refAmpBefore } : rest) as Track;
+}
+/** 参考の音のアンプ（右のギターは箱を別にする）。 */
+function ampOf(a: NonNullable<RefTone["guitarAmp"]>, right: boolean): AmpSetting {
+  const { rightCabIr, ...amp } = a;
+  return right && rightCabIr ? { ...amp, cabIr: rightCabIr } : amp;
+}
 
 type Group = "guitar" | "bass" | "drums" | "vocal" | "other";
 /** パートの役割を決める。歌の代わりのリード（role が「リード」で始まる歪みギター）は vocal。やまびこの付いたギター（空気の層）は other。 */
@@ -1638,12 +1684,14 @@ function groupOf(ins: string, fx: FxSpec[] | undefined, role?: string, patch?: s
 export function applyRefTone(score: Score, tone: RefTone): Score {
   // 選びなおしても音量が重ならないように、前に当てた参考の音の大きさの比をいったん戻してから当てる
   const prev = REF_TONES[(score as Score & { refTone?: string }).refTone ?? ""];
-  const tracks = score.tracks.map((t0) => {
+  const tracks = score.tracks.map((given) => {
+    const t0 = restoreAmp(given);
     const ins = t0.instrument ?? "";
     const g = groupOf(ins, t0.fx);
     const t = prev && g !== "guitar" ? scaled(t0, -(prev.balanceDb?.[g] ?? 0)) : t0;
     if (g === "guitar") {
-      const n = withEq(t, tone.guitar);
+      const n = withEq(t, tone.guitar) as WithAmp;
+      if (tone.guitarAmp && ins === "distGuitar") { n.refAmpBefore = t.amp ?? null; n.amp = ampOf(tone.guitarAmp, (t.pan ?? 0) > 0); }
       if (tone.guitarWide && ins !== "guitar" && t.pan !== undefined && Math.abs(t.pan) >= 0.3) n.pan = Math.sign(t.pan);
       return n;
     }
@@ -1698,6 +1746,12 @@ export function applyRefToneToSong<T extends { parts?: SongPart[] }>(song: T, to
       if (tone.guitarWide && ins === "distGuitar" && /^(看板リフ|リズム)/.test(p.role ?? "")) {
         const base = typeof p.double === "object" && p.double ? (p.double as Record<string, unknown>) : {};
         n.double = { ...(/^リズム/.test(p.role ?? "") ? { irR: "jd-greenback-4x12-01" } : {}), ...base, spread: 1.0 };
+      }
+      if (tone.guitarTone && ins === "distGuitar") {
+        // アンプもそろえる: パートに書いたアンプは消して、guitar-tones.ts の音色から入れる（EQ は上で置きかえたものを使う）
+        for (const k of ["amp", "ampDrive", "ampTone", "ampCab", "ampCabIr", "ampGate", "ampGateHz", "ampTight", "ampTightHz", "ampLevel"]) delete n[k];
+        n.guitarTone = tone.guitarTone;
+        if (n.double === false && Number(p.pan ?? 0) > 0 && tone.guitarAmp?.rightCabIr) n.ampCabIr = tone.guitarAmp.rightCabIr;
       }
       return n;
     }

@@ -387,3 +387,6 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
 - 番号: 1796 1795 1801 0573 1797 1800 0128 1798 1799 0572 1802 0147 0155 0146 0152 0153 0154 1714 1715 1716 0659 0907 1633 1632 1787 1789 2135 2136 0080 2458 0107 1486 0747 0748 1939 2562 0432 1037 1469 1880
 
 - 2026-12-03 kfbVinylFx（kfb-vinyl-fx.sf3）: スクラッチ・針・レコードが止まる音。外部の素材は使わず、数式で自作（tools/surge/vinyl_fx.py）。クレジット不要。
+- 2026-12-26 `drums-crocell-warm.sf3`: CrocellKit（CC BY 4.0・**クレジット必要**。上の表の「CrocellKit 1.1」と同じ書き方で）のキックとスネアを、高さ・EQ・余韻だけ変えた版（tools/soundfont/shape-kit.py）。変えたことも書く。作曲ソフト専用で、ゲーム本体 `dist/` には入れていない。
+- 2026-12-26 kfbTwinSquare（kfb-twin-square.sf3）: 外部の素材は使わず、数式で自作（tools/surge/ref7_set.py）。クレジット不要。
+- 2026-12-26 ギターの音色 `running-wall`・`ringing-arp`: 上の表の「マーシャルの中くらいの歪みの NAM」と、同じ録音キャビネットを使う（クレジットの扱いも同じ）。
