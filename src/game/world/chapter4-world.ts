@@ -386,7 +386,7 @@ function wagonCommands(): EventCommand[] {
       then: [{ type: "message", text: "荷馬車の帳面は、預かった。組合長に見せよう。" }],
       else: [
         { type: "message", text: "野営地の荷馬車の底に、二重の板が仕込まれている。中から、灯り石の木箱が出てきた。" },
-        { type: "message", text: "帳面には、組合の印が押してある。でも、この印……少し歪んでないか？", speaker: "ミナ" },
+        { type: "message", text: "帳面には、組合の印が押してあります。でも、この印……少し歪んでいませんか？", speaker: "ミナ" },
         { type: "message", text: "偽の印だ。隊商のせいにして、荷を流している者がいる。", speaker: "ユーリ" },
         { type: "message", text: "荷を引きずった跡が、荷馬車の裏の、砂に埋もれた石の戸へ続いている。", speaker: "レト" },
         { type: "setFlag", flag: "chapter4_wagon_found", value: true },

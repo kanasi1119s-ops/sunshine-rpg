@@ -380,7 +380,7 @@ function machineCommands(): EventCommand[] {
           else: [
             { type: "message", text: "壊れた装置の下に、焦げた紙束が落ちている。" },
             { type: "message", text: "「――実験計画書。目的：静まりの年の再現に向けた、発生装置の出力調整――」" },
-            { type: "message", text: "……「静まりの年」。祖父の話にも出てきた言葉だ。", speaker: "ユーリ" },
+            { type: "message", text: "……「静まりの年」。カセンさんが言いかけていた言葉だ。", speaker: "ユーリ" },
             { type: "message", text: "ただの鉱山の事件じゃないな、これは。", speaker: "レト" },
             { type: "setFlag", flag: "chapter3_clue_c007_found", value: true },
           ],
@@ -394,8 +394,8 @@ function machineCommands(): EventCommand[] {
           then: [{ type: "message", text: "灯り石を吸い込んで唸る装置。近づくと、肌がちりちりする。" }],
           else: [
             { type: "message", text: "坑道の奥に、見慣れない大きな装置があった。管が何本も、鉱脈の灯り石につながっている。" },
-            { type: "message", text: "灯り石から力を吸い上げて、何かを……作り出している？", speaker: "ミナ" },
-            { type: "message", text: "これは、歪みを人の手で作る装置だ。序章の歪みも、きっと……。", speaker: "ユーリ" },
+            { type: "message", text: "灯り石から力を吸い上げて、何かを……作り出しているんでしょうか？", speaker: "ミナ" },
+            { type: "message", text: "これは、歪みを人の手で作る装置だ。灯里の町外れの歪みも、きっと……。", speaker: "ユーリ" },
             { type: "setFlag", flag: "chapter3_machine_found", value: true },
           ],
         },

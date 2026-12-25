@@ -73,7 +73,7 @@ export const CHAPTER2_NPCS: Record<string, Npc[]> = {
       color: "#8a7a5a",
       commands: [
         { type: "message", text: "水にぬれた帳面がある。荷の数と日付が、細かい字で書きつけてある。" },
-        { type: "message", text: "届け先の欄だけ、どのページも、ていねいに切り取られている。", speaker: "ミナ" },
+        { type: "message", text: "届け先の欄だけ、どのページも、ていねいに切り取られています。", speaker: "ミナ" },
         { type: "message", text: "誰に送ったのかだけは、残したくないらしいな。", speaker: "レト" },
       ],
     },
