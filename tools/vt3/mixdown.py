@@ -124,7 +124,7 @@ def per_section(res, g, star, acc, bpm, beats=4):
     s = res[star]["中"] + g.get(star, 0); a = sum_db([res[k]["中"] + g.get(k, 0) for k in acc])
     L = min(len(s), len(a)); bad = []
     for i in range(0, L, n8):
-        ss, aa = s[i:i + n8], a[i:i + n8]
+        ss, aa = s[i:min(L, i + n8)], a[i:min(L, i + n8)]                              # 歌と伴奏の長さがちがう曲でも、最後まで測れるように
         on = ss > ss.max() - 25 if len(ss) else ss
         if on.sum() < 3 or ss.max() < -60: continue
         dd = active_db(ss[on]) - active_db(aa[on])

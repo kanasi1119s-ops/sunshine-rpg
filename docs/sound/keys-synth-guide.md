@@ -217,3 +217,22 @@
 
 - 同じ型から、電子ドラムと生のドラム（`--drums naked`）を別々に描き、生のほうだけに、とても小さい打音（ゴースト）を足す（台本の `BREAK=1`）。生のほうは 240Hz より下を切り、電子ドラムより 7dB くらい小さく混ぜる。
 - 4つ打ちではない、はねる型（`X......X..x.....` ＋ `....X..o.o..X..o`）で使った。
+
+## 13. 鍵盤の仲間の音を、曲ごとに1つずつ変える（2026-12-25・U17-45〜49 の5曲）
+
+人間「次も同じような感じで5曲作りましょー」。同じ系統（跳ぶシンセ kfbPulseGlide・録音のピアノ・ガラスの電子ピアノ・曲1の細かい弾き方・電子ドラム・低く話す Aメロ・明るい長調）のまま、5曲が同じに聞こえないように、曲ごとに「その曲だけの音」を1つずつ選んだ。
+
+- **道具**: `assets-src/ai-songs/_gen/kenban_lib.py`（場面と和音・歌・右手の型 `comp`・左手 `left`・ベース `bs`・跳ぶシンセ `jump`・書いた句 `lick`／`play`・和音の何番めかで書く `deg`・のばす和音 `pad`・重ねる声 `duet`・生のドラムの層 `ghosts`・調声・書き出したあとの仕上げ）。曲の台本には、形・和音・旋律・歌詞・その曲だけの仕掛けだけを書く。
+- **音えらびの方法**: 同じ8小節（ドラム・ベース・ピアノ）の上に、音色だけを変えて重ね、音質の点数（点／楽しさ CE）をくらべた。大きさは、耳の重みつきで同じにそろえてから混ぜる。土台だけは 8.32／7.78。
+
+| 役 | よかった順（重ねたときの 点／CE） |
+|---|---|
+| 鍵盤・プラック | kfbDxPluck 8.44／7.86・kfbOdinGlassybell 8.44／7.79・kfbTriLead 8.44／7.81・kfbDxCrystal 8.43／7.83・kfbProCeleste 8.43／7.80・kfbDxTineEp 8.42／7.82・kfbProMallet 8.41／7.82・kfbGlitterPluck 8.40／7.87・kfbProEP 8.39／7.80・kfbDxGlassEp 8.38／7.74・kfbLivePluck 8.37／7.89・kfbProGlassPluck 8.35／7.81 |
+| のばす和音 | kfbCharmOrgan 8.35／7.84・kfbKawaiiBellPad 8.34／7.83・kfbSawKeys 8.33／7.81・kfbProAirPad 8.32／7.84・kfbSquareChord 8.32／7.83・kfbAnalogKeys 8.32／7.81・kfbShimmerPad 8.31／7.83（低かったのは kfbMellowChord 8.14・kfbProSupersaw 8.19・kfbLiveAir 8.21） |
+| ベース | kfbDxFmBass 8.32／7.78・surgeBassPop 8.31／7.74・surgeBassAnalogBassImaged 8.29／7.72（低かったのは modernBass 7.59・surgeBassWarmSquare 7.87・kfbLiveBass 7.97） |
+
+- 点の差は小さい（0.1 くらい）ので、点で決めるのではなく、「足しても下がらない音」の中から、お話に合う音を選ぶのに使う。
+- **音色ごとの、もとの大きさがちがう**（同じ volume 0.08〜0.1 で）: kfbCharmOrgan −35・kfbKawaiiBellPad −34・kfbAnalogKeys −36・kfbProAirPad −39・kfbShimmerPad −42・kfbSquareChord −42・kfbSawKeys −43（dB・耳の重みつき）。音色をかえたら、のばす和音は −31〜−32、広がる和音は −34〜−35 にそろえ直す。
+- **ベルト（左 → 右へ通りすぎる句）**: 同じ音色のパートを5本（左・左より・右より・右・まん中）用意し、時間で弾くパートを入れかえる。パンを動かす仕掛けがなくても、通りすぎて聞こえる（U17-48 の `sara`）。
+- **電話の音**: 350〜3200Hz・まん中だけ・少しつぶす。伴奏は、もとの音を2割だけ残すと、やせすぎない（はじまりの場面の点 8.07）。5小節めで元の広さにもどすと、線がつながったように聞こえる（U17-45 の `denwa_band`）。
+- **ハイハットだけはねる**: 2ステップでは、キック・スネア・鍵盤はまっすぐ、ハイハットの16分の裏だけを 0.42 はねさせる（`K.P.hat`）。

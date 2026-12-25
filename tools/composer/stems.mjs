@@ -59,7 +59,7 @@ try {
   // 2026-12-15: 楽器の種類が 15 をこえても、パートを束に分けて描くので止めない
   const keyed = { ...score, tracks: score.tracks.map((t, ti) => ({ ...t, stemKey: partOfTrack[ti] >= 0 ? `g${gid.indexOf(keyOf(song.parts[partOfTrack[ti]]))}` : "auto" })) };
   console.error("作曲ソフトの用意中…");
-  const html = ensureComposerHtml(path.join(os.tmpdir(), "sunshine-stems", "composer.html"));
+  const html = process.env.SUNSHINE_COMPOSER_HTML || ensureComposerHtml(path.join(os.tmpdir(), "sunshine-stems", "composer.html"));      // lite-html.mjs で作った軽い HTML を使うとき
   session = await openStemSession(html, overlays);
   console.error("描き出し中…（1 回で全部の楽器）");
   const midi = await kit.load("/src/audio/midi-export.ts");
