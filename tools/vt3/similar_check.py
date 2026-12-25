@@ -154,8 +154,9 @@ def build_index(dirs):
                     _, _, bs2 = feats(b2, bt, True) if b2 else ([], set(), [])
                     idx[p] = (st.st_mtime, (set(r2), s2, set(bs2), j2.get("title", ""), style(j2)))
                 except Exception: idx[p] = (st.st_mtime, None)
-    idx = {p: v for p, v in idx.items() if p in seen}
-    os.makedirs(os.path.dirname(CACHE), exist_ok=True); pickle.dump(idx, open(CACHE, "wb"))
+    # 索引には、今回たどらなかったフォルダの曲も残す（フォルダを指定して使ったあとに、全部を読み直す8分がかからないように）。くらべるのは、今回たどった分だけ
+    under = tuple(d.rstrip("/") + "/" for d in dirs); idx = {p: v for p, v in idx.items() if p in seen or not p.startswith(under)}
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True); pickle.dump(idx, open(CACHE, "wb")); idx = {p: v for p, v in idx.items() if p in seen}
     best = {}
     for p, (mt, ft) in idx.items():
         if ft is None: continue
