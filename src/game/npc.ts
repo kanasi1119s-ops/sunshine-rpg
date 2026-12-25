@@ -1,6 +1,8 @@
 import type { EventCommand } from "./event/types";
 import type { Direction } from "../input/direction";
 import type { PlayerState } from "./player";
+import type { ObjectKind } from "../render/object-markers";
+import type { Flags } from "./event/types";
 
 export interface Npc {
   id: string;
@@ -13,6 +15,17 @@ export interface Npc {
   commands: EventCommand[];
   /** true なら、家の近くをぶらぶら歩く（`npc-wander.ts`）。町の人だけ。 */
   wander?: boolean;
+  /** 見た目を決めて指定する（指定がなければ、IDの単語から決める。`npcLook`）。 */
+  look?: "person" | "object";
+  /** 物の絵の種類（指定がなければ、IDの単語から決める。`objectKindOf`）。 */
+  objectKind?: ObjectKind;
+  /** このフラグが立つまで、姿が無い（描かない・話しかけられない）。 */
+  hiddenUntilFlag?: string;
+}
+
+/** 今の状態で、地図に姿のある人・物だけを返す。 */
+export function visibleNpcs(npcs: Npc[], flags: Flags): Npc[] {
+  return npcs.filter((npc) => !npc.hiddenUntilFlag || flags[npc.hiddenUntilFlag]);
 }
 
 const FACING_OFFSET: Record<Direction, { dx: number; dy: number }> = {

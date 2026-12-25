@@ -51,15 +51,14 @@ describe("renderNpcs", () => {
     }
   });
 
-  it("npcLook: 人・物・敵を分ける。衛兵（toushin-guard）は人。サブストーリーの調べる場所は、最初に話す人がいれば人", () => {
-    const say = (speaker?: string) => [{ type: "message" as const, text: "あ", speaker }];
+  it("npcLook: 人・物・敵を分ける。衛兵（toushin-guard）は人。指定（look）があれば、それを使う", () => {
     expect(npcLook({ id: "toushin-guard", commands: [] })).toBe("person");
     expect(npcLook({ id: "tower2-guard", commands: [] })).toBe("monster");
     expect(npcLook({ id: "god-3-boss", commands: [] })).toBe("monster");
     expect(npcLook({ id: "deep1-gate", commands: [] })).toBe("object");
-    expect(npcLook({ id: "side-s001-step1", commands: say(undefined) })).toBe("object");
-    expect(npcLook({ id: "side-s004-step1", commands: say("井戸端の少年") })).toBe("person");
-    expect(npcLook({ id: "side-s001-giver", commands: say(undefined) })).toBe("person");
+    expect(npcLook({ id: "side-s001-step1", commands: [], look: "object" })).toBe("object");
+    expect(npcLook({ id: "side-s004-step1", commands: [], look: "person" })).toBe("person");
+    expect(npcLook({ id: "side-s001-giver", commands: [] })).toBe("person");
   });
 
   it("同じNPCはいつも同じ見た目（色）。別のNPCは、見た目が変わる", () => {

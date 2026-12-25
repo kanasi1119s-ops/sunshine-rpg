@@ -22,7 +22,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("郵便係", "返事は、まだ届いていないようです。宿屋の前の、ポストも見てみてください。")],
     steps: [
       {
-        mapId: "kiri-town", tileX: 15, tileY: 6, color: "#b0a080",
+        mapId: "kiri-town", tileX: 15, tileY: 6, color: "#b0a080", appearance: "post",
         commands: [
           say(undefined, "ポストの中に、灯里の消印の封筒が届いている。カセンの、いつもの角ばった字だ。"),
           say("カセン", "……手紙、読んだ。お前たちが、ここまで調べてくれたとは。わしは、言葉が足りんかった。あとで、ゆっくり話そう。"),
@@ -51,9 +51,9 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     acceptLabel: "手伝う",
     hint: [say("見習い巫女", "祠は、町のあちこちにあります。灯りの芯は、わたしが渡しておきました。")],
     steps: [
-      { mapId: "kiri-town", tileX: 4, tileY: 5, color: "#d0c8a8", commands: [say(undefined, "小さな祠に、灯りの芯をひとつ置いた。ふっと、やわらかな光がともる。")] },
-      { mapId: "kiri-town", tileX: 21, tileY: 6, color: "#d0c8a8", commands: [say(undefined, "崖ぎわの祠に、ふたつ目の灯りをともした。霧の向こうまで、光が滲んでいく。")] },
-      { mapId: "kiri-town", tileX: 8, tileY: 7, color: "#d0c8a8", commands: [say(undefined, "最後の祠に、三つ目の灯りを置いた。三つの光が、ゆっくり揺れて、ひとつにまとまった。")] },
+      { mapId: "kiri-town", tileX: 4, tileY: 5, color: "#d0c8a8", appearance: "shrine", commands: [say(undefined, "小さな祠に、灯りの芯をひとつ置いた。ふっと、やわらかな光がともる。")] },
+      { mapId: "kiri-town", tileX: 21, tileY: 6, color: "#d0c8a8", appearance: "shrine", commands: [say(undefined, "崖ぎわの祠に、ふたつ目の灯りをともした。霧の向こうまで、光が滲んでいく。")] },
+      { mapId: "kiri-town", tileX: 8, tileY: 7, color: "#d0c8a8", appearance: "shrine", commands: [say(undefined, "最後の祠に、三つ目の灯りを置いた。三つの光が、ゆっくり揺れて、ひとつにまとまった。")] },
     ],
     complete: [
       say("見習い巫女", "ありがとうございます。三つの灯りがそろうと、光が一つに見えるんです。不思議でしょう？"),
@@ -78,7 +78,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("記録係", "余白のメモは、古い写本の棚の、二段目ですよ。")],
     steps: [
       {
-        mapId: "kiri-archive", tileX: 12, tileY: 3, color: "#b0a078",
+        mapId: "kiri-archive", tileX: 12, tileY: 3, color: "#b0a078", appearance: "books",
         commands: [
           say(undefined, "書き換えられた頁の余白に、消え入りそうな字で、こう書かれている。「これは、わたしの書いた文ではない」。"),
           say("アヤメ", "……写字官の本当の字ではないのね。誰かが、あとから書き換えた、その証拠のひとつよ。"),
@@ -108,14 +108,14 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("旅の商人", "寒村の様子と、教会の人の話。両方、聞いてみてくれ。")],
     steps: [
       {
-        mapId: "kiri-town", tileX: 10, tileY: 5, color: "#9a9aa8",
+        mapId: "kiri-town", tileX: 10, tileY: 5, color: "#9a9aa8", appearance: "person",
         commands: [
           say("寒村の村人", "灯りは、手放すもの……。個は、重い……。手放せば、楽になる……。"),
           say("ユーリ", "同じ言葉ばかり。目に、力がない。……何かが、おかしい。"),
         ],
       },
       {
-        mapId: "kiri-town", tileX: 13, tileY: 5, color: "#c0b8a0",
+        mapId: "kiri-town", tileX: 13, tileY: 5, color: "#c0b8a0", appearance: "person",
         commands: [
           say("教会の司祭見習い", "環信仰から分かれた一派、「静滅教団」が、あの村に出入りしていました。教祖は、澄影と名乗る人物だと聞いています。"),
           say("教会の司祭見習い", "「個を手放せば苦しみは消える」と説き、村人の心を少しずつ、集めていったようです。"),
@@ -145,7 +145,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("見張りの兵", "谷の奥に、教団の拠点がある。気をつけてくれ。")],
     steps: [
       {
-        mapId: "kiri-archive", tileX: 9, tileY: 6, color: "#807890",
+        mapId: "kiri-archive", tileX: 9, tileY: 6, color: "#807890", appearance: "person",
         commands: [
           say(undefined, "谷の奥の隠れ拠点に、白い衣の人物が静かに立っている。教祖・澄影だ。"),
           say("澄影", "……個を手放せば、苦しみは消えます。あなた方も、疲れているのでは？"),
@@ -180,7 +180,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("宿の女将", "アヤメちゃんは、宿の裏の、火のそばにいたわよ。")],
     steps: [
       {
-        mapId: "shimohara-town", tileX: 15, tileY: 6, color: "#8aa0b8",
+        mapId: "shimohara-town", tileX: 15, tileY: 6, color: "#8aa0b8", appearance: "person", spriteName: "アヤメ",
         commands: [
           say(undefined, "アヤメは、焚き火のそばで、小さな手帳に何かを書いている。ふと顔を上げて、目が合った。"),
           say("アヤメ", "……！ 見ないで。これは、ただの、観察の記録よ。"),
@@ -211,9 +211,9 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     acceptLabel: "拾いに行く",
     hint: [say("古物商", "遺品は、戦跡の三か所だ。雪が、深いところにあるよ。")],
     steps: [
-      { mapId: "shimohara-facility", tileX: 6, tileY: 3, color: "#c8c8d0", commands: [say(undefined, "雪の下から、錆びた兜が出てきた。内側に、名前が刻まれている。「ロウ」。")] },
-      { mapId: "shimohara-facility", tileX: 12, tileY: 3, color: "#c8c8d0", commands: [say(undefined, "折れた剣の柄が、雪に埋もれている。柄には、小さな灯り石が嵌まっていた。")] },
-      { mapId: "shimohara-facility", tileX: 10, tileY: 5, color: "#c8c8d0", commands: [say(undefined, "色あせた布切れに、家族に宛てた、短い手紙が縫いこまれている。「生きて帰る」。")] },
+      { mapId: "shimohara-facility", tileX: 6, tileY: 3, color: "#c8c8d0", appearance: "helmet", commands: [say(undefined, "雪の下から、錆びた兜が出てきた。内側に、名前が刻まれている。「ロウ」。")] },
+      { mapId: "shimohara-facility", tileX: 12, tileY: 3, color: "#c8c8d0", appearance: "sword", commands: [say(undefined, "折れた剣の柄が、雪に埋もれている。柄には、小さな灯り石が嵌まっていた。")] },
+      { mapId: "shimohara-facility", tileX: 10, tileY: 5, color: "#c8c8d0", appearance: "cloth", commands: [say(undefined, "色あせた布切れに、家族に宛てた、短い手紙が縫いこまれている。「生きて帰る」。")] },
     ],
     complete: [
       say("古物商", "そうか、三つとも見つけてくれたか。……大乱期は、遠い昔の話じゃない。まだ、痛みを抱えた人がいる。"),
@@ -238,7 +238,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("番小屋の兵", "風よけの岩のあたりだ。急いでくれ。")],
     steps: [
       {
-        mapId: "shimohara-facility", tileX: 13, tileY: 5, color: "#b8c0d0",
+        mapId: "shimohara-facility", tileX: 13, tileY: 5, color: "#b8c0d0", appearance: "person",
         commands: [
           say(undefined, "風よけの岩の陰に、旅人がうずくまっている。唇が紫色だ。"),
           say("ユーリ", "しっかり！ 上着を、これを着て。もうすぐ、町に着くよ。"),
@@ -269,9 +269,9 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     acceptLabel: "立てに行く",
     hint: [say("測量士", "町の四隅に旗を立てるだけだ。ロープに気をつけて。")],
     steps: [
-      { mapId: "fushima-town", tileX: 3, tileY: 6, color: "#d0b878", commands: [say(undefined, "西の角に、目印の旗を立てた。雲海から吹き上げる風で、旗がぱたぱたと鳴る。")] },
-      { mapId: "fushima-town", tileX: 21, tileY: 3, color: "#d0b878", commands: [say(undefined, "北東の角にも旗を立てた。ここからは、雲の切れ間に、別の小島が見える。")] },
-      { mapId: "fushima-town", tileX: 20, tileY: 7, color: "#d0b878", commands: [say(undefined, "東の角の旗を立てた。遠くに、渡り鳥の群れが横切っていく。")] },
+      { mapId: "fushima-town", tileX: 3, tileY: 6, color: "#d0b878", appearance: "flag", commands: [say(undefined, "西の角に、目印の旗を立てた。雲海から吹き上げる風で、旗がぱたぱたと鳴る。")] },
+      { mapId: "fushima-town", tileX: 21, tileY: 3, color: "#d0b878", appearance: "flag", commands: [say(undefined, "北東の角にも旗を立てた。ここからは、雲の切れ間に、別の小島が見える。")] },
+      { mapId: "fushima-town", tileX: 20, tileY: 7, color: "#d0b878", appearance: "flag", commands: [say(undefined, "東の角の旗を立てた。遠くに、渡り鳥の群れが横切っていく。")] },
     ],
     complete: [
       say("測量士", "旗がそろったな。これで、島と島の位置関係が、はっきり分かる。ありがとう。"),
@@ -296,7 +296,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("老人", "日誌は、小屋の棚の奥じゃ。埃を払ってな。")],
     steps: [
       {
-        mapId: "fushima-town", tileX: 15, tileY: 6, color: "#b0a080",
+        mapId: "fushima-town", tileX: 15, tileY: 6, color: "#b0a080", appearance: "books",
         commands: [
           say(undefined, "古い日誌に、こう書かれている。「ドルン、十四歳。灯り石の扱いが、誰よりも上手い。だが、孤独な目をしている」。"),
           say(undefined, "「彼を拾ったのは、灯芯都の役人だという。『才能を、平和のために使わせたい』と言ったそうだ」。"),
@@ -326,8 +326,8 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     acceptLabel: "手伝う",
     hint: [say("避難民の女性", "薪は、港の木箱のそばに、水は、井戸端にあります。")],
     steps: [
-      { mapId: "fushima-town", tileX: 16, tileY: 5, color: "#b0a080", commands: [say(undefined, "木箱のそばに積まれた薪を、一抱え運んだ。少し湿っているが、よく燃えそうだ。")] },
-      { mapId: "fushima-town", tileX: 10, tileY: 5, color: "#8ab0c8", commands: [say(undefined, "井戸から、冷たい水を汲んで運んだ。桶に映った空が、揺れている。")] },
+      { mapId: "fushima-town", tileX: 16, tileY: 5, color: "#b0a080", appearance: "firewood", commands: [say(undefined, "木箱のそばに積まれた薪を、一抱え運んだ。少し湿っているが、よく燃えそうだ。")] },
+      { mapId: "fushima-town", tileX: 10, tileY: 5, color: "#8ab0c8", appearance: "well", commands: [say(undefined, "井戸から、冷たい水を汲んで運んだ。桶に映った空が、揺れている。")] },
     ],
     complete: [
       say("避難民の女性", "ありがとうございます。……家を失っても、こうして、誰かが助けてくれる。それだけで、また明日を迎えられます。"),
@@ -352,7 +352,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("避難民の男", "その人は、島の北の、小さな空き家にいます。")],
     steps: [
       {
-        mapId: "fushima-base", tileX: 6, tileY: 3, color: "#807890",
+        mapId: "fushima-base", tileX: 6, tileY: 3, color: "#807890", appearance: "person",
         commands: [
           say("入信した女性", "……家族を失って、何もかもが、重かったんです。個を手放せば、楽になれると、教えてもらいました。"),
           say(undefined, "奥から、白い衣の人物が、静かに現れた。澄影だ。ユーリたちには、気づいていない様子で、静かに祈っている。"),
@@ -384,7 +384,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("ヴィオン", "……島の外れの、古い桟橋に、来てみるか。話くらいは、聞いてやる。")],
     steps: [
       {
-        mapId: "fushima-town", tileX: 17, tileY: 7, color: "#907868",
+        mapId: "fushima-town", tileX: 17, tileY: 7, color: "#907868", appearance: "person",
         commands: [
           say("ヴィオン", "……二十七年前、この島は、灯合に奪われた。わしの妻、イスカは、その戦で、命を落とした。"),
           say("ヴィオン", "国そのものを、許せなかった。だから、荷を止めて、灯合に打撃を与えようと、考えていた。"),
@@ -424,11 +424,11 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("下働き", "ほかの下働きの人たちにも、話を聞いてみてください。")],
     steps: [
       {
-        mapId: "toushin-town", tileX: 4, tileY: 5, color: "#9a9aa8",
+        mapId: "toushin-town", tileX: 4, tileY: 5, color: "#9a9aa8", appearance: "person",
         commands: [say("庭師", "代表は、いつも、同じ時刻に庭を歩かれました。……古い記録の棚から、何か大きな箱を持ち出しては、夜遅くまで書斎にこもってらっしゃいましたよ。")],
       },
       {
-        mapId: "toushin-town", tileX: 22, tileY: 5, color: "#9a9aa8",
+        mapId: "toushin-town", tileX: 22, tileY: 5, color: "#9a9aa8", appearance: "person",
         commands: [say("厨房係", "代表は、お食事を、ほとんど召し上がりませんでした。いつも、遠くを見ておられて。……あの方は、何か、重いものを背負っておいででした。")],
       },
     ],
@@ -455,7 +455,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("配達人", "手紙は、宿屋の前のポストです。")],
     steps: [
       {
-        mapId: "toushin-town", tileX: 7, tileY: 5, color: "#b0a080",
+        mapId: "toushin-town", tileX: 7, tileY: 5, color: "#b0a080", appearance: "post",
         commands: [
           say("カセン", "ユーリ、元気か。……お前の祖父、ソウイチは、わしの、いちばん近くにいた同僚じゃった。"),
           say("カセン", "静まりの年、わしは、何もできなかった。言葉を濁していたのは、そのせいじゃ。……許してくれ。"),
@@ -486,7 +486,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("老人", "議場の脇の椅子で、待っておる。")],
     steps: [
       {
-        mapId: "toushin-hall", tileX: 5, tileY: 4, color: "#b0a080",
+        mapId: "toushin-hall", tileX: 5, tileY: 4, color: "#b0a080", appearance: "person",
         commands: [
           say("老人", "ソウイチは、頑固で、誰よりも、人の話を聞く男じゃった。会議で、いつも最後に、いちばん短く、いちばん大事なことを言う。"),
           say("老人", "あの年、あやつは、笑って言うたんじゃ。「もし、俺が来なくなったら、孫に、この腕輪を頼む」とな。"),
@@ -517,7 +517,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("旅の男", "路地の奥だ。足元に気をつけて。")],
     steps: [
       {
-        mapId: "toushin-town", tileX: 19, tileY: 5, color: "#807890",
+        mapId: "toushin-town", tileX: 19, tileY: 5, color: "#807890", appearance: "person",
         commands: [
           say("澄影", "……ああ、あなた方、ですか。わたしは、もう、輪郭が……保てなくて。"),
           say("ユーリ", "自分の心を、何度も手放したんですね。……戻ってきて。誰かが、あなたの名前を呼んでいる。"),
@@ -549,11 +549,11 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     acceptLabel: "会いに行く",
     hint: [say("支部の職員", "レト、ミナ、ガイド、オルカ、アヤメ。それぞれの町で、待っています。")],
     steps: [
-      { mapId: "touri-town", tileX: 4, tileY: 2, color: "#a0b0d0", commands: [say("レト", "調べたいことが、また増えたよ。静まりの年の記録を、ちゃんと本にまとめようと思ってる。手伝ってくれる？")] },
-      { mapId: "mugikano-village", tileX: 10, tileY: 5, color: "#a0c0d0", commands: [say("ミナ", "幼なじみと、手紙を書き合ってるの。歪みを怖がらなくなったから、村の水路も、ちゃんと見回れるようになったよ。")] },
-      { mapId: "garasuko-town", tileX: 10, tileY: 5, color: "#d0c0a0", commands: [say("ガイド", "従兄と、ちゃんと話せたよ。商会を継ぐのは、まだ先だけど、いつか、みんなの町へ、荷を届けたいんだ。")] },
-      { mapId: "tetsukusari-town", tileX: 7, tileY: 5, color: "#a09080", commands: [say("オルカ", "組合の仕事が、忙しくてね。でも、笑って、ここに立っていられる。それが、いちばんの報告さ。")] },
-      { mapId: "shimohara-town", tileX: 12, tileY: 6, color: "#a0b0c0", commands: [say("アヤメ", "……手帳、見せてあげる。あなたたちのことが、いちばん、たくさん書いてあるの。……だから、旅は、まだ続けたいの。")] },
+      { mapId: "touri-town", tileX: 4, tileY: 2, color: "#a0b0d0", appearance: "person", spriteName: "レト", commands: [say("レト", "調べたいことが、また増えたよ。静まりの年の記録を、ちゃんと本にまとめようと思ってる。手伝ってくれる？")] },
+      { mapId: "mugikano-village", tileX: 10, tileY: 5, color: "#a0c0d0", appearance: "person", spriteName: "ミナ", commands: [say("ミナ", "幼なじみと、手紙を書き合ってるの。歪みを怖がらなくなったから、村の水路も、ちゃんと見回れるようになったよ。")] },
+      { mapId: "garasuko-town", tileX: 10, tileY: 5, color: "#d0c0a0", appearance: "person", spriteName: "ガイド", commands: [say("ガイド", "従兄と、ちゃんと話せたよ。商会を継ぐのは、まだ先だけど、いつか、みんなの町へ、荷を届けたいんだ。")] },
+      { mapId: "tetsukusari-town", tileX: 7, tileY: 5, color: "#a09080", appearance: "person", spriteName: "オルカ", commands: [say("オルカ", "組合の仕事が、忙しくてね。でも、笑って、ここに立っていられる。それが、いちばんの報告さ。")] },
+      { mapId: "shimohara-town", tileX: 12, tileY: 6, color: "#a0b0c0", appearance: "person", spriteName: "アヤメ", commands: [say("アヤメ", "……手帳、見せてあげる。あなたたちのことが、いちばん、たくさん書いてあるの。……だから、旅は、まだ続けたいの。")] },
     ],
     complete: [
       say("支部の職員", "みなさん、それぞれの道を、歩いておられるのですね。……ユーリさんたちの旅が、たくさんの人に、光を灯しました。"),
@@ -579,7 +579,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("灯守り", "奥の間の、祭壇の裏です。……覚悟が決まったら、お進みください。")],
     steps: [
       {
-        mapId: "kyotoukyu-sanctum", tileX: 13, tileY: 5, color: "#a8d4e8",
+        mapId: "kyotoukyu-sanctum", tileX: 13, tileY: 5, color: "#a8d4e8", appearance: "stairs",
         commands: [
           say(undefined, "祭壇の裏の床に、ぽっかりと、下へ続く階段が口を開けた。冷たい光が、下から、ゆっくり昇ってくる。"),
           say("アヤメ", "……深い。この先は、二十年前の事件よりも、ずっと、古い時代につながっている気がする。"),

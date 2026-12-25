@@ -37,7 +37,7 @@ import { propFeetY, renderProps } from "./render/prop-renderer";
 import { renderDialogue } from "./render/dialogue-renderer";
 import { createTileMap, exitProblems, findExitAt } from "./game/map/tile-map";
 import { createPlayer, pushBack, updatePlayer } from "./game/player";
-import { findNpcToTalk } from "./game/npc";
+import { findNpcToTalk, visibleNpcs } from "./game/npc";
 import { DialogueController } from "./game/dialogue/dialogue-controller";
 import type { Flags } from "./game/event/types";
 import { InputState } from "./input/input-state";
@@ -1637,7 +1637,7 @@ const loop = createGameLoop({
     }
 
     if (actionPressed && !actionUsed && vehicle === "foot") {
-      const npc = findNpcToTalk(npcs, player, map.data.tileWidth, map.data.tileHeight);
+      const npc = findNpcToTalk(visibleNpcs(npcs, flags), player, map.data.tileWidth, map.data.tileHeight);
       if (npc) {
         faceNpc(npc, opposite(player.direction));
         dialogue.start(npc.commands);
@@ -1707,7 +1707,7 @@ const loop = createGameLoop({
     // 奥にいる人を先に、手前にいる人をあとに描く（足元の位置の順）。
     const playerFeetY = player.y + player.height;
     renderProps(ctx, map.data, renderCamera, (prop) => propFeetY(prop, map.data.tileHeight) <= playerFeetY);
-    renderNpcs(ctx, npcs, map, renderCamera, (npc) => npcFeetY(npc, map.data.tileHeight) <= playerFeetY);
+    renderNpcs(ctx, visibleNpcs(npcs, flags), map, renderCamera, (npc) => npcFeetY(npc, map.data.tileHeight) <= playerFeetY);
     const followers = followerSpecs();
     const onWorldMap = currentMapId === "world-map";
     const riding = onWorldMap && vehicle !== "foot";
@@ -1743,7 +1743,7 @@ const loop = createGameLoop({
         drawAirship(ctx, fx, fy, player.direction, nowMs, true);
       }
     }
-    renderNpcs(ctx, npcs, map, renderCamera, (npc) => npcFeetY(npc, map.data.tileHeight) > playerFeetY);
+    renderNpcs(ctx, visibleNpcs(npcs, flags), map, renderCamera, (npc) => npcFeetY(npc, map.data.tileHeight) > playerFeetY);
     renderProps(ctx, map.data, renderCamera, (prop) => propFeetY(prop, map.data.tileHeight) > playerFeetY);
     if (onWorldMap) {
       if (!flags["vortex_route_open"]) {

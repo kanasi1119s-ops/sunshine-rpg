@@ -1,5 +1,6 @@
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
+import type { ObjectKind } from "../../render/object-markers";
 
 /**
  * サブストーリーの実装フォーマット（roadmap 5-1、`docs/design/side-stories.md`）。
@@ -13,6 +14,10 @@ export interface SideStoryStep {
   tileX: number;
   tileY: number;
   color: string;
+  /** 地図での見た目。人（話しかける相手）か、物の絵の種類。 */
+  appearance: "person" | ObjectKind;
+  /** 人のとき、顔グラフィックのある人の名前（姿をその人の色にする）。 */
+  spriteName?: string;
   /** 調べたときの会話。 */
   commands: EventCommand[];
   /** すでに調べたあとの会話（省略時は決まった一言）。 */
@@ -149,7 +154,9 @@ function stepCommands(story: SideStory, index: number): EventCommand[] {
           type: "if",
           flag: own,
           equals: true,
-          then: step.afterCommands ?? [say(undefined, "ここでは、もう気になるものは見つからなかった。")],
+          then: step.afterCommands ?? [
+            say(undefined, step.appearance === "person" ? "（話は、もう聞かせてもらった。）" : "ここでは、もう気になるものは見つからなかった。"),
+          ],
           else: [...step.commands, { type: "setFlag", flag: own, value: true }],
         },
       ],
@@ -180,6 +187,10 @@ export function buildSideStoryNpcs(stories: SideStory[]): Record<string, Npc[]> 
         tileY: step.tileY,
         color: step.color,
         commands: stepCommands(story, i),
+        // 人は、依頼を受けるまで姿を見せない（まだ会っていない仲間などが、先に町に立たないように）。
+        ...(step.appearance === "person"
+          ? { look: "person" as const, hiddenUntilFlag: flag(story.key, "accepted"), ...(step.spriteName ? { spriteName: step.spriteName } : {}) }
+          : { look: "object" as const, objectKind: step.appearance }),
       });
     });
   }
