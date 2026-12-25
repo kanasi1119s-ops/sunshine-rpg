@@ -121,7 +121,7 @@ describe("会話文の表記チェック", () => {
   });
 
   it("ミナとアヤメは、ていねいな言葉で話す（くだけた文末がない）", () => {
-    const rough = /(んだ|てる|いる|いた|じゃない|ないか|のだ|たんだ|ようだ|だけだ|だろう|いこう|だよ|だね|だ)(?=[。？！]|$)/;
+    const rough = /(んだ|てる|いる|いた|じゃない|ないか|のだ|たんだ|ようだ|だけだ|だろう|いこう|だよ|だね|だ|のね|みたい|ていく|いる気がする)(?=[。？！]|$)/;
     const bad = SPEAKER_TEXTS.filter(
       ({ speaker, text }) => (speaker === "ミナ" || speaker === "アヤメ") && !/^[（「]/.test(text) && rough.test(text),
     );
@@ -136,5 +136,16 @@ describe("会話文の表記チェック", () => {
   it("「序章」「第○章」などの作り手の区切りが、仲間のせりふに出ない", () => {
     const bad = SPEAKER_TEXTS.filter(({ text }) => /序章|第[0-9一二三四五六七八九０-９]章/.test(text));
     expect(bad).toEqual([]);
+  });
+});
+
+describe("お店の人の会話", () => {
+  it("町ごとに、あいさつが違う", () => {
+    const greetings = Object.values(WORLD_NPCS)
+      .flat()
+      .filter((npc) => /^shop-\d+$/.test(npc.id))
+      .map((npc) => (npc.commands[0].type === "message" ? npc.commands[0].text : ""));
+    expect(greetings.length).toBe(9);
+    expect(new Set(greetings).size).toBe(9);
   });
 });
