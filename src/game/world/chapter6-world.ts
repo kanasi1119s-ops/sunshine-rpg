@@ -359,7 +359,7 @@ function ayameCommands(): EventCommand[] {
               text: "わたしが調べていた相手は、合議会の内側にいます。名を言うのは、証拠が揃ってから。今はまだ、それだけしか。",
               speaker: "アヤメ",
             },
-            { type: "message", text: "それでも、あなたのおじいさんも同じ三人の一人だ。……目的は、同じだよ。", speaker: "ユーリ" },
+            { type: "message", text: "それなら、うちの祖父も、同じ三人の一人です。……目的は、同じですね。", speaker: "ユーリ" },
             {
               type: "choice",
               text: "アヤメの申し出にどう答える？",

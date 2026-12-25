@@ -96,7 +96,7 @@ export function cargoReadyCommands(): EventCommand[] {
     [
       { flag: "chapter7_cargo_tags", hint: "荷下ろしの札の箱を、まず見てください。町の南の荷積み場にあります。" },
       { flag: "chapter7_cargo_rope", hint: "町の南西の、係留の綱も見てもらえますか。" },
-      { flag: "chapter7_cargo_witness", hint: "夜の海を知っているのは、渡し守です。話を聞いてみてください。" },
+      { flag: "chapter7_cargo_witness", hint: "夜の舟のことをよく知っているのは、渡し守です。話を聞いてみてください。" },
     ],
     "雲海衆の長老",
     deduceCommands(),

@@ -531,7 +531,7 @@ function edreaCommands(): EventCommand[] {
               text: "ソウイチ殿に会いたければ、虚灯宮へいらっしゃい。あの方は、いまも奥で眠っておられる。二十年前と同じ姿で。",
               speaker: "エドレア",
             },
-            { type: "message", text: "おじいちゃんは……生きてるの！?", speaker: "ユーリ" },
+            { type: "message", text: "おじいちゃんは……生きてるの！？", speaker: "ユーリ" },
             { type: "message", text: "エドレアは煙のように姿を消した。あとには、紋章の書き付けが一枚。書かれているのは「虚灯宮」の三文字だった。" },
             { type: "setFlag", flag: "chapter8_edrea_fled", value: true },
           ],
