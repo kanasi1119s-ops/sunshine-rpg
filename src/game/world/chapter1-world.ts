@@ -60,7 +60,7 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
       tileX: MUGIKANO_VILLAGE_LANDMARKS.miller.tileX,
       tileY: MUGIKANO_VILLAGE_LANDMARKS.miller.tileY,
       color: "#a88a6a",
-      commands: millerCommands(askCommands("chapter1_ask_mill", "水車番", "水車が止まって、粉がひけんのだよ。", [
+      commands: millerCommands(askCommands("chapter1_ask_mill", "水車番", "水車が止まって、粉がひけんのだよ。", "水車がまた回りだした。今日から、たっぷり粉がひけるぞ。", [
         { type: "message", text: "水車はどこも壊れておらん。歯車も羽根も、この前手入れしたばかりだ。", speaker: "水車番" },
         { type: "message", text: "ある朝、上手から来る水が、ぱったり細くなった。そういう止まり方だったよ。", speaker: "水車番" },
         { type: "message", text: "（水車の故障ではない。水そのものが、届いていないようだ）" },
@@ -71,7 +71,7 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
       tileX: MUGIKANO_VILLAGE_LANDMARKS.sluice.tileX,
       tileY: MUGIKANO_VILLAGE_LANDMARKS.sluice.tileY,
       color: "#8a6a40",
-      commands: askCommands("chapter1_ask_sluice", undefined, "水路の水を分ける、木のせき板がある。", [
+      commands: askCommands("chapter1_ask_sluice", undefined, "水路の水を分ける、木のせき板がある。", "水路の水が、せき板をくぐって勢いよく流れている。", [
         { type: "message", text: "せき板は開いたままで、泥や枝がつまった跡もない。" },
         { type: "message", text: "誰かが水を横取りしたようには見えないな。村の人どうしで疑いあう理由は、なさそうだ。", speaker: "レト" },
       ]),
@@ -81,7 +81,7 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
       tileX: MUGIKANO_VILLAGE_LANDMARKS.wellWoman.tileX,
       tileY: MUGIKANO_VILLAGE_LANDMARKS.wellWoman.tileY,
       color: "#9a8aa0",
-      commands: askCommands("chapter1_ask_well", "井戸端のおばあさん", "この井戸は、村でいちばん古いんだよ。", [
+      commands: askCommands("chapter1_ask_well", "井戸端のおばあさん", "この井戸は、村でいちばん古いんだよ。", "井戸の水かさも戻ったよ。冷たくて、おいしい水さ。", [
         { type: "message", text: "水が止まる前の晩にね、北のほうで、どん、と低い音がしたんだよ。", speaker: "井戸端のおばあさん" },
         {
           type: "message",
@@ -176,14 +176,14 @@ function millerCommands(usual: EventCommand[]): EventCommand[] {
 }
 
 /** 依頼を受けたあと、村の中を調べる場所。調べ終えた印に `flag` を立てる。 */
-function askCommands(flag: string, speaker: string | undefined, idle: string, found: EventCommand[]): EventCommand[] {
+function askCommands(flag: string, speaker: string | undefined, idle: string, after: string, found: EventCommand[]): EventCommand[] {
   const idleLine: EventCommand = { type: "message", text: idle, speaker };
   return [
     {
       type: "if",
       flag: "chapter1_yugami_defeated",
       equals: true,
-      then: [{ type: "message", text: speaker ? "水が戻って、ほんとうに助かったよ。" : "水路の水が、せき板をくぐって勢いよく流れている。", speaker }],
+      then: [{ type: "message", text: after, speaker }],
       else: [
         {
           type: "if",
@@ -509,8 +509,8 @@ function excavationMarkCommands(): EventCommand[] {
       equals: true,
       then: [{ type: "message", text: "掘り返された古い跡が、静かに広がっている。" }],
       else: [
-        { type: "message", text: "地面が大きく掘り返されている。随分と古い跡のようだ。" },
-        { type: "message", text: "……これは、灯り石の採掘跡？　こんな所に？" },
+        { type: "message", text: "地面が大きく掘り返されている。ずいぶん古い跡のようだ。" },
+        { type: "message", text: "……これは、灯り石の採掘跡？　こんな所に？", speaker: "ユーリ" },
         { type: "message", text: "北の穴は、もっと深いところまで続いているようだ。" },
         { type: "setFlag", flag: "chapter1_excavation_found", value: true },
       ],

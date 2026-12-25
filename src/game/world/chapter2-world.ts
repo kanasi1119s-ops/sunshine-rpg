@@ -162,12 +162,12 @@ function gatherNpcs(): Npc[] {
       commands: fisherCommands(investigateCommands({
         ...GATHER,
         flag: "chapter2_ask_fisher",
-        speaker: "網をつくろう漁師",
-        idle: "網は、破れる前につくろうのがこつさ。",
+        speaker: "網を直す漁師",
+        idle: "網は、破れる前に直しておくのがこつさ。",
         after: "網に変なものが掛からなくなったよ。魚もそのうち戻るだろう。",
         found: [
-          { type: "message", text: "このあいだ、網が桟橋の下で何かに引っかかってね。引き上げたら、光る石のかけらだった。", speaker: "網をつくろう漁師" },
-          { type: "message", text: "あのあたりの水の下には、昔の水路があるって、じいさんが言ってたな。", speaker: "網をつくろう漁師" },
+          { type: "message", text: "このあいだ、網が桟橋の下で何かに引っかかってね。引き上げたら、光る石のかけらだった。", speaker: "網を直す漁師" },
+          { type: "message", text: "あのあたりの水の下には、昔の水路があるって、じいさんが言ってたな。", speaker: "網を直す漁師" },
           { type: "message", text: "（桟橋の下に、古い水路があるらしい）" },
         ],
       })),
@@ -243,7 +243,7 @@ function narrowRouteCommands(): EventCommand[] {
         [
           { flag: "chapter2_ask_merchant", hint: "市場の西の番頭さんには会った？ 帳面のことなら、あの人だよ。" },
           { flag: "chapter2_ask_ferry", hint: "桟橋のそばの船頭さんにも聞いてみて。夜の湖をよく知ってるから。" },
-          { flag: "chapter2_ask_fisher", hint: "桟橋の西の岸で網をつくろってる漁師さんも、何か見てるかも。" },
+          { flag: "chapter2_ask_fisher", hint: "桟橋の西の岸で網を直してる漁師さんも、何か見てるかも。" },
         ],
         "ガイド",
         deduce,
@@ -284,7 +284,7 @@ function guideCommands(): EventCommand[] {
                 },
                 {
                   type: "message",
-                  text: "（少し早口だった。……気のせい、かしら）",
+                  text: "（少し早口だった。……気のせい、でしょうか）",
                   speaker: "ミナ",
                 },
                 { type: "setFlag", flag: "chapter2_guide_cousin_hint_seen", value: true },
@@ -292,7 +292,7 @@ function guideCommands(): EventCommand[] {
             },
           ],
           else: [
-            { type: "message", text: "……あの怪しい男、まんまと逃げられたか。悔しいなあ。", speaker: "ガイド" },
+            { type: "message", text: "……あの怪しい男には、まんまと逃げられたね。悔しいなあ。", speaker: "ガイド" },
             {
               type: "message",
               text: "でも、倉庫の灯り石は片付いた。これで湖の商売も、少しは落ち着くはず。ありがとう、助かったよ。",
@@ -360,7 +360,7 @@ function guideCommands(): EventCommand[] {
                   label: "調べます",
                   commands: [
                     { type: "setFlag", flag: "chapter2_quest_accepted", value: true },
-                    { type: "message", text: "わかった。調べてみる。", speaker: "ユーリ" },
+                    { type: "message", text: "わかりました。調べてみます。", speaker: "ユーリ" },
                     {
                       type: "message",
                       text: "いきなり倉庫に行っても、しっぽはつかめないよ。番頭さんと船頭さん、それに網の漁師さんに話を聞いてきて。",
@@ -368,7 +368,7 @@ function guideCommands(): EventCommand[] {
                     },
                     {
                       type: "message",
-                      text: "助かる。あたしは町の用があるから、ここで待ってるね。",
+                      text: "頼んだよ。あたしは町の用があるから、ここで待ってるね。",
                       speaker: "ガイド",
                     },
                   ],
@@ -400,8 +400,8 @@ function cratePileCommands(): EventCommand[] {
       equals: true,
       then: [{ type: "message", text: "片付けられた木箱の跡が残っている。" }],
       else: [
-        { type: "message", text: "木箱の山だ。中を覗くと、灯り石がぎっしりと詰め込まれている。" },
-        { type: "message", text: "……こんな量、とても普通の交易品とは思えない。" },
+        { type: "message", text: "木箱の山だ。中をのぞくと、灯り石がぎっしりと詰め込まれている。" },
+        { type: "message", text: "……こんな量、とても普通の交易品とは思えません。", speaker: "ユーリ" },
         { type: "setFlag", flag: "chapter2_crates_found", value: true },
       ],
     },
@@ -417,7 +417,7 @@ function dorunCommands(): EventCommand[] {
       then: [{ type: "message", text: "地下はすっかり静かになった。積まれた灯り石も、もう暴れ出す気配はない。" }],
       else: [
         { type: "message", text: "闇の中から、静かな声がした。「……客とは珍しい」" },
-        { type: "message", text: "姿を見せたのは、人当たりのよさそうな、それでいてどこか底の読めない男だった。", speaker: "ユーリ" },
+        { type: "message", text: "姿を見せたのは、人当たりのよさそうな、それでいてどこか底の読めない男だった。" },
         {
           type: "message",
           text: "驚かせたね。俺はただの仲介人さ。この荷物の面倒を見てるだけの、な。",

@@ -23,8 +23,8 @@ export const SWAP_START_COMMANDS: EventCommand[] = [
 
 /** 漁師が見た舟の話（漁師との会話から呼ぶ）。 */
 export const FISHER_WITNESS_COMMANDS: EventCommand[] = [
-  say("網をつくろう漁師", "夜の舟かい？　ありゃあ、渡し舟じゃないよ。渡し舟なら、櫂が水をたたく音が二つする。"),
-  say("網をつくろう漁師", "あの舟は、棹で底を突いて進んでた。平たい、浅い舟だ。この町の船頭は、あんな舟は持ってない。"),
+  say("網を直す漁師", "夜の舟かい？　ありゃあ、渡し舟じゃないよ。渡し舟なら、櫂が水をたたく音が二つする。"),
+  say("網を直す漁師", "あの舟は、棹で底を突いて進んでた。平たい、浅い舟だ。この町の船頭は、あんな舟は持ってない。"),
   narrate("（夜に見えた舟は、渡し舟ではないらしい）"),
   { type: "setFlag", flag: "chapter2_swap_witness", value: true },
 ];

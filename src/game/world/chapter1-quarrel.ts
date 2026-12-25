@@ -40,8 +40,8 @@ export function quarrelNpcs(): Npc[] {
     },
     {
       id: "mugikano-quarrel-trace",
-      tileX: 15,
-      tileY: 10,
+      tileX: 17,
+      tileY: 12,
       color: "#7a6a4a",
       commands: investigateCommands({
         ...STAGE,
