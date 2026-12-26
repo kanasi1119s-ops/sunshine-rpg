@@ -1645,6 +1645,9 @@ const loop = createGameLoop({
     }
   },
   render() {
+    // 画面の下に戦闘のコマンドや会話の枠が出ているあいだは、画面上のボタンを枠の上へよける（style.css）。
+    app.classList.toggle("has-bottom-window", Boolean(battle) || Boolean(dialogue.getRenderState()));
+    app.classList.toggle("in-battle", Boolean(battle));
     ctx.fillStyle = "#101018";
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 

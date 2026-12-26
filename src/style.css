@@ -117,3 +117,27 @@ body {
   touch-action: none;
   user-select: none;
 }
+
+/* 指で触れる画面が無い端末（マウスとキーボードのPC）では、画面上のボタンを出さない。 */
+@media not all and (any-pointer: coarse) {
+  .touch-dpad,
+  .touch-action-button,
+  .touch-job-button,
+  .touch-menu-button {
+    display: none;
+  }
+}
+
+/* 横長の画面では、下の枠（戦闘のコマンドや会話）の文字にボタンが重ならないように、上へよける。 */
+@media (min-aspect-ratio: 5/4) {
+  #app.has-bottom-window .touch-dpad,
+  #app.has-bottom-window .touch-action-button {
+    bottom: 36%;
+  }
+}
+
+/* 戦闘中は、ジョブとメニューのボタンは使わないので隠す。 */
+#app.in-battle .touch-job-button,
+#app.in-battle .touch-menu-button {
+  display: none;
+}
