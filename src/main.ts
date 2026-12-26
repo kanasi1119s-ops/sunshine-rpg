@@ -1824,17 +1824,24 @@ const loop = createGameLoop({
       renderDialogue(ctx, dialogueState, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
 
-    ctx.fillStyle = "#f0f0f0";
     ctx.font = "10px monospace";
     ctx.textBaseline = "top";
-    ctx.fillText(GAME_TITLE, 4, 2);
+    // 雪や砂の明るい地図でも読めるように、暗い影を付けて描く。
+    const hudText = (text: string, x: number, y: number, color: string): void => {
+      ctx.fillStyle = "rgba(10, 8, 24, 0.85)";
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) {
+        ctx.fillText(text, x + dx, y + dy);
+      }
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+    };
+    hudText(GAME_TITLE, 4, 2, "#f0f0f0");
     ctx.textAlign = "right";
-    ctx.fillText(`灯貨 ${gold}`, LOGICAL_WIDTH - 4, 2);
+    hudText(`灯貨 ${gold}`, LOGICAL_WIDTH - 4, 2, "#f0f0f0");
     ctx.textAlign = "left";
 
     if (saveMessage) {
-      ctx.fillStyle = "#f2c14e";
-      ctx.fillText(saveMessage, 4, 14);
+      hudText(saveMessage, 4, 14, "#f2c14e");
     }
     renderJobMenu(ctx, jobMenu, jobMenuMembers(), jobStates, selectableJobIds(), LOGICAL_WIDTH, LOGICAL_HEIGHT);
     renderShop(ctx, shopMenu, gold, heroEquipment, LOGICAL_WIDTH, LOGICAL_HEIGHT);
