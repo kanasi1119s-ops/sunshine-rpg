@@ -1,0 +1,8 @@
+{
+  "wallL": ["green", "wall", {}, 11],
+  "wallLc": ["green", "strum", {"from": "wallL"}, 11],
+  "wallR": ["black", "wallR", {}, 12],
+  "her": ["green", "ring", {}, 13],
+  "him": ["green", "leadR", {}, 14],
+  "tense": ["green", "ring", {}, 15]
+}

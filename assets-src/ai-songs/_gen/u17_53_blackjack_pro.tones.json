@@ -1,0 +1,9 @@
+{
+  "gtrL": ["green", "wall", {}, 21],
+  "gtrLc": ["green", "strum", {"from": "gtrL"}, 21],
+  "gtrR": ["black", "wallR", {}, 22],
+  "riffA": ["green", "ring", {}, 23],
+  "riffB": ["green", "leadR", {}, 24],
+  "lead": ["green", "leadR", {}, 25],
+  "aco": ["aco", "acoustic", {"wet": 0.12, "sec": 1.4}, 26]
+}

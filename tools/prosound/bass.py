@@ -52,13 +52,13 @@ def render(ev, dur, seed=1, even=.8, rel=-9.0, ghost=0.0):
             r = int(rnd.integers(1, 5)); j, pk = Ir[(p, "rel", r)]; z = xr[j * sr_:(j + 1) * sr_] * pk * g * 10 ** ((rel - 4 * d) / 20); z[:400] *= np.linspace(0, 1, 400) ** 2; q = int((t + d - .034) * SR); o = min(len(z), n - q); out[q:q + o] += z[:o]          # 録音は、鳴っている途中から始まるので、なめらかに入れる
     return out
 def tone(x, style="pop", drive=1.0, bright=0.0, low=0.0, mid=0.0, show=True):
-    """直の音（線でつないだ音）とアンプの音をまぜて、卓で整える"""
+    """直の音（線でつないだ音）とアンプの音をまぜて、卓で整える。pop は歪みをほとんど入れない（2026-12-27: 歪ませるほど、ベースだけの点も、曲の点も下がった。7.25 → 7.70）"""
     x = eq(x, hpf(34)); x = x * 10 ** ((-20 - db(x[np.abs(x) > 1e-4])) / 20)
     x = comp(x, -22, 3.5, 14, 110, 8, 4, rms=2, show=show and "はじめ")                                                  # 指の強さのむらをならす
     lo = eq(x, lpf(190), lpf(190)); hi = eq(x, hpf(190), hpf(190)); lo = comp(lo, -25, 5, 25, 160, 8, 3, rms=8, show=show and "低い所")   # 低い所は、いつも同じ大きさに
-    A = {"pop": (1.4, .42, -12), "jrock": (2.4, .62, -5), "clean": (1.1, .35, -8), "loud": (5.0, .8, -2)}[style]; amp = eq(x, hpf(70), pk(750, 5, .7), hs(1800, 5)); amp = sat(amp * 7, A[0] * drive, 1, asym=.12, os_=4) / 7; amp = eq(amp, hpf(60), pk(110, 2.5, .9), pk(380, -4, .9), pk(1500, 3, .8), lpf(4300, .8), lpf(5200))    # アンプ（真空管）と箱（スピーカー）
+    A = {"pop": (.15, .12, -14, -3), "jrock": (2.4, .62, -5, 0), "clean": (1.1, .35, -8, 0), "loud": (5.0, .8, -2, 0)}[style]; amp = eq(x, hpf(70), pk(750, 5, .7), hs(1800, 5)); amp = sat(amp * 7, A[0] * drive, 1, asym=.12, os_=4) / 7; amp = eq(amp, hpf(60), pk(110, 2.5, .9), pk(380, -4, .9), pk(1500, 3, .8), lpf(4300, .8), lpf(5200))    # アンプ（真空管）と箱（スピーカー）
     amp = amp * 10 ** ((db(hi) - db(eq(amp, hpf(190)))) / 20); d = eq(hi, pk(300, -3, .9), pk(2600, 3, .8), hs(5000, 2)); h = d * (1 - A[1]) + eq(amp, hpf(150)) * A[1]
-    y = lo + h * 10 ** (1.5 / 20); y = eq(y, pk(700, A[2], .45), pk(75, 1.5 + low, .8), pk(260, -2.5, 1.0), pk(900, 2 + mid, .8), hs(2200, 1.5 + bright))
+    y = lo + h * 10 ** (1.5 / 20); y = eq(y, pk(700, A[2], .45), pk(160, A[3], 1.2), pk(75, 1.5 + low, .8), pk(260, -2.5, 1.0), pk(900, 2 + mid, .8), hs(2200, 1.5 + bright))
     y = comp(y, -19, 3, 6, 80, 6, 2, rms=1, hp=60, show=show and "まとめ"); return y * .5 / np.abs(y).max()
 if __name__ == "__main__":
     A = [a for a in sys.argv[1:]]; opt = lambda k, d=None: A[A.index(k) + 1] if k in A else d; ev = events(A[0]); L = float(opt("--len", max(t + d for t, d, *_ in ev) + 2)); ev = [e for e in ev if e[0] < L]

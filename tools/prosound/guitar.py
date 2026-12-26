@@ -78,7 +78,7 @@ TONES = {
     "crunch": dict(amp="marshall-jvm-g2", drive=.12, cab=J_ + "greenback-4x12-01", pre=[(hpf, 80), (hs, 2500, 3)], post=[pk(300, -1.5, .9)], tgt=None),
     "lead": dict(amp="darkdays-ss-highgain-di", drive=.14, cab=MIX1, pre=[(hpf, 110), (pk, 900, 3, .7)], post=[pk(4000, -2, .9)], tgt=[-58, -29, -19.5, -12.8, -5.7, 0, -1.6, -9.1, -28]),                     # 歌うリード（左）
     "leadR": dict(amp="darkdays-ss-highgain-di", drive=.14, cab=MIX5, pre=[(hpf, 110), (pk, 700, 4, .7), (hs, 3000, -2)], post=[pk(4000, -2, .9)], tgt=[-58, -24, -19.5, -13, 0, -5, -4.5, -11, -36]),          # 歌うリード（右。少し丸い）
-    "ring": dict(amp="darkdays-ss-highgain-di", drive=.3, cab=J_ + "brutal-4x12-11", pre=[(hpf, 110), (hs, 2500, 3)], post=[pk(300, 2, .8), pk(3500, -3, .9)], tgt=[-50, -20, -11.7, -5.1, -4.7, 0, -1, -7.7, -27]),
+    "ring": dict(amp="darkdays-ss-highgain-di", drive=1.0, cab=J_ + "brutal-4x12-11", pre=[(hpf, 110), (hs, 2500, 3)], post=[pk(300, 2, .8), pk(3500, -3, .9)], tgt=[-50, -20, -11.7, -5.1, -4.7, 0, -1, -7.7, -27]),
     "clean": dict(amp=None, drive=.3, cab=J_ + "greenback-4x12-03", pre=[(hpf, 75), (pk, 2500, 3, .7), (hs, 5000, 4)], post=[pk(280, -2.5, .9), hs(4500, 4)], tgt=[-61, -16, 0, -1, -5.8, -11.7, -15, -31, -46]),   # 澄んだ音（歪みなし）
     # アコギ: 目標は、マーティンのアコギの録音16個（Discord GM Bank の 026）を、同じ高さの割合でならべて測った明るさ。soft は、高い所を少しおさえた、やわらかい版
     "acoustic": dict(amp="mic", pre=[(hpf, 75)], post=[pk(230, -3, 1.0), pk(2600, -2, .8)], tgt=[-65, -3.7, 0, -1.9, -8.5, -11.9, -11.9, -20.7, -34.9]),
