@@ -38,7 +38,7 @@ export function partyAtLevel(level: number, companionCount: number, gearTier = 0
     maxHp,
     hp: maxHp,
   };
-  const party = createChapter0Party(level, withJobBonus(equipped, jobStateFor("hero", jobStars), jobStars > 0));
+  const party = createChapter0Party(withJobBonus(equipped, jobStateFor("hero", jobStars), jobStars > 0));
   for (const id of JOIN_ORDER.slice(0, companionCount)) {
     const def = COMPANIONS[id];
     const stats = statsAtLevel(def.createInitialStats(), def.growth, level);

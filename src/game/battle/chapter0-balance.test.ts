@@ -15,7 +15,7 @@ const BOSS_ID = "chapter0-yugami";
 
 /** 序章クリア時点を想定した、レベル1・剣装備込みのユーリ。`sample-battle.ts` の初期値と同じ。 */
 function createChapter0Hero() {
-  return createChapter0Party(1, {
+  return createChapter0Party({
     level: 1,
     exp: 0,
     maxHp: 30,

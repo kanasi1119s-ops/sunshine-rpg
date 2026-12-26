@@ -860,7 +860,7 @@ function syncCompanionsFromFlags(): void {
 /** 現在の実力（装備ボーナス込み）のユーリに、加入済みの仲間を加えた戦闘パーティ。 */
 function buildActiveParty(effectiveHeroStats: LeveledStats): ReturnType<typeof createChapter0Party> {
   const unlocked = isJobSystemUnlocked(flags);
-  const party = createChapter0Party(heroStats.level, withJobBonus(effectiveHeroStats, jobStates.hero, unlocked));
+  const party = createChapter0Party(withJobBonus(effectiveHeroStats, jobStates.hero, unlocked));
   for (const [id, stats] of Object.entries(companionStats)) {
     party.push(createCompanionCombatant(COMPANIONS[id], withJobBonus(stats, jobStates[id], unlocked)));
   }

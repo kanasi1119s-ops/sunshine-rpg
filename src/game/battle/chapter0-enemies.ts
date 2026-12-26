@@ -3,13 +3,13 @@ import type { LeveledStats } from "../growth/types";
 
 /**
  * 戦闘に出ているときのユーリ（装備ボーナス込みの実力を effectiveStats で渡す。
- * 表示名のレベルは基本能力値=heroLevel を使う。`sample-battle.ts` の createSampleParty と同じ形）。
+ * 表示名にはレベルを付けない。戦闘の知らせや演出は、この名前で相手を見分ける）。
  */
-export function createChapter0Party(heroLevel: number, effectiveStats: LeveledStats): Combatant[] {
+export function createChapter0Party(effectiveStats: LeveledStats): Combatant[] {
   return [
     {
       id: "hero",
-      name: `ユーリ Lv${heroLevel}`,
+      name: "ユーリ",
       maxHp: effectiveStats.maxHp,
       hp: effectiveStats.hp,
       maxMp: effectiveStats.maxMp,

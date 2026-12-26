@@ -119,7 +119,7 @@ export const COMPANIONS: Record<string, CompanionDefinition> = {
 export function createCompanionCombatant(companion: CompanionDefinition, stats: LeveledStats): Combatant {
   return {
     id: companion.id,
-    name: `${companion.name} Lv${stats.level}`,
+    name: companion.name,
     maxHp: stats.maxHp,
     hp: stats.hp,
     maxMp: stats.maxMp,
