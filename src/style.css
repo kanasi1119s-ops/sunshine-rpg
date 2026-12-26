@@ -118,6 +118,26 @@ body {
   user-select: none;
 }
 
+/* 「横向きがおすすめ」の一言。指で触れる端末を縦向きで持っているときだけ、ゲーム画面の上の空いた所に出す。 */
+.rotate-hint {
+  display: none;
+  position: absolute;
+  top: 16px;
+  left: 8px;
+  right: 8px;
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #f2c14e;
+  pointer-events: none;
+}
+
+@media (orientation: portrait) and (any-pointer: coarse) {
+  .rotate-hint {
+    display: block;
+  }
+}
+
 /* 指で触れる画面が無い端末（マウスとキーボードのPC）では、画面上のボタンを出さない。 */
 @media not all and (any-pointer: coarse) {
   .touch-dpad,

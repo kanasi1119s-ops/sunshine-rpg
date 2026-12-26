@@ -17,6 +17,15 @@ export function computeDisplaySize(
   };
 }
 
+/**
+ * 拡大・縮小のしかたを選ぶ。ふだんはドットをくっきり出す `pixelated`。
+ * 画面の実際の画素が論理解像度より少ないとき（画素密度1で幅400px未満など）は、
+ * `pixelated` だと行や列が間引かれて文字が欠けるので、なめらかな `auto` にする。
+ */
+export function pickImageRendering(displayWidth: number, pixelRatio: number): "pixelated" | "auto" {
+  return displayWidth * pixelRatio < LOGICAL_WIDTH ? "auto" : "pixelated";
+}
+
 export interface GameCanvas {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
@@ -29,7 +38,6 @@ export function createGameCanvas(container: HTMLElement): GameCanvas {
   const canvas = document.createElement("canvas");
   canvas.width = LOGICAL_WIDTH;
   canvas.height = LOGICAL_HEIGHT;
-  canvas.style.imageRendering = "pixelated";
   canvas.style.display = "block";
   canvas.style.touchAction = "none";
   container.appendChild(canvas);
@@ -47,6 +55,7 @@ export function createGameCanvas(container: HTMLElement): GameCanvas {
     );
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
+    canvas.style.imageRendering = pickImageRendering(width, window.devicePixelRatio || 1);
   }
 
   return { canvas, ctx, resize };

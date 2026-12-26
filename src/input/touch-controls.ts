@@ -9,6 +9,8 @@ const LABELS: Record<Direction, string> = {
   right: "▶",
 };
 
+export const ROTATE_HINT_TEXT = "画面を横向きにすると、大きく遊べます";
+
 /** スマホ・タブレット用の画面上十字ボタンと決定ボタンを作り、containerに追加する。 */
 export function createTouchControls(
   container: HTMLElement,
@@ -52,6 +54,12 @@ export function createTouchControls(
     action.press();
   });
   container.appendChild(actionButton);
+
+  // 縦向きの画面では小さく表示されるので、横向きをすすめる（出すかどうかは style.css で決める）。
+  const hint = document.createElement("p");
+  hint.className = "rotate-hint";
+  hint.textContent = ROTATE_HINT_TEXT;
+  container.appendChild(hint);
 
   return pad;
 }
