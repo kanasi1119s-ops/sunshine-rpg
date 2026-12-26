@@ -1610,7 +1610,7 @@ export const REF_TONES: Record<string, RefTone> = {
     "description": "180Hz〜4kHz が平らに厚い左右のギター、低い所が中心の丸い指弾きのベース、低く長いキックと、打った瞬間がはっきりしたスネア。選ぶと、左右の歪みギターのアンプもそろえる。ドラムは crocell-warm、ベースは jpop と組み合わせて使う（はっきりしたベースがよいときは bnb-loud）。",
     "source": "人間が渡した参考録音（2009年のアニメのロックの曲）を1/3オクターブごとに測り、試し弾き（_gen/ref7_demo.py）との差を埋めた。2026-12-26 人間「これ分析して音源つくって。」「新しい音もうちょっと精度あげようか」（2回目は、音を分ける道具が削った高い所を、元の録音から測り直して合わせた）「1とスネアの音はもっと原曲の音に近づけなきゃダメ」（3回目は、音のすみぐあいまで合わせて、アンプをかえた）",
     "guitarWide": true,
-    "guitarAmp": { "type": "nam", "model": "builtin:jvm-g2", "cab": "closed", "mic": "center", "drive": 4, "gate": 10, "cabIr": "jd-greenback-4x12-01", "rightCabIr": "jd-greenback-4x12-02" },
+    "guitarAmp": { "type": "nam", "model": "builtin:jvm-g2", "cab": "closed", "mic": "center", "drive": 1.7, "gate": 10, "cabIr": "jd-greenback-4x12-01", "rightCabIr": "jd-greenback-4x12-02" },
     "guitarTone": "running-wall",
     "guitar": [
       { "type": "filter", "kind": "highpass", "freq": 60, "q": 0.7 },

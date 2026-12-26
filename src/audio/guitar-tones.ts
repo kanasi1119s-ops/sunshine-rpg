@@ -101,8 +101,8 @@ export const GUITAR_TONES: Record<string, GuitarTone> = {
   //    2回目の直し: 音を分ける道具が高い所を削っていたので、ねらいを元の録音から直接測り直した（1回目の音は、左だけ 8kHz が 14dB 足りず、こもっていた）
   "running-wall": {
     label: "走るロックの左右の壁（中域が平らに厚い）",
-    description: "参考の録音7の、左右いっぱいの歪みギター。録音は 180Hz〜4kHz がほぼ平らで、そこから上が落ちる。弦の録音2種類×和音の形×アンプ8通りを、「音のすみぐあい（倍音と、まわりの雑音の差）」と「細かいゆれ」でくらべて、いちばん近かったマーシャル系の浅いアンプ（namJVM2）を強く押しこみ、Greenback の箱（左 01・右 02）と EQ で合わせた（1/6オクターブごとのずれ 1.4dB・すみぐあいのずれ 1.2dB）。強く弾く（volume 0.2 くらい）。左右は別々に弾いた2本（pan ±0.95）。クレジット必要（アンプのデータの作者。docs/assets-credits.md の JVM410H）。",
-    amp: "namJVM2", ampDrive: 4, ampGate: 10, ampCabIr: "jd-greenback-4x12-01", double: { irR: "jd-greenback-4x12-02" },
+    description: "参考の録音7の、左右いっぱいの歪みギター。録音は 180Hz〜4kHz がほぼ平らで、そこから上が落ちる。弦の録音2種類×和音の形×アンプ8通りを、「音のすみぐあい（倍音と、まわりの雑音の差）」と「細かいゆれ」でくらべて、いちばん近かったマーシャル系の浅いアンプ（namJVM2）を押しこみ、Greenback の箱（左 01・右 02）と EQ で合わせた（1/6オクターブごとのずれ 1.4dB・すみぐあいのずれ 1.2dB）。同じ日に人間「100だとしたら95に歪みを落として欲しい」→ drive 4 → 1.7（歪みで生まれた音の割合を測って、100 → 95。つまみの数字を 0.95倍にしただけでは 99.8 で、聞こえる差にならなかった）。強く弾く（volume 0.2 くらい）。左右は別々に弾いた2本（pan ±0.95）。クレジット必要（アンプのデータの作者。docs/assets-credits.md の JVM410H）。",
+    amp: "namJVM2", ampDrive: 1.7, ampGate: 10, ampCabIr: "jd-greenback-4x12-01", double: { irR: "jd-greenback-4x12-02" },
     fx: [{ type: "eq", low: -2.3, mid: 0.6, midHz: 330, high: 4.5 }, { type: "eq", low: 0, mid: 7.8, midHz: 800, high: 0 }, { type: "eq", low: 0, mid: 2.5, midHz: 1800, high: 0 }, { type: "eq", low: 0, mid: 0.9, midHz: 3400, high: 0 }], ...LOUD_BASE,
   },
   "ringing-arp": {
