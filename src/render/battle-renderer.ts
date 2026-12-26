@@ -35,12 +35,13 @@ function drawHpBar(
   x: number,
   y: number,
   width: number,
+  height = 4,
 ): void {
   const ratio = combatant.maxHp > 0 ? combatant.hp / combatant.maxHp : 0;
   ctx.fillStyle = "#333";
-  ctx.fillRect(x, y, width, 4);
+  ctx.fillRect(x, y, width, height);
   ctx.fillStyle = ratio > 0.3 ? "#4caf50" : "#e05555";
-  ctx.fillRect(x, y, width * Math.max(0, ratio), 4);
+  ctx.fillRect(x, y, width * Math.max(0, ratio), height);
 }
 
 /**
@@ -244,11 +245,11 @@ function renderBattleBody(
   const textX = ENEMIES_ON_RIGHT ? 8 : screenWidth - 128;
   battleState.party.forEach((member, index) => {
     const isActing = uiState.kind === "command" && uiState.actorId === member.id;
-    // 状態表示（1人1行）
-    const ty = 2 + index * 12;
+    // 状態表示（1人1行）。6人でも、体力の棒が次の人の名前に触れない間隔にする。
+    const ty = 2 + index * 14;
     ctx.fillStyle = isActing ? "#f2c14e" : "#f0f0f0";
     shadowText(ctx, `${member.name.split(/[\s　]/)[0]} ${member.hp}/${member.maxHp} MP${member.mp}`, textX, ty);
-    drawHpBar(ctx, member, textX, ty + 9, 118);
+    drawHpBar(ctx, member, textX, ty + 10, 118, 3);
     // 地面に立つ姿
     const spec = partySpecFor(member.name.split(/[\s　]/)[0]);
     if (!spec || member.hp <= 0) {

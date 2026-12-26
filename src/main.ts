@@ -1625,14 +1625,6 @@ const loop = createGameLoop({
       false,
       Math.random,
     );
-    renderCamera = centerCameraOn(
-      camera,
-      player.x + player.width / 2,
-      player.y + player.height / 2,
-      map.widthPx,
-      map.heightPx,
-    );
-
     const centerTileX = Math.floor((player.x + player.width / 2) / map.data.tileWidth);
     const centerTileY = Math.floor((player.y + player.height / 2) / map.data.tileHeight);
     const exit = vehicle === "foot" ? findExitAt(map, centerTileX, centerTileY) : undefined;
@@ -1753,6 +1745,14 @@ const loop = createGameLoop({
       );
       return;
     }
+    // カメラは描くたびに合わせる（地図が切り替わってすぐ会話が始まっても、前の地図の位置が残らないように）。
+    renderCamera = centerCameraOn(
+      camera,
+      player.x + player.width / 2,
+      player.y + player.height / 2,
+      map.widthPx,
+      map.heightPx,
+    );
     renderTileMap(ctx, map, renderCamera);
     // 奥にいる人を先に、手前にいる人をあとに描く（足元の位置の順）。
     const playerFeetY = player.y + player.height;

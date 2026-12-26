@@ -17,6 +17,7 @@ function clamp(value: number, min: number, max: number): number {
 /**
  * targetX/targetY（ワールド座標）が画面の中央に来るようにカメラを動かす。
  * マップの外側が映り込まないよう、マップの範囲内に収める。
+ * マップが画面より小さい向きは、マップを画面の中央に置く。
  */
 export function centerCameraOn(
   camera: Camera,
@@ -28,12 +29,12 @@ export function centerCameraOn(
   const rawX = targetX - camera.viewportWidth / 2;
   const rawY = targetY - camera.viewportHeight / 2;
 
-  const maxX = Math.max(0, mapWidthPx - camera.viewportWidth);
-  const maxY = Math.max(0, mapHeightPx - camera.viewportHeight);
+  const axis = (raw: number, mapSize: number, viewSize: number): number =>
+    mapSize < viewSize ? -Math.floor((viewSize - mapSize) / 2) : clamp(raw, 0, mapSize - viewSize);
 
   return {
     ...camera,
-    x: clamp(rawX, 0, maxX),
-    y: clamp(rawY, 0, maxY),
+    x: axis(rawX, mapWidthPx, camera.viewportWidth),
+    y: axis(rawY, mapHeightPx, camera.viewportHeight),
   };
 }
