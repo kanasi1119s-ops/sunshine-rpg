@@ -141,3 +141,9 @@ body {
 #app.in-battle .touch-menu-button {
   display: none;
 }
+
+/* 使えない場面のボタンは出さない（display の指定より、hidden を優先する）。 */
+#app .touch-job-button[hidden],
+#app .touch-menu-button[hidden] {
+  display: none;
+}

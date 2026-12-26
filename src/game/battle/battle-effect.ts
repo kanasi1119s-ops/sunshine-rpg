@@ -39,6 +39,14 @@ export function battleEffectFor(text: string, partyNames: string[]): BattleEffec
     duration: DURATIONS[kind],
     ...extra,
   });
+  // かばう構え・かばった瞬間・びっくり箱を開けた瞬間は、その人の上に光を出す。
+  const covering =
+    /^(.+) は仲間の前に立って、身を守っている$/.exec(text) ??
+    /^(.+) が .+ をかばった！$/.exec(text) ??
+    /^(.+) は .+ を開けた！$/.exec(text);
+  if (covering) {
+    return make("heal", { target: covering[1], element: "buff" });
+  }
   const stat = /^(?:.*！ )?(.+) の(?:こうげき|しゅび|すばやさ)が(上がった|下がった)$/.exec(text);
   if (stat) {
     const up = stat[2] === "上がった";

@@ -19,7 +19,10 @@ export function renderDebugMenu(
   }
 
   const boxWidth = Math.min(screenWidth - 16, 260);
-  const boxHeight = rows.length * LINE_HEIGHT + PADDING * 2 + LINE_HEIGHT;
+  // 項目が画面に入りきらないときは、選んでいる行が見える範囲だけを出す。
+  const visible = Math.min(rows.length, Math.floor((screenHeight - PADDING * 2 - LINE_HEIGHT) / LINE_HEIGHT));
+  const first = Math.max(0, Math.min(state.cursor - Math.floor(visible / 2), rows.length - visible));
+  const boxHeight = visible * LINE_HEIGHT + PADDING * 2 + LINE_HEIGHT;
   const boxX = (screenWidth - boxWidth) / 2;
   const boxY = (screenHeight - boxHeight) / 2;
 
@@ -33,8 +36,9 @@ export function renderDebugMenu(
   ctx.fillStyle = "#88ff88";
   ctx.fillText("デバッグメニュー（`で閉じる）", boxX + PADDING, boxY + PADDING);
 
-  rows.forEach((row, index) => {
-    const y = boxY + PADDING + LINE_HEIGHT * (index + 1);
+  rows.slice(first, first + visible).forEach((row, i) => {
+    const index = first + i;
+    const y = boxY + PADDING + LINE_HEIGHT * (i + 1);
     const cursor = index === state.cursor ? "▶" : " ";
     ctx.fillStyle = index === state.cursor ? "#f2c14e" : "#f0f0f0";
     ctx.fillText(`${cursor} ${row.label()}`, boxX + PADDING, y);

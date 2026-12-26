@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, createBattleState, runTurn } from "./battle-engine";
 import { BattleController } from "./battle-controller";
+import { battleSeFor } from "./battle-se";
+import { battleEffectFor } from "./battle-effect";
 import type { Combatant, Skill } from "./types";
 
 function make(overrides: Partial<Combatant> & { id: string }): Combatant {
@@ -187,6 +189,24 @@ describe("かばう・びっくり箱", () => {
       controller.moveCursor(1);
       controller.confirm();
       expect(controller.getUiState()).toEqual({ kind: "command", actorId: "ally", cursor: 0 });
+    }
+  });
+});
+
+describe("かばう・びっくり箱の知らせの音と演出", () => {
+  it("どの知らせにも、音か、続く文の音がある", () => {
+    const party = ["ユーリ", "ミナ"];
+    expect(battleSeFor("ユーリ が ミナ をかばった！", party)).toBe("guard");
+    expect(battleSeFor("ユーリ は びっくり箱 を開けた！", party)).toBe("chest");
+    expect(battleSeFor("けむりがもくもくと出てきた！", party)).toBe("poison");
+    expect(battleSeFor("紙ふぶきが舞っただけだった……", party)).toBe("miss");
+    expect(battleSeFor("ユーリ の びっくり箱の花火！ 敵 に 12 のダメージ", party)).toBe("fire");
+  });
+
+  it("かばう・びっくり箱の人の上に光を出す", () => {
+    const party = ["ユーリ", "ミナ"];
+    for (const text of ["ユーリ は仲間の前に立って、身を守っている", "ユーリ が ミナ をかばった！", "ユーリ は びっくり箱 を開けた！"]) {
+      expect(battleEffectFor(text, party)).toMatchObject({ target: "ユーリ", element: "buff" });
     }
   });
 });

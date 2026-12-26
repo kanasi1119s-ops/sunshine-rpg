@@ -68,7 +68,8 @@ function openSurpriseBox(next: BattleState, actor: Combatant, skill: Skill, rng:
     case 0:
       next.log.push("花火が飛び出した！");
       for (const foe of foes) {
-        dealDamage(next, actor, foe, skill.name, 1.6, rng);
+        // 名前に「花火」を入れて、火の音と絵が出るようにする。
+        dealDamage(next, actor, foe, `${skill.name}の花火`, 1.6, rng);
       }
       return;
     case 1:

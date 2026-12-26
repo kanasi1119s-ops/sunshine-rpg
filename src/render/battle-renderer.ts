@@ -304,7 +304,7 @@ function renderBattleBody(
     uiState.skills.slice(page * perPage, (page + 1) * perPage).forEach((skill, i) => {
       const index = page * perPage + i;
       const cursor = index === uiState.cursor ? "▶" : " ";
-      ctx.fillText(`${cursor} ${skill.name} MP${skill.mpCost}`, 16 + (i % 2) * 140, boxY + 20 + Math.floor(i / 2) * LINE_HEIGHT);
+      ctx.fillText(`${cursor} ${skill.name} MP${skill.mpCost}`, 16 + (i % 2) * 140, boxY + 18 + Math.floor(i / 2) * 11);
     });
     return;
   }

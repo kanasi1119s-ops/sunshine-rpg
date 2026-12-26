@@ -4,6 +4,9 @@ import type { EquipmentSlots } from "../game/items/equipment";
 import { drawWindow } from "./ui-frame";
 import { drawIcon, iconForItem } from "./icon-renderer";
 
+/** 品物の一覧の左端。横向きのスマホで、左下の十字ボタンに隠れないように右へ寄せる。 */
+const LIST_X = 104;
+
 /** お店の画面。所持金・品物（値段と効果）・買ったかどうか。 */
 export function renderShop(
   ctx: CanvasRenderingContext2D,
@@ -27,15 +30,15 @@ export function renderShop(
     const y = 30 + i * 22;
     const owned = equipment[item.category] === item.id;
     ctx.fillStyle = i === state.cursor ? "#f2c14e" : "#f0f0f0";
-    ctx.fillText(`${i === state.cursor ? "▶" : "　"}`, 14, y);
-    drawIcon(ctx, iconForItem(item.id), 26, y - 2, 16);
+    ctx.fillText(`${i === state.cursor ? "▶" : "　"}`, LIST_X, y);
+    drawIcon(ctx, iconForItem(item.id), LIST_X + 12, y - 2, 16);
     ctx.fillStyle = i === state.cursor ? "#f2c14e" : "#f0f0f0";
-    ctx.fillText(`${item.name}${owned ? "（装備中）" : ""}`, 46, y);
+    ctx.fillText(`${item.name}${owned ? "（装備中）" : ""}`, LIST_X + 32, y);
     ctx.fillStyle = gold >= item.price ? "#c8e8c8" : "#a08080";
-    ctx.fillText(`${describeBonus(item)}　${item.price}灯貨`, 46, y + 10);
+    ctx.fillText(`${describeBonus(item)}　${item.price}灯貨`, LIST_X + 32, y + 10);
   });
   if (state.message) {
     ctx.fillStyle = "#88ff88";
-    ctx.fillText(state.message, 14, screenHeight - 24);
+    ctx.fillText(state.message, LIST_X, screenHeight - 24);
   }
 }

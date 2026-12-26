@@ -53,6 +53,7 @@ import { CHAPTER4_OPENING_COMMANDS } from "./game/world/chapter4-world";
 import { CHAPTER5_OPENING_COMMANDS } from "./game/world/chapter5-world";
 import { WORLD_MAPS, WORLD_NPCS } from "./game/world/world";
 import { BattleController } from "./game/battle/battle-controller";
+import { masteryExpForStar } from "./game/job/mastery";
 import { awardVictoryMastery, changeJob, isJobSystemUnlocked, battleSkillsOf, withJobBonus } from "./game/job/party-job";
 import { renderBattle, setBattleBiome } from "./render/battle-renderer";
 import { biomeForMap, type Biome } from "./render/battle-backdrop";
@@ -635,6 +636,12 @@ if (import.meta.env.DEV) {
     giveSailcart: () => {
       flags["chapter4_sailcar_obtained"] = true;
     },
+    /** 開発用: 全員が「かばう」「びっくり箱」を使える状態にする。 */
+    learnCoverAndSurprise: () => learnCoverAndSurprise(),
+    /** 開発用: 店の画面を開く（画面の確認用）。 */
+    openShop: (shopId: string) => {
+      shopMenu = openShopMenu(shopId);
+    },
     joinAll: () => {
       for (const { flag } of COMPANION_JOIN_FLAGS) {
         flags[flag] = true;
@@ -674,9 +681,28 @@ menuButton.className = "touch-menu-button";
 menuButton.textContent = "メニュー";
 menuButton.addEventListener("pointerdown", (event) => {
   event.preventDefault();
-  window.dispatchEvent(new KeyboardEvent("keydown", { key: pauseMenu.open ? "x" : "Tab" }));
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: pauseMenu.open || shopMenu.open ? "x" : "Tab" }));
 });
 app.appendChild(menuButton);
+
+/**
+ * 画面上の「ジョブ」「メニュー」ボタンは、使える場面だけ出す。
+ * 開いている画面があるときは、閉じるためのボタンだけを残して、名前を「もどる」「出る」に変える。
+ */
+function updateTouchMenuButtons(): void {
+  const blocked = title.open || staffRoll.open || dialogue.isActive();
+  jobButton.hidden = blocked || pauseMenu.open || shopMenu.open;
+  // つよさ画面は「決定」でもどれるので、文字に重ならないようにボタンを出さない。
+  menuButton.hidden = blocked || jobMenu.open || (pauseMenu.open && pauseMenu.screen === "status");
+  setText(jobButton, jobMenu.open ? "もどる" : "ジョブ");
+  setText(menuButton, shopMenu.open ? "出る" : pauseMenu.open ? "もどる" : "メニュー");
+}
+
+function setText(element: HTMLElement, text: string): void {
+  if (element.textContent !== text) {
+    element.textContent = text;
+  }
+}
 
 const audio = new AudioEngine();
 let audioStarted = false;
@@ -719,7 +745,7 @@ window.addEventListener("keydown", (event) => {
   }
   if ((event.key === "Tab" || event.key === "Escape") && !jobMenuWasOpen) {
     event.preventDefault();
-    if (!title.open && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open) {
+    if (!title.open && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open && !shopMenu.open) {
       pauseMenu = openPauseMenu();
       pauseMessage = null;
       if (audioStarted) {
@@ -804,6 +830,19 @@ const COMPANION_JOIN_FLAGS: { flag: string; companionId: string }[] = [
   { flag: "chapter3_orca_joined", companionId: ORCA.id },
   { flag: "chapter6_ayame_joined", companionId: AYAME.id },
 ];
+
+/** 開発用: 仲間を全員加えてジョブを解禁し、全員が「かばう」「びっくり箱」を使えるようにする（画面の確認用）。 */
+function learnCoverAndSurprise(): void {
+  for (const { flag } of COMPANION_JOIN_FLAGS) {
+    flags[flag] = true;
+  }
+  syncCompanionsFromFlags();
+  const exp = masteryExpForStar(5);
+  for (const id of ["hero", ...Object.keys(companionStats)]) {
+    jobStates = changeJob(jobStates, id, "earth-guard");
+    jobStates[id] = { ...jobStates[id], mastery: { ...jobStates[id].mastery, "earth-guard": exp, wanderer: exp } };
+  }
+}
 
 function syncCompanionsFromFlags(): void {
   for (const { flag, companionId } of COMPANION_JOIN_FLAGS) {
@@ -1015,7 +1054,7 @@ function jobMenuMembers(): { id: string; name: string }[] {
   ];
 }
 window.addEventListener("keydown", (event) => {
-  if (event.key === "c" && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open) {
+  if (event.key === "c" && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open && !shopMenu.open) {
     if (isJobSystemUnlocked(flags)) {
       jobMenu = openJobMenu();
     } else {
@@ -1206,6 +1245,13 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
       for (const { flag } of COMPANION_JOIN_FLAGS) {
         flags[flag] = true;
       }
+      debugMenu = { ...debugMenu, open: false };
+    },
+  },
+  {
+    label: () => "「かばう」「びっくり箱」を覚える",
+    action: () => {
+      learnCoverAndSurprise();
       debugMenu = { ...debugMenu, open: false };
     },
   },
@@ -1648,6 +1694,7 @@ const loop = createGameLoop({
     // 画面の下に戦闘のコマンドや会話の枠が出ているあいだは、画面上のボタンを枠の上へよける（style.css）。
     app.classList.toggle("has-bottom-window", Boolean(battle) || Boolean(dialogue.getRenderState()));
     app.classList.toggle("in-battle", Boolean(battle));
+    updateTouchMenuButtons();
     ctx.fillStyle = "#101018";
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 

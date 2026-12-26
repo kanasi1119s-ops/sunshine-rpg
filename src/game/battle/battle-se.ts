@@ -13,6 +13,19 @@ export function battleSeFor(text: string, partyNames: string[]): string | null {
   if (text.includes("逃げられなかった")) {
     return "flee-fail";
   }
+  // 「かばう」と「びっくり箱」の知らせ（中身の音は、続くダメージや回復の文で鳴る）。
+  if (text.endsWith("をかばった！")) {
+    return "guard";
+  }
+  if (text.endsWith("を開けた！")) {
+    return "chest";
+  }
+  if (text.startsWith("けむりが")) {
+    return "poison";
+  }
+  if (text.startsWith("紙ふぶきが")) {
+    return "miss";
+  }
   if (text.includes("身を守っている")) {
     return "guard";
   }

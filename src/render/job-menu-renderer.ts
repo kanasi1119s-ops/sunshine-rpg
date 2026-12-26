@@ -31,7 +31,8 @@ export function renderJobMenu(
   const rows = state.stage === "member" ? members.length : Math.min(jobIds.length, MAX_VISIBLE_JOBS);
   const boxW = Math.min(screenWidth - 16, 260);
   const boxH = (rows + 3) * LINE + PAD * 2;
-  const x = (screenWidth - boxW) / 2;
+  // 横向きのスマホで左下の十字ボタンに隠れないように、少し右へ寄せる。
+  const x = Math.max(0, Math.min(screenWidth - boxW - 8, 100));
   const y = Math.max(4, (screenHeight - boxH) / 2);
   drawWindow(ctx, x, y, boxW, boxH);
   ctx.font = "10px monospace";

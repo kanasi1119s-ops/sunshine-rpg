@@ -52,11 +52,13 @@ export function renderPauseMenu(
   ctx.fillStyle = "#f2c14e";
   ctx.fillText("つよさ（決定またはXでもどる）", 12, 10);
   ctx.fillText(`灯貨 ${gold}`, screenWidth - 90, 10);
+  // 横向きのスマホで左下の十字ボタンに隠れないように、一覧は右へ寄せる。
+  const listX = 96;
   rows.forEach((row, i) => {
-    const y = 26 + i * 30;
+    const y = 26 + i * 27;
     ctx.fillStyle = "#f0f0f0";
-    ctx.fillText(`${row.name}　Lv${row.level}　HP ${row.hp}/${row.maxHp}　MP ${row.mp}/${row.maxMp}`, 12, y);
+    ctx.fillText(`${row.name}　Lv${row.level}　HP ${row.hp}/${row.maxHp}　MP ${row.mp}/${row.maxMp}`, listX, y);
     ctx.fillStyle = "#c8c8e0";
-    ctx.fillText(`　こうげき${row.attack}　ぼうぎょ${row.defense}　すばやさ${row.speed}　つぎのLvまで${row.expToNext}`, 12, y + 11);
+    ctx.fillText(`　こうげき${row.attack}　ぼうぎょ${row.defense}　すばやさ${row.speed}　つぎのLvまで${row.expToNext}`, listX, y + 11);
   });
 }
