@@ -19,7 +19,13 @@ export const COMMANDS: { kind: CommandKind; label: string }[] = [
 ];
 
 export type BattleUiState =
-  | { kind: "command"; actorId: string; cursor: number }
+  | {
+      kind: "command";
+      actorId: string;
+      cursor: number;
+      /** この戦闘で、あと何個どうぐを使えるか（数を決めていない戦闘では無し）。 */
+      itemStock?: number;
+    }
   | { kind: "skillList"; actorId: string; skills: Skill[]; cursor: number }
   | {
       kind: "target";
@@ -40,6 +46,8 @@ export interface BattleControllerOptions {
   /** 味方1人ごとのとくぎ（キャラクターIDをキーにする）。複数人パーティでは各キャラが別のとくぎを持つ。 */
   skills: Record<string, Skill>;
   item: BattleItem;
+  /** 1回の戦闘で使えるどうぐの数（パーティ全員で共有）。指定しなければ無制限。 */
+  itemStock?: number;
   /** ジョブで覚えた特技（キャラクターIDをキーにする）。あれば「とくぎ」を選んだとき一覧が出る。 */
   extraSkills?: Record<string, Skill[]>;
 }
@@ -60,6 +68,7 @@ export class BattleController {
   private readonly rng: () => number;
   private readonly skills: Record<string, Skill>;
   private readonly item: BattleItem;
+  private itemStock: number | undefined;
   private readonly extraSkills: Record<string, Skill[]>;
 
   private pendingActions: BattleAction[] = [];
@@ -81,6 +90,7 @@ export class BattleController {
     this.rng = rng;
     this.skills = options.skills;
     this.item = options.item;
+    this.itemStock = options.itemStock;
     this.extraSkills = options.extraSkills ?? {};
     this.turnQueue = this.state.party.filter(isAlive).map((c) => c.id);
     this.phase = this.currentCommandPhase();
@@ -182,6 +192,10 @@ export class BattleController {
         return;
       }
     }
+    // どうぐを使い切っていたら、コマンドを選び直してもらう。
+    if (commandKind === "item" && this.itemStock !== undefined && this.itemStock <= 0) {
+      return;
+    }
     this.phase = this.targetPhase(actorId, commandKind);
   }
 
@@ -205,6 +219,10 @@ export class BattleController {
       const skill = chosenSkill ?? this.skills[actorId] ?? FALLBACK_SKILL;
       this.pendingActions.push({ type: "skill", actorId, targetId, skill });
     } else {
+      // 次の人が同じ1個を選ばないように、選んだ時点で数を減らす。
+      if (this.itemStock !== undefined) {
+        this.itemStock -= 1;
+      }
       this.pendingActions.push({ type: "item", actorId, targetId, item: this.item });
     }
   }
@@ -215,7 +233,8 @@ export class BattleController {
     if (!actorId) {
       return this.resolveRound();
     }
-    return { kind: "command", actorId, cursor: 0 };
+    const stock = this.itemStock === undefined ? {} : { itemStock: this.itemStock };
+    return { kind: "command", actorId, cursor: 0, ...stock };
   }
 
   /** 今の人の行動が決まったので、キューから外して次の人へ進む。 */
@@ -238,6 +257,12 @@ export class BattleController {
         frames.push(frame);
       }
     });
+    // 使う前に倒れた・戦いが終わったぶんのどうぐは、減らさずに戻す。
+    if (this.itemStock !== undefined) {
+      const chosen = this.pendingActions.filter((a) => a.type === "item").length;
+      const used = this.state.log.slice(logBefore).filter((line) => line.includes(` は ${this.item.name} を使った`)).length;
+      this.itemStock += chosen - used;
+    }
     this.pendingActions = [];
     this.messageQueue = this.state.log.slice(logBefore);
     this.frameQueue = frames;

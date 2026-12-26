@@ -286,7 +286,11 @@ function renderBattleBody(
     ctx.fillText(`${actor?.name ?? ""} の コマンド`, 8, boxY + 6);
     COMMANDS.forEach((command, index) => {
       const cursor = index === uiState.cursor ? "▶" : " ";
-      ctx.fillText(`${cursor} ${command.label}`, 16 + (index % 3) * 90, boxY + 20 + Math.floor(index / 3) * LINE_HEIGHT);
+      // どうぐは、残りの数を添える（使い切ったら暗くする）。
+      const stock = command.kind === "item" ? uiState.itemStock : undefined;
+      const label = stock === undefined ? command.label : `${command.label}（${stock}）`;
+      ctx.fillStyle = stock === 0 ? "#808080" : "#f0f0f0";
+      ctx.fillText(`${cursor} ${label}`, 16 + (index % 3) * 90, boxY + 20 + Math.floor(index / 3) * LINE_HEIGHT);
     });
     return;
   }

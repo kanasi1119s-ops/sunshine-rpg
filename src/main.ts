@@ -64,7 +64,7 @@ import {
   SAMPLE_ITEM,
   SAMPLE_SKILL,
 } from "./game/battle/sample-battle";
-import { CHAPTER0_ITEM, CHAPTER0_SKILL, createChapter0Party, createYugamiBoss } from "./game/battle/chapter0-enemies";
+import { CHAPTER0_ITEM, CHAPTER0_SKILL, CHAPTER0_STARTING_ITEM_COUNT, createChapter0Party, createYugamiBoss } from "./game/battle/chapter0-enemies";
 import { createMugikanoYugami } from "./game/battle/chapter1-enemies";
 import { createGarasukoYugami } from "./game/battle/chapter2-enemies";
 import { createTetsukusariYugami } from "./game/battle/chapter3-enemies";
@@ -551,7 +551,7 @@ function startRandomBattle(enemies: Combatant[]): void {
     party,
     enemies,
     createRng(Date.now()),
-    { skills: buildSkillsMap(CHAPTER0_SKILL), item: CHAPTER0_ITEM, extraSkills: buildExtraSkillsMap() },
+    { skills: buildSkillsMap(CHAPTER0_SKILL), item: CHAPTER0_ITEM, itemStock: CHAPTER0_STARTING_ITEM_COUNT, extraSkills: buildExtraSkillsMap() },
   );
   currentBgmTrack = getTrack("battle");
   if (audioStarted) {
@@ -583,7 +583,7 @@ function startStoryBattle(battleId: string): void {
     party,
     [def.createEnemy()],
     createRng(Date.now()),
-    { skills: buildSkillsMap(CHAPTER0_SKILL), item: CHAPTER0_ITEM, extraSkills: buildExtraSkillsMap() },
+    { skills: buildSkillsMap(CHAPTER0_SKILL), item: CHAPTER0_ITEM, itemStock: CHAPTER0_STARTING_ITEM_COUNT, extraSkills: buildExtraSkillsMap() },
   );
   currentBgmTrack = getTrack(def.bgmId);
   if (audioStarted) {
@@ -971,7 +971,7 @@ if (import.meta.env.DEV) {
         party,
         createSampleEnemies(),
         createRng(Date.now()),
-        { skills: buildSkillsMap(SAMPLE_SKILL), item: SAMPLE_ITEM, extraSkills: buildExtraSkillsMap() },
+        { skills: buildSkillsMap(SAMPLE_SKILL), item: SAMPLE_ITEM, itemStock: CHAPTER0_STARTING_ITEM_COUNT, extraSkills: buildExtraSkillsMap() },
       );
       currentBgmTrack = getTrack("battle");
       audio.playSe(seOf("encounter"));

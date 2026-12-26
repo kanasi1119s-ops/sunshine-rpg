@@ -5,7 +5,7 @@ import { createEquipmentSlots, equip, type EquipmentSlots } from "../items/equip
 
 /** 戦闘システムの動作確認用データ。本物のパーティ・敵はフェーズ2以降で作る。 */
 export const SAMPLE_SKILL: Skill = { id: "test-skill", name: "とくぎ（仮）", mpCost: 3, powerMultiplier: 1.6 };
-export const SAMPLE_ITEM: BattleItem = { id: "test-item", name: "やくそう（仮）", healAmount: 20 };
+export const SAMPLE_ITEM: BattleItem = { id: "test-item", name: "灯り草（仮）", healAmount: 20 };
 
 export const SAMPLE_GROWTH: GrowthProfile = {
   hpGrowth: 5,

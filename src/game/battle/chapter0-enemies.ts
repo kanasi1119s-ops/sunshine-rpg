@@ -51,5 +51,5 @@ export const CHAPTER0_SKILL: Skill = { id: "kashou-no-ichi", name: "火照ノ一
 /** 灯り石の力を吸った薬草。既存作の回復アイテム名は使わない（CLAUDE.md 1-1）。 */
 export const CHAPTER0_ITEM: BattleItem = { id: "akarigusa", name: "灯り草", healAmount: 20 };
 
-/** 序章開始時に持っている灯り草の数。 */
+/** 1回の戦闘で使える灯り草の数（パーティで共有。ボスの強さの調整もこの数が前提）。 */
 export const CHAPTER0_STARTING_ITEM_COUNT = 2;

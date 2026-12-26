@@ -111,7 +111,7 @@ describe("applyAction", () => {
     );
     const next = applyAction(
       state,
-      { type: "item", actorId: "hero", targetId: "hero", item: { id: "potion", name: "やくそう", healAmount: 50 } },
+      { type: "item", actorId: "hero", targetId: "hero", item: { id: "potion", name: "灯り草", healAmount: 50 } },
       fixedRng,
     );
     expect(next.party[0].hp).toBe(30);

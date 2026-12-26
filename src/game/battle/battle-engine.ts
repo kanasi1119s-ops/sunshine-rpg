@@ -254,8 +254,14 @@ export function applyAction(state: BattleState, action: BattleAction, rng: () =>
       if (!target) {
         return next;
       }
+      // 使う前に倒れた仲間は、回復できない。
+      if (!isAlive(target)) {
+        next.log.push(`${nextActor.name} は ${action.item.name} を使った。しかし ${target.name} には効かなかった`);
+        return next;
+      }
+      const before = target.hp;
       target.hp = Math.min(target.maxHp, target.hp + action.item.healAmount);
-      next.log.push(`${nextActor.name} は ${action.item.name} を使った。${target.name} のHPが回復した`);
+      next.log.push(`${nextActor.name} は ${action.item.name} を使った。${target.name} のHPが ${target.hp - before} 回復した`);
       return next;
     }
 

@@ -19,7 +19,7 @@ function makeCombatant(overrides: Partial<Combatant> & { id: string }): Combatan
 }
 
 const testSkill = { id: "test-skill", name: "とくぎ（テスト）", mpCost: 3, powerMultiplier: 1.5 };
-const item = { id: "herb", name: "やくそう", healAmount: 20 };
+const item = { id: "herb", name: "灯り草", healAmount: 20 };
 /** テストで使う味方ID（hero / a / b）はすべて同じとくぎを持つことにする。 */
 const skills = { hero: testSkill, a: testSkill, b: testSkill };
 
@@ -202,5 +202,54 @@ describe("画面に見せるHP", () => {
     expect(controller.getDisplayState().enemies[0].hp).toBeGreaterThan(0);
     controller.confirm(); // 倒した！
     expect(controller.getDisplayState().enemies[0].hp).toBe(0);
+  });
+});
+
+describe("BattleController のどうぐの数", () => {
+  const itemIndex = COMMANDS.findIndex((c) => c.kind === "item");
+  const enemy = () => makeCombatant({ id: "slime", isEnemy: true, hp: 1000, attack: 1, speed: 1 });
+  const useItem = (controller: BattleController) => {
+    controller.moveCursor(itemIndex);
+    controller.confirm(); // どうぐ
+    controller.confirm(); // 先頭の味方
+  };
+  const sendMessages = (controller: BattleController) => {
+    for (let i = 0; i < 50 && controller.getUiState().kind === "message"; i++) {
+      controller.confirm();
+    }
+  };
+
+  it("使うたびに減り、使い切ると選べない", () => {
+    const controller = new BattleController([makeCombatant({ id: "hero" })], [enemy()], () => 0.5, { skills, item, itemStock: 2 });
+    for (const rest of [1, 0]) {
+      useItem(controller);
+      sendMessages(controller);
+      expect(controller.getUiState()).toMatchObject({ kind: "command", itemStock: rest });
+    }
+    controller.moveCursor(itemIndex);
+    controller.confirm();
+    expect(controller.getUiState()).toMatchObject({ kind: "command", itemStock: 0 });
+  });
+
+  it("パーティで数を共有する", () => {
+    const controller = new BattleController([makeCombatant({ id: "a" }), makeCombatant({ id: "b" })], [enemy()], () => 0.5, { skills, item, itemStock: 1 });
+    useItem(controller);
+    expect(controller.getUiState()).toMatchObject({ actorId: "b", itemStock: 0 });
+  });
+
+  it("使う前に倒れたら、数は減らず、倒れた人は回復しない", () => {
+    const controller = new BattleController(
+      [makeCombatant({ id: "a", hp: 1, speed: 1 }), makeCombatant({ id: "b", speed: 1 })],
+      [makeCombatant({ id: "slime", isEnemy: true, hp: 1000, attack: 99, speed: 100 })],
+      () => 0, // 敵は先頭の味方をねらう
+      { skills, item, itemStock: 2 },
+    );
+    useItem(controller); // a が自分に使う予定
+    const defendIndex = COMMANDS.findIndex((c) => c.kind === "defend");
+    controller.moveCursor(defendIndex);
+    controller.confirm();
+    sendMessages(controller);
+    expect(controller.getState().party[0].hp).toBe(0);
+    expect(controller.getUiState()).toMatchObject({ actorId: "b", itemStock: 2 });
   });
 });
