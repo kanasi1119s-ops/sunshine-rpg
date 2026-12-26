@@ -52,7 +52,8 @@
 ## 丸く長いキックと、胴の太いスネアの版（`--drums crocell-warm`。2026-12-26）
 人間「これ分析して音源つくって。」（参考の録音7）から。`drums-crocell-punch-heavy.sf3` の、キックとスネアの打音 104 個だけを作りかえた。シンバル・タム・ハイハットと、鍵盤の番号は同じ。
 - キック: 45〜65Hz が長くのびる（打ってから 60ミリ秒で −7dB・100ミリ秒で −12dB）。カチッという高い所は小さい。録音との差 2.3dB。
-- スネア: 胴の高さを 2.5 半音上げて 215Hz に。余韻も長め。
-- 作り方: `python3 tools/soundfont/shape-kit.py assets-src/soundfont/extra/drums-crocell-punch-heavy.sf3 assets-src/soundfont/extra/drums-crocell-warm.sf3 warm`。録音の音そのものは使っていない（測った数値に合わせただけ）。
+- スネア: 2026-12-26 昼に作り直した（人間「新しい音もうちょっと精度あげようか」）。Crocell のスネアは、ざらっとした音が 40ミリ秒おくれて出るので、手持ちのスネア全部を参考の「時間×高さ」の表とくらべ、いちばん近かった Muldjord Kit（`drums-rock.sf3` の SnareRest）の1打に取りかえた。残りの差は表（grid）で直した。打ってから 0.14秒までのずれ 7.6 → 3.1dB。
+- シンバルとハイハットは、キックとスネアにくらべて 29dB も小さく録られている。バンドの曲では、パートに `gainDb: 18` を書く。
+- 作り方: `python3 tools/soundfont/shape-kit.py assets-src/soundfont/extra/drums-crocell-punch-heavy.sf3 assets-src/soundfont/extra/drums-crocell-warm.sf3 warm`。参考の録音の音は使っていない（測った数値に合わせただけ）。
 - 速い曲で、キックを細かく打つと、余韻がつながって低い所がにごりやすい。その時は `crocell-punch` にする。
 - 耳での確認はまだ（仮）。

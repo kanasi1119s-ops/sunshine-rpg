@@ -97,18 +97,25 @@ export const GUITAR_TONES: Record<string, GuitarTone> = {
     amp: "namB", ampDrive: 0.7, ampGate: 20, ampTight: 0.6, ampTightHz: 140, ampCabIr: "dd-v30-2x12-mix-balanced", double: { irR: "jd-greenback-4x12-01" },
     fx: [{ type: "eq", low: 0, mid: -2, midHz: 250, high: 0 }, { type: "eq", low: 0, mid: 2, midHz: 2000, high: 0 }], ...LOUD_BASE,
   },
-  // ── 2026-12-26 参考の録音7（人間「これ分析して音源つくって。」）。楽器ごとに分けて測った数値に合わせた。録音の音・旋律は使っていない ──
+  // ── 2026-12-26 参考の録音7（人間「これ分析して音源つくって。」「新しい音もうちょっと精度あげようか」）。測った数値に合わせた。録音の音・旋律は使っていない ──
+  //    2回目の直し: 音を分ける道具が高い所を削っていたので、ねらいを元の録音から直接測り直した（1回目の音は、左だけ 8kHz が 14dB 足りず、こもっていた）
   "running-wall": {
-    label: "走るロックの左右の壁（マーシャル系・中域が厚い）",
-    description: "参考の録音7の、左右いっぱいの歪みギター。10種類のアンプで同じ試し弾きをして、いちばん近かった marshall-mid（80Hz〜5kHz のずれ 2.3dB）を、低い所 −2.5dB・330Hz −3dB・1.4kHz +1dB・3.3kHz −2dB で合わせた（試し弾きで測ったずれ 2dB ほど）。左右は別々に弾いた2本（pan ±0.95・右は Greenback）。",
-    amp: "namJVM", ampDrive: 1.0, ampGate: 15, ampTight: 0.5, ampTightHz: 120, ampCabIr: "dd-v30-2x12-mix-balanced", double: { irR: "jd-greenback-4x12-01" },
-    fx: [{ type: "eq", low: -2.5, mid: -3, midHz: 330, high: 0.5 }, { type: "eq", low: 0, mid: 1, midHz: 1400, high: 0 }, { type: "eq", low: 0, mid: -2, midHz: 3300, high: 0 }], ...LOUD_BASE,
+    label: "走るロックの左右の壁（中域が平らに厚い）",
+    description: "参考の録音7の、左右いっぱいの歪みギター。録音は 180Hz〜4kHz がほぼ平らで、そこから上が落ちる。アンプ3種類×箱31種類を試し弾きでくらべて、いちばん近かった組み合わせ（ハイゲインB の入力を半分にしぼる＋Greenback の箱。左 01・右 02）を、5つの EQ で合わせた（1/6オクターブごとのずれ 左1.2dB・右1.2dB。1回目は左4.3・右1.4）。強く弾く（volume 0.2 くらい）。左右は別々に弾いた2本（pan ±0.95）。クレジット不要（アンプは MIT、箱は CC0）。",
+    amp: "namB", ampDrive: 0.5, ampGate: 10, ampTight: 0.5, ampTightHz: 120, ampCabIr: "jd-greenback-4x12-01", double: { irR: "jd-greenback-4x12-02" },
+    fx: [{ type: "eq", low: -6.2, mid: 5.4, midHz: 330, high: 1.4 }, { type: "eq", low: 0, mid: 4.6, midHz: 800, high: 0 }, { type: "eq", low: 0, mid: 3.4, midHz: 1800, high: 0 }, { type: "eq", low: 0, mid: -0.5, midHz: 3400, high: 0 }], ...LOUD_BASE,
   },
   "ringing-arp": {
-    label: "鳴らしたまま重ねる分散和音（浅い歪み・ずっと消えない）",
-    description: "参考の録音7の前奏のギター。1音ずつ弾いて、指をはなさずに重ねる。浅めの歪みで、のびているあいだ小さくならない（歪みの深さ 0.25・0.4・0.7・1.0 をくらべて、音の動きと音質の点数が参考にいちばん近かった 0.7）。400Hz と 2kHz を出し、800Hz を少し引いた。弦ごとにパートを分けて書く（2拍くらいずつ重ねる）。",
-    amp: "namJVM", ampDrive: 0.7, ampGate: 0, ampTight: 0.3, ampTightHz: 100, ampCabIr: "dd-v30-2x12-mix-balanced", double: { spread: 0.6, irR: "jd-greenback-4x12-01" }, powerChord: false,
-    fx: [{ type: "filter", kind: "highpass", freq: 140, q: 0.7 }, { type: "eq", low: -2, mid: 3, midHz: 420, high: 1 }, { type: "eq", low: 0, mid: -3, midHz: 800, high: 0 }, { type: "eq", low: 0, mid: 5, midHz: 1850, high: 0 }, { type: "room", mix: 0.12 }], ...LOUD_BASE,
+    label: "前奏の、まん中で鳴る明るい歪みギター（1音ずつ）",
+    description: "参考の録音7の前奏のギター。まん中に1本だけ。4分音符で1音ずつ弾いて、次の音に少しだけ重ねて切る（重ねすぎると濁る）。のびているあいだ小さくならない歪みで、1.6〜2.5kHz と 6kHz より上が明るい。弦の録音2種類×アンプ4種類で、音のすみぐあい（倍音と、まわりの雑音の差）を参考とくらべてえらび、EQ で高さごとの強さを合わせた（1/3オクターブごとのずれ 2.3dB。1回目は 8kHz が 19dB 足りなかった）。クレジット必要（アンプのデータの作者。docs/assets-credits.md の JVM410H）。",
+    amp: "namJVM2", ampDrive: 2, ampGate: 0, ampCabIr: "jd-greenback-4x12-03", double: false, powerChord: false,
+    fx: [{ type: "filter", kind: "highpass", freq: 190, q: 0.7 }, { type: "eq", low: -1.7, mid: 8.5, midHz: 420, high: 11.4 }, { type: "eq", low: 0, mid: -4.2, midHz: 900, high: 0 }, { type: "eq", low: 0, mid: 13, midHz: 1800, high: 0 }, { type: "eq", low: 0, mid: -8.7, midHz: 3200, high: 0 }], ...LOUD_BASE,
+  },
+  "singing-sustain": {
+    label: "のびるリード（ハイゲインの1本のギター）",
+    description: "参考の録音7の、まん中でのびるリード。1回目はシンセ（kfbTwinSquare）で作ったが、測り直すと、音ごとに高さが −6〜＋8セントずれ、下から 0.1秒ほどで滑り上がる、1本の歪みギターだった。倍音は奇数番めが強い（基音 0・3番め −7・5番め −13・7番め −20dB、偶数番めは −22dB より下）。アンプ8通り×箱28種類を、E5〜A5 の長い音20本でくらべて、いちばん近かった Dark Days のハイゲイン＋Greenback の箱（9番めの倍音までのずれ 2.6dB。EQ はほとんどいらない）。長い音の頭に「//@0.3」（0.3拍で2半音下から）を付けると、参考の滑り上がりになる。クレジット必要（Dark Days, CC BY 4.0）。",
+    amp: "namDD", ampDrive: 3, ampGate: 0, ampCabIr: "jd-greenback-4x12-05", double: false, powerChord: false,
+    fx: [{ type: "eq", low: 0, mid: -1.3, midHz: 700, high: 0.2 }, { type: "eq", low: 0, mid: 1.1, midHz: 1500, high: 0 }, { type: "eq", low: 0, mid: -0.9, midHz: 2600, high: 0 }, { type: "eq", low: 0, mid: -2.4, midHz: 4000, high: 0 }, { type: "plate", mix: 0.1 }], ...LOUD_BASE,
   },
   // ── 2026-10-21 バンドの音の質感を調べて作った出発点（出典つきの調査: ELLEGARDEN・Meshuggah・Bring Me The Horizon・Linkin Park・Mrs. GREEN APPLE）。
   //    曲・リフはまねず、機材と音の作り方の傾向だけを数値にした。人間の耳での確認はまだ（試作）。──

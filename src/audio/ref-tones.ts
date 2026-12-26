@@ -1607,25 +1607,25 @@ export const REF_TONES: Record<string, RefTone> = {
   "running-rock": {
     "id": "running-rock",
     "label": "左右いっぱいのギターが走るロック（参考7）",
-    "description": "125〜400Hz が厚いマーシャル系の左右のギター、低い所が中心の丸いベース、低く長いキックと胴の太いスネア。選ぶと、左右の歪みギターのアンプもマーシャル系にそろえる。ドラムは crocell-warm、ベースは bnb-loud と組み合わせて使う。",
-    "source": "人間が渡した参考録音（2009年のアニメのロックの曲）を音源分離（demucs htdemucs_6s）して1/3オクターブごとに測り、試し弾き（_gen/ref7_demo.py）との差を埋めた。2026-12-26 人間「これ分析して音源つくって。」",
+    "description": "180Hz〜4kHz が平らに厚い左右のギター、低い所が中心の丸い指弾きのベース、低く長いキックと、打った瞬間がはっきりしたスネア。選ぶと、左右の歪みギターのアンプもそろえる。ドラムは crocell-warm、ベースは jpop と組み合わせて使う（はっきりしたベースがよいときは bnb-loud）。",
+    "source": "人間が渡した参考録音（2009年のアニメのロックの曲）を1/3オクターブごとに測り、試し弾き（_gen/ref7_demo.py）との差を埋めた。2026-12-26 人間「これ分析して音源つくって。」「新しい音もうちょっと精度あげようか」（2回目は、音を分ける道具が削った高い所を、元の録音から測り直して合わせた）",
     "guitarWide": true,
-    "guitarAmp": { "type": "nam", "model": "builtin:jvm-g4", "cab": "closed", "mic": "center", "drive": 1, "gate": 15, "tight": 0.5, "tightHz": 120, "cabIr": "dd-v30-2x12-mix-balanced", "rightCabIr": "jd-greenback-4x12-01" },
+    "guitarAmp": { "type": "nam", "model": "builtin:highgain-b", "cab": "closed", "mic": "center", "drive": 0.5, "gate": 10, "tight": 0.5, "tightHz": 120, "cabIr": "jd-greenback-4x12-01", "rightCabIr": "jd-greenback-4x12-02" },
     "guitarTone": "running-wall",
     "guitar": [
       { "type": "filter", "kind": "highpass", "freq": 60, "q": 0.7 },
-      { "type": "eq", "low": -2.5, "mid": -3, "midHz": 330, "high": 0.5 },
-      { "type": "eq", "low": 0, "mid": 1, "midHz": 1400, "high": 0 },
-      { "type": "eq", "low": 0, "mid": -2, "midHz": 3300, "high": 0 }
+      { "type": "eq", "low": -6.2, "mid": 5.4, "midHz": 330, "high": 1.4 },
+      { "type": "eq", "low": 0, "mid": 4.6, "midHz": 800, "high": 0 },
+      { "type": "eq", "low": 0, "mid": 3.4, "midHz": 1800, "high": 0 },
+      { "type": "eq", "low": 0, "mid": -0.5, "midHz": 3400, "high": 0 }
     ],
     "bass": [
       { "type": "filter", "kind": "highpass", "freq": 38, "q": 0.7 },
-      { "type": "eq", "low": 6, "mid": -6, "midHz": 500, "high": -5 },
-      { "type": "eq", "low": 0, "mid": -4, "midHz": 1300, "high": 0 },
-      { "type": "filter", "kind": "lowpass", "freq": 5200, "q": 0.7 }
+      { "type": "eq", "low": -4, "mid": -6, "midHz": 300, "high": 0 },
+      { "type": "eq", "low": 0, "mid": -7, "midHz": 700, "high": 0 }
     ],
     "drums": [
-      { "type": "eq", "low": 0, "mid": -2, "midHz": 230, "high": 2 }
+      { "type": "eq", "low": 0, "mid": 0, "midHz": 230, "high": 1.5 }
     ],
     "refLevelsDb": { "bass": 1.0, "drums": -1.6, "vocals": 3.7, "piano": -30, "other": -3.4 }
   }

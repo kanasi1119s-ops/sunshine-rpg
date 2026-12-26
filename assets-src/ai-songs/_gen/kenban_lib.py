@@ -119,16 +119,23 @@ def jit(t, p, n):
     """強さの小さなゆらぎ（-n〜+n）。拍と高さで決まる（ほかの所を書き直しても、この音の強さは変わらない）"""
     return zlib.crc32(f"{t:.3f}/{p}".encode()) % (2 * n + 1) - n
 _S1 = []
-def s1(b, hand, role, src, vs=1.0, lo=None, hi=None, pick=None, root=False):
+def s1(b, hand, role, src, vs=1.0, lo=None, hi=None, pick=None, root=False, tidy=False):
     """曲1の src 小節の弾き方（リズム・強さ・和音の中の役わり）を、その小節の和音に当てはめて置く。半小節で和音が変わるときは、前半と後半を別々に当てはめる。
-    9度は使わず（短3度と半音でぶつかる）、和音の音のすぐ上の半音に当たった音は、その和音の音へ下ろす。root: 小節の頭（と、和音の変わり目）の音を、ベースの音にそろえる（左手の低い所で、長7度と根音がぶつからないように）"""
+    9度は使わず（短3度と半音でぶつかる）、和音の音のすぐ上の半音に当たった音は、その和音の音へ下ろす。root: 小節の頭（と、和音の変わり目）の音を、ベースの音にそろえる（左手の低い所で、長7度と根音がぶつからないように）
+    tidy: 次の小節へのはみ出しと、和音の外の音ののばしをやめる。長7度の和音で、左手は長7度を根音へ、右手は根音を長7度へ寄せる（ほかの鍵盤が弾く根音・長7度と、半音でぶつからないように）"""
     if not _S1: _S1.append(Song1())
     for half in (0, 1):
         h = 2 * b + half; name = CNH[h].replace("m9", "m7").replace("maj7#11", "maj7").replace("69", "6").replace("9sus4", "7sus4").replace("mM7", "m7"); ct = pc_chord(name)[1]
-        for t, L_, p, v in _S1[0].part(hand, src, name, KEYH[h], b * BEATS, vel_scale=vs, lo=lo, hi=hi):
+        ns = list(_S1[0].part(hand, src, name, KEYH[h], b * BEATS, vel_scale=vs, lo=lo, hi=hi))
+        if tidy: ns = [e for e in ns if e[2] % 12 in ct or not any(abs(o[0] - e[0]) < 1e-3 and o[2] % 12 in ct and abs(o[2] - e[2]) in (1, 13) for o in ns)]
+        for t, L_, p, v in ns:
             q = t - b * BEATS
             if q >= 4 - 1e-3: continue                                                 # 次の小節の頭にかかる音は、次の和音とぶつかるので置かない
             if p % 12 not in ct and (p - 1) % 12 in ct: p -= 1
+            if tidy:
+                if "maj" in name: r_ = PCH[h][0]; p += (1 if (p - r_) % 12 == 11 else 0) if hand == "L" else (-1 if (p - r_) % 12 == 0 else 0)
+                if p % 12 not in ct: L_ = min(L_, 0.25)                                # 和音の外の音は、通りすぎるだけにする
+                L_ = min(L_, BEATS - q)                                                # 次の小節の和音へ、かからない
             if root and (q < 0.3 or (split(b) and 2 <= q < 2.3)): p += min(((PCH[h][2] - p) % 12, (PCH[h][2] - p) % 12 - 12), key=abs)
             if (q >= 2 - 1e-6) == bool(half) and (pick is None or pick(q)): ev(role, t, min(L_, 2 - q % 2) if split(b) else L_, p, v)
 GRID = {}
@@ -504,6 +511,11 @@ def after(sj, brk=None):
     j = json.load(open(sj)); mark = sj + ".after"; D = os.path.dirname(sj); assert not os.path.exists(mark), "もうかけてあります: " + mark
     n = max(sf.info(s["wav"]).frames for s in j["stems"]); sr = sf.info(j["stems"][0]["wav"]).samplerate
     if brk: y, sr2 = sf.read(brk, always_2d=True); assert sr2 == sr; y = np.vstack([y, np.zeros((max(0, n - len(y)), 2))])[:n]; f = os.path.join(D, "drums-break.flac"); sf.write(f, y, sr, subtype="PCM_24"); j["stems"].append(dict(key="drums-break", names=["生のドラム（薄く重ねる）"], wav=f))
+    import glob
+    for k_, pat in CFG.get("extra", {}).items():                                             # 別に描いたステム（左右のギターなど）を、名前（key）をつけて足す
+        fs = sorted(glob.glob(pat)); assert fs, "足すステムがありません: " + pat; y = 0
+        for f_ in fs: x, sr2 = sf.read(f_, always_2d=True); assert sr2 == sr; y = y + np.vstack([x, np.zeros((max(0, n - len(x)), 2))])[:n]
+        f = os.path.join(D, k_ + ".flac"); sf.write(f, y, sr, subtype="PCM_24"); j["stems"].append(dict(key=k_, names=["別に描いた " + k_], wav=f)); print(f"  足した: {k_}（{len(fs)} 本）")
     json.dump(j, open(sj, "w"), ensure_ascii=False, indent=1)
     for s in j["stems"] + ([dict(key="vocal", wav=j["vocal"]["wav"])] if j.get("vocal") else []):
         x, sr = sf.read(s["wav"], always_2d=True); y, (a, z, eq) = shape(s["key"], x, sr, say=True); pk = np.abs(y).max()

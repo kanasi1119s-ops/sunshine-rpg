@@ -19,6 +19,7 @@ for (const f of pos.slice(1)) {
   const song = JSON.parse(fs.readFileSync(f, "utf8")); const { score } = aiSongToScore({ ...song, vocals: undefined });
   for (const t of score.tracks) { if (typeof t.program === "number") programs.add(t.program); names.add(t.instrument); }
   if (score.diGuitar) names.add(`di-${score.diGuitar}`);
+  for (const p of song.parts ?? []) if (p.di) names.add(`di-${p.di}`);                     // パートごとに決めた、歪ませる前のギターの録音
 }
 await kit.close?.();
 const buf = fs.readFileSync(ensureComposerHtml(path.join(os.tmpdir(), "sunshine-stems", "composer.html")));
