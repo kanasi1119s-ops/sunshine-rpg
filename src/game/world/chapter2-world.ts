@@ -7,6 +7,7 @@ import {
   GARASUKO_WAREHOUSE_LANDMARKS,
 } from "../map/chapter2/garasuko-warehouse";
 import { createGarasukoCellarData, GARASUKO_CELLAR_LANDMARKS } from "../map/chapter2/garasuko-cellar";
+import { createGarasukoLockyardData, GARASUKO_LOCKYARD_LANDMARKS } from "../map/chapter2/garasuko-lockyard";
 import { investigateCommands, whenAllFound } from "./investigate";
 import { FISHER_WITNESS_COMMANDS, SWAP_START_COMMANDS, swapNpcs } from "./chapter2-swap";
 import type { TileMapData } from "../map/types";
@@ -22,6 +23,7 @@ export const CHAPTER2_MAPS: Record<string, TileMapData> = {
   "garasuko-town": createGarasukoTownData(),
   "garasuko-warehouse": createGarasukoWarehouseData(),
   "garasuko-cellar": createGarasukoCellarData(),
+  "garasuko-lockyard": createGarasukoLockyardData(),
 };
 
 /**
@@ -107,16 +109,93 @@ export const CHAPTER2_NPCS: Record<string, Npc[]> = {
         },
       ],
     },
+  ],
+  "garasuko-lockyard": lockyardNpcs(),
+};
+
+/**
+ * 水路の奥の水門蔵（roadmap 7-12p）。2つの手がかりを見て、格子を上げる舵輪を選ぶ。
+ * まちがえても、レトが正して先へ進める。仮: セリフと絵は簡易。
+ */
+function lockyardNpcs(): Npc[] {
+  const { signboard, waterline, wheel, dorun } = GARASUKO_LOCKYARD_LANDMARKS;
+  const clue = (flag: string, lines: EventCommand[]): EventCommand[] => [...lines, { type: "setFlag", flag, value: true }];
+  const open: EventCommand[] = [
+    { type: "message", text: "舵輪が重い音をたてて回り、橋の先の鉄の格子が上がっていく。" },
+    { type: "setFlag", flag: "chapter2_lock_open", value: true },
+  ];
+  const option = (label: string, text: string, speaker: string) => ({
+    label,
+    commands: [{ type: "message" as const, text, speaker }, ...open],
+  });
+  const turn: EventCommand[] = [
+    {
+      type: "choice",
+      text: "三つの舵輪がある。どれを回す？",
+      options: [
+        option("白い舵輪", "白は舟を通すときの印。見張りの札のとおりですね。水位も今なら足ります。", "ユーリ"),
+        option("赤い舵輪", "待て、赤は水を流しこむほうだ。札には、舟を通すのは白と書いてあった。", "レト"),
+        option("黒い舵輪", "黒はさびついて動かないな。札のとおり、白を回そう。", "レト"),
+      ],
+    },
+  ];
+  return [
+    {
+      id: "garasuko-lock-record",
+      ...signboard,
+      color: "#8a7a5a",
+      commands: clue("chapter2_lock_sign", [
+        { type: "message", text: "見張り台に札がかかっている。「舟を通すは白。水を入れるは赤。黒は使うな」" },
+        { type: "message", text: "夜の舟は、ここで格子を上げさせて、奥へ荷を運んでいたんだな。", speaker: "レト" },
+      ]),
+    },
+    {
+      id: "garasuko-lock-mural",
+      ...waterline,
+      color: "#6a7a8a",
+      commands: clue("chapter2_lock_water", [
+        { type: "message", text: "壁に水位の線が引いてある。今の水は「舟よし」の線にちょうど届いている。" },
+        { type: "message", text: "水を足す必要はなさそうです。格子を上げるだけで通れます。", speaker: "ユーリ" },
+      ]),
+    },
+    {
+      id: "garasuko-lock-machine",
+      ...wheel,
+      color: "#9a9a9a",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter2_yugami_defeated",
+          equals: true,
+          then: [{ type: "message", text: "水門の舵輪。今は荷改めの役人が、交代で番をしている。" }],
+          else: [
+            {
+              type: "if",
+              flag: "chapter2_lock_open",
+              equals: true,
+              then: [{ type: "message", text: "格子は上がったままだ。橋の先へ行ける。" }],
+              else: whenAllFound(
+                [
+                  { flag: "chapter2_lock_sign", hint: "どれを回すか分からないな。西の見張り台を調べてみよう。" },
+                  { flag: "chapter2_lock_water", hint: "水の高さも確かめておきたい。東の壁を見てみよう。" },
+                ],
+                "レト",
+                turn,
+              ),
+            },
+          ],
+        },
+      ],
+    },
     {
       id: "garasuko-dorun",
-      tileX: GARASUKO_CELLAR_LANDMARKS.dorun.tileX,
-      tileY: GARASUKO_CELLAR_LANDMARKS.dorun.tileY,
+      ...dorun,
       color: "#5a3a6a",
       spriteName: "ドルン",
       commands: dorunCommands(),
     },
-  ],
-};
+  ];
+}
 
 function gatherNpcs(): Npc[] {
   const at = (key: "merchant" | "ferryman" | "fisher") => GARASUKO_TOWN_LANDMARKS[key];
@@ -415,7 +494,7 @@ function dorunCommands(): EventCommand[] {
       flag: "chapter2_yugami_defeated",
       equals: true,
       then: [{ type: "message", text: "地下はすっかり静かになった。積まれた灯り石も、もう暴れ出す気配はない。" }],
-      else: [
+      else: whenAllFound([{ flag: "chapter2_lock_open", hint: "鉄の格子が下りていて、奥へは近づけない。水門の舵輪を調べよう。" }], "ユーリ", [
         { type: "message", text: "闇の中から、静かな声がした。「……客とは珍しい」" },
         { type: "message", text: "姿を見せたのは、人当たりのよさそうな、それでいてどこか底の読めない男だった。" },
         {
@@ -439,7 +518,7 @@ function dorunCommands(): EventCommand[] {
         { type: "setFlag", flag: "chapter2_clue_c004_found", value: true },
         { type: "message", text: "男はそう言い残し、闇の中へ姿を消した。" },
         { type: "startBattle", battleId: "garasuko-yugami" },
-      ],
+      ]),
     },
   ];
 }

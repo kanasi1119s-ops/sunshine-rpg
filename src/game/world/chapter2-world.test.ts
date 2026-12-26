@@ -14,7 +14,7 @@ function guideNpc() {
 }
 
 function dorunNpc() {
-  const dorun = CHAPTER2_NPCS["garasuko-cellar"]?.find((npc) => npc.id === "garasuko-dorun");
+  const dorun = CHAPTER2_NPCS["garasuko-lockyard"]?.find((npc) => npc.id === "garasuko-dorun");
   if (!dorun) {
     throw new Error("garasuko-dorun が見つからない");
   }
@@ -137,7 +137,7 @@ describe("第2章・ガイドとのやり取り", () => {
 
 describe("第2章・ドルンとの遭遇", () => {
   it("初対面でC-003・C-004の伏線フラグが立ち、戦闘が始まる", () => {
-    const flags: Flags = {};
+    const flags: Flags = { chapter2_lock_open: true };
     const texts = runScripted(dorunNpc().commands, flags);
     expect(flags.chapter2_clue_c003_found).toBe(true);
     expect(flags.chapter2_clue_c004_found).toBe(true);
@@ -187,6 +187,29 @@ describe("第2章・出かける前の聞き込みと、奥の階層", () => {
     expect(exitProblems(down, {}).length).toBeGreaterThan(0);
     expect(exitProblems(down, { chapter2_crates_found: true })).toEqual([]);
     expect(exitProblems(down, { chapter2_yugami_defeated: true })).toEqual([]);
+  });
+});
+
+describe("第2章・水門蔵の仕掛け", () => {
+  const talk = (id: string, flags: Flags, choices: number[] = []) =>
+    runScripted(CHAPTER2_NPCS["garasuko-lockyard"].find((n) => n.id === id)!.commands, flags, choices).join("");
+
+  it("格子が上がるまで、ドルンには会えない", () => {
+    const flags: Flags = {};
+    expect(talk("garasuko-dorun", flags)).toContain("近づけない");
+    expect(flags.chapter2_clue_c003_found).toBeUndefined();
+  });
+
+  it("手がかりが2つそろうまで舵輪は回せず、どれを選んでも正されて開く", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = {};
+      talk("garasuko-lock-record", flags);
+      talk("garasuko-lock-machine", flags, [answer]);
+      expect(flags.chapter2_lock_open).toBeUndefined();
+      talk("garasuko-lock-mural", flags);
+      talk("garasuko-lock-machine", flags, [answer]);
+      expect(flags.chapter2_lock_open).toBe(true);
+    }
   });
 });
 

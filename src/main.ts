@@ -94,9 +94,11 @@ import { TOURI_OUTSKIRTS_ENTRY } from "./game/map/chapter0/touri-outskirts";
 import { MUGIKANO_VILLAGE_ENTRY } from "./game/map/chapter1/mugikano-village";
 import { MUGIKANO_WATER_SOURCE_ENTRY } from "./game/map/chapter1/mugikano-water-source";
 import { MUGIKANO_PIT_ENTRY } from "./game/map/chapter1/mugikano-pit";
+import { MUGIKANO_DEPTHS_ENTRY } from "./game/map/chapter1/mugikano-depths";
 import { GARASUKO_TOWN_ENTRY } from "./game/map/chapter2/garasuko-town";
 import { GARASUKO_WAREHOUSE_ENTRY } from "./game/map/chapter2/garasuko-warehouse";
 import { GARASUKO_CELLAR_ENTRY } from "./game/map/chapter2/garasuko-cellar";
+import { GARASUKO_LOCKYARD_ENTRY } from "./game/map/chapter2/garasuko-lockyard";
 import { TETSUKUSARI_DEEP_ENTRY } from "./game/map/chapter3/tetsukusari-deep";
 import { TETSUKUSARI_TOWN_ENTRY } from "./game/map/chapter3/tetsukusari-town";
 import { SANONE_TOWN_ENTRY } from "./game/map/chapter4/sanone-town";
@@ -353,9 +355,11 @@ const MAP_BGM_ID: Record<string, string> = {
   "mugikano-village": "town-mugikano",
   "mugikano-water-source": "water-source",
   "mugikano-pit": "water-source",
+  "mugikano-depths": "water-source",
   "garasuko-town": "town-garasuko",
   "garasuko-warehouse": "warehouse",
   "garasuko-cellar": "warehouse",
+  "garasuko-lockyard": "warehouse",
   "tetsukusari-town": "town-tetsu",
   "tetsukusari-mine": "mine",
   "tetsukusari-deep": "mine",
@@ -1104,6 +1108,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
     action: () => switchMap("mugikano-pit", MUGIKANO_PIT_ENTRY.tileX, MUGIKANO_PIT_ENTRY.tileY),
   },
   {
+    label: () => "ワープ: 麦香野の坑の底の掘り場",
+    action: () => switchMap("mugikano-depths", MUGIKANO_DEPTHS_ENTRY.tileX, MUGIKANO_DEPTHS_ENTRY.tileY),
+  },
+  {
     label: () => "マップ: 硝子湖の町 へワープ",
     action: () => switchMap("garasuko-town", GARASUKO_TOWN_ENTRY.tileX, GARASUKO_TOWN_ENTRY.tileY),
   },
@@ -1114,6 +1122,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
   {
     label: () => "ワープ: 硝子湖の地下水路",
     action: () => switchMap("garasuko-cellar", GARASUKO_CELLAR_ENTRY.tileX, GARASUKO_CELLAR_ENTRY.tileY),
+  },
+  {
+    label: () => "ワープ: 硝子湖の水門蔵",
+    action: () => switchMap("garasuko-lockyard", GARASUKO_LOCKYARD_ENTRY.tileX, GARASUKO_LOCKYARD_ENTRY.tileY),
   },
   {
     label: () => "マップ: 鉄鏈鉱山の町 へワープ",

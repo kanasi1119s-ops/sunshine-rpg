@@ -7,6 +7,8 @@ import {
   MUGIKANO_WATER_SOURCE_LANDMARKS,
 } from "../map/chapter1/mugikano-water-source";
 import { createMugikanoPitData, MUGIKANO_PIT_LANDMARKS } from "../map/chapter1/mugikano-pit";
+import { createMugikanoDepthsData, MUGIKANO_DEPTHS_LANDMARKS } from "../map/chapter1/mugikano-depths";
+import { orderedSwitchCommands } from "./investigate";
 import { MILLER_ALIBI_COMMANDS, QUARREL_START_COMMANDS, quarrelNpcs } from "./chapter1-quarrel";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
@@ -20,6 +22,7 @@ export const CHAPTER1_MAPS: Record<string, TileMapData> = {
   "mugikano-village": createMugikanoVillageData(),
   "mugikano-water-source": createMugikanoWaterSourceData(),
   "mugikano-pit": createMugikanoPitData(),
+  "mugikano-depths": createMugikanoDepthsData(),
 };
 
 /**
@@ -144,15 +147,56 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
         },
       ],
     },
-    {
-      id: "mugikano-yugami",
-      tileX: MUGIKANO_PIT_LANDMARKS.yugami.tileX,
-      tileY: MUGIKANO_PIT_LANDMARKS.yugami.tileY,
-      color: "#8a4fd6",
-      commands: mugikanoYugamiCommands(),
-    },
   ],
+  "mugikano-depths": depthsNpcs(),
 };
+
+/**
+ * 坑の底の掘り場（roadmap 7-12o）。水を抜く栓を「中の島 → 西 → 東」の順に抜くと、湧き口に近づける。
+ * 仮: セリフと絵は簡易。
+ */
+function depthsNpcs(): Npc[] {
+  const plug = (id: string, at: { tileX: number; tileY: number }, flag: string, before: string[], name: string, after: EventCommand[]): Npc => ({
+    id,
+    ...at,
+    color: "#8a6a40",
+    commands: [
+      {
+        type: "if",
+        flag: "chapter1_yugami_defeated",
+        equals: true,
+        then: [{ type: "message", text: `${name}は抜かれたままだ。水は静かに村のほうへ流れている。` }],
+        else: orderedSwitchCommands({
+          flag,
+          before,
+          resetFlags: ["chapter1_plug_low", "chapter1_plug_west"],
+          done: `${name}は、もう抜いてある。`,
+          success: [{ type: "message", text: `${name}を抜いた。足もとで、ごぼりと水の動く音がした。` }, ...after],
+          failure: "どこかで水が逆に流れこむ音がして、抜いた栓が水の力で押し戻された。順番がちがうようだ。",
+        }),
+      },
+    ],
+  });
+  const { carving, lowPlug, westPlug, eastPlug, yugami } = MUGIKANO_DEPTHS_LANDMARKS;
+  return [
+    {
+      id: "mugikano-depths-record",
+      ...carving,
+      color: "#7a6a5a",
+      commands: [
+        { type: "message", text: "岩の壁に、古い文字が刻まれている。「水を抜くときは、いちばん低い所から。次は日の沈むほう、しまいに日の昇るほう」" },
+        { type: "message", text: "いちばん低いのは、水に囲まれた中の島ですね。そのあと西、最後に東です。", speaker: "ユーリ" },
+        { type: "message", text: "ここは灯り石の掘り場だったんだな。採掘跡の下に、こんな深い場所があったとは。", speaker: "レト" },
+      ],
+    },
+    plug("mugikano-depths-machine-low", lowPlug, "chapter1_plug_low", [], "中の島の栓", []),
+    plug("mugikano-depths-machine-west", westPlug, "chapter1_plug_west", ["chapter1_plug_low"], "西の栓", []),
+    plug("mugikano-depths-machine-east", eastPlug, "chapter1_drain_open", ["chapter1_plug_low", "chapter1_plug_west"], "東の栓", [
+      { type: "message", text: "奥の湧き口をふさいでいた水が、みるみる引いていく。" },
+    ]),
+    { id: "mugikano-yugami", ...yugami, color: "#8a4fd6", commands: mugikanoYugamiCommands() },
+  ];
+}
 
 /** 言い争いの間だけ、水車番は夜の言い分を話す。 */
 function millerCommands(usual: EventCommand[]): EventCommand[] {
@@ -526,9 +570,17 @@ function mugikanoYugamiCommands(): EventCommand[] {
       equals: true,
       then: [{ type: "message", text: "坑の奥はすっかり静かになった。水も、少しずつ村へ戻り始めている。" }],
       else: [
-        { type: "message", text: "古い坑の一番奥、流れこんだ水のたまりの中で、何かがうごめいている。" },
-        { type: "message", text: "「歪み」が、姿を現した！" },
-        { type: "startBattle", battleId: "mugikano-yugami" },
+        {
+          type: "if",
+          flag: "chapter1_drain_open",
+          equals: true,
+          then: [
+            { type: "message", text: "水の引いた湧き口の底で、何かがうごめいている。" },
+            { type: "message", text: "「歪み」が、姿を現した！" },
+            { type: "startBattle", battleId: "mugikano-yugami" },
+          ],
+          else: [{ type: "message", text: "湧き口の前は水の流れが速くて、近づけない。掘り場の水を抜く方法があるはずだ。" }],
+        },
       ],
     },
   ];

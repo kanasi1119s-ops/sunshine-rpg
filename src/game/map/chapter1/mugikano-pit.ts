@@ -3,11 +3,14 @@ import type { TileMapData } from "../types";
 const FLOOR = 1;
 const WALL = 2;
 const ORE = 3;
+/** 坑の底の掘り場へ下りる穴。 */
+const HOLE = 4;
 
 const TILE_COLORS: Record<number, string> = {
   [FLOOR]: "#6a5c48",
   [WALL]: "#2c251c",
   [ORE]: "#6fa8c8",
+  [HOLE]: "#0e0b08",
 };
 
 const WIDTH = 18;
@@ -27,12 +30,15 @@ const ROOMS: [number, number, number, number][] = [
   [12, 7, 15, 9], // 道具置き場
 ];
 
+/** 一番奥の水たまりにあいた、下の掘り場への穴。 */
+const DEEP_HOLE = { x: 9, y: 1 };
+
 /** 光る灯り石（通れない）。 */
 const ORES: [number, number][] = [[6, 1], [12, 1], [6, 4], [12, 4], [2, 8], [12, 7]];
 
 /**
  * 第1章の「採掘跡の坑」（水源の穴の下。roadmap 7-12b）。村の水路の掘り足し工事が、
- * 忘れられた古い坑につながり、水が流れこんでいた。一番奥にボス「水涸れの歪み」がいる。
+ * 忘れられた古い坑につながり、水が流れこんでいた。一番奥の穴の下に、さらに古い掘り場がある。
  */
 export function createMugikanoPitData(): TileMapData {
   const ground: number[] = new Array(WIDTH * HEIGHT).fill(WALL);
@@ -51,6 +57,8 @@ export function createMugikanoPitData(): TileMapData {
   for (const [x, y] of ORES) {
     set(x, y, ORE);
   }
+  set(DEEP_HOLE.x, DEEP_HOLE.y, HOLE);
+  collision[DEEP_HOLE.y * WIDTH + DEEP_HOLE.x] = 0;
 
   return {
     width: WIDTH,
@@ -69,6 +77,7 @@ export function createMugikanoPitData(): TileMapData {
         targetTileX: 9,
         targetTileY: 3,
       },
+      { tileX: DEEP_HOLE.x, tileY: DEEP_HOLE.y, targetMapId: "mugikano-depths", targetTileX: 9, targetTileY: 16 },
     ],
   };
 }
@@ -76,10 +85,9 @@ export function createMugikanoPitData(): TileMapData {
 /** 水源の穴から下りてきたときの立ち位置。 */
 export const MUGIKANO_PIT_ENTRY = { tileX: SOUTH_GATE.x, tileY: HEIGHT - 2 };
 
-/** 調べる場所・道具箱・歪み本体を置く座標。 */
+/** 調べる場所・道具箱を置く座標。 */
 export const MUGIKANO_PIT_LANDMARKS = {
   collapse: { tileX: 12, tileY: 13 },
   timber: { tileX: 2, tileY: 6 },
   chest: { tileX: 15, tileY: 7 },
-  yugami: { tileX: 9, tileY: 2 },
 };

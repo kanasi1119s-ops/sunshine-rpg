@@ -26,8 +26,8 @@ const BOSS_BATTLE_MIN = 10;
 
 const MAIN_MAPS: string[][] = [
   ["touri-town", "touri-branch", "touri-outskirts"],
-  ["mugikano-village", "mugikano-water-source", "mugikano-pit"],
-  ["garasuko-town", "garasuko-warehouse", "garasuko-cellar"],
+  ["mugikano-village", "mugikano-water-source", "mugikano-pit", "mugikano-depths"],
+  ["garasuko-town", "garasuko-warehouse", "garasuko-cellar", "garasuko-lockyard"],
   ["tetsukusari-town", "tetsukusari-mine", "tetsukusari-deep"],
   ["sanone-town", "sanone-camp", "sanone-channel"],
   ["kiri-town", "kiri-archive", "kiri-vault"],

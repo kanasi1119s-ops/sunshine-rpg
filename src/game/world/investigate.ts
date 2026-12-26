@@ -52,3 +52,27 @@ export function whenAllFound(
     ready,
   );
 }
+
+/**
+ * 順番のある仕掛け（栓・灯柱）。`before` がそろった状態で動かすと `flag` を立てる。
+ * 順がちがえば `resetFlags` をすべて戻す。動かし終えたもの（`flag` が立ったもの）は `done` だけ表示する。
+ */
+export function orderedSwitchCommands(options: {
+  flag: string;
+  before: string[];
+  resetFlags: string[];
+  done: string;
+  success: EventCommand[];
+  failure: string;
+}): EventCommand[] {
+  const { flag, before, resetFlags, done, success, failure } = options;
+  const reset: EventCommand[] = [
+    { type: "message", text: failure },
+    ...resetFlags.map((name): EventCommand => ({ type: "setFlag", flag: name, value: false })),
+  ];
+  const act = before.reduceRight<EventCommand[]>(
+    (then, need) => [{ type: "if", flag: need, equals: true, then, else: reset }],
+    [...success, { type: "setFlag", flag, value: true }],
+  );
+  return [{ type: "if", flag, equals: true, then: [{ type: "message", text: done }], else: act }];
+}

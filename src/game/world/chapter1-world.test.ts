@@ -209,9 +209,23 @@ describe("第1章・水源へ行く前の聞き込み", () => {
     expect(exitProblems(northExit, { chapter1_yugami_defeated: true })).toEqual([]);
   });
 
-  it("水源の穴から坑へ下り、坑の一番奥にボスがいる", () => {
+  it("栓は順に抜かないと開かず、開くまでボスと戦えない", () => {
+    const flags: Flags = {};
+    const talk = (id: string) => runScripted(npc("mugikano-depths", id).commands, flags).join("");
+    expect(talk("mugikano-yugami")).toContain("近づけない");
+    talk("mugikano-depths-machine-low");
+    talk("mugikano-depths-machine-east");
+    expect(flags.chapter1_plug_low).toBe(false);
+    expect(flags.chapter1_drain_open).toBeUndefined();
+    ["low", "west", "east"].forEach((plug) => talk(`mugikano-depths-machine-${plug}`));
+    expect(flags.chapter1_drain_open).toBe(true);
+    expect(talk("mugikano-yugami")).toContain("姿を現した");
+  });
+
+  it("水源の穴から坑へ下り、その下の掘り場の一番奥にボスがいる", () => {
     const down = CHAPTER1_MAPS["mugikano-water-source"].exits!.find((e) => e.targetMapId === "mugikano-pit");
     expect(down).toBeDefined();
-    expect(npc("mugikano-pit", "mugikano-yugami")).toBeDefined();
+    expect(CHAPTER1_MAPS["mugikano-pit"].exits!.find((e) => e.targetMapId === "mugikano-depths")).toBeDefined();
+    expect(npc("mugikano-depths", "mugikano-yugami")).toBeDefined();
   });
 });
