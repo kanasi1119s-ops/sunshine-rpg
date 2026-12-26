@@ -16,7 +16,7 @@ for n, v in G.items():
 k = int(0.35 * sr); h = np.hanning(2 * k + 1); g = np.convolve(np.pad(g, k, mode="edge"), h / h.sum(), "same")[k:-k]; y = x * (10 ** (g / 20))[:, None]
 t = 0.85; a_ = np.abs(y); over = a_ > t; y[over] = np.sign(y[over]) * (t + (0.97 - t) * np.tanh((a_[over] - t) / (0.97 - t)))
 f = tempfile.mktemp(suffix=".wav"); sf.write(f, y, sr, subtype="PCM_24")
-af = "highshelf=f=5000:g=3.5:t=s:w=0.6,highshelf=f=11000:g=1.5:t=s:w=0.6,alimiter=limit=0.82:level=false"      # v3_remix.sh と同じ
+af = f"highshelf=f=5000:g=3.5:t=s:w=0.6,highshelf=f=11000:g=1.5:t=s:w=0.6,alimiter=limit={os.environ.get('LIMIT', '0.82')}:level=false"      # v3_remix.sh と同じ
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-af", af, "-c:a", "libmp3lame", "-b:a", "256k", out], check=True)
 for q in (f, w, fin, f"/tmp/vp25/out/{base}.wav"):
     if os.path.exists(q): os.remove(q)

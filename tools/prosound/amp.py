@@ -14,10 +14,11 @@ def load(name):
     _m[name] = (np.array(j["weights"], np.float32), np.array(cfg, np.int32), len(L), rf); return _m[name]
 def nam(x, name, workers=2, block=240000):
     w, c, n, rf = load(name); x = np.ascontiguousarray(x, np.float32); y = np.zeros(len(x), np.float32); P = lambda a, t: a.ctypes.data_as(C.POINTER(t))
+    def go(u): o = np.zeros(len(u), np.float32); _l.nam_run(P(w, C.c_float), P(c, C.c_int), n, P(u, C.c_float), P(o, C.c_float), C.c_long(len(u))); return o
+    idle = go(np.zeros(rf + 16, np.float32))[-1]                   # 何も弾いていないときの出力（ずれ）。引いておかないと、静かな所との境で「プチッ」と鳴る
     def run(a):
-        s = max(0, a - rf); u = np.ascontiguousarray(x[s:a + block]); o = np.zeros(len(u), np.float32)
-        if np.abs(u).max() > 1e-6: _l.nam_run(P(w, C.c_float), P(c, C.c_int), n, P(u, C.c_float), P(o, C.c_float), C.c_long(len(u)))
-        y[a:a + block] = o[a - s:]
+        u = x[max(0, a - rf):a + block]; u = np.ascontiguousarray(np.concatenate([np.zeros(max(0, rf - a), np.float32), u]))      # はじめは、無音で暖めてから
+        if np.abs(u).max() > 1e-6: y[a:a + block] = go(u)[rf:] - idle
     with ThreadPoolExecutor(workers) as ex: list(ex.map(run, range(0, len(x), block)))
     return y
 _ir = {}

@@ -42,7 +42,7 @@ def render(ev, dur, seed=1, even=.8, rel=-9.0, ghost=0.0):
         while p > 64: p -= 12
         nx = ev[i + 1][0] if i + 1 < len(ev) else 1e9; l = LAY[int(np.searchsorted(EDGE, v + rnd.normal(0, 2.5)))]
         C = [(p + q, l, r) for q in (0, 0, -1, 1) for r in (1, 2, 3, 4) if 23 <= p + q <= 64 and (p + q, l, r) not in last]; k = C[rnd.integers(len(C))]; last = (last + [k])[-5:]; j, pk = I[k]; on, cents, L = m[k]
-        rate = 2 ** (((p - k[0]) * 100 - cents + rnd.normal(0, 1.2)) / 1200); y = play(x[j * s:(j + 1) * s], rate) * pk
+        rate = 2 ** (((p - k[0]) * 100 - cents + rnd.normal(0, 1.2)) / 1200); y = play(x[j * s:(j + 1) * s], rate) * pk; y[:220] *= np.linspace(0, 1, 220) ** 2
         g = 10 ** ((even * (lv[l] - L) + (v - 94) * .085) / 20) * 10 ** (np.interp(LAY.index(l), range(4), [6, 3.2, 0, -2.6]) / 20)      # 録音のむらをならし、段のちがいは音色で残して大きさは近づける
         st = int(round(t * SR)) - int(on / rate); e = min(t + d, nx); gap = nx - (t + d); f = .014 if gap < .07 else .045; e = nx - .002 if gap < .07 else e; a = int(round((e - f) * SR)) - st; b = a + int(f * SR)
         if b < len(y): a = max(a, 0); y = y[:b]; w = np.linspace(0, 1, b - a); y[a:b] *= np.cos(w * np.pi / 2) ** 2

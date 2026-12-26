@@ -8,11 +8,12 @@ import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dsp import *
 from amp import nam, cab, FS
-LIB = os.environ.get("PROSOUND", "/home/claude/pro") + "/guitar/"; PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}; LAY = ["p", "mf", "f"]; _c = {}
+LIB = os.environ.get("PROSOUND", "/home/claude/pro") + "/guitar/"; PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}; _c = {}
+LAYS = {"green": (["p", "mf", "f"], [68, 97], [7, 1.5, -1.5]), "black": (["p", "mf", "f"], [68, 97], [7, 1.5, -1.5]), "aco": (["1", "2", "3", "4"], [60, 80, 102], [8, 4, 1, -1.5])}      # 録音の強さの段・境・段のあいだの大きさの直し
 def lib(g):
     if g in _c: return _c[g]
     ix = json.load(open(LIB + "guitar.json")); D = {}; M = LIB + f"guitar-meta-{g}.json"
-    for k in ("ord", "stac", "rel", "hammer"):
+    for k in ("ord", "stac", "rel", "hammer", "mute"):
         if f"{g}-{k}" in ix: v = ix[f"{g}-{k}"]; D[k] = (sf.read(LIB + f"{g}-{k}.flac", dtype="float32")[0], v["slot"], {(n, l, r): (i, pk) for i, (n, l, r, pk) in enumerate(v["items"])})
     if not os.path.exists(M):                                   # はじいた瞬間・高さのずれ・大きさを測る（最初の1回だけ）
         o = {}
@@ -26,7 +27,7 @@ def lib(g):
         json.dump(o, open(M, "w"))
     m = {}
     for k, v in json.load(open(M)).items(): kd, n, l, r = k.split(","); m[kd, int(n), l, int(r)] = v
-    lv = {l: np.median([v[2] for k, v in m.items() if k[0] == "ord" and k[2] == l and 45 <= k[1] <= 69]) for l in LAY}; _c[g] = (D, m, lv); return _c[g]
+    lv = {l: np.median([v[2] for k, v in m.items() if k[0] == "ord" and k[2] == l and 45 <= k[1] <= 69]) for l in LAYS[g][0]}; _c[g] = (D, m, lv); return _c[g]
 def play(x, rate):
     """x（44.1kHz）を 48kHz の列に読みかえる。rate は高さの比（数か列）"""
     r = np.asarray(rate, np.float64) * SR / FS
@@ -48,27 +49,28 @@ def parse(path, bpm=None):
     return O
 def string(N, dur, g="green", seed=1, even=.55, vs=.09, rel=-7.0, trans=0, lat=.003):
     """弦1本の、直の音（48kHz）"""
-    D, m, lv = lib(g); x, s, I = D["ord"]; xs, ss, Is = D["stac"]; xr, sr_, Ir = D["rel"]; rnd = np.random.default_rng(seed); n = int(dur * FS) + FS; out = np.zeros(n, np.float32); last = []
+    D, m, lv = lib(g); x, s, I = D["ord"]; xs, ss, Is = D.get("stac") or D["mute"]; xr, sr_, Ir = D["rel"]; rnd = np.random.default_rng(seed); n = int(dur * FS) + FS; out = np.zeros(n, np.float32); last = []
     for i, (t, d, p, v, sl, st_, mute) in enumerate(N):
         if t >= dur: break
-        nx = N[i + 1][0] if i + 1 < len(N) else 1e9; p = min(86, max(40, p + trans)); l = LAY[int(np.searchsorted([68, 97], v + rnd.normal(0, 3)))]; kd = "stac" if mute else "ord"; T = Is if mute else I
-        C = [(p + q, "f" if mute else l, r) for q in (0, 0, 0, -1, 1) for r in (1, 2, 3, 4) if (p + q, "f" if mute else l, r) in T and (p + q, r) not in last]; C = C or [k for k in T if k[0] == p]; k = C[rnd.integers(len(C))]; last = (last + [(k[0], k[2])])[-4:]; j, pk = T[k]; on, cents, L = m[(kd, *k)]
+        nx = N[i + 1][0] if i + 1 < len(N) else 1e9; p = min(86, max(40, p + trans)); LAY, EDGE, TRIM = LAYS[g]; l = LAY[int(np.searchsorted(EDGE, v + rnd.normal(0, 3)))]; kd = "stac" if mute else "ord"; T = Is if mute else I
+        C = [(p + q, "f" if mute else l, r) for q in (0, 0, 0, -1, 1) for r in (1, 2, 3, 4) if (p + q, "f" if mute else l, r) in T and (p + q, r) not in last]; C = C if g != "aco" else sorted([k for k in T if k[1] == ("f" if mute else l) and (k[0], k[2]) not in last], key=lambda k: abs(k[0] - p) + rnd.uniform(0, 1.2))[:4]; C = C or [k for k in T if k[0] == p]; k = C[rnd.integers(len(C))]; last = (last + [(k[0], k[2])])[-4:]; j, pk = T[k]; on, cents, L = m[(kd, *k)]
         base = 2 ** (((p - k[0]) * 100 - cents + rnd.normal(0, 1.5)) / 1200); src = (xs if mute else x)[j * (ss if mute else s):(j + 1) * (ss if mute else s)]
         if sl:                                                      # すべりこみ: 下のフレットではじいて、フレットを1つずつ上がる
             M = int(len(src) / base * FS / SR) + FS; tt = (np.arange(M) - on * FS / SR) / FS; u = np.clip(tt / st_, 0, 1); stp = u * sl; fr = np.floor(stp + 1e-9); w = np.clip((stp - fr) / .45, 0, 1); q = np.minimum(fr + w * w * (3 - 2 * w), sl); rate = base * 2 ** ((q - sl) / 12)
             y = play(src, rate)
         else: y = play(src, base)
-        G = 10 ** ((even * (lv[l] - L) + (v - 92) * vs + {"p": 7, "mf": 1.5, "f": -1.5}[l]) / 20) * pk; y = y * G; a0 = int(round((t + lat) * FS)) - int(on / base * FS / SR); e = min(t + d, nx); gap = nx - (t + d); f = .008 if gap < .03 else .03; e = (nx - .001 if gap < .03 else e) + lat; a = int(round((e - f) * FS)) - a0; b = a + int(f * FS)
+        G = 10 ** ((even * (lv[l] - L) + (v - 92) * vs + TRIM[LAY.index(l)]) / 20) * pk; y = y * G; q = int(np.clip(on * .8, 10, 240)); y[:q] *= np.linspace(0, 1, q) ** 2; a0 = int(round((t + lat) * FS)) - int(on / base * FS / SR); e = min(t + d, nx); gap = nx - (t + d); f = .008 if gap < .03 else .03; e = (nx - .001 if gap < .03 else e) + lat; a = int(round((e - f) * FS)) - a0; b = a + int(f * FS)
         if b < len(y): a = max(a, 0); y = y[:b]; w = np.linspace(0, 1, b - a); y[a:b] *= np.cos(w * np.pi / 2) ** 2
         if a0 < 0: y = y[-a0:]; a0 = 0
         o = min(len(y), n - a0); 
         if o > 0: out[a0:a0 + o] += y[:o]
         if gap > .05 and d < 6 and rel > -40:                       # 弦を止める音
-            C = [r for r in (1, 2, 3, 4) if (p, "f", r) in Ir]; r = C[rnd.integers(len(C))]; j, pk = Ir[p, "f", r]; z = play(xr[j * sr_:(j + 1) * sr_], 1.0) * pk * 10 ** ((rel - 3 * d + (v - 92) * vs) / 20); z[:400] *= np.linspace(0, 1, 400) ** 2; q = int((e - .016) * FS); o = min(len(z), n - q); out[q:q + o] += z[:o]
+            h = min({q for q, _, _ in Ir}, key=lambda q: abs(q - p)); C = [r for q, _, r in Ir if q == h]; r = C[rnd.integers(len(C))]; j, pk = Ir[h, "f", r]; z = play(xr[j * sr_:(j + 1) * sr_], 2 ** ((p - h) / 12)) * pk * 10 ** ((rel - 3 * d + (v - 92) * vs) / 20); z[:400] *= np.linspace(0, 1, 400) ** 2; q = int((e - .016) * FS); o = min(len(z), n - q); out[q:q + o] += z[:o]
     return out[:int(dur * FS)]
 # ── 音づくり: 弦 → (前の EQ) → 学習式アンプ → スピーカー（マイク2本まで）→ 後ろの EQ ──
 A_ = "adventure-kid/"; J_ = "jester-dyne/"; D_ = "darkdays/"
 # tgt: めざす明るさ（高さごとの量。dsp.BANDS の区切り）。人間が聞いて決めた前の音（ラブオールの音色 running-wall・ringing-arp・singing-sustain）を測ったもの
+# アコギ（マイクで録った弦の音。アンプは通さない）
 MIX1 = J_ + "greenback-4x12-01+" + D_ + "v30-2x12-cone-1in"; MIX5 = J_ + "greenback-4x12-05+" + D_ + "v30-2x12-edge-1in"
 TONES = {
     "wall": dict(amp="marshall-jvm-g2", drive=.4, cab=J_ + "greenback-4x12-01", pre=[(hpf, 70)], post=[pk(400, 1.5, .8), pk(850, 2, .9), lpf(7500)], tgt=[-50, -14, -1.8, -1.4, -1.9, -.6, 0, -6.7, -33]),          # 走る壁・左（マーシャル系の浅い歪み）
@@ -78,6 +80,9 @@ TONES = {
     "leadR": dict(amp="darkdays-ss-highgain-di", drive=.14, cab=MIX5, pre=[(hpf, 110), (pk, 700, 4, .7), (hs, 3000, -2)], post=[pk(4000, -2, .9)], tgt=[-58, -24, -19.5, -13, 0, -5, -4.5, -11, -36]),          # 歌うリード（右。少し丸い）
     "ring": dict(amp="darkdays-ss-highgain-di", drive=.3, cab=J_ + "brutal-4x12-11", pre=[(hpf, 110), (hs, 2500, 3)], post=[pk(300, 2, .8), pk(3500, -3, .9)], tgt=[-50, -20, -11.7, -5.1, -4.7, 0, -1, -7.7, -27]),
     "clean": dict(amp=None, drive=.3, cab=J_ + "greenback-4x12-03", pre=[(hpf, 75), (pk, 2500, 3, .7), (hs, 5000, 4)], post=[pk(280, -2.5, .9), hs(4500, 4)], tgt=[-61, -16, 0, -1, -5.8, -11.7, -15, -31, -46]),   # 澄んだ音（歪みなし）
+    # アコギ: 目標は、マーティンのアコギの録音16個（Discord GM Bank の 026）を、同じ高さの割合でならべて測った明るさ。soft は、高い所を少しおさえた、やわらかい版
+    "acoustic": dict(amp="mic", pre=[(hpf, 75)], post=[pk(230, -3, 1.0), pk(2600, -2, .8)], tgt=[-65, -3.7, 0, -1.9, -8.5, -11.9, -11.9, -20.7, -34.9]),
+    "acoustic-soft": dict(amp="mic", pre=[(hpf, 75)], post=[pk(230, -3, 1.0), pk(2600, -2, .8)], tgt=[-65, -3.7, 0, -1.9, -8.5, -13, -15, -24, -38]),
     "strum": dict(amp=None, drive=.5, cab=J_ + "greenback-4x12-01+" + D_ + "v30-2x12-cone-1in", pre=[(hpf, 90), (pk, 2500, 3, .7), (hs, 5000, 4)], post=[hs(4000, 3)], tgt=[-45, -16, -4, -3, -3, -6, -9, -20, -40]),    # 澄んだかき鳴らし（歪みの壁に重ねて、和音の1音ずつを聞かせる）
 }
 def fft_eq(x, tgt, sr=SR, lim=7.0, tilt=0.0):
@@ -88,7 +93,8 @@ def tone(x, name, drive=None, tgt=0, show=False, **k):
     """弦の直の音（48kHz・1本）→ 仕上げた音（44.1kHz・1本）"""
     T = {**TONES[name], **k}; tgt = T["tgt"] if isinstance(tgt, int) else tgt; act = x[np.abs(x) > 1e-4]
     if len(act) < 1000: return np.zeros(int(len(x) * SR / FS) + 1, np.float32)
-    x = eq(x, *[f(*a, sr=FS) for f, *a in T["pre"]]); x = x * 10 ** ((-26 - db(act)) / 20); d = T["drive"] if drive is None else drive
+    x = eq(x, *[f(*a, sr=FS) for f, *a in T["pre"]]); x = x * 10 ** ((-26 - db(act)) / 20); d = T.get("drive", 1.0) if drive is None else drive
+    if T["amp"] == "mic": y = resample_poly(x, 147, 160).astype(np.float32); y = eq(y, *T["post"]); y = comp(y, db(y[np.abs(y) > 1e-4]) + 4, 2.5, 12, 120, 8, 0, rms=2); return fft_eq(y, tgt, lim=14)[0] if tgt is not None else y
     if T["amp"]: y = nam(x * d, T["amp"])
     else: y = sat(x * 4 * d, 1.0, 1, asym=.15, os_=2) / 4
     y = cab(y, T["cab"]); y = resample_poly(y, 147, 160).astype(np.float32); y = eq(y, *T["post"])

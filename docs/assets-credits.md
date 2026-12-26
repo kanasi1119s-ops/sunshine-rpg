@@ -390,3 +390,10 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
 - 2026-12-26 `drums-crocell-warm.sf3`: CrocellKit（CC BY 4.0・**クレジット必要**。上の表の「CrocellKit 1.1」と同じ書き方で）のキックを、EQ・余韻だけ変えた版。スネアは、数式の波と乱数の雑音に、Muldjord Kit（CC BY 4.0・**クレジット必要**。上の表の書き方で）の録音を帯ごとに平らにして混ぜて作った（tools/soundfont/shape-kit.py）。使うときは、両方のクレジットを書く。変えたことも書く。作曲ソフト専用で、ゲーム本体 `dist/` には入れていない。
 - 2026-12-26 kfbTwinSquare（kfb-twin-square.sf3）: 外部の素材は使わず、数式で自作（tools/surge/ref7_set.py）。クレジット不要。
 - 2026-12-26 ギターの音色（午後に作り直した版）: `running-wall` は、マーシャル JVM410H の NAM（CC BY 4.0・**クレジット必要**）と Greenback の箱（Jester Dyne、CC0）。`ringing-arp` は、Dark Days のハイゲインの NAM（CC BY 4.0・**クレジット必要**）と Brutal の箱（Jester Dyne、CC0）と、シングルコイルの弦の録音 `fsbs`（上の表の書き方で）。`singing-sustain` は、Dark Days のハイゲインの NAM（CC BY 4.0・**クレジット必要**）と Greenback の箱。
+- 2026-12-27 プロ音源（`tools/prosound`。曲を書き出すときだけ使う。録音は git に入れず、道具で取り寄せる）: 上の表にある4つの録音を、減らさずに使う。
+  - ドラム: Naked Drums（Wilkinson Audio、CC BY 4.0・**クレジット必要**。書き方は上の表と同じ）
+  - ピアノ: Salamander Grand Piano V3（Alexander Holm、CC BY 3.0・**クレジット必要**）
+  - ベース: Black And Blue Basses の darkblack（Karoryfer Samples、CC0・不要）
+  - エレキギター: Black And Green Guitars（Karoryfer Samples、録音 Brian Wood、CC0・不要）
+  - アコギ: Shinyguitar の acoustic（Karoryfer Samples、D. Smolken、CC0・不要）。明るさの目標は、Discord GM Bank のマーティン HD-28 の録音を測った数字だけ（音は使っていない）
+  - ギターのアンプと箱は、使った音色による: `wall`・`wallR`・`crunch` はマーシャル JVM410H のデータから学習した NAM（CC BY 4.0・**必要**）。`lead`・`leadR`・`ring` は Dark Days の NAM（CC BY 4.0・**必要**）。箱の Greenback・Brutal（Jester Dyne、CC0・不要）と、リードと `strum` に混ぜた V30（Dark Days、CC BY 4.0・**必要**）
