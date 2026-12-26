@@ -513,8 +513,9 @@ def after(sj, brk=None):
     if brk: y, sr2 = sf.read(brk, always_2d=True); assert sr2 == sr; y = np.vstack([y, np.zeros((max(0, n - len(y)), 2))])[:n]; f = os.path.join(D, "drums-break.flac"); sf.write(f, y, sr, subtype="PCM_24"); j["stems"].append(dict(key="drums-break", names=["生のドラム（薄く重ねる）"], wav=f))
     import glob
     for k_, pat in CFG.get("extra", {}).items():                                             # 別に描いたステム（左右のギターなど）を、名前（key）をつけて足す
-        fs = sorted(glob.glob(pat)); assert fs, "足すステムがありません: " + pat; y = 0
-        for f_ in fs: x, sr2 = sf.read(f_, always_2d=True); assert sr2 == sr; y = y + np.vstack([x, np.zeros((max(0, n - len(x)), 2))])[:n]
+        pat, bar0 = pat if isinstance(pat, (tuple, list)) else (pat, 0)                       # (場所, 何小節めから置くか)
+        fs = sorted(glob.glob(pat)); assert fs, "足すステムがありません: " + pat; y = 0; lead_ = int(round(bar0 * BEATS * 60 / P.bpm * sr))
+        for f_ in fs: x, sr2 = sf.read(f_, always_2d=True); assert sr2 == sr; x = np.vstack([np.zeros((lead_, 2)), x]); y = y + np.vstack([x, np.zeros((max(0, n - len(x)), 2))])[:n]
         f = os.path.join(D, k_ + ".flac"); sf.write(f, y, sr, subtype="PCM_24"); j["stems"].append(dict(key=k_, names=["別に描いた " + k_], wav=f)); print(f"  足した: {k_}（{len(fs)} 本）")
     json.dump(j, open(sj, "w"), ensure_ascii=False, indent=1)
     for s in j["stems"] + ([dict(key="vocal", wav=j["vocal"]["wav"])] if j.get("vocal") else []):

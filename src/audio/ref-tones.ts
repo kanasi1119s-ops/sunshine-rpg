@@ -1608,16 +1608,16 @@ export const REF_TONES: Record<string, RefTone> = {
     "id": "running-rock",
     "label": "左右いっぱいのギターが走るロック（参考7）",
     "description": "180Hz〜4kHz が平らに厚い左右のギター、低い所が中心の丸い指弾きのベース、低く長いキックと、打った瞬間がはっきりしたスネア。選ぶと、左右の歪みギターのアンプもそろえる。ドラムは crocell-warm、ベースは jpop と組み合わせて使う（はっきりしたベースがよいときは bnb-loud）。",
-    "source": "人間が渡した参考録音（2009年のアニメのロックの曲）を1/3オクターブごとに測り、試し弾き（_gen/ref7_demo.py）との差を埋めた。2026-12-26 人間「これ分析して音源つくって。」「新しい音もうちょっと精度あげようか」（2回目は、音を分ける道具が削った高い所を、元の録音から測り直して合わせた）",
+    "source": "人間が渡した参考録音（2009年のアニメのロックの曲）を1/3オクターブごとに測り、試し弾き（_gen/ref7_demo.py）との差を埋めた。2026-12-26 人間「これ分析して音源つくって。」「新しい音もうちょっと精度あげようか」（2回目は、音を分ける道具が削った高い所を、元の録音から測り直して合わせた）「1とスネアの音はもっと原曲の音に近づけなきゃダメ」（3回目は、音のすみぐあいまで合わせて、アンプをかえた）",
     "guitarWide": true,
-    "guitarAmp": { "type": "nam", "model": "builtin:highgain-b", "cab": "closed", "mic": "center", "drive": 0.5, "gate": 10, "tight": 0.5, "tightHz": 120, "cabIr": "jd-greenback-4x12-01", "rightCabIr": "jd-greenback-4x12-02" },
+    "guitarAmp": { "type": "nam", "model": "builtin:jvm-g2", "cab": "closed", "mic": "center", "drive": 4, "gate": 10, "cabIr": "jd-greenback-4x12-01", "rightCabIr": "jd-greenback-4x12-02" },
     "guitarTone": "running-wall",
     "guitar": [
       { "type": "filter", "kind": "highpass", "freq": 60, "q": 0.7 },
-      { "type": "eq", "low": -6.2, "mid": 5.4, "midHz": 330, "high": 1.4 },
-      { "type": "eq", "low": 0, "mid": 4.6, "midHz": 800, "high": 0 },
-      { "type": "eq", "low": 0, "mid": 3.4, "midHz": 1800, "high": 0 },
-      { "type": "eq", "low": 0, "mid": -0.5, "midHz": 3400, "high": 0 }
+      { "type": "eq", "low": -2.3, "mid": 0.6, "midHz": 330, "high": 4.5 },
+      { "type": "eq", "low": 0, "mid": 7.8, "midHz": 800, "high": 0 },
+      { "type": "eq", "low": 0, "mid": 2.5, "midHz": 1800, "high": 0 },
+      { "type": "eq", "low": 0, "mid": 0.9, "midHz": 3400, "high": 0 }
     ],
     "bass": [
       { "type": "filter", "kind": "highpass", "freq": 38, "q": 0.7 },
@@ -1625,7 +1625,7 @@ export const REF_TONES: Record<string, RefTone> = {
       { "type": "eq", "low": 0, "mid": -7, "midHz": 700, "high": 0 }
     ],
     "drums": [
-      { "type": "eq", "low": 0, "mid": 0, "midHz": 230, "high": 1.5 }
+      { "type": "eq", "low": 0, "mid": 0, "midHz": 230, "high": 0 }
     ],
     "refLevelsDb": { "bass": 1.0, "drums": -1.6, "vocals": 3.7, "piano": -30, "other": -3.4 }
   }

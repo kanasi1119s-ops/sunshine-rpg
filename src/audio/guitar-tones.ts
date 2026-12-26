@@ -101,15 +101,15 @@ export const GUITAR_TONES: Record<string, GuitarTone> = {
   //    2回目の直し: 音を分ける道具が高い所を削っていたので、ねらいを元の録音から直接測り直した（1回目の音は、左だけ 8kHz が 14dB 足りず、こもっていた）
   "running-wall": {
     label: "走るロックの左右の壁（中域が平らに厚い）",
-    description: "参考の録音7の、左右いっぱいの歪みギター。録音は 180Hz〜4kHz がほぼ平らで、そこから上が落ちる。アンプ3種類×箱31種類を試し弾きでくらべて、いちばん近かった組み合わせ（ハイゲインB の入力を半分にしぼる＋Greenback の箱。左 01・右 02）を、5つの EQ で合わせた（1/6オクターブごとのずれ 左1.2dB・右1.2dB。1回目は左4.3・右1.4）。強く弾く（volume 0.2 くらい）。左右は別々に弾いた2本（pan ±0.95）。クレジット不要（アンプは MIT、箱は CC0）。",
-    amp: "namB", ampDrive: 0.5, ampGate: 10, ampTight: 0.5, ampTightHz: 120, ampCabIr: "jd-greenback-4x12-01", double: { irR: "jd-greenback-4x12-02" },
-    fx: [{ type: "eq", low: -6.2, mid: 5.4, midHz: 330, high: 1.4 }, { type: "eq", low: 0, mid: 4.6, midHz: 800, high: 0 }, { type: "eq", low: 0, mid: 3.4, midHz: 1800, high: 0 }, { type: "eq", low: 0, mid: -0.5, midHz: 3400, high: 0 }], ...LOUD_BASE,
+    description: "参考の録音7の、左右いっぱいの歪みギター。録音は 180Hz〜4kHz がほぼ平らで、そこから上が落ちる。弦の録音2種類×和音の形×アンプ8通りを、「音のすみぐあい（倍音と、まわりの雑音の差）」と「細かいゆれ」でくらべて、いちばん近かったマーシャル系の浅いアンプ（namJVM2）を強く押しこみ、Greenback の箱（左 01・右 02）と EQ で合わせた（1/6オクターブごとのずれ 1.4dB・すみぐあいのずれ 1.2dB）。強く弾く（volume 0.2 くらい）。左右は別々に弾いた2本（pan ±0.95）。クレジット必要（アンプのデータの作者。docs/assets-credits.md の JVM410H）。",
+    amp: "namJVM2", ampDrive: 4, ampGate: 10, ampCabIr: "jd-greenback-4x12-01", double: { irR: "jd-greenback-4x12-02" },
+    fx: [{ type: "eq", low: -2.3, mid: 0.6, midHz: 330, high: 4.5 }, { type: "eq", low: 0, mid: 7.8, midHz: 800, high: 0 }, { type: "eq", low: 0, mid: 2.5, midHz: 1800, high: 0 }, { type: "eq", low: 0, mid: 0.9, midHz: 3400, high: 0 }], ...LOUD_BASE,
   },
   "ringing-arp": {
-    label: "前奏の、まん中で鳴る明るい歪みギター（1音ずつ）",
-    description: "参考の録音7の前奏のギター。まん中に1本だけ。4分音符で1音ずつ弾いて、次の音に少しだけ重ねて切る（重ねすぎると濁る）。のびているあいだ小さくならない歪みで、1.6〜2.5kHz と 6kHz より上が明るい。弦の録音2種類×アンプ4種類で、音のすみぐあい（倍音と、まわりの雑音の差）を参考とくらべてえらび、EQ で高さごとの強さを合わせた（1/3オクターブごとのずれ 2.3dB。1回目は 8kHz が 19dB 足りなかった）。クレジット必要（アンプのデータの作者。docs/assets-credits.md の JVM410H）。",
-    amp: "namJVM2", ampDrive: 2, ampGate: 0, ampCabIr: "jd-greenback-4x12-03", double: false, powerChord: false,
-    fx: [{ type: "filter", kind: "highpass", freq: 190, q: 0.7 }, { type: "eq", low: -1.7, mid: 8.5, midHz: 420, high: 11.4 }, { type: "eq", low: 0, mid: -4.2, midHz: 900, high: 0 }, { type: "eq", low: 0, mid: 13, midHz: 1800, high: 0 }, { type: "eq", low: 0, mid: -8.7, midHz: 3200, high: 0 }], ...LOUD_BASE,
+    label: "前奏の、鳴らしたまま重ねる歪みギター（シングルコイル）",
+    description: "参考の録音7の前奏のギター。シングルコイルの弦の録音（fsbs）を Dark Days のハイゲインで深く歪ませ、1音ずつ弾いて、どの弦も止めずに鳴らしたままにする。原曲と同じ弾き方を研究室で鳴らし、「時間×高さ」の絵と「音のすみぐあい」を、弦の録音2種類×アンプ4種類×歪みの深さ×音の残し方でくらべてえらんだ（1周ぶんの絵の差 9.0 → 5.2dB。参考の1周めと2周めどうしの差が 5.8dB）。書き方: 2回弾いて左右に少し開く（pan ±0.45）。1回めは、弦ごとに pan を 0.01 ずらす（弦ごとに別のアンプになり、音がにごらない）。2回めは、同じ pan にそろえる（1台のアンプで弦どうしが混ざり、うなる）。この2つを半分ずつ混ぜると、原曲のすみぐあいになる。例: _gen/ref7_demo.py。クレジット必要（Dark Days, CC BY 4.0）。",
+    amp: "namDD", ampDrive: 2.5, ampGate: 0, ampCabIr: "jd-brutal-4x12-11", double: false, powerChord: false, partDi: "fsbs",
+    fx: [{ type: "eq", low: -7.9, mid: 2.8, midHz: 300, high: 12 }, { type: "eq", low: 0, mid: -0.9, midHz: 600, high: 0 }, { type: "eq", low: 0, mid: 0.9, midHz: 2100, high: 0 }, { type: "eq", low: 0, mid: -4.2, midHz: 3500, high: 0 }], ...LOUD_BASE,
   },
   "singing-sustain": {
     label: "のびるリード（ハイゲインの1本のギター）",

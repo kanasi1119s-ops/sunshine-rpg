@@ -2,7 +2,7 @@
 # 参考の録音7（2026-12-26 人間「これ分析して音源つくって。」）から作った音を、まとめて鳴らす試し弾き（26小節・約38秒）。
 #   旋律・和音・リズムは、この試しのために書いた自作（参考の曲の旋律・進行は写していない。テンポも調もちがう）。
 #   鳴らす音: ① 前奏のギター ringing-arp ② 左右のギター running-wall ③ のびるリード singing-sustain ④ ベース jpop ⑤ ドラム crocell-warm
-#   2026-12-26 人間「新しい音もうちょっと精度あげようか」で、5つとも直した（前奏は4分音符で1本・リードはシンセからギターへ・ベースは参考と同じ丸い指弾き・スネアを取りかえた）
+#   2026-12-26 人間「新しい音もうちょっと精度あげようか」で、5つとも直した。同じ日の「1とスネアの音はもっと原曲の音に近づけなきゃダメ」で、前奏のギター（シングルコイル・鳴らしたまま・2回弾き）とスネア（表から作る）を、もう一度作り直した
 # 使い方: python3 …/ref7_demo.py 出力.json → stems.mjs … --drums crocell-warm --bass jpop
 import sys, os, json, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,17 +35,21 @@ for b in range(8, 24):
     prev = G2.triad(CH[b], prev); lo = G2.low_shape(CH[b]); pw = G2.low_shape(CH[b], with_third=False)
     L.bar(b, PL[b % 4], lo if b >= 16 else pw, feel="down"); R.bar(b, PR[b % 4], prev if b >= 16 else pw, feel="down")
 for st, sh in ((L, G2.low_shape("Em")), (R, G2.low_shape("Em", with_third=False))): st.bar(24, "D---------------", sh, feel="down"); st.bar(25, "----------------", sh, feel="down"); st.end(26)
-# ① 前奏のギター: まん中の1本。4分音符で1音ずつ弾き、次の音に少しだけ重ねて切る（3本の弦に分ける）。2小節に1回、8分を入れて動かす
-ARP = {"Em9": "E5 G4 D5 B4", "Cmaj7": "E5 G4 D5 C5", "G": "D5 G4 B4 A4", "D": "D5 F#4 A4 E5"}
-A = [T(f"前奏のギター{i+1}", "distGuitar", "arp", guitarTone="ringing-arp", volume=0.2, pan=0.0, sustain=1.6, release=0.1, chorus=0, humanPitch=0, noScoop=True, powerChord=False) for i in range(3)]; NS = [0]
-def pick(t, q, L, v): A[NS[0] % 3].ev.append((t, L, f"{q}:{L:.4g}%{v + rng.randint(-3, 3)}")); NS[0] += 1
-def arp(b, ch, v=0, n=4):
-    qs = ARP[ch].split()[:n]
-    for j, q in enumerate(qs):
-        if b % 2 and j == 2: pick(b * 4 + 2, q, 0.62, 98 + v); pick(b * 4 + 2.5, qs[1], 0.8, 90 + v)
-        else: pick(b * 4 + j, q, 1.22, (104 if j == 0 else 96) + v)
-for b in range(0, 8): arp(b, CH[b], 0 if b < 4 else -4)
-arp(24, "Em9", -6); arp(25, "Em9", -10, 1)
+# ① 前奏のギター: 3つの弦を4分音符で順に弾き、どの弦も止めずに鳴らしたまま重ねる（3音の輪が、4拍子の上をずれながら回る）。2回弾いて、左右に少しだけ開く。
+#   1回めは弦ごとに別のアンプ（pan を 0.01 ずつずらす）、2回めは3弦を1台のアンプに入れる。混ぜると、にごりぐあいが参考に近くなる
+OST = ("A4", "B4", "F#5")
+A = [[T(f"前奏のギター{k+1}回め {i+1}弦め", "distGuitar", "arp", guitarTone="ringing-arp", volume=0.2, pan=(-0.46 + 0.01 * i, 0.45)[k], gainDb=(-4.5, 0)[k], sustain=1.8, release=0.5, chorus=0, humanPitch=0, noScoop=True, powerChord=False) for i in range(3)] for k in range(2)]
+def ostinato(b0, b1, v=0, ring=3.0, n=None):
+    for k in range(2):
+        for i in range(n or (b1 - b0) * 4):
+            t = b0 * 4 + i + (0 if k == 0 else 0.012) + rng.uniform(-0.012, 0.012) * (i > 0); L_ = min(ring if k == 0 else min(ring, 2.2), b1 * 4 - t) - 0.03; A[k][i % 3].ev.append((max(0.0, t), L_, f"{OST[i % 3]}:{L_:.4g}%{(103 if i % 3 == 0 else 97) + v + rng.randint(-4, 4)}"))
+ostinato(0, 8); ostinato(24, 26, -6, 8.0, 3)
+# ② の仲間: 前奏の後半で、左に、のばす2音の和音が入る
+H = [T(f"前奏の和音{i+1}", "distGuitar", "hold", guitarTone="running-wall", volume=0.2, pan=-0.6, sustain=1.8, release=0.5, chorus=0, humanPitch=0, noScoop=True, powerChord=False, double=False) for i in range(2)]
+for b, (p, q) in zip(range(4, 8), (("E3", "B3"), ("C3", "G3"), ("G3", "D4"), ("D3", "A3"))): H[0].ev.append((b * 4, 3.96, f"{p}:3.96%100")); H[1].ev.append((b * 4, 3.96, f"{q}:3.96%100"))
+# 前奏のはじめから、下で小さく鳴っている低い2音（参考でも、分散和音より 13dB 小さく、ずっと鳴っている）
+DR = [T(f"前奏の低い音{i+1}", "distGuitar", "drone", guitarTone="running-wall", volume=0.2, pan=0.3, sustain=1.8, release=0.5, chorus=0, humanPitch=0, noScoop=True, powerChord=False, double=False) for i in range(2)]
+for i, q in enumerate(("B3", "E4")): DR[i].ev.append((0.0, 15.9, f"{q}:15.9%96"))
 # ③ のびるリード: 1本の歪みギター。長い音は、下から 0.1秒ほどで滑りこむ（//@0.3 ＝ 0.3拍で2半音下から）。旋律は自作
 LD = T("のびるリード", "distGuitar", "lead", guitarTone="singing-sustain", volume=0.2, pan=0.0, sustain=2.0, release=0.25, chorus=0, humanPitch=0, noScoop=True, powerChord=False)
 def lead(b, txt, v=100):
@@ -78,7 +82,7 @@ for b in range(8, 24):
     if b % 4 == 0: D["crash"][b] = "X..............."
 D["kick"][4] = D["kick"][5] = "X.......X......."; D["kick"][6] = "X...X...X...X..."; D["kick"][7] = "X.X.X.X.X......."; D["snare"][7] = "........x.x.XxXX"; D["hihat"][6] = "x...x...x...x..."
 D["kick"][15] = "X..x..X.X......."; D["snare"][15] = "....X..o..x.XxXX"; D["snare"][23] = "....X..x.xX.XxXX"; D["ride"][23] = "X.x.X.x........."; D["crash"][24] = "X..............."; D["kick"][24] = "X..............."
-for t in GL + GR + A + [LD, BS]: P.append((t, notes(t.ev)))
+for t in GL + GR + A[0] + A[1] + H + DR + [LD, BS]: P.append((t, notes(t.ev)))
 parts = [dict(role=t.role, instrument=t.inst, stem=t.stem, notes=n, noRestrike=True, humanTiming=0, **t.k) for t, n in P if any(not x.startswith("R") for x in n.split())]
 js = dict(title="参考7の音の試し弾き", bpm=BPM, beats=4, bars=NB, key="E", scale="minor", barsPerChord=1, repeats=1, chords=" ".join(CH), autoAccompaniment=False, diGuitar="emily", mixRules=2, parts=parts)
 L.velocity(js); R.velocity(js)

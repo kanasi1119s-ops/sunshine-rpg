@@ -74,8 +74,8 @@ describe("参考の音", () => {
     (base.tracks[0] as { amp?: unknown }).amp = { type: "nam", model: "builtin:dark-days" };
     base.tracks.push({ ...base.tracks[0], pan: 0.5 });
     const on = applyRefTone(base, wall);
-    expect(on.tracks[0].amp).toMatchObject({ type: "nam", model: "builtin:highgain-b", cabIr: "jd-greenback-4x12-01" });
-    expect(on.tracks[4].amp).toMatchObject({ model: "builtin:highgain-b", cabIr: "jd-greenback-4x12-02" });   // 右は別の箱
+    expect(on.tracks[0].amp).toMatchObject({ type: "nam", model: "builtin:jvm-g2", cabIr: "jd-greenback-4x12-01" });
+    expect(on.tracks[4].amp).toMatchObject({ model: "builtin:jvm-g2", cabIr: "jd-greenback-4x12-02" });   // 右は別の箱
     expect(on.tracks[1].amp).toBeUndefined();   // 空気の層のギターは、アンプをかえない
     expect(applyRefTone(on, wall)).toEqual(on);
     const back = applyRefTone(on, other), plain = applyRefTone(base, other);   // 左右の位置（guitarWide）は、これまでどおり広げたまま
