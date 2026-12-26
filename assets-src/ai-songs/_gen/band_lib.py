@@ -101,6 +101,64 @@ def live_bass(fx=None, vol=0.3):
         return ps
     K.make_parts = make_parts
 
+# ================= 「眠れない辞書」のドラム =================
+# 2026-12-26 人間「ラブオール辞書と同じドラムにしよう」。辞書（_gen/u15_02_0302a.py）と、音（Naked Drums・パートごとの大きさ・まん中への寄せ・ゆらぎ）も、たたき方（16マスで手で書いた8ビート）も同じ
+NO = "." * 16
+class Jisho:
+    """使い方: D = Jisho(); D.beat(小節, "pop", i, fill="lin4", crash=True) …決まった型／D.bar(小節, k=…, s=…, h=…, t=…, c=…) …自分で書く／D.write(出力.json, 曲名)／D.use()（曲の JSON のドラムも、これにする）"""
+    GR = {"pop": [dict(k="X.......X.x.....", s="....X.......X...", h="x.x.x.x.x.x.x.x."), dict(k="X.......X.....x.", s="....X..o....X...", h="x.x.x.x.x.x.x.xO")],
+          "pop16": [dict(k="X.......X.x.....", s="....X.......X...", h="xxx.xxx.xxx.xxx."), dict(k="X.....x.X.....x.", s="....X..o....X.o.", h="xxxxxxx.xxx.xxxO")],
+          "rimv": [dict(k="X.........X.....", h="x...x...x...x..."), dict(k="X.......x.......", h="x...x...x.x.x...")],
+          "half": [dict(k="X.........x.....", s="........X.......", h="x.x.x.x.x.x.x.x."), dict(k="X.....x...x.....", s="........X.....o.", h="x.x.x.x.x.x.x.x.")],
+          "ride": [dict(k="X.......X.x.....", s="....X.......X...", c="r.r.u.r.r.r.u.r."), dict(k="X.....x.X.......", s="....X..o....X.o.", c="r.r.u.r.r.r.u.r.")],
+          "tom": [dict(k="X.......X.......", t="4...4...4...4..."), dict(k="X.......X.......", s="............x.x.", t="4...4...4.4.4...")]}
+    LIN = {"lin4": ["SK1K", "1K4K", "S1S4", "K2K4"], "lin8": ["SK1K2K44", "S1S2K4K4", "SSK1K2K4", "1K2KSN44"]}; TOM = {"1": "C4", "2": "A3", "3": "F3", "4": "D3", "a": "C4", "b": "A3", "c": "F3", "d": "D3"}; CY = {"c": "C2", "g": "G2", "s": "A2", "n": "B2"}; RD = {"r": "D2", "u": "F2"}
+    def __init__(self, seed=3020):
+        self.B = {}; self.tr = random.Random(seed); self.lib = None; self.seed = seed
+    def bar(self, b, **g): self.B[b] = {q: g.get(q, NO) for q in "kshtc"}; assert all(len(v) == 16 for v in self.B[b].values()), (b, g)
+    def beat(self, b, kind, i=0, fill=None, crash=False, **over):
+        """kind: 型の名前・i: 偶数と奇数で2つの型をかわるがわる・fill: lin4（1拍）・lin8（2拍）・gmd／gmd8（人の演奏のフィル集から、1小節／後ろ半分）・over: k= などで、その段だけ書きかえる"""
+        g = {**self.GR[kind][i % 2], **over}; bar = {q: g.get(q, NO) for q in "kshtc"}
+        if fill in ("gmd", "gmd8"):                                                    # gmd8: 小節の後ろ半分だけ（前半は、型のまま。1拍めのバスドラが消えない）
+            if self.lib is None: from loud25_drums import Library; self.lib = Library(seed=self.seed)
+            f = self.lib.gmd_fill_bar(bpm=P.bpm, energy=(0.45, 0.9))
+            if f: bar.update({q: (bar[q][:8] if fill == "gmd8" else f[q][:8]) + f[q][8:] for q in "kshtc"})
+            else: fill = "lin8"
+        if fill in self.LIN:
+            seq = self.tr.choice(self.LIN[fill]); L = {q: list(bar[q]) for q in "kshtc"}
+            for j, ch in enumerate(seq):
+                p = 16 - len(seq) + j
+                for q in "kshtc": L[q][p] = "."
+                if ch == "S": L["s"][p] = "X" if j == 0 else "x"
+                elif ch == "K": L["k"][p] = "x"
+                elif ch == "N": L["c"][p] = "N"; L["k"][p] = "X"
+                else: L["t"][p] = ch
+            bar = {q: "".join(L[q]) for q in "kshtc"}
+        if crash: bar["c"] = ("C" if crash is True else crash) + bar["c"][1:]; bar["h"] = "." + bar["h"][1:]
+        self.bar(b, **bar)
+    def _notes(self, tab, long_=None):
+        """タム・シンバル: 16マスの字 → 「音:拍」。long_ があれば、次に打つまで（いちばん長くて long_ 拍）鳴らしたままにする（シンバルを、とちゅうで止めない）"""
+        ev = [(b * 4 + j / 4, tab[c.lower()], c.isupper()) for b in sorted(self.B) for j, c in enumerate(self.B[b]["t" if tab is self.TOM else "c"]) if c.lower() in tab]; out = []; z = 0.0; T = P.total * 4
+        for i, (t, n, hard) in enumerate(ev):
+            nx = ev[i + 1][0] if i + 1 < len(ev) else T; d = min(nx - t, long_ or 0.5, T - t)
+            while t - z > 1e-6: g = min(16.0, t - z); out.append(f"R:{g:g}"); z += g
+            out.append(f"{n}:{d:g}" + ("!" if hard else "")); z = t + d
+        while T - z > 1e-6: g = min(16.0, T - z); out.append(f"R:{g:g}"); z += g
+        return " ".join(out) if ev else ""
+    def parts(self):
+        """辞書の JSON と同じ、パートごとの大きさ・ゆらぎ・まん中への寄せ"""
+        grid_ = lambda q, f=lambda c: c: "g:" + "".join("".join(f(c) for c in self.B[b][q]) if b in self.B else NO for b in range(P.total)); nar = lambda m: [{"type": "narrow", "mix": m}]; q = dict(pan=0, amp="auto", gainDb=-4)
+        ps = [dict(q, role="キック", instrument="kick", volume=0.2277, human=0.6, fx=nar(0.7), notes=grid_("k")), dict(q, role="スネア", instrument="snare", volume=0.117, push=0.02, fx=nar(0.7), notes=grid_("s")),
+              dict(q, role="ハイハット", instrument="hihat", volume=0.063, push=-0.012, human=1.2, fx=nar(0.4), notes=grid_("h", lambda c: "." if c == "O" else c)), dict(q, role="ハイハット（開く）", instrument="hihat", volume=0.0252, push=-0.012, human=1.2, fx=nar(0.4), notes=grid_("h", lambda c: c if c == "O" else ".")),
+              dict(q, role="タム", instrument="tom", volume=0.1552, fx=nar(0.7), notes=self._notes(self.TOM)), dict(q, role="シンバル", instrument="crash", volume=0.0513, fx=nar(0.4), notes=self._notes(self.CY, 8.0)), dict(q, role="ライド（刻み）", instrument="crash", volume=0.045, pan=0.22, fx=nar(0.4), notes=self._notes(self.RD, 1.0))]
+        return [p for p in ps if p["notes"].replace("g:", "").replace(".", "").replace("R:", "").strip(" 0123456789")]
+    GLOBAL = dict(barsPerChord=1, repeats=1, autoAccompaniment=False, feel="vocaloid", tone="rock", dynamics="natural", human=0.35, humanProfile="role", humanDist="triangle", autoScoop=False, guitarWobble=False,
+                  drumMix={"kick": {"level": 1.0}, "crash": {"level": 0.8}, "snare": {"level": 0.95}, "hat": {"level": 0.85}}, swing16=0.0, grooveFeel="laid")
+    def write(self, path, title):
+        """ドラムだけの JSON（1本のステムとして描く）: node tools/composer/stems.mjs <これ> --drums naked … --only drums"""
+        json.dump(dict(self.GLOBAL, title=f"{title}（ドラム）", bpm=P.bpm, beats=4, bars=P.total, chords=" ".join(["C"] * P.total), parts=self.parts()), open(path, "w"), ensure_ascii=False); print("○ ドラム", len(self.parts()), "パート・", len(self.B), "小節")
+    def use(self): K.drum_parts = lambda insts=None: self.parts()
+
 # ================= ギター =================
 def pl(mix, size=2.4, pre=14): return {"type": "plate", "mix": mix, "size": size, "tone": -0.1, "predelay": pre, "lowcut": 300}
 GBASE = dict(powerChord=False, release=0.5, chorus=0, humanPitch=0, noScoop=True, double=False)
