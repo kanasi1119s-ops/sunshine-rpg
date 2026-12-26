@@ -14,12 +14,12 @@ import { ensureComposerHtml } from "./stem-lib.mjs";
 const pos = []; const val = {}; const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) { if (argv[i].startsWith("--")) val[argv[i].slice(2)] = argv[++i]; else pos.push(argv[i]); }
 if (pos.length < 2) { console.error("使い方: node tools/composer/lite-html.mjs <出力.html> <曲.json> … [--drums electro,naked] [--piano salamander]"); process.exit(1); }
-const kit = await openSongKit(); const { aiSongToScore } = await kit.load("/src/audio/ai-song.ts"); const programs = new Set(), names = new Set();
+const kit = await openSongKit(); const { aiSongToScore } = await kit.load("/src/audio/ai-song.ts"); const { GUITAR_TONES } = await kit.load("/src/audio/guitar-tones.ts"); const programs = new Set(), names = new Set();
 for (const f of pos.slice(1)) {
   const song = JSON.parse(fs.readFileSync(f, "utf8")); const { score } = aiSongToScore({ ...song, vocals: undefined });
   for (const t of score.tracks) { if (typeof t.program === "number") programs.add(t.program); names.add(t.instrument); }
   if (score.diGuitar) names.add(`di-${score.diGuitar}`);
-  for (const p of song.parts ?? []) if (p.di) names.add(`di-${p.di}`);                     // パートごとに決めた、歪ませる前のギターの録音
+  for (const p of song.parts ?? []) { const di = p.di ?? GUITAR_TONES[p.guitarTone]?.partDi; if (di) names.add(`di-${di}`); }      // パートごとに（または参考の音 guitarTone の中で）決めた、歪ませる前のギターの録音
 }
 await kit.close?.();
 const buf = fs.readFileSync(ensureComposerHtml(path.join(os.tmpdir(), "sunshine-stems", "composer.html")));

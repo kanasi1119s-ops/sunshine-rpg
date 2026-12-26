@@ -30,6 +30,7 @@ P
   [ -f "/mnt/user-data/outputs/vbq/$base.json.gain" ] && python3 assets-src/ai-songs/_gen/vt3_final_gain.py $tmp "/mnt/user-data/outputs/vbq/$base.json.secs" "/mnt/user-data/outputs/vbq/$base.json.gain"
   pq=$(HF_HOME=/tmp/hf python3 tools/audio-check/aes-score-lowmem.py $tmp 2>/dev/null | tail -1 | python3 -c "import sys,ast;l=sys.stdin.read();print(ast.literal_eval(l[l.index('{'):])['PQ'])" 2>/dev/null)
   ffmpeg -v error -y -i $tmp -b:a 256k "$OUT/all/$base.mp3"
+  ffmpeg -v error -y -i $tmp -c:a flac -sample_fmt s32 /tmp/vp25/out/$base.fin.flac      # 2026-12-26: 最後の仕上げ（高い所の持ち上げ）は、mp3 からではなく、ここから作る（mp3 に2回すると、音がくもり、山もとび出す）
   best=$(awk -F'\t' -v n="$no" '$1==n{if($3>m)m=$3}END{print m+0}' "$OUT/scores.tsv" 2>/dev/null)
   if python3 -c "import sys;sys.exit(0 if float('${pq:-0}')>=float('${best:-0}') else 1)"; then cp "$OUT/all/$base.mp3" "$OUT/$no $title.mp3"; fi
   mv $tmp /tmp/vp25/out/$base.wav

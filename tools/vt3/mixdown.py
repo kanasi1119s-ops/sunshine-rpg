@@ -43,7 +43,8 @@ def active_db(fdb, gate=-60):  # 鳴っている所だけの平均（-60dB の�
 BANDS = {"低": (None, 120), "低中": (200, 500), "中": (1000, 4000), "高": (6000, None)}
 
 def measure(stems_json):
-    d = json.load(open(stems_json)); res = {}; sr0 = None
+    global BASS_OVER
+    d = json.load(open(stems_json)); res = {}; sr0 = None; BASS_OVER = float(d.get("bassOver", 0))
     for s in d["stems"]:
         wav = s["wav"]
         try: x, sr = sf.read(wav, dtype="float32")
@@ -68,6 +69,7 @@ def sum_db(arrs):
     L = min(len(a) for a in arrs)
     return 10 * np.log10(sum(10 ** (a[:L] / 10) for a in arrs) + 1e-12)
 
+BASS_OVER = 0.0
 def plan(res, gains=None):
     g = dict(gains or {}); out = []
     def lv(k, b="全体"): return active_db(res[k][b] + 20 * np.log10(10 ** (g.get(k, 0) / 20)))
@@ -90,7 +92,7 @@ def plan(res, gains=None):
         diff = lv("bass") - lv("drums")
         out.append(f"ベース − ドラム = {diff:+.1f}dB（目安 -3〜0）")
         if diff < -3: g["bass"] = g.get("bass", 0) + min(3, round(-3 - diff + 0.5, 1))
-        elif diff > 0.5: g["bass"] = g.get("bass", 0) - min(3, round(diff, 1))
+        elif diff > (BASS_OVER or 0.5): g["bass"] = g.get("bass", 0) - min(3, round(diff - (BASS_OVER or 0), 1))      # stems.json の bassOver（dB）: ベースがドラムより大きくてよい分（バンドの曲。人間の好みは、ベース大きめ）
     if "bass" in res and "drums" not in res and acc:
         # 2026-12-09 人間「ベースはもうちょい低音でギターが表に出るように」: ドラムのない曲で、ベースが和音の楽器ぜんぶより 9dB 大きかった（GB03）。
         #   調べたこと: ギター中心の曲では、ベースは土台で、和音・旋律の楽器より下に置く（Sound On Sound「Mixing Bass」ほか）→ 目安 -6〜-3dB

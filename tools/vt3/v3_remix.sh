@@ -9,7 +9,8 @@ for ext in json json.meta json.secs json.fade json.gain json.fx json.flags; do [
 node tools/composer/remix.mjs $sd/$src.stems.json --out /tmp/vp25/cl/$f.wav "$@" || exit 1
 ffmpeg -v error -y -i /tmp/vp25/cl/$f.wav -c:a flac /tmp/vp25/raw/$f.flac
 bash /tmp/vp25/tools/v3_finish.sh /tmp/vp25/cl/$f.wav 2>&1 | tail -1
-case "$f" in *vo) af="highshelf=f=5000:g=2:t=s:w=0.6,alimiter=limit=0.89:level=false";; *) af="highshelf=f=5000:g=3.5:t=s:w=0.6,highshelf=f=11000:g=1.5:t=s:w=0.6,alimiter=limit=0.89:level=false";; esac
-ffmpeg -v error -y -i /mnt/user-data/outputs/vt3/all/$f.mp3 -af "$af" -c:a libmp3lame -b:a 256k "/mnt/user-data/outputs/vt3/all/$name.mp3"
-rm -f /tmp/vp25/cl/$f.wav /tmp/vp25/out/$f.wav
+case "$f" in *vo) af="highshelf=f=5000:g=2:t=s:w=0.6,alimiter=limit=0.82:level=false";; *) af="highshelf=f=5000:g=3.5:t=s:w=0.6,highshelf=f=11000:g=1.5:t=s:w=0.6,alimiter=limit=0.82:level=false";; esac
+in=/tmp/vp25/out/$f.fin.flac; [ -f $in ] || in=/mnt/user-data/outputs/vt3/all/$f.mp3
+ffmpeg -v error -y -i $in -af "$af" -c:a libmp3lame -b:a 256k "/mnt/user-data/outputs/vt3/all/$name.mp3"
+rm -f /tmp/vp25/cl/$f.wav /tmp/vp25/out/$f.wav /tmp/vp25/out/$f.fin.flac
 echo "書き出し: $name"
