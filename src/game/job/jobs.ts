@@ -92,7 +92,7 @@ export const INITIAL_JOBS: JobData[] = [
     bonusPerStar: { maxHp: 4, defense: 1 },
     skills: [
       { name: "地固の壁", requiredStars: 2, description: "自分の守りを大きく上げる", battle: { mpCost: 3, powerMultiplier: 0, effect: "buff", stat: "defense", mult: 1.6, turns: 3 } },
-      { name: "かばう", requiredStars: 5, description: "1ターンのあいだ、仲間の代わりに攻撃を受ける" },
+      { name: "かばう", requiredStars: 5, description: "1ターンのあいだ、仲間の代わりに攻撃を受ける（受けるダメージは半分）", battle: { mpCost: 2, powerMultiplier: 0, effect: "cover" } },
       { name: "地固の縛り", requiredStars: 9, description: "敵1体の動きを止めることがある（体力の大きい敵には効かない）", battle: { mpCost: 6, powerMultiplier: 0, effect: "sleep", chance: 0.5, turns: 2 } },
     ],
   },
@@ -105,7 +105,7 @@ export const INITIAL_JOBS: JobData[] = [
     bonusPerStar: { maxHp: 2, maxMp: 1 },
     skills: [
       { name: "はやし立て", requiredStars: 2, description: "味方全体の攻撃を少し上げる", battle: { mpCost: 6, powerMultiplier: 0, effect: "buffAll", stat: "attack", mult: 1.25, turns: 3 } },
-      { name: "びっくり箱", requiredStars: 5, description: "何が起きるか分からない。良いことも悪いことも起きる" },
+      { name: "びっくり箱", requiredStars: 5, description: "何が起きるか分からない。良いことも悪いことも起きる", battle: { mpCost: 5, powerMultiplier: 0, effect: "surprise" } },
       { name: "目くらまし", requiredStars: 9, description: "敵全体の攻撃を下げる", battle: { mpCost: 8, powerMultiplier: 0, effect: "debuffAll", stat: "attack", mult: 0.75, turns: 3, chance: 0.8 } },
     ],
   },

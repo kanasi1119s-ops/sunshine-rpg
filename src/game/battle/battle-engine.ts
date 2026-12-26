@@ -4,8 +4,8 @@ import { effectiveStat, findCombatant, isAlive, STAT_LABELS } from "./types";
 
 export function createBattleState(party: Combatant[], enemies: Combatant[]): BattleState {
   return {
-    party: party.map((c) => ({ ...c, guarding: false })),
-    enemies: enemies.map((c) => ({ ...c, guarding: false })),
+    party: party.map((c) => ({ ...c, guarding: false, covering: false })),
+    enemies: enemies.map((c) => ({ ...c, guarding: false, covering: false })),
     log: [],
     fled: false,
   };
@@ -41,6 +41,65 @@ function averageSpeed(combatants: Combatant[]): number {
     return 0;
   }
   return alive.reduce((sum, c) => sum + c.speed, 0) / alive.length;
+}
+
+/** 敵が味方をねらったとき、かばっている仲間がいれば、その仲間が代わりに受ける。 */
+function coveredTarget(next: BattleState, actor: Combatant, target: Combatant): Combatant {
+  if (!actor.isEnemy || target.isEnemy) {
+    return target;
+  }
+  const coverer = next.party.find((c) => c.covering && isAlive(c) && c.id !== target.id);
+  if (!coverer) {
+    return target;
+  }
+  next.log.push(`${coverer.name} が ${target.name} をかばった！`);
+  return coverer;
+}
+
+/**
+ * 「びっくり箱」。6通りのうち1つが起きる（良いこと4つ・困ること2つ。数値は仮）。
+ * 困ることでも、味方が倒れることはない。
+ */
+function openSurpriseBox(next: BattleState, actor: Combatant, skill: Skill, rng: () => number): void {
+  const allies = (actor.isEnemy ? next.enemies : next.party).filter(isAlive);
+  const foes = (actor.isEnemy ? next.party : next.enemies).filter(isAlive);
+  next.log.push(`${actor.name} は ${skill.name} を開けた！`);
+  switch (Math.min(5, Math.floor(rng() * 6))) {
+    case 0:
+      next.log.push("花火が飛び出した！");
+      for (const foe of foes) {
+        dealDamage(next, actor, foe, skill.name, 1.6, rng);
+      }
+      return;
+    case 1:
+      next.log.push("あまいお菓子が降ってきた！");
+      for (const ally of allies) {
+        healOne(next, actor, ally, { ...skill, healRatio: 1.2 });
+      }
+      return;
+    case 2:
+      next.log.push("にぎやかな笛の音がひびいた！");
+      for (const ally of allies) {
+        applyMod(next, actor, ally, { ...skill, stat: "attack", mult: 1.3, turns: 3 });
+      }
+      return;
+    case 3:
+      next.log.push("大きなお面が飛び出して、敵がひるんだ！");
+      for (const foe of foes) {
+        applyMod(next, actor, foe, { ...skill, stat: "attack", mult: 0.7, turns: 3 });
+      }
+      return;
+    case 4:
+      next.log.push("けむりがもくもくと出てきた！");
+      for (const ally of allies) {
+        const amount = Math.min(Math.ceil(ally.maxHp * 0.08), Math.max(0, ally.hp - 1));
+        ally.hp -= amount;
+        next.log.push(`${actor.name} の ${skill.name}！ ${ally.name} に ${amount} のダメージ`);
+      }
+      return;
+    default:
+      next.log.push("紙ふぶきが舞っただけだった……");
+  }
 }
 
 /** 1体にダメージを与え、ログに書く（防御中は半分）。倒したらそのログも書く。 */
@@ -88,7 +147,7 @@ function tickStatuses(state: BattleState): void {
   }
 }
 
-/** 効果つきの特技（複数回・敵全体・回復・強化・弱体・眠り）を適用する。MPが足りない・対象がいないときは何も起きない。 */
+/** 効果つきの特技（複数回・敵全体・回復・強化・弱体・眠り・かばう・びっくり箱）を適用する。MPが足りない・対象がいないときは何も起きない。 */
 function applyEffectSkill(next: BattleState, actor: Combatant, skill: Skill, targetId: string, rng: () => number): BattleState {
   const allies = actor.isEnemy ? next.enemies : next.party;
   const foes = actor.isEnemy ? next.party : next.enemies;
@@ -102,6 +161,19 @@ function applyEffectSkill(next: BattleState, actor: Combatant, skill: Skill, tar
     next.log.push(`${actor.name} は ${cost} のHPを支払った`);
   }
   switch (skill.effect) {
+    case "cover": {
+      actor.mp -= skill.mpCost;
+      actor.covering = true;
+      // かばっているあいだは、ぼうぎょと同じく受けるダメージが半分になる。
+      actor.guarding = true;
+      next.log.push(`${actor.name} は仲間の前に立って、身を守っている`);
+      return next;
+    }
+    case "surprise": {
+      actor.mp -= skill.mpCost;
+      openSurpriseBox(next, actor, skill, rng);
+      return next;
+    }
     case "multi": {
       const target = findCombatant(next, targetId);
       if (!target || !isAlive(target)) {
@@ -218,10 +290,11 @@ export function applyAction(state: BattleState, action: BattleAction, rng: () =>
       if (action.type === "skill" && (action.skill.effect || action.skill.hpCost || action.skill.koChance)) {
         return applyEffectSkill(next, nextActor, action.skill, action.targetId, rng);
       }
-      const target = findCombatant(next, action.targetId);
+      let target = findCombatant(next, action.targetId);
       if (!target || !isAlive(target)) {
         return next;
       }
+      target = coveredTarget(next, nextActor, target);
       const powerMultiplier = action.type === "skill" ? action.skill.powerMultiplier : 1;
       if (action.type === "skill") {
         if (nextActor.mp < action.skill.mpCost) {
@@ -296,14 +369,17 @@ export function runTurn(
   onStep?: (state: BattleState) => void,
 ): BattleState {
   let current: BattleState = {
-    party: state.party.map((c) => ({ ...c, guarding: false })),
-    enemies: state.enemies.map((c) => ({ ...c, guarding: false })),
+    party: state.party.map((c) => ({ ...c, guarding: false, covering: false })),
+    enemies: state.enemies.map((c) => ({ ...c, guarding: false, covering: false })),
     log: [...state.log],
     fled: state.fled,
   };
 
   const actors = [...current.party, ...current.enemies];
-  const order = resolveTurnOrder(actors, rng);
+  // 「かばう」は、すばやさに関係なく、ターンのはじめに構える。
+  const covers = (c: Combatant) => actions.some((a) => a.actorId === c.id && a.type === "skill" && a.skill.effect === "cover");
+  const sorted = resolveTurnOrder(actors, rng);
+  const order = [...sorted.filter(covers), ...sorted.filter((c) => !covers(c))];
 
   for (const combatant of order) {
     if (checkOutcome(current) !== "ongoing") {

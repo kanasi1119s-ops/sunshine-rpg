@@ -148,8 +148,8 @@ export class BattleController {
     if (this.phase.kind === "skillList") {
       const skill = this.phase.skills[this.phase.cursor];
       const actorId = this.phase.actorId;
-      // 敵全体・味方全体に効く特技は、対象を選ばずに決まる。
-      if (skill.effect === "damageAll" || skill.effect === "debuffAll" || skill.effect === "healAll" || skill.effect === "buffAll") {
+      // 敵全体・味方全体に効く特技、かばう、びっくり箱は、対象を選ばずに決まる。
+      if (skill.effect === "damageAll" || skill.effect === "debuffAll" || skill.effect === "healAll" || skill.effect === "buffAll" || skill.effect === "cover" || skill.effect === "surprise") {
         const towardEnemies = skill.effect === "damageAll" || skill.effect === "debuffAll";
         const anyTarget = towardEnemies ? this.state.enemies.find(isAlive)?.id : actorId;
         if (anyTarget) {

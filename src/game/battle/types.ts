@@ -11,6 +11,8 @@ export interface Combatant {
   isEnemy: boolean;
   /** 「ぼうぎょ」コマンドの効果。次に受けるダメージが半分になる。 */
   guarding: boolean;
+  /** 「かばう」を使っているあいだ（そのターンだけ）。敵の仲間への攻撃を代わりに受ける。 */
+  covering?: boolean;
   /** 倒したとき、パーティ全員が入手する経験値（敵のみ使用）。 */
   expReward?: number;
   /** 強化・弱体（能力ごとの倍率と残りターン）。ターンの終わりに1ずつ減り、0で消える。 */
@@ -35,7 +37,7 @@ export function effectiveStat(combatant: Combatant, stat: StatKey): number {
   return Math.max(1, Math.round(combatant[stat] * (mod && mod.turns > 0 ? mod.mult : 1)));
 }
 
-export type SkillEffect = "multi" | "damageAll" | "heal" | "healAll" | "buff" | "buffAll" | "debuff" | "debuffAll" | "sleep";
+export type SkillEffect = "multi" | "damageAll" | "heal" | "healAll" | "buff" | "buffAll" | "debuff" | "debuffAll" | "sleep" | "cover" | "surprise";
 
 export interface Skill {
   id: string;
@@ -46,7 +48,8 @@ export interface Skill {
   /**
    * 効果の種類。省略は「敵1体にダメージ」。
    * multi=敵1体に`hits`回、damageAll=敵全体にダメージ、heal=味方1人のHPを回復、healAll=味方全体のHPを回復、
-   * buff=味方1人の能力アップ、buffAll=味方全体、debuff=敵1体の能力ダウン、debuffAll=敵全体、sleep=敵1体を眠らせる。
+   * buff=味方1人の能力アップ、buffAll=味方全体、debuff=敵1体の能力ダウン、debuffAll=敵全体、sleep=敵1体を眠らせる、
+   * cover=そのターン仲間の代わりに攻撃を受ける、surprise=何が起きるか分からない。
    */
   effect?: SkillEffect;
   /** multi の回数。 */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAction, createBattleState } from "./battle-engine";
+import { applyAction, createBattleState, runTurn } from "./battle-engine";
 import { BattleController } from "./battle-controller";
 import type { Combatant, Skill } from "./types";
 
@@ -140,5 +140,53 @@ describe("効果つきの特技（コマンド選択）", () => {
     chooseSkill(controller, 1);
     const ui = controller.getUiState();
     expect(ui.kind === "target" && ui.candidateIds).toEqual(["e1", "e2"]);
+  });
+});
+
+describe("かばう・びっくり箱", () => {
+  const cover: Skill = { id: "c", name: "かばう", mpCost: 2, powerMultiplier: 0, effect: "cover" };
+  const box: Skill = { id: "s", name: "びっくり箱", mpCost: 5, powerMultiplier: 0, effect: "surprise" };
+  const base = () =>
+    createBattleState(
+      [make({ id: "guard", speed: 1 }), make({ id: "ally", hp: 60 })],
+      [make({ id: "e", isEnemy: true, speed: 99 })],
+    );
+  const hitAlly = { type: "attack", actorId: "e", targetId: "ally" } as const;
+
+  it("かばう: 敵より遅くても先に構え、仲間の代わりに半分のダメージを受ける。次のターンには効かない", () => {
+    const after = runTurn(base(), [{ type: "skill", actorId: "guard", targetId: "guard", skill: cover }, hitAlly], rng);
+    expect(after.party[1].hp).toBe(60);
+    const plain = runTurn(base(), [hitAlly], rng);
+    const full = 60 - plain.party[1].hp;
+    expect(100 - after.party[0].hp).toBe(Math.ceil(full / 2));
+    expect(after.log).toContain("guard が ally をかばった！");
+    expect(after.party[0].mp).toBe(18);
+    const next = runTurn(after, [hitAlly], rng);
+    expect(next.party[1].hp).toBeLessThan(60);
+  });
+
+  it("びっくり箱: 6通りのどれが出ても、MPを使い、味方は倒れない", () => {
+    for (let i = 0; i < 6; i++) {
+      const state = createBattleState([make({ id: "hero", hp: 1 })], [make({ id: "e", isEnemy: true })]);
+      const after = applyAction(state, { type: "skill", actorId: "hero", targetId: "hero", skill: box }, () => (i + 0.5) / 6);
+      expect(after.party[0].mp).toBe(15);
+      expect(after.party[0].hp).toBeGreaterThanOrEqual(1);
+      expect(after.log.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("かばう・びっくり箱は、対象を選ばずに決まる", () => {
+    for (const skill of [cover, box]) {
+      const controller = new BattleController([make({ id: "hero" }), make({ id: "ally" })], [make({ id: "e", isEnemy: true })], rng, {
+        skills: {},
+        item: { id: "i", name: "薬", healAmount: 1 },
+        extraSkills: { hero: [skill] },
+      });
+      controller.moveCursor(1);
+      controller.confirm();
+      controller.moveCursor(1);
+      controller.confirm();
+      expect(controller.getUiState()).toEqual({ kind: "command", actorId: "ally", cursor: 0 });
+    }
   });
 });
