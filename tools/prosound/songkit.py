@@ -16,11 +16,11 @@ def n2m(s): m = re.match(r"([A-G])([#b]?)(-?\d)$", s.strip()); return PC[m[1]] +
 TOK = re.compile(r"([A-Gr][^:]*):([\d./]+?)([+!\-=_~.]*)$"); MK = {"+": 12, "!": 20, "-": -14, "=": -26}
 DK = dict(K="Kick", S="Snare", R="Rim", SS="SideStick", H="HatTight", HC="HatClosed", P="HatPedal", HH="HatHalf", O="HatOpen", T1="Tom1", T2="Tom2", T3="Tom3", T4="Tom4", RD="Ride", RB="RideBell", C1="Crash1", C2="Crash2", CH="China", SP="Splash")
 # 見本帳の番号とは別の「バンドの音」（人間が聞いて決めた音色。render_band.py と同じ録音・同じ音づくり）
-BAND = dict(naked="眠れない辞書と同じドラム", wallL="走る壁・左（歪み95）", wallR="走る壁・右（歪み95）", strumL="壁に重ねる、澄んだかき鳴らし", leadR="歌うリード（右・少し丸い）", leadL="歌うリード（左）", ringL="鳴らすアルペジオ", bassband="バンドのベース（指）")
+BAND = dict(naked="眠れない辞書と同じドラム", wallL="走る壁・左（歪み95）", wallR="走る壁・右（歪み95）", strumL="壁に重ねる、澄んだかき鳴らし", leadR="歌うリード（右・少し丸い）", leadL="歌うリード（左）", ringL="鳴らすアルペジオ", bassband="バンドのベース（指）", loudL="ラウドの壁・左（弦を下げたリフ）", loudR="ラウドの壁・右", openL="ラウドの、のばす和音・左", openR="ラウドの、のばす和音・右")
 def band(name, ev, dur, seed=1):
     if name == "naked": import drums as D; return D.mix(D.render([(t, i, v) for t, i, v in ev], dur, seed), "jisho_stem", show=False)
     if name == "bassband": import bass as B; x = B.tone(B.render([(t, d, p, v) for t, d, p, v in ev], dur, seed), "pop", show=False); return x if x.ndim > 1 else np.stack([x, x], 1)
-    import guitar as Gt; lib, tn, sd = dict(wallL=("green", "wall", 11), wallR=("black", "wallR", 12), strumL=("green", "strum", 11), leadR=("green", "leadR", 14), leadL=("green", "lead", 15), ringL=("green", "ring", 13))[name]; y = 0
+    import guitar as Gt; lib, tn, sd = dict(wallL=("green", "wall", 11), wallR=("black", "wallR", 12), strumL=("green", "strum", 11), leadR=("green", "leadR", 14), leadL=("green", "lead", 15), ringL=("green", "ring", 13), loudL=("green", "loudL", 21), loudR=("black", "loudR", 22), openL=("green", "openL", 23), openR=("black", "openR", 24))[name]; y = 0
     for k, N in ev.items():
         if N: z = Gt.string(N, dur, lib, sd * 100 + k); y = z if isinstance(y, int) else y + z
     x = Gt.tone(y, tn); x = np.pad(x, (0, max(0, int(dur * SR) - len(x))))[:int(dur * SR)]; return np.stack([x, x], 1)

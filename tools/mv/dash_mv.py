@@ -19,6 +19,7 @@
     ・--start auto で、曲のいちばん盛り上がる 30 秒（4小節の頭から）を自動で選ぶ
     ・女の子の映像はコマを全部ためずに、読みながら使う（メモリを使いすぎない）
   v4（2026-12-18 人間「全体内側に縮小して。開くとはみ出て文字とか切れちゃう」）: 画面全体を --scale（0.86）に縮めて、まわりに余白を入れる。--title "" なら曲名は英語だけ
+  v5（2026-12-27）: はじめの暗転をやめた（1コマめが真っ黒だと、Instagram の一覧の絵が黒くなる）。--sharp で音の名前を ♯ にできる。--girl-skip で、女の子の映像のはじめの何コマかをとばせる
 使い方: python3 dash_mv.py <曲.json> <音.mp3> <女の子の映像.mp4> <出力.mp4> [--start 0|auto] [--dur 30] [--title …] [--en …] [--credit ARK_songs] [--key "B♭ MINOR"]
 """
 import argparse, json, re, subprocess, math
@@ -31,6 +32,8 @@ ap.add_argument("--start", default="0"); ap.add_argument("--dur", type=float, de
 ap.add_argument("--scale", type=float, default=0.86); ap.add_argument("--hook", default=""); ap.add_argument("--hook-en", default=""); ap.add_argument("--hook-dur", type=float, default=1.8)
 ap.add_argument("--title", default="最初で最後"); ap.add_argument("--en", default="First and Last"); ap.add_argument("--credit", default="ARK_songs")
 ap.add_argument("--key", default="B♭ MINOR"); ap.add_argument("--inst", default="PIANO"); ap.add_argument("--legend", default="PIANO")          # 凡例の2つめ（ピアノ以外の曲は SYNTH など）
+ap.add_argument("--girl-skip", type=int, default=0)                                              # 女の子の映像の、はじめのコマを何コマとばすか（1コマめから顔が見えるように）
+ap.add_argument("--sharp", action="store_true")                                                # 音の名前を ♯ で書く（ホ長調・嬰ハ短調など、♯の調の曲）
 a = ap.parse_args()
 W, H, FPS = 1080, 1920, 30
 N = int(a.dur * FPS)
@@ -87,6 +90,7 @@ MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"; MONOB = "/usr/shar
 SANSB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"; INTER = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"; INTERB = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 JP = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
 PC = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+if a.sharp: PC = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
 def label(d, r, s, col=INK):
     d.rectangle((r[0], r[1], r[0] + 10 + len(s) * 9, r[1] + 20), fill=col); d.text((r[0] + 5, r[1] + 2), s, font=F(MONOB, 14), fill=(255, 255, 255))
 def box(d, r, s=None, fill=PANEL, ol=LINE, w=2):
@@ -149,7 +153,7 @@ WW, WH = WIN[2] - WIN[0] - 6, WIN[3] - WIN[1] - 6
 scan = np.ones((WH, WW, 1), np.float32); scan[::3] = 0.9
 class Girl:
     """女の子の映像を1コマずつ読む（終わったら頭にもどる）。黒いコマ（元の映像の暗転）はとばす"""
-    def __init__(self, path): self.path = path; self.cap = cv2.VideoCapture(path); self.n = 0
+    def __init__(self, path): self.path = path; self.cap = cv2.VideoCapture(path); self.n = 0; [self.cap.read() for _ in range(a.girl_skip)]
     def next(self):
         for _ in range(4000):
             ok, fr_ = self.cap.read()
@@ -166,7 +170,7 @@ score = 0; combo = 0; last_hit = -9; hit_i = 0; judged = []; perfect = 0; total 
 hit_i = int(np.searchsorted(NS, T0))                                                     # 点数とコンボは、切り出しの頭から数える
 proc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                          "-ss", str(T0), "-t", str(a.dur), "-i", a.mp3, "-map", "0:v", "-map", "1:a",
-                         "-vf", f"scale={int(W * a.scale) // 2 * 2}:{int(H * a.scale) // 2 * 2}:flags=lanczos,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x{BG[0]:02x}{BG[1]:02x}{BG[2]:02x},fade=t=in:d=0.12,fade=t=out:st={a.dur - 0.8}:d=0.8", "-af", f"afade=t=in:d=0.04,afade=t=out:st={a.dur - 1.5}:d=1.5",
+                         "-vf", f"scale={int(W * a.scale) // 2 * 2}:{int(H * a.scale) // 2 * 2}:flags=lanczos,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x{BG[0]:02x}{BG[1]:02x}{BG[2]:02x},fade=t=out:st={a.dur - 0.8}:d=0.8", "-af", f"afade=t=in:d=0.04,afade=t=out:st={a.dur - 1.5}:d=1.5",
                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", a.out],
                         stdin=subprocess.PIPE)
 rng = np.random.default_rng(7)

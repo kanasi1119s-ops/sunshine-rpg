@@ -2,7 +2,8 @@
 """プロ音源（エレキギター）: 2本の本物のギターの生録音（fetch_guitar.py。半音ごと × 強さ3段 × くり返し2〜4通り）を、弦1本ごとに弾き、弦をぜんぶ合わせてから、学習式アンプ（NAM）と録音のスピーカーに通す。
 - 読むのは、弦1本を1パートに書いたギターの JSON（band_lib.Guitars が書くもの。かき鳴らしの弦ごとのずれ・強さが入っている）
 - 同じ弦の次の音で、前の音が止まる。同じ録音を続けて使わない（となりの半音の録音も借りる）。左は green、右は black（ちがうギター）
-- すべりこみ（//@拍）は、フレットを1つずつ上がるように音の高さを動かす。ビブラートは付けない"""
+- すべりこみ（//@拍）は、フレットを1つずつ上がるように音の高さを動かす。ビブラートは付けない
+- いちばん低い録音はミ（40）。それより低い音（弦を下げたギター。ドロップB なら 35 まで）は、ミの録音を、アンプの前で低く読みかえる（本物のバンドが使う「弦を下げるペダル」と同じやり方）"""
 import sys, os, re, json
 import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -64,11 +65,11 @@ def string(N, dur, g="green", seed=1, even=.55, vs=.09, rel=-7.0, trans=0, lat=.
     D, m, lv = lib(g); x, s, I = D["ord"]; xs, ss, Is = D.get("stac") or D["mute"]; xr, sr_, Ir = D["rel"]; rnd = np.random.default_rng(seed); n = int(dur * FS) + FS; out = np.zeros(n, np.float32); last = []
     for i, (t, d, p, v, sl, st_, mute) in enumerate(N):
         if t >= dur: break
-        nx = N[i + 1][0] if i + 1 < len(N) else 1e9; p = min(86, max(40, p + trans)); LAY, EDGE, TRIM = LAYS[g]; l = LAY[int(np.searchsorted(EDGE, v + rnd.normal(0, 3)))]; kd = "stac" if mute else "ord"; T = Is if mute else I; bad = () if mute else hiss(g); up = 0.0
+        nx = N[i + 1][0] if i + 1 < len(N) else 1e9; w0 = min(86, p + trans); p = max(40, w0); LAY, EDGE, TRIM = LAYS[g]; l = LAY[int(np.searchsorted(EDGE, v + rnd.normal(0, 3)))]; kd = "stac" if mute else "ord"; T = Is if mute else I; bad = () if mute else hiss(g); up = 0.0
         if bad:                                                     # きれいな録音がない弱い段は、1つ強い段を、そのぶん小さく鳴らす
             while l != LAY[-1] and not any((p + q, l, r) in T and (p + q, l, r) not in bad for q in (0, -1, 1) for r in (1, 2, 3, 4)): z = LAY.index(l); l = LAY[z + 1]; up += lv[l] + TRIM[z + 1] - lv[LAY[z]] - TRIM[z]
         C = [(p + q, "f" if mute else l, r) for q in (0, 0, 0, -1, 1) for r in (1, 2, 3, 4) if (p + q, "f" if mute else l, r) in T and (p + q, r) not in last and (p + q, l, r) not in bad]; C = C if g != "aco" else sorted([k for k in T if k[1] == ("f" if mute else l) and (k[0], k[2]) not in last], key=lambda k: abs(k[0] - p) + rnd.uniform(0, 1.2))[:4]; C = C or [k for k in T if k[0] == p and k not in bad and k[1] == ('f' if mute else l)] or [k for k in T if k[0] == p]; k = C[rnd.integers(len(C))]; last = (last + [(k[0], k[2])])[-4:]; j, pk = T[k]; on, cents, L = m[(kd, *k)]
-        base = 2 ** (((p - k[0]) * 100 - cents + rnd.normal(0, 1.5)) / 1200); src = (xs if mute else x)[j * (ss if mute else s):(j + 1) * (ss if mute else s)]
+        base = 2 ** (((w0 - k[0]) * 100 - cents + rnd.normal(0, 1.5)) / 1200); src = (xs if mute else x)[j * (ss if mute else s):(j + 1) * (ss if mute else s)]
         if sl:                                                      # すべりこみ: 下のフレットではじいて、フレットを1つずつ上がる
             M = int(len(src) / base * FS / SR) + FS; tt = (np.arange(M) - on * FS / SR) / FS; u = np.clip(tt / st_, 0, 1); stp = u * sl; fr = np.floor(stp + 1e-9); w = np.clip((stp - fr) / .45, 0, 1); q = np.minimum(fr + w * w * (3 - 2 * w), sl); rate = base * 2 ** ((q - sl) / 12)
             y = play(src, rate)
@@ -79,7 +80,7 @@ def string(N, dur, g="green", seed=1, even=.55, vs=.09, rel=-7.0, trans=0, lat=.
         o = min(len(y), n - a0); 
         if o > 0: out[a0:a0 + o] += y[:o]
         if gap > .05 and d < 6 and rel > -40:                       # 弦を止める音
-            h = min({q for q, _, _ in Ir}, key=lambda q: abs(q - p)); C = [r for q, _, r in Ir if q == h]; r = C[rnd.integers(len(C))]; j, pk = Ir[h, "f", r]; z = play(xr[j * sr_:(j + 1) * sr_], 2 ** ((p - h) / 12)) * pk * 10 ** ((rel - 3 * d + (v - 92) * vs) / 20); z[:400] *= np.linspace(0, 1, 400) ** 2; q = int((e - .016) * FS); o = min(len(z), n - q); out[q:q + o] += z[:o]
+            h = min({q for q, _, _ in Ir}, key=lambda q: abs(q - p)); C = [r for q, _, r in Ir if q == h]; r = C[rnd.integers(len(C))]; j, pk = Ir[h, "f", r]; z = play(xr[j * sr_:(j + 1) * sr_], 2 ** ((w0 - h) / 12)) * pk * 10 ** ((rel - 3 * d + (v - 92) * vs) / 20); z[:400] *= np.linspace(0, 1, 400) ** 2; q = int((e - .016) * FS); o = min(len(z), n - q); out[q:q + o] += z[:o]
     return out[:int(dur * FS)]
 # ── 音づくり: 弦 → (前の EQ) → 学習式アンプ → スピーカー（マイク2本まで）→ 後ろの EQ ──
 A_ = "adventure-kid/"; J_ = "jester-dyne/"; D_ = "darkdays/"
@@ -89,6 +90,11 @@ MIX1 = J_ + "greenback-4x12-01+" + D_ + "v30-2x12-cone-1in"; MIX5 = J_ + "greenb
 TONES = {
     "wall": dict(amp="marshall-jvm-g2", drive=.4, cab=J_ + "greenback-4x12-01", pre=[(hpf, 70)], post=[pk(400, 1.5, .8), pk(850, 2, .9), lpf(7500)], tgt=[-50, -14, -1.8, -1.4, -1.9, -.6, 0, -6.7, -33]),          # 走る壁・左（マーシャル系の浅い歪み）
     "wallR": dict(amp="marshall-jvm-g2", drive=.25, cab=J_ + "greenback-4x12-02", pre=[(hpf, 70)], post=[pk(450, 2, .8), pk(1200, 5, .7), lpf(7500)], tgt=[-53, -18, -8.7, -6.8, -1.3, -3.1, 0, -7, -35]),     # 走る壁・右
+    # ラウドロック用（弦を下げたギター）。左右で、アンプの前の音づくり・箱・マイクを変える。低い弦のにごりは、アンプの前の hpf で切る（切りすぎると軽くなる）
+    "loudL": dict(amp="darkdays-ss-highgain-di", drive=.13, cab=J_ + "greenback-4x12-01+" + D_ + "v30-2x12-cone-1in", pre=[(hpf, 90), (pk, 750, 3, .8)], post=[pk(380, -1.5, .9), pk(2700, 1.5, .9), lpf(9500)], tgt=[-42, -9, -1.0, -1.7, -2.8, -1.4, -.4, -7.6, -28]),
+    "loudR": dict(amp="darkdays-ss-highgain-di", drive=.10, cab=J_ + "greenback-4x12-05+" + D_ + "v30-2x12-edge-1in", pre=[(hpf, 95), (pk, 900, 3, .8)], post=[pk(420, -2, .9), pk(3200, 1.5, .9), lpf(9500)], tgt=[-42, -10.5, -1.8, -2.4, -2.2, -.8, -.4, -7.2, -28]),
+    "openL": dict(amp="marshall-jvm-g2", drive=.15, cab=J_ + "greenback-4x12-01+" + D_ + "v30-2x12-cone-1in", pre=[(hpf, 85)], post=[pk(400, .5, .8), lpf(9000)], tgt=[-46, -11.5, -1.2, -1.4, -1.9, -.9, -.4, -7.4, -30]),
+    "openR": dict(amp="marshall-jvm-g2", drive=.11, cab=J_ + "greenback-4x12-02+" + D_ + "v30-2x12-edge-1in", pre=[(hpf, 90)], post=[pk(500, .5, .8), pk(1200, 1.5, .7), lpf(9000)], tgt=[-48, -13, -2.8, -3.0, -1.2, -1.2, -.4, -7.4, -30]),
     "crunch": dict(amp="marshall-jvm-g2", drive=.12, cab=J_ + "greenback-4x12-01", pre=[(hpf, 80), (hs, 2500, 3)], post=[pk(300, -1.5, .9)], tgt=None),
     "lead": dict(amp="darkdays-ss-highgain-di", drive=.14, cab=MIX1, pre=[(hpf, 110), (pk, 900, 3, .7)], post=[pk(4000, -2, .9)], tgt=[-58, -29, -19.5, -12.8, -5.7, 0, -1.6, -9.1, -28]),                     # 歌うリード（左）
     "leadR": dict(amp="darkdays-ss-highgain-di", drive=.14, cab=MIX5, pre=[(hpf, 110), (pk, 700, 4, .7), (hs, 3000, -2)], post=[pk(4000, -2, .9)], tgt=[-58, -24, -19.5, -13, 0, -5, -4.5, -11, -36]),          # 歌うリード（右。少し丸い）
