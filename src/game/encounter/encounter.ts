@@ -22,6 +22,7 @@ export const ENCOUNTER_ZONES: Record<string, EncounterZone> = {
   "mugikano-water-source": { level: 4, names: ["水のしずく影", "涸れ田の歪み", "採掘跡のこうもり", "用水路の虫", "泥のしずく", "井戸の石"], hue: 200 },
   "mugikano-pit": { level: 4, names: ["坑のしずく影", "古坑のこうもり", "掘り跡の虫", "よどみのしずく", "崩れた石", "古坑の影"], hue: 215 },
   "mugikano-depths": { level: 4, names: ["坑のしずく影", "古坑のこうもり", "掘り跡の虫", "よどみのしずく", "崩れた石", "古坑の影"], hue: 225 },
+  "mugikano-brook": { level: 5, names: ["沢のしずく影", "葦の虫", "よどみのしずく", "橋下のこうもり", "泥のしずく", "丸い川石"], hue: 185 },
   "road-mugikano": { level: 5, names: ["街道の影", "草むらの虫", "野ねずみの影", "道ばたの石", "水たまりのしずく", "林の羽"], hue: 100 },
   "road-touge": { level: 7, names: ["峠の影", "霧の羽虫", "石の歪み", "峠の虫", "冷たいしずく", "岩山の兵"], hue: 215 },
   "road-sunaji": { level: 9, names: ["乾いた影", "砂はねの虫", "陽炎の歪み", "とがった石", "細いしずく", "砂地の羽"], hue: 35 },

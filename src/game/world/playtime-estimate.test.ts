@@ -26,7 +26,7 @@ const BOSS_BATTLE_MIN = 10;
 
 const MAIN_MAPS: string[][] = [
   ["touri-town", "touri-branch", "touri-outskirts"],
-  ["mugikano-village", "mugikano-water-source", "mugikano-pit", "mugikano-depths", "road-mugikano"],
+  ["mugikano-village", "mugikano-water-source", "mugikano-pit", "mugikano-depths", "mugikano-brook", "road-mugikano"],
   ["garasuko-town", "garasuko-warehouse", "garasuko-cellar", "garasuko-lockyard", "road-touge"],
   ["tetsukusari-town", "tetsukusari-mine", "tetsukusari-deep", "tetsukusari-furnace", "road-sunaji"],
   ["sanone-town", "sanone-camp", "sanone-channel", "sanone-cistern", "road-nobori"],
@@ -40,7 +40,9 @@ const MAIN_MAPS: string[][] = [
 /** 本筋ではないNPC（寄り道・町の人・お店・クリア後の入口）。 */
 const isExtra = (npc: Npc): boolean =>
   // 霜原の宿屋の主人は、本筋の手がかりを持つ（7-14h）。
-  npc.id !== "shimohara-innkeeper" && /^(side-|ambient-|shop-|god-|inn-)|-innkeeper$/.test(npc.id);
+  npc.id !== "shimohara-innkeeper" &&
+  // ミナの幼なじみ捜し（S-004）は本筋（7-12aa）。
+  !npc.id.startsWith("side-s004") && /^(side-|ambient-|shop-|god-|inn-)|-innkeeper$/.test(npc.id);
 
 /** 会話を最後まで進め、画面に出た文を `seen` に集める。同じ文は1回だけ数える。 */
 function play(commands: EventCommand[], flags: Flags, seen: Set<string>, onBattle: (id: string) => void): void {

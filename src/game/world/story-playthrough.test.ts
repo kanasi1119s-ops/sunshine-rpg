@@ -32,7 +32,7 @@ const BATTLE_VICTORY_FLAG: Record<string, string> = {
 
 const CHAPTER_MAPS: string[][] = [
   ["touri-town", "touri-branch", "touri-outskirts"],
-  ["mugikano-village", "mugikano-water-source", "mugikano-pit", "mugikano-depths", "road-mugikano"],
+  ["mugikano-village", "mugikano-water-source", "mugikano-pit", "mugikano-depths", "mugikano-brook", "road-mugikano"],
   ["garasuko-town", "garasuko-warehouse", "garasuko-cellar", "garasuko-lockyard", "road-touge"],
   ["tetsukusari-town", "tetsukusari-mine", "tetsukusari-deep", "tetsukusari-furnace", "road-sunaji"],
   ["sanone-town", "sanone-camp", "sanone-channel", "sanone-cistern", "road-nobori"],

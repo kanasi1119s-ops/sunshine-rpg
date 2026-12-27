@@ -8,6 +8,7 @@ import {
 } from "../map/chapter1/mugikano-water-source";
 import { createMugikanoPitData, MUGIKANO_PIT_LANDMARKS } from "../map/chapter1/mugikano-pit";
 import { createMugikanoDepthsData, MUGIKANO_DEPTHS_LANDMARKS } from "../map/chapter1/mugikano-depths";
+import { createMugikanoBrookData, MUGIKANO_BROOK_LANDMARKS } from "../map/chapter1/mugikano-brook";
 import { orderedSwitchCommands } from "./investigate";
 import { MILLER_ALIBI_COMMANDS, QUARREL_START_COMMANDS, quarrelNpcs } from "./chapter1-quarrel";
 import type { TileMapData } from "../map/types";
@@ -23,6 +24,7 @@ export const CHAPTER1_MAPS: Record<string, TileMapData> = {
   "mugikano-water-source": createMugikanoWaterSourceData(),
   "mugikano-pit": createMugikanoPitData(),
   "mugikano-depths": createMugikanoDepthsData(),
+  "mugikano-brook": createMugikanoBrookData(),
 };
 
 /**
@@ -149,6 +151,27 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
     },
   ],
   "mugikano-depths": depthsNpcs(),
+  "mugikano-brook": [
+    {
+      id: "mugikano-brook-chest",
+      ...MUGIKANO_BROOK_LANDMARKS.chest,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter1_brook_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の箱だ。" }],
+          else: [
+            { type: "message", text: "橋の番が使っていたらしい箱がある。中には、灯貨の包みが残っていた。" },
+            { type: "message", text: "60灯貨を手に入れた。" },
+            { type: "giveGold", amount: 60 },
+            { type: "setFlag", flag: "chapter1_brook_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
+  ],
 };
 
 /**
@@ -501,6 +524,8 @@ function minaCommands(): EventCommand[] {
                   commands: [
                     { type: "message", text: "はい！　足を引っ張らないよう、頑張ります。", speaker: "ミナ" },
                     { type: "setFlag", flag: "chapter1_mina_joined", value: true },
+                    { type: "message", text: "……それと、村を出る前に、ひとつだけいいですか。捜したい子がいるんです。", speaker: "ミナ" },
+                    { type: "message", text: "洗濯おばさんが、最後に見かけた場所を知っているはずです。", speaker: "ミナ" },
                   ],
                 },
                 {
@@ -511,6 +536,7 @@ function minaCommands(): EventCommand[] {
                       text: "……そう、ですよね。でも、やっぱり、力になりたいです。気が変わったら、いつでも声をかけてください。",
                       speaker: "ミナ",
                     },
+                    { type: "setFlag", flag: "chapter1_mina_declined", value: true },
                   ],
                 },
               ],

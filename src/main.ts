@@ -95,6 +95,7 @@ import { MUGIKANO_VILLAGE_ENTRY } from "./game/map/chapter1/mugikano-village";
 import { MUGIKANO_WATER_SOURCE_ENTRY } from "./game/map/chapter1/mugikano-water-source";
 import { MUGIKANO_PIT_ENTRY } from "./game/map/chapter1/mugikano-pit";
 import { MUGIKANO_DEPTHS_ENTRY } from "./game/map/chapter1/mugikano-depths";
+import { MUGIKANO_BROOK_ENTRY } from "./game/map/chapter1/mugikano-brook";
 import { ROAD_MUGIKANO_ENTRY } from "./game/map/road/road-mugikano";
 import { ROAD_TOUGE_ENTRY } from "./game/map/road/road-touge";
 import { ROAD_SUNAJI_ENTRY } from "./game/map/road/road-sunaji";
@@ -369,6 +370,7 @@ const MAP_BGM_ID: Record<string, string> = {
   "mugikano-village": "town-mugikano",
   "mugikano-water-source": "water-source",
   "mugikano-pit": "water-source",
+  "mugikano-brook": "water-source",
   "mugikano-depths": "water-source",
   "garasuko-town": "town-garasuko",
   "garasuko-warehouse": "warehouse",
@@ -1126,6 +1128,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
   {
     label: () => "ワープ: 麦香野の採掘跡の坑",
     action: () => switchMap("mugikano-pit", MUGIKANO_PIT_ENTRY.tileX, MUGIKANO_PIT_ENTRY.tileY),
+  },
+  {
+    label: () => "ワープ: 水源の下手",
+    action: () => switchMap("mugikano-brook", MUGIKANO_BROOK_ENTRY.tileX, MUGIKANO_BROOK_ENTRY.tileY),
   },
   {
     label: () => "ワープ: 麦香野の坑の底の掘り場",

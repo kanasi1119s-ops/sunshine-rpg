@@ -30,6 +30,8 @@ const NON_WALKABLE = new Set([TREE, ROCK]);
 const WIDTH = 18;
 const HEIGHT = 14;
 const SOUTH_GATE = { x: 9, y: 13 };
+/** 下手（沢）へ出る西の道の段。 */
+const WEST_PATH_Y = 8;
 /** 水が涸れた水源、その奥にある古い灯り石の採掘跡。 */
 const SOURCE_CENTER = { x: 9, y: 2 };
 
@@ -60,6 +62,11 @@ export function createMugikanoWaterSourceData(): TileMapData {
   // 南の入口から、水源の採掘跡まで続く一本道。
   for (let y = 1; y < HEIGHT - 1; y++) {
     set(SOUTH_GATE.x, y, PATH);
+  }
+
+  // 古い橋のある下手へ続く、西の小道。
+  for (let x = 0; x < SOUTH_GATE.x; x++) {
+    set(x, WEST_PATH_Y, PATH);
   }
 
   // 水源・採掘跡。周りを岩場で囲み、掘り返された地面の色を変える。
@@ -98,6 +105,18 @@ export function createMugikanoWaterSourceData(): TileMapData {
         targetMapId: "mugikano-pit",
         targetTileX: 9,
         targetTileY: 16,
+      },
+      {
+        // 沢の下手へ（幼なじみを捜し始めてから）。
+        tileX: 0,
+        tileY: WEST_PATH_Y,
+        targetMapId: "mugikano-brook",
+        targetTileX: 19,
+        targetTileY: 7,
+        requires: {
+          anyFlag: ["side_s004_accepted"],
+          messages: ["（沢の下手へ続く細い道がある。今は、用事がない）"],
+        },
       },
     ],
   };

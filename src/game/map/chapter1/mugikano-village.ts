@@ -133,6 +133,14 @@ export function createMugikanoVillageData(): TileMapData {
         targetMapId: "road-mugikano",
         targetTileX: 2,
         targetTileY: 7,
+        requires: {
+          // 3つ目より後ろは、この条件ができる前のセーブ向け。
+          anyFlag: ["side_s004_done", "chapter1_mina_declined", "chapter2_intro_seen", "chapter2_quest_accepted", "chapter2_yugami_defeated"],
+          messages: [
+            "（村を出る前に、村長への報告と、ミナとの話を済ませておこう）",
+            "（ミナが仲間なら、洗濯おばさんに幼なじみのことを聞いて、手がかりを追おう）",
+          ],
+        },
       },
     ],
   };

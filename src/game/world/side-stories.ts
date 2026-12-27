@@ -112,7 +112,9 @@ export const SIDE_STORIES: SideStory[] = [
     ],
     offerPrompt: "幼なじみの手がかりを探しますか？",
     acceptLabel: "つきあう",
-    hint: [say("洗濯おばさん", "水源の古い橋のあたりと、井戸端で聞いてみるといいよ。")],
+    hint: [
+      say("洗濯おばさん", "井戸端と、水源の古い橋で聞いてみるといいよ。橋の西の小道を下ると、古い舟小屋もある。"),
+    ],
     steps: [
       {
         mapId: "mugikano-village", tileX: 8, tileY: 4, color: "#b0a070", appearance: "person",
@@ -126,6 +128,32 @@ export const SIDE_STORIES: SideStory[] = [
         commands: [
           say(undefined, "古い橋のたもとに、小さな足あとの跡が乾いて残っている。その先に、水色の欠片がひとつ落ちていた。"),
           say("ミナ", "……これ、あの子の石の欠片です。お願い、無事でいて。"),
+          say("ミナ", "足あとは、西の沢のほうへ続いています。"),
+        ],
+      },
+      {
+        mapId: "mugikano-brook", tileX: 5, tileY: 4, color: "#a08a6a", appearance: "firewood",
+        commands: [
+          say(undefined, "舟小屋の軒下に、小さなたき火の跡がある。木の皮の器に、食べ残しの木の実が入っていた。"),
+          say("レト", "子どもがひとりで組んだ火だな。一晩じゃない。何日か、ここにいた跡だ。"),
+          say("ミナ", "教えたの、わたしです。雨の日は、下に石を敷くんだよって……。"),
+        ],
+      },
+      {
+        mapId: "mugikano-brook", tileX: 4, tileY: 11, color: "#8a7a5a", appearance: "footprint",
+        commands: [
+          say(undefined, "ぬかるんだ荷車道に、深い轍が残っている。轍のそばで、小さな足あとがぷつりと消えていた。"),
+          {
+            type: "choice",
+            text: "小さな足あとは、どうして消えたのだろう？",
+            options: [
+              { label: "沢に落ちた", commands: [say("レト", "いや、沢は反対側だ。足あとは、車輪の跡のすぐわきで終わっている。")] },
+              { label: "荷車に乗せてもらった", commands: [say("ユーリ", "足あとが車輪のわきで消えています。だれかが、荷車に乗せてくれたのではないでしょうか。")] },
+              { label: "引き返した", commands: [say("レト", "戻った足あとが無い。ここから先は、歩いていないんだ。")] },
+            ],
+          },
+          say(undefined, "轍は、東の山のほうへ向かっている。"),
+          say("ミナ", "……拾ってくれた人がいるんですね。きっと、生きていてくれます。"),
         ],
       },
     ],
