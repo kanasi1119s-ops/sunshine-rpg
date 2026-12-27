@@ -59,8 +59,41 @@ describe("章と章の間の街道", () => {
     expect(exitProblems(gate, flags)).toEqual([]);
   });
 
+  it("2つのかめで4杓を量ると、乾いた道を越えられる", () => {
+    const flags: Flags = {};
+    const gate = eastGate("road-sunaji", "sanone-town");
+    talk("road-sunaji", "road-jar-seller", flags);
+    const [fill, pour, empty] = [0, 1, 2];
+    const steps: [string, number][] = [["big", fill], ["big", pour], ["small", empty], ["big", pour], ["big", fill], ["big", pour]];
+    for (const [jar, choice] of steps) {
+      expect(flags["road_jar_solved"]).toBeFalsy();
+      talk("road-sunaji", `road-jar-${jar}`, flags, choice);
+    }
+    expect(flags["road_jar_solved"]).toBe(true);
+    expect(exitProblems(gate, flags)).not.toEqual([]);
+    talk("road-sunaji", "road-jar-seller", flags);
+    expect(exitProblems(gate, flags)).toEqual([]);
+  });
+
+  it("霧の辻は、まちがえると最初からになり、正しく選ぶと手紙運びが見つかる", () => {
+    const flags: Flags = {};
+    const gate = eastGate("road-nobori", "kiri-town");
+    talk("road-nobori", "road-climb-host", flags);
+    talk("road-nobori", "road-climb-cairn-one", flags, 0);
+    talk("road-nobori", "road-climb-cairn-two", flags, 0);
+    expect(flags["road_climb_one"]).toBe(false);
+    talk("road-nobori", "road-climb-cairn-one", flags, 0);
+    talk("road-nobori", "road-climb-cairn-two", flags, 1);
+    talk("road-nobori", "road-climb-cairn-three", flags, 1);
+    expect(exitProblems(gate, flags)).not.toEqual([]);
+    talk("road-nobori", "road-climb-courier", flags);
+    expect(exitProblems(gate, flags)).toEqual([]);
+  });
+
   it("街道ができる前のセーブ（次の章を始めた後）は、そのまま通れる", () => {
     expect(exitProblems(eastGate("road-mugikano", "garasuko-town"), { chapter2_yugami_defeated: true })).toEqual([]);
     expect(exitProblems(eastGate("road-touge", "tetsukusari-town"), { chapter3_yugami_defeated: true })).toEqual([]);
+    expect(exitProblems(eastGate("road-sunaji", "sanone-town"), { chapter4_yugami_defeated: true })).toEqual([]);
+    expect(exitProblems(eastGate("road-nobori", "kiri-town"), { chapter5_yugami_defeated: true })).toEqual([]);
   });
 });

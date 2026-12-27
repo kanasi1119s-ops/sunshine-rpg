@@ -102,9 +102,9 @@ export function createTetsukusariTownData(): TileMapData {
         // 東の街道を進んで砂音の町へ。
         tileX: EAST_GATE.x,
         tileY: EAST_GATE.y,
-        targetMapId: "sanone-town",
+        targetMapId: "road-sunaji",
         targetTileX: 2,
-        targetTileY: 10,
+        targetTileY: 9,
       },
       {
         // 坑道の入口から、鉱山の内部へ。

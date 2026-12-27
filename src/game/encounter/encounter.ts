@@ -24,6 +24,8 @@ export const ENCOUNTER_ZONES: Record<string, EncounterZone> = {
   "mugikano-depths": { level: 4, names: ["坑のしずく影", "古坑のこうもり", "掘り跡の虫", "よどみのしずく", "崩れた石", "古坑の影"], hue: 225 },
   "road-mugikano": { level: 5, names: ["街道の影", "草むらの虫", "野ねずみの影", "道ばたの石", "水たまりのしずく", "林の羽"], hue: 100 },
   "road-touge": { level: 7, names: ["峠の影", "霧の羽虫", "石の歪み", "峠の虫", "冷たいしずく", "岩山の兵"], hue: 215 },
+  "road-sunaji": { level: 9, names: ["乾いた影", "砂はねの虫", "陽炎の歪み", "とがった石", "細いしずく", "砂地の羽"], hue: 35 },
+  "road-nobori": { level: 11, names: ["上り道の影", "霧の蛾", "崖の石", "苔の虫", "霧のしずく", "尾根の羽"], hue: 160 },
   "garasuko-warehouse": { level: 6, names: ["積荷ねずみ", "湿った歪み", "木箱の影", "縄かじり", "樽の石", "倉庫の羽虫"], hue: 30 },
   "garasuko-cellar": { level: 6, names: ["水路ねずみ", "舟底の影", "湿った縄の虫", "よどみの泡", "苔むした石", "水路の羽虫"], hue: 190 },
   "garasuko-lockyard": { level: 6, names: ["水路ねずみ", "舟底の影", "湿った縄の虫", "よどみの泡", "苔むした石", "水路の羽虫"], hue: 205 },

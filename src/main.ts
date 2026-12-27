@@ -97,6 +97,8 @@ import { MUGIKANO_PIT_ENTRY } from "./game/map/chapter1/mugikano-pit";
 import { MUGIKANO_DEPTHS_ENTRY } from "./game/map/chapter1/mugikano-depths";
 import { ROAD_MUGIKANO_ENTRY } from "./game/map/road/road-mugikano";
 import { ROAD_TOUGE_ENTRY } from "./game/map/road/road-touge";
+import { ROAD_SUNAJI_ENTRY } from "./game/map/road/road-sunaji";
+import { ROAD_NOBORI_ENTRY } from "./game/map/road/road-nobori";
 import { GARASUKO_TOWN_ENTRY } from "./game/map/chapter2/garasuko-town";
 import { GARASUKO_WAREHOUSE_ENTRY } from "./game/map/chapter2/garasuko-warehouse";
 import { GARASUKO_CELLAR_ENTRY } from "./game/map/chapter2/garasuko-cellar";
@@ -362,6 +364,8 @@ const MAP_BGM_ID: Record<string, string> = {
   "world-map": "field",
   "road-mugikano": "field",
   "road-touge": "field",
+  "road-sunaji": "field",
+  "road-nobori": "field",
   "mugikano-village": "town-mugikano",
   "mugikano-water-source": "water-source",
   "mugikano-pit": "water-source",
@@ -1134,6 +1138,14 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
   {
     label: () => "ワープ: 硝子湖の峠道",
     action: () => switchMap("road-touge", ROAD_TOUGE_ENTRY.tileX, ROAD_TOUGE_ENTRY.tileY),
+  },
+  {
+    label: () => "ワープ: 砂音の乾いた道",
+    action: () => switchMap("road-sunaji", ROAD_SUNAJI_ENTRY.tileX, ROAD_SUNAJI_ENTRY.tileY),
+  },
+  {
+    label: () => "ワープ: 霧断崖の上り道",
+    action: () => switchMap("road-nobori", ROAD_NOBORI_ENTRY.tileX, ROAD_NOBORI_ENTRY.tileY),
   },
   {
     label: () => "マップ: 硝子湖の町 へワープ",

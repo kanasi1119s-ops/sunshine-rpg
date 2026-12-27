@@ -1,17 +1,21 @@
 import { createRoadMugikanoData, ROAD_MUGIKANO_LANDMARKS } from "../map/road/road-mugikano";
+import { createRoadNoboriData, ROAD_NOBORI_LANDMARKS } from "../map/road/road-nobori";
+import { createRoadSunajiData, ROAD_SUNAJI_LANDMARKS } from "../map/road/road-sunaji";
 import { createRoadTougeData, ROAD_TOUGE_LANDMARKS } from "../map/road/road-touge";
-import { orderedSwitchCommands, whenAllFound } from "./investigate";
+import { jarSwitchCommands, orderedSwitchCommands, whenAllFound } from "./investigate";
 import type { EventCommand } from "../event/types";
 import type { TileMapData } from "../map/types";
 import type { Npc } from "../npc";
 
 /**
- * 章と章の間の街道（roadmap 7-12w・7-12x）。本筋の伏線には触れない、道中の小さな事件。
+ * 章と章の間の街道（roadmap 7-12w〜7-12z）。本筋の伏線には触れない、道中の小さな事件。
  * 仲間がまだ少ない人もいるので、せりふはユーリとレトだけ。文と絵は仮。
  */
 export const ROAD_MAPS: Record<string, TileMapData> = {
   "road-mugikano": createRoadMugikanoData(),
   "road-touge": createRoadTougeData(),
+  "road-sunaji": createRoadSunajiData(),
+  "road-nobori": createRoadNoboriData(),
 };
 
 const say = (text: string, speaker?: string): EventCommand => ({ type: "message", text, speaker });
@@ -243,7 +247,145 @@ function passNpcs(): Npc[] {
   ];
 }
 
+/** 7-12y: 量りを無くした水売りのために、2つのかめで4杓を量る。 */
+function jarNpcs(): Npc[] {
+  const at = ROAD_SUNAJI_LANDMARKS;
+  const SELLER = "水売り";
+  const seller = when("road_jar_cleared", [say("おかげで商いができる。水はこまめに飲むんだよ。", SELLER)], when(
+    "road_jar_solved",
+    [
+      say("きっかり4杓だ！　これで隊商に約束の水を渡せる。", SELLER),
+      say("お礼に、水袋と少しばかりの灯貨を持っていきな。", SELLER),
+      say("170灯貨を手に入れた。水の用意ができた。東の砂地を越えられる。"),
+      { type: "giveGold", amount: 170 },
+      setFlag("road_jar_cleared"),
+    ],
+    when(
+      "road_jar_asked",
+      [say("大きいかめに、きっかり4杓だ。北の水場で頼むよ。", SELLER), say("何度やり直してもいい。水は泉からいくらでも汲めるからね。", SELLER)],
+      [
+        say("弱ったな。量りのひしゃくが割れちまった。", SELLER),
+        say("隊商には、水を4杓ちょうど渡す約束なんだ。手元にあるのは5杓と3杓のかめだけさ。", SELLER),
+        say("2つのかめを使えば量れるはずです。やってみます。", "ユーリ"),
+        say("水がないと、この先の砂地は俺たちも越えられないしな。", "レト"),
+        setFlag("road_jar_asked"),
+      ],
+    ),
+  ));
+  const jar = (which: 0 | 1): EventCommand[] =>
+    when(
+      "road_jar_asked",
+      jarSwitchCommands({
+        prefix: "road_jar",
+        which,
+        sizes: [5, 3],
+        names: ["大きいかめ", "小さいかめ"],
+        target: 4,
+        solvedFlag: "road_jar_solved",
+        done: "大きいかめには、きっかり4杓の水が入っている。",
+        success: [say("大きいかめに、ちょうど4杓。水売りに知らせよう。", "ユーリ")],
+      }),
+      [say("泉のそばに、からのかめが置いてある。")],
+    );
+  return [
+    { id: "road-jar-seller", ...at.seller, color: "#8a7a9a", look: "person", commands: seller },
+    {
+      id: "road-jar-note",
+      ...at.note,
+      color: "#8a7a5a",
+      objectKind: "post",
+      look: "object",
+      commands: [say("水場の立て札。「小さいかめに入りきらず、大きいかめに残った水も、立派な目盛りになる」")],
+    },
+    { id: "road-jar-big", ...at.jarBig, color: "#a8704a", objectKind: "crate", look: "object", commands: jar(0) },
+    { id: "road-jar-small", ...at.jarSmall, color: "#b8805a", objectKind: "crate", look: "object", commands: jar(1) },
+    {
+      id: "road-jar-camel",
+      ...at.camel,
+      color: "#c2a05c",
+      look: "person",
+      commands: [say("うちのラクダも、さっきから水場を見てばかりだよ。", "隊商の人")],
+    },
+    { id: "road-jar-chest", ...at.chest, color: "#c8a040", commands: chest("road_jar_chest", 120, "岩かげの砂に、小さな箱が半分うまっている。") },
+  ];
+}
+
+/** 7-12z: 霧の上り道で、杖の刻みを手がかりに3つの辻を選び、戻らない手紙運びを見つける。 */
+function climbNpcs(): Npc[] {
+  const at = ROAD_NOBORI_LANDMARKS;
+  const HOST = "登り口の宿番";
+  const PASSED = ["road_climb_one", "road_climb_two", "road_climb_three"];
+  const host = when("road_climb_cleared", [say("手紙はちゃんと届けさせるよ。上り道、お気をつけて。", HOST)], when(
+    "road_climb_asked",
+    [say("辻の石積みで、進むほうを選ぶんだ。まちがえると霧に迷って、一の辻からやり直しだ。", HOST), say("古い巡礼の杖が、北西の石仏の台に立てかけてある。", HOST)],
+    [
+      say("この霧の中を上るのかい。手紙運びの若いのも、朝から戻らないんだ。", HOST),
+      say("辻が3つある。昔の巡礼は、杖の刻みで道を覚えたそうだ。", HOST),
+      say("手紙運びの人を探しながら、上ってみます。", "ユーリ"),
+      setFlag("road_climb_asked"),
+    ],
+  ));
+  const cairn = (index: number, right: "谷側" | "山側", name: string): EventCommand[] => {
+    const pick = (side: "谷側" | "山側"): EventCommand[] => {
+      if (side !== right) {
+        return [say("しばらく歩くと、道は霧の中で行き止まりになった。引き返して、一の辻からやり直そう。"), ...PASSED.map((flag) => setFlag(flag, false))];
+      }
+      return [say(`${side}の道に、古い足あとが続いている。この道で合っていそうだ。`), setFlag(PASSED[index])];
+    };
+    const choose: EventCommand[] = [
+      {
+        type: "choice",
+        text: `${name}の石積みだ。どちらへ進む？`,
+        options: [
+          { label: "谷側の道", commands: pick("谷側") },
+          { label: "山側の道", commands: pick("山側") },
+        ],
+      },
+    ];
+    const inOrder = index === 0 ? choose : when(PASSED[index - 1], choose, [say("先に、手前の辻を通ってこよう。", "レト")]);
+    return when(
+      "road_climb_cleared",
+      [say("石積みが、霧の晴れた道を見守っている。")],
+      when("road_climb_asked", when(PASSED[index], [say("この辻の道は、もう分かっている。")], inOrder), [say("道ばたの石積みだ。")]),
+    );
+  };
+  const courier: EventCommand[] = [
+    say("よかった……！　足をくじいて、動けなくなっていたんです。", "手紙運び"),
+    say("肩を貸すよ。手紙は無事か？", "レト"),
+    say("はい。これは預かっていた酒手です。どうか受け取ってください。", "手紙運び"),
+    say("190灯貨を手に入れた。霧がうすれて、霧断崖への道が開いた。"),
+    { type: "giveGold", amount: 190 },
+    setFlag("road_climb_cleared"),
+  ];
+  return [
+    { id: "road-climb-host", ...at.host, color: "#7a6a5a", look: "person", commands: host },
+    {
+      id: "road-climb-staff",
+      ...at.staff,
+      color: "#8a7a5a",
+      objectKind: "post",
+      look: "object",
+      commands: [say("巡礼の杖の刻み。「一つめは谷をのぞき、二つめと三つめは山に手をそえて」")],
+    },
+    { id: "road-climb-cairn-one", ...at.cairnOne, color: "#9a9a9a", objectKind: "post", look: "object", commands: cairn(0, "谷側", "一の辻") },
+    { id: "road-climb-cairn-two", ...at.cairnTwo, color: "#9a9a9a", objectKind: "post", look: "object", commands: cairn(1, "山側", "二の辻") },
+    { id: "road-climb-cairn-three", ...at.cairnThree, color: "#9a9a9a", objectKind: "post", look: "object", commands: cairn(2, "山側", "三の辻") },
+    {
+      id: "road-climb-courier",
+      ...at.courier,
+      color: "#7a8aa8",
+      look: "person",
+      hiddenUntilFlag: "road_climb_three",
+      hiddenAfterFlag: "road_climb_cleared",
+      commands: courier,
+    },
+    { id: "road-climb-chest", ...at.chest, color: "#c8a040", commands: chest("road_climb_chest", 130, "石仏の足もとに、巡礼の置いていった箱がある。") },
+  ];
+}
+
 export const ROAD_NPCS: Record<string, Npc[]> = {
   "road-mugikano": cartNpcs(),
   "road-touge": passNpcs(),
+  "road-sunaji": jarNpcs(),
+  "road-nobori": climbNpcs(),
 };

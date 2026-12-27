@@ -95,9 +95,9 @@ export function createKiriTownData(): TileMapData {
         // 砂音へ戻る街道。
         tileX: WEST_GATE.x,
         tileY: WEST_GATE.y,
-        targetMapId: "sanone-town",
+        targetMapId: "road-nobori",
         targetTileX: 21,
-        targetTileY: 10,
+        targetTileY: 3,
       },
       {
         // 東の街道を渡って、第6章の霜原へ。

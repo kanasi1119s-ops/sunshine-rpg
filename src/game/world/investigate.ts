@@ -255,3 +255,55 @@ export function behindGateCommands(options: {
     },
   ];
 }
+
+/**
+ * 2つのかめで水を量る仕掛け。`which` のかめを調べると「くむ・あける・もう一方へうつす」を選べる。
+ * 中の量は `prefix_<0か1>_<量>` の印で覚える（どれも無ければ空）。大きいかめ（0番）が `target` になると `solvedFlag` が立つ。
+ */
+export function jarSwitchCommands(options: {
+  prefix: string;
+  which: 0 | 1;
+  sizes: [number, number];
+  names: [string, string];
+  target: number;
+  solvedFlag: string;
+  done: string;
+  success: EventCommand[];
+}): EventCommand[] {
+  const { prefix, which, sizes, names, target, solvedFlag, done, success } = options;
+  const other = which === 0 ? 1 : 0;
+  const read = (jar: number, then: (amount: number) => EventCommand[]): EventCommand[] => {
+    let commands = then(0);
+    for (let n = 1; n <= sizes[jar]; n++) {
+      commands = [{ type: "if", flag: `${prefix}_${jar}_${n}`, equals: true, then: then(n), else: commands }];
+    }
+    return commands;
+  };
+  const write = (amounts: number[]): EventCommand[] => [
+    ...amounts.flatMap((amount, jar) =>
+      Array.from({ length: sizes[jar] }, (_, i): EventCommand => ({ type: "setFlag", flag: `${prefix}_${jar}_${i + 1}`, value: i + 1 === amount })),
+    ),
+    { type: "message", text: `${names[0]}は${amounts[0]}杓、${names[1]}は${amounts[1]}杓になった。` },
+    ...(amounts[0] === target ? [...success, { type: "setFlag" as const, flag: solvedFlag, value: true }] : []),
+  ];
+  const act = read(0, (big) =>
+    read(1, (small) => {
+      const now = [big, small];
+      const changed = (mine: number, theirs: number): number[] => (which === 0 ? [mine, theirs] : [theirs, mine]);
+      const moved = Math.min(now[which], sizes[other] - now[other]);
+      return [
+        {
+          type: "choice",
+          text: `${names[which]}（今は${now[which]}杓）。どうする？`,
+          options: [
+            { label: "水を満たす", commands: write(changed(sizes[which], now[other])) },
+            { label: "もう一方へうつす", commands: write(changed(now[which] - moved, now[other] + moved)) },
+            { label: "中身をあける", commands: write(changed(0, now[other])) },
+            { label: "やめる", commands: [] },
+          ],
+        },
+      ];
+    }),
+  );
+  return [{ type: "if", flag: solvedFlag, equals: true, then: [{ type: "message", text: done }], else: act }];
+}

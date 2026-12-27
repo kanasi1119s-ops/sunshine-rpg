@@ -100,17 +100,17 @@ export function createSanoneTownData(): TileMapData {
         // 鉄鏈鉱山へ戻る街道。
         tileX: WEST_GATE.x,
         tileY: WEST_GATE.y,
-        targetMapId: "tetsukusari-town",
-        targetTileX: 19,
-        targetTileY: 10,
+        targetMapId: "road-sunaji",
+        targetTileX: 21,
+        targetTileY: 9,
       },
       {
         // 東の街道を進んで霧断崖へ。
         tileX: EAST_GATE.x,
         tileY: EAST_GATE.y,
-        targetMapId: "kiri-town",
+        targetMapId: "road-nobori",
         targetTileX: 2,
-        targetTileY: 10,
+        targetTileY: 12,
       },
       {
         // 南の門から、隊商の野営地へ。
