@@ -20,6 +20,7 @@ export const MAP_TILE_ART: Record<string, Record<number, string>> = {
   "mugikano-pit": { 1: T("flagstone"), 2: T("brick"), 3: T("crystal") },
   "mugikano-depths": { 1: T("flagstone"), 2: T("brick"), 3: T("crystal") },
   "garasuko-town": { 1: T("flagstone"), 5: T("roof"), 6: T("plank") },
+  "road-touge": { 1: T("flagstone"), 3: T("flagstone") },
   "tetsukusari-town": { 1: T("flagstone"), 3: T("flagstone"), 5: T("brick"), 6: T("brick") },
   "touri-branch": { 1: T("plank"), 2: T("brick"), 3: T("plank") },
   "garasuko-warehouse": { 1: T("plank"), 2: T("brick"), 3: T("crate"), 4: T("plank"), 5: T("void") },

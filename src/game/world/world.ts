@@ -11,6 +11,7 @@ import { CHAPTER9_MAPS, CHAPTER9_NPCS } from "./chapter9-world";
 import { CHAPTER10_MAPS, CHAPTER10_NPCS } from "./chapter10-world";
 import { CHAPTER11_MAPS, CHAPTER11_NPCS } from "./chapter11-world";
 import { CHAPTER12_MAPS, CHAPTER12_NPCS } from "./chapter12-world";
+import { ROAD_MAPS, ROAD_NPCS } from "./road-world";
 import { SIDE_STORY_NPCS } from "./side-stories";
 import { SHOP_NPCS } from "./shops-world";
 import { AMBIENT_NPCS } from "./ambient-world";
@@ -45,6 +46,7 @@ export const WORLD_MAPS: Record<string, TileMapData> = {
   ...CHAPTER10_MAPS,
   ...CHAPTER11_MAPS,
   ...CHAPTER12_MAPS,
+  ...ROAD_MAPS,
   "world-map": createWorldMapData(),
   ...ISLET_MAPS,
   ...VILLAGE_MAPS,
@@ -71,6 +73,7 @@ const NPC_SOURCES: Record<string, Npc[]>[] = [
   SHIP_PART_NPCS,
   ISLET_NPCS,
   VILLAGE_NPCS,
+  ROAD_NPCS,
   SIDE_STORY_NPCS,
   SHOP_NPCS,
   AMBIENT_NPCS,

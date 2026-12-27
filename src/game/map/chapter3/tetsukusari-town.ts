@@ -94,9 +94,9 @@ export function createTetsukusariTownData(): TileMapData {
         // 硝子湖へ戻る街道。
         tileX: WEST_GATE.x,
         tileY: WEST_GATE.y,
-        targetMapId: "garasuko-town",
-        targetTileX: 19,
-        targetTileY: 8,
+        targetMapId: "road-touge",
+        targetTileX: 21,
+        targetTileY: 4,
       },
       {
         // 東の街道を進んで砂音の町へ。

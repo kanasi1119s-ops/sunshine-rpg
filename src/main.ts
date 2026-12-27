@@ -95,6 +95,8 @@ import { MUGIKANO_VILLAGE_ENTRY } from "./game/map/chapter1/mugikano-village";
 import { MUGIKANO_WATER_SOURCE_ENTRY } from "./game/map/chapter1/mugikano-water-source";
 import { MUGIKANO_PIT_ENTRY } from "./game/map/chapter1/mugikano-pit";
 import { MUGIKANO_DEPTHS_ENTRY } from "./game/map/chapter1/mugikano-depths";
+import { ROAD_MUGIKANO_ENTRY } from "./game/map/road/road-mugikano";
+import { ROAD_TOUGE_ENTRY } from "./game/map/road/road-touge";
 import { GARASUKO_TOWN_ENTRY } from "./game/map/chapter2/garasuko-town";
 import { GARASUKO_WAREHOUSE_ENTRY } from "./game/map/chapter2/garasuko-warehouse";
 import { GARASUKO_CELLAR_ENTRY } from "./game/map/chapter2/garasuko-cellar";
@@ -358,6 +360,8 @@ const MAP_BGM_ID: Record<string, string> = {
   "touri-branch": "town-touri",
   "touri-outskirts": "outskirts",
   "world-map": "field",
+  "road-mugikano": "field",
+  "road-touge": "field",
   "mugikano-village": "town-mugikano",
   "mugikano-water-source": "water-source",
   "mugikano-pit": "water-source",
@@ -1122,6 +1126,14 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
   {
     label: () => "ワープ: 麦香野の坑の底の掘り場",
     action: () => switchMap("mugikano-depths", MUGIKANO_DEPTHS_ENTRY.tileX, MUGIKANO_DEPTHS_ENTRY.tileY),
+  },
+  {
+    label: () => "ワープ: 麦香野の街道",
+    action: () => switchMap("road-mugikano", ROAD_MUGIKANO_ENTRY.tileX, ROAD_MUGIKANO_ENTRY.tileY),
+  },
+  {
+    label: () => "ワープ: 硝子湖の峠道",
+    action: () => switchMap("road-touge", ROAD_TOUGE_ENTRY.tileX, ROAD_TOUGE_ENTRY.tileY),
   },
   {
     label: () => "マップ: 硝子湖の町 へワープ",

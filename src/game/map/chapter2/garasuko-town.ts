@@ -97,17 +97,17 @@ export function createGarasukoTownData(): TileMapData {
         // 麦香野へ戻る街道。
         tileX: WEST_GATE.x,
         tileY: WEST_GATE.y,
-        targetMapId: "mugikano-village",
-        targetTileX: 20,
-        targetTileY: 8,
+        targetMapId: "road-mugikano",
+        targetTileX: 21,
+        targetTileY: 7,
       },
       {
         // 東の街道を進んで鉄鏈鉱山の町へ。
         tileX: EAST_GATE.x,
         tileY: EAST_GATE.y,
-        targetMapId: "tetsukusari-town",
+        targetMapId: "road-touge",
         targetTileX: 2,
-        targetTileY: 10,
+        targetTileY: 12,
       },
       {
         // 桟橋を渡って密輸倉庫へ。

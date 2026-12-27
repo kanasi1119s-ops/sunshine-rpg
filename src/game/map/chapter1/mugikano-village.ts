@@ -130,9 +130,9 @@ export function createMugikanoVillageData(): TileMapData {
         // 東の街道、第2章の舞台・硝子湖へ。
         tileX: EAST_GATE.x,
         tileY: EAST_GATE.y,
-        targetMapId: "garasuko-town",
+        targetMapId: "road-mugikano",
         targetTileX: 2,
-        targetTileY: 8,
+        targetTileY: 7,
       },
     ],
   };

@@ -22,6 +22,8 @@ export const ENCOUNTER_ZONES: Record<string, EncounterZone> = {
   "mugikano-water-source": { level: 4, names: ["水のしずく影", "涸れ田の歪み", "採掘跡のこうもり", "用水路の虫", "泥のしずく", "井戸の石"], hue: 200 },
   "mugikano-pit": { level: 4, names: ["坑のしずく影", "古坑のこうもり", "掘り跡の虫", "よどみのしずく", "崩れた石", "古坑の影"], hue: 215 },
   "mugikano-depths": { level: 4, names: ["坑のしずく影", "古坑のこうもり", "掘り跡の虫", "よどみのしずく", "崩れた石", "古坑の影"], hue: 225 },
+  "road-mugikano": { level: 5, names: ["街道の影", "草むらの虫", "野ねずみの影", "道ばたの石", "水たまりのしずく", "林の羽"], hue: 100 },
+  "road-touge": { level: 7, names: ["峠の影", "霧の羽虫", "石の歪み", "峠の虫", "冷たいしずく", "岩山の兵"], hue: 215 },
   "garasuko-warehouse": { level: 6, names: ["積荷ねずみ", "湿った歪み", "木箱の影", "縄かじり", "樽の石", "倉庫の羽虫"], hue: 30 },
   "garasuko-cellar": { level: 6, names: ["水路ねずみ", "舟底の影", "湿った縄の虫", "よどみの泡", "苔むした石", "水路の羽虫"], hue: 190 },
   "garasuko-lockyard": { level: 6, names: ["水路ねずみ", "舟底の影", "湿った縄の虫", "よどみの泡", "苔むした石", "水路の羽虫"], hue: 205 },

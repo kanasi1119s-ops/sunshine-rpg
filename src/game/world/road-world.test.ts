@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { ROAD_MAPS, ROAD_NPCS } from "./road-world";
+import { WORLD_MAPS } from "./world";
+import { createEventRunner } from "../event/event-runner";
+import { exitProblems } from "../map/tile-map";
+import type { Flags } from "../event/types";
+
+function talk(mapId: string, id: string, flags: Flags, choice = 0): void {
+  const npc = ROAD_NPCS[mapId].find((n) => n.id === id)!;
+  const runner = createEventRunner(npc.commands, flags);
+  let result = runner.next();
+  while (!result.done) {
+    result = runner.next(result.step?.kind === "choice" ? { kind: "choose", index: choice } : { kind: "advance" });
+  }
+}
+
+const eastGate = (mapId: string, target: string) => ROAD_MAPS[mapId].exits!.find((e) => e.targetMapId === target)!;
+
+describe("章と章の間の街道", () => {
+  it("町の街道の出入り口は、街道を通ってつながる", () => {
+    const targets = (id: string) => (WORLD_MAPS[id].exits ?? []).map((e) => e.targetMapId);
+    expect(targets("mugikano-village")).toContain("road-mugikano");
+    expect(targets("garasuko-town")).toEqual(expect.arrayContaining(["road-mugikano", "road-touge"]));
+    expect(targets("tetsukusari-town")).toContain("road-touge");
+    expect(targets("mugikano-village")).not.toContain("garasuko-town");
+    expect(targets("garasuko-town")).not.toContain("tetsukusari-town");
+  });
+
+  it("荷車の事件を解くまで、硝子湖へは進めない（まちがった呼び方でも解ける）", () => {
+    const flags: Flags = {};
+    const gate = eastGate("road-mugikano", "garasuko-town");
+    for (const id of ["road-cart-hoofprint", "road-cart-pin"]) {
+      talk("road-mugikano", id, flags);
+    }
+    expect(flags["road_cart_pin"]).toBeFalsy();
+    for (const id of ["road-cart-peddler", "road-cart-hoofprint", "road-cart-leaves", "road-cart-pin"]) {
+      talk("road-mugikano", id, flags);
+    }
+    talk("road-mugikano", "road-cart-donkey", flags, 1);
+    expect(exitProblems(gate, flags)).not.toEqual([]);
+    talk("road-mugikano", "road-cart-peddler", flags);
+    expect(exitProblems(gate, flags)).toEqual([]);
+  });
+
+  it("峠の合図灯は、順がちがうと消え、高い灯・低い灯・中の灯の順で子が戻る", () => {
+    const flags: Flags = {};
+    const gate = eastGate("road-touge", "tetsukusari-town");
+    talk("road-touge", "road-pass-keeper", flags);
+    talk("road-touge", "road-pass-lamp-foot", flags);
+    expect(flags["road_pass_lamp_foot"]).toBeFalsy();
+    talk("road-touge", "road-pass-lamp-top", flags);
+    talk("road-touge", "road-pass-lamp-middle", flags);
+    expect(flags["road_pass_lamp_top"]).toBeFalsy();
+    for (const id of ["road-pass-lamp-top", "road-pass-lamp-foot", "road-pass-lamp-middle"]) {
+      talk("road-touge", id, flags);
+    }
+    expect(exitProblems(gate, flags)).not.toEqual([]);
+    talk("road-touge", "road-pass-child", flags);
+    expect(exitProblems(gate, flags)).toEqual([]);
+  });
+
+  it("街道ができる前のセーブ（次の章を始めた後）は、そのまま通れる", () => {
+    expect(exitProblems(eastGate("road-mugikano", "garasuko-town"), { chapter2_yugami_defeated: true })).toEqual([]);
+    expect(exitProblems(eastGate("road-touge", "tetsukusari-town"), { chapter3_yugami_defeated: true })).toEqual([]);
+  });
+});
