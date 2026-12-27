@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sampler, synth; from dsp import *; from dsp import plate as _plate; from kits import match, E as _E
 # 高さごとの量の手本（30-60, 60-120, 120-250, 250-500, 500-1k, 1-2k, 2-4k, 4-8k, 8-16k）
 TB = dict(finger=[-4, 0, -3, -8, -14, -19, -25, -33, -46], bright=[-4, 0, -3, -7, -11, -14, -17, -23, -36], loud=[-5, 0, -3.5, -7, -10, -11, -14, -22, -36], flat=[-3, 0, -2.5, -9, -17, -26, -35, -45, -56], mute=[-4, 0, -3, -9, -15, -20, -26, -34, -46], upright=[-5, 0, -1.5, -6, -12, -18, -24, -31, -42], pick=[-5, 0, -3, -8, -12, -15, -19, -27, -40])
-DEF = dict(lib="growly", art="reg", dyn=.8, even=.85, rel=-9, edges=None, near=1, rng=(23, 64), stop=.045, short=None, c1=(-20, 2.2, 20, 140, 2), lowc=True, amp=None, ampmix=.4, cab=None, lat=.002, eq=[], c2=None, tgt="finger", lim=4.5, room=None, vib=None)
+DEF = dict(lib="growly", art="reg", dyn=.8, even=.85, rel=-9, edges=None, near=1, rng=(23, 64), stop=.045, short=None, c1=(-20, 2.2, 20, 140, 2), lowc=True, amp=None, ampmix=.4, cab=None, lat=.002, eq=[], c2=None, tgt="finger", lim=4.5, room=None, vib=None, mwah=None)
 def tone(x, st):
     x = eq(x, hpf(30)); x = x * 10 ** ((-20 - db(x[np.abs(x) > 1e-4])) / 20); a = st["c1"]
     if a: x = comp(x, a[0], a[1], a[2], a[3], 8, a[4], rms=2)
@@ -32,6 +32,7 @@ STYLE = {
     "neck": dict(lib="fetuccine", tgt="finger", lim=4, rel=-60, eq=[("pk", 130, 1.5, .8), ("pk", 700, 1.5, .8)], stop=.06),
     "deep": dict(lib="fashion", tgt=[-1.5, 0, -3.5, -10, -17, -23, -30, -40, -52], lim=5, eq=[("pk", 70, 2, .8), ("lpf", 3800)], stop=.05),
     "hollow": dict(lib="biglittle", tgt=[-5, 0, -1.5, -6, -11, -16, -22, -30, -42], lim=7, rel=-60, amp=("soft", 1.4), ampmix=.5, eq=[("pk", 180, 1.5, .8), ("hs", 900, 8)], room=(.6, -21), stop=.07, dyn=1.0),
+    "fretless": dict(lib="fetuccine", tgt=[-4, 0, -1.5, -5, -10, -17, -26, -36, -48], lim=5, rel=-60, stop=.07, lat=.006, dyn=.7, vib=(.30, 5.1, 13, .55), mwah=(430, 920, .26), c1=(-22, 2.6, 25, 160, 2.5), eq=[("pk", 130, 1, .8), ("hs", 2600, -3)], room=(1.0, -22)),
     "loud": dict(lib="babyblue", rng=(23, 63), rel=-60, amp=("nam", 5), ampmix=.7, tgt="loud", lim=6, c1=(-22, 3, 12, 100, 3), eq=[("pk", 260, -2, .9), ("pk", 2600, 2, .8)], stop=.02),
     "upright": dict(lib="meat", lat=.006, rng=(21, 60), rel=-60, dyn=1.0, even=.75, c1=(-22, 2.2, 25, 160, 2.5), lowc=True, c2=None, tgt="upright", lim=4, eq=[("hpf", 38), ("pk", 100, 1.5, .8), ("pk", 900, 2, .8)], room=(.7, -20), stop=.09),
     "upsoft": dict(lib="meat", rng=(21, 60), rel=-60, dyn=.9, even=.75, edges=[88, 126, 127], c1=(-24, 2, 30, 180, 3), c2=None, lat=.006, tgt=[-5, 0, -1, -7, -15, -24, -34, -44, -55], lim=5, eq=[("hpf", 38), ("lpf", 3800)], room=(1.1, -17), stop=.13),
@@ -55,7 +56,20 @@ def _syn(ev, dur, name):
         x = S(dict(o1=dict(wt="growl", lev=.55, pos=.1, posLfo=.32, posEnv=.35, uni=3, det=9, spr=.6), o2=dict(wt="saw", lev=.16, uni=2, det=18, spr=.9, semi=12), o3=dict(wt="sine", lev=.6, phr=0), filt=1, cut=2600, res=.3, cLfo=1.1, lfoR=4.6, lfoS=0, lfoGlob=0, menv=(.03, 0, .35, .25, .1), drive=1.8, amp=(.004, .02, .8, .8, .06), glide=.06, velAmp=.3), mono=True); x = W.ott(sat(x / .4, 2.4, .8, os_=4) * .4, .4); x = W.monolow(x, 170)
     y, d = match(W.norm(x, -20), {"sub": [-1, 0, -5, -14, -23, -31, -40, -52, -64], "b808": [0, -.5, -5, -12, -20, -28, -34, -40, -50], "reese": [-1, 0, -3, -7, -11, -15, -21, -30, -42], "fmbass": [-2, 0, -3, -8, -13, -18, -23, -31, -42], "analog": [-3, 0, -3, -7, -12, -16, -20, -27, -38], "growl": [-1, 0, -3, -6, -10, -13, -16, -21, -30]}[name], 4); return y
 SYN = ("sub", "b808", "reese", "fmbass", "analog", "growl")
+def slides(ev):
+    """フレットレスの、音のつなぎ方: つながった音は、前の高さから すべって入る（遠いほど、近くまで先に動いてから）。間のあいた長い音は、ほんの少し下から"""
+    ev = sorted(ev); o = {}
+    for i, (t, d, p, v) in enumerate(ev):
+        if i and t - (ev[i - 1][0] + ev[i - 1][1]) < .07 and 0 < abs(p - ev[i - 1][2]) <= 12: k = p - ev[i - 1][2]; o[i] = (float(np.clip(k, -2.4, 2.4)) * .92, .055 + .006 * min(7, abs(k)))
+        elif d > .7: o[i] = (.45, .07)
+    return o
+def mwah(x, ev, f0, f1, sec):
+    """弦が指板をこする「ムワッ」: 1音ごとに、口をあけるように、ひびきの山が f0 から f1 へ動く"""
+    c = np.zeros(len(x), np.float32); E_ = sorted(ev)
+    for i, (t, d, p, v) in enumerate(E_): a = int(t * SR); b = min(len(x), int((E_[i + 1][0] if i + 1 < len(E_) else t + d + 1) * SR)); k = np.arange(max(0, b - a)) / SR; c[a:b] = np.minimum(1, k / sec) ** .7 * np.minimum(1, .55 + d)
+    bp = lambda f, q: sosfilt(np.array([[(al := np.sin(w := 2 * np.pi * f / SR) / (2 * q)) / (1 + al), 0, -al / (1 + al), 1, -2 * np.cos(w) / (1 + al), (1 - al) / (1 + al)]]), x).astype(np.float32)
+    return x + bp(f0, 1.6) * (1 - c) * .5 + bp((f0 * f1) ** .5, 1.8) * (4 * c * (1 - c)) * 1.0 + bp(f1, 2.2) * c * 1.7
 def play(ev, dur, name, seed=1, glide=None):
     if name in SYN: x = _syn(ev, dur, name)
-    else: st = {**DEF, **STYLE[name]}; x = tone(sampler.mono(ev, dur, st["lib"], st["art"], seed, st["even"], st["dyn"], st["rel"], st["edges"], st["near"], st["rng"], st["stop"], glide, 0, st["short"], lat=st["lat"]), st)
+    else: st = {**DEF, **STYLE[name]}; glide = slides(ev) if name == "fretless" and glide is None else glide; x = sampler.mono(ev, dur, st["lib"], st["art"], seed, st["even"], st["dyn"], st["rel"], st["edges"], st["near"], st["rng"], st["stop"], glide, 0, st["short"], lat=st["lat"], vib=st["vib"]); x = mwah(transient(x, -5, 2), ev, *st["mwah"]) if st["mwah"] else x; x = tone(x, st)
     return x * .5 / (np.abs(x).max() + 1e-9)

@@ -50,8 +50,8 @@ def layer(A, v, edges=None):
 def level(A, l, v, p, dyn):
     """この強さで、ほしい大きさ（dB）。段のちがいは音色で残し、大きさは dyn の割合だけ残す"""
     top = np.polyval(A["fit"][-1], np.clip(p, A["notes"][0], A["notes"][-1])); return top + dyn * 20 * np.log10(max(v, 4) / 110)
-def mono(ev, dur, name, art="reg", seed=1, even=.8, dyn=1.0, rel=-9.0, edges=None, near=1, rng=(23, 64), stop=.045, glide=None, oct_=0, short=None, settle=.8, lat=0.0):
-    """ev=[(秒, 長さ, 高さ, 強さ)] → モノラル。glide={音の番号: (何半音下から, 秒)}（すべらせて入る）。short＝この長さ（秒）より短い音は、別の弾き方（stac）で"""
+def mono(ev, dur, name, art="reg", seed=1, even=.8, dyn=1.0, rel=-9.0, edges=None, near=1, rng=(23, 64), stop=.045, glide=None, oct_=0, short=None, settle=.8, lat=0.0, vib=None):
+    """ev=[(秒, 長さ, 高さ, 強さ)] → モノラル。glide={音の番号: (何半音下から, 秒)}（すべらせて入る。マイナスなら上から）。vib＝(何秒後から, 1秒に何回, 深さセント, この長さより長い音だけ)。short＝この長さ（秒）より短い音は、別の弾き方（stac）で"""
     B = lib(name); A = B.A[art]; R = np.random.default_rng(seed); n = int(dur * SR) + SR; out = np.zeros(n, np.float32); ev = sorted(ev)
     for i, (t, d, p, v) in enumerate(ev):
         p += 12 * oct_
@@ -61,6 +61,7 @@ def mono(ev, dur, name, art="reg", seed=1, even=.8, dyn=1.0, rel=-9.0, edges=Non
         rate = r
         if q["g"] > 6: k = np.arange(int(len(x) / r) + 10) / SR - q["on"] / SR; rate = r * 2 ** (-q["g"] * settle * np.exp(-np.maximum(k, 0) / .25) / 1200)      # 強くはじいた音の、はじめの高い分を、ほとんどなくす
         if glide and i in glide: s_, sec = glide[i]; m = int(sec * SR); rate = np.full(int(len(x) / r) + 10, r) if np.isscalar(rate) else rate; w = np.linspace(0, 1, m); rate[:m] = rate[:m] * 2 ** (-s_ * (1 - (3 * w ** 2 - 2 * w ** 3)) / 12)
+        if vib and d >= vib[3]: rate = np.full(int(len(x) / r) + 10, r) if np.isscalar(rate) else rate; k = np.arange(len(rate)) / SR - q["on"] / r / SR - vib[0]; rate = rate * 2 ** (vib[2] * R.uniform(.85, 1.15) * np.clip(k / .35, 0, 1) * np.sin(2 * np.pi * vib[1] * R.uniform(.94, 1.06) * np.maximum(k, 0)) / 1200)
         y = play(x, rate)[:, 0]; y[:200] *= np.linspace(0, 1, 200) ** 2; st = int(round((t - lat) * SR)) - int(q["on"] / r); e = min(t + d, nx); gap = nx - (t + d); f = .013 if gap < .07 else stop; e = nx - .002 if gap < .07 else e; a = int(round((e - f) * SR)) - st; b = a + int(f * SR)
         if b < len(y) and b > 0: a = max(a, 0); y = y[:b]; w = np.linspace(0, 1, b - a); y[a:b] *= np.cos(w * np.pi / 2) ** 2
         if st < 0: y = y[-st:]; st = 0

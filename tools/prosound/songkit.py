@@ -15,13 +15,25 @@ PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 def n2m(s): m = re.match(r"([A-G])([#b]?)(-?\d)$", s.strip()); return PC[m[1]] + {"#": 1, "b": -1, "": 0}[m[2]] + 12 * (int(m[3]) + 1)
 TOK = re.compile(r"([A-Gr][^:]*):([\d./]+?)([+!\-=_~.]*)$"); MK = {"+": 12, "!": 20, "-": -14, "=": -26}
 DK = dict(K="Kick", S="Snare", R="Rim", SS="SideStick", H="HatTight", HC="HatClosed", P="HatPedal", HH="HatHalf", O="HatOpen", T1="Tom1", T2="Tom2", T3="Tom3", T4="Tom4", RD="Ride", RB="RideBell", C1="Crash1", C2="Crash2", CH="China", SP="Splash")
+# 見本帳の番号とは別の「バンドの音」（人間が聞いて決めた音色。render_band.py と同じ録音・同じ音づくり）
+BAND = dict(naked="眠れない辞書と同じドラム", wallL="走る壁・左（歪み95）", wallR="走る壁・右（歪み95）", strumL="壁に重ねる、澄んだかき鳴らし", leadR="歌うリード（右・少し丸い）", leadL="歌うリード（左）", ringL="鳴らすアルペジオ", bassband="バンドのベース（指）")
+def band(name, ev, dur, seed=1):
+    if name == "naked": import drums as D; return D.mix(D.render([(t, i, v) for t, i, v in ev], dur, seed), "jisho_stem", show=False)
+    if name == "bassband": import bass as B; x = B.tone(B.render([(t, d, p, v) for t, d, p, v in ev], dur, seed), "pop", show=False); return x if x.ndim > 1 else np.stack([x, x], 1)
+    import guitar as Gt; lib, tn, sd = dict(wallL=("green", "wall", 11), wallR=("black", "wallR", 12), strumL=("green", "strum", 11), leadR=("green", "leadR", 14), leadL=("green", "lead", 15), ringL=("green", "ring", 13))[name]; y = 0
+    for k, N in ev.items():
+        if N: z = Gt.string(N, dur, lib, sd * 100 + k); y = z if isinstance(y, int) else y + z
+    x = Gt.tone(y, tn); x = np.pad(x, (0, max(0, int(dur * SR) - len(x))))[:int(dur * SR)]; return np.stack([x, x], 1)
 class Song:
     def __init__(s, bpm, bars, work, swing=0.0, pre=1, tail=4.0, seed=54):
-        s.bpm = bpm; s.b = 60 / bpm; s.bars = bars; s.work = work; s.sw = swing; s.t0 = s.b * pre; s.dur = s.t0 + bars * 4 * s.b + tail; s.ev = {}; s.P = {}; s.O = {}; s.seed = seed; os.makedirs(work + "/stems", exist_ok=True); s.g = {}
+        s.bpm = bpm; s.b = 60 / bpm; s.bars = bars; s.work = work; s.sw = swing; s.t0 = s.b * pre; s.dur = s.t0 + bars * 4 * s.b + tail; s.ev = {}; s.P = {}; s.O = {}; s.seed = seed; os.makedirs(work + "/stems", exist_ok=True); s.g = {}; s.rit = None; s.CH = {}
     def R(s, *k): return np.random.default_rng(int(hashlib.md5(repr((s.seed, *k)).encode()).hexdigest()[:8], 16))
     def use(s, name, patch, **o): s.P[name] = patch; s.O[name] = o; s.ev.setdefault(name, []); return name
     def sec(s, x):
-        i = np.floor(x + 1e-9); f = x - i; w = f * (.5 + s.sw) / .5 if f < .5 else .5 + s.sw + (f - .5) * (.5 - s.sw) / .5; return s.t0 + (i + w) * s.b
+        """拍 → 秒。rit=(はじめの拍, 終わりの拍, 速さの割合) を決めると、そこでだんだんおそくなる（終わりの拍より先は、そのおそさのまま）"""
+        i = np.floor(x + 1e-9); f = x - i; w = f * (.5 + s.sw) / .5 if f < .5 else .5 + s.sw + (f - .5) * (.5 - s.sw) / .5; y = i + w
+        if s.rit and y > s.rit[0]: a, z, r = s.rit; u = min(1, (y - a) / (z - a)); y = a + (z - a) * np.log(1 + (r - 1) * u) / (r - 1) + max(0, y - z) / r
+        return s.t0 + y * s.b
     def add(s, st, beat, d, p, v): s.ev[st].append((float(beat), float(d), int(p), float(np.clip(v, 8, 127))))
     def mel(s, st, bar, txt, v=92, tr=0, gate=.94, hum=.003, dyn=(0, 0), roll=0.0, metric=True, beat=0.0, cut=None):
         """旋律・和音。dyn＝はじめと終わりの強さの足し引き、roll＝和音を下から順に弾くずれ（拍）"""
@@ -74,6 +86,36 @@ class Song:
     def hit(s, st, beat, inst, v): s.ev[st].append((float(beat), DK.get(inst, inst), float(v))); return s
     def rollh(s, st, beat, n, d, inst, v0, v1):
         for k in range(n): s.hit(st, beat + d * k / n, inst, v0 + (v1 - v0) * k / max(1, n - 1))
+    def chords(s, b, names):
+        """小節ごとの和音の名前（たしかめと、似た曲さがしに使う）"""
+        for i, c in enumerate(names.split() if isinstance(names, str) else names): s.CH[b + i] = c
+    def roll(s, st, bar, notes, v, step=.5, L=4.0, t0=0.0):
+        """ピアノの分散和音: 1つずつ重ねて、のばす"""
+        for i, n in enumerate(notes.split()):
+            for p in n.split(","): s.add(st, bar * 4 + t0 + i * step + s.R(st, bar, i, p).normal(0, .006), max(.4, L - i * step) * 1.02, n2m(p), v - (0 if i == 0 else 8) + s.R(p, bar, i).normal(0, 2.5))
+        return s
+    def s1(s, st, bar, src, chs, key, part="R", v=1.0, add=0, lo=None, hi=None, half=False):
+        """旭さんの曲1の弾き方（リズム・強さ・和音の中の役わり）を写す。chs: 小節ごとの和音（1小節に2つなら空白で分ける）。half=True: 2倍の長さで写す（元の1小節 → 2小節）"""
+        sys.path.insert(0, os.path.join(H, "../composer")) if os.path.join(H, "../composer") not in sys.path else 0
+        from song1_expr import Song1
+        if not hasattr(s, "_s1"): s._s1 = Song1()
+        k_ = 2 if half else 1; seg = []
+        for i, c in enumerate(chs): q = c.split(); L = 4 / len(q); seg += [(i * 4 + k * L, L, x) for k, x in enumerate(q)]
+        for a, L, c in seg:
+            for t, d, p, vv in s._s1.part(part, src if half else (src if isinstance(src, int) else src[int(a // 4)]), c, key, 0, lo=lo, hi=hi):
+                t2 = t * k_ if half else t + int(a // 4) * 4
+                if a <= t2 < a + L - 1e-6: s.add(st, bar * 4 + t2 + s.R(st, bar, t, p).normal(0, .004), min(d * k_ * .97, a + L - t2), p, vv * v + add)
+        return s
+    def tidy(s, st, a, b, lead=()):
+        """a〜b 小節で、半音（と、その1オクターブ上）でぶつかって長く重なる音の、弱い方を抜く。lead: 旋律のパート（こちらは残す）"""
+        N = [e for e in s.ev[st] if a * 4 - .05 <= e[0] < b * 4 - .05]; bad = set(); M = [e for q in lead for e in s.ev[q] if a * 4 - .05 <= e[0] < b * 4 and e[1] > .4]
+        for i, x in enumerate(N):
+            for j in range(i + 1, len(N)):
+                y = N[j]
+                if i in bad or j in bad or abs(x[2] - y[2]) not in (1, 13): continue
+                if min(x[0] + x[1], y[0] + y[1]) - max(x[0], y[0]) > .2: bad.add(i if x[3] < y[3] else j)
+            if any(abs(x[2] - y[2]) in (1, 13) and min(x[0] + x[1], y[0] + y[1]) - max(x[0], y[0]) > .4 for y in M): bad.add(i)
+        k = {id(N[i]) for i in bad}; s.ev[st] = [e for e in s.ev[st] if id(e) not in k]; return len(bad)
     def gtr(s, st, seed=1): s.g.setdefault(st, []).append(G(seed)); return s.g[st][-1]
     # ---- 鳴らす ----
     def events(s, st):
@@ -84,7 +126,15 @@ class Song:
                     for n in N: a = s.sec(max(0, n[0])); o[k].append((a, max(.03, s.sec(max(0, n[0]) + n[1]) - a), n[2], n[3], n[4], n[5] * s.b, n[6]))
             return {k: sorted(v) for k, v in o.items()}
         E = sorted(s.ev[st]); lag = s.O[st].get("lag", 0.0)
-        if E and isinstance(E[0][1], str): return [(max(0, s.sec(max(0, e[0])) + lag), *e[1:]) for e in E]
+        if E and isinstance(E[0][1], str):
+            o = []; last = {}
+            for e in E:      # 型とフィルが重なって、同じ太鼓が同時に2回書かれていたら、強い方だけ残す
+                a = max(0, s.sec(max(0, e[0])) + lag); k = last.get(e[1])
+                if k is not None and a - o[k][0] < .032 and len(e) == 3 and s.P[st] != "chalk":
+                    if e[2] > o[k][2]: o[k] = (o[k][0], e[1], e[2])
+                    continue
+                last[e[1]] = len(o); o.append((a, *e[1:]))
+            return o
         o = []
         for t, d, p, v in E: a = s.sec(max(0, t)); o.append((a + lag, max(.02, s.sec(max(0, t) + d) - a), p, v))
         return o
@@ -94,10 +144,12 @@ class Song:
             if only and st not in only: continue
             ev = s.events(st); n = sum(len(v) for v in ev.values()) if isinstance(ev, dict) else len(ev)
             if not n: continue
-            o = s.O[st]; key = hashlib.md5(json.dumps([str(s.P[st]), ev if not isinstance(ev, dict) else sorted((k, v) for k, v in ev.items()), o.get("grid"), o.get("ped"), o.get("glide") and sorted(o["glide"].items()), s.bpm, round(s.dur, 3), seed], default=str).encode()).hexdigest(); kf = s.path(st) + ".key"
+            o = s.O[st]; key = hashlib.md5(json.dumps([str(s.P[st]), ev if not isinstance(ev, dict) else sorted((k, v) for k, v in ev.items()), o.get("grid"), o.get("ped"), *([sorted(o["fo"].items())] if o.get("fo") else []), o.get("glide") and sorted(o["glide"].items()), s.bpm, round(s.dur, 3), seed], default=str).encode()).hexdigest(); kf = s.path(st) + ".key"
             if os.path.exists(kf) and open(kf).read() == key and os.path.exists(s.path(st)): continue
             t = time.time(); gr = o.get("grid", s.t0)
             if s.P[st] == "chalk": x = foley.chalk(ev, s.dur, seed)
+            elif s.P[st] in BAND: x = band(s.P[st], ev, s.dur, seed)
+            elif o.get("fo"): x = getattr(foley, patches.get(s.P[st])["id"])(ev, s.dur, **o["fo"])      # fo＝foley の音に渡す決めごと（しゃべるシンセの say など）
             elif o.get("glide"): import basses; x = basses.play(ev, s.dur, patches.get(s.P[st])["id"], seed, o["glide"])
             else: x = play.render(s.P[st], ev, s.dur, s.bpm, seed, [(s.sec(a), s.sec(b)) for a, b in o.get("ped", ())], gr)
             play.free(); x = x * (.9 / max(1e-9, float(np.abs(x).max()))); sf.write(s.path(st), x, SR, subtype="PCM_24"); open(kf, "w").write(key); print(f"  {st:<10} {n:4d}音 {time.time() - t:5.1f}秒", flush=True)

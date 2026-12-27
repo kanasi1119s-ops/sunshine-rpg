@@ -37,15 +37,28 @@ def keys_(n):
 def synth_(n):
     bpm, bars, N, end, roots, kit, bt, bs, bl = syn.P[n]; b = 60 / bpm; L = bars * 4; t0 = .12; dur = 2 * L * b + 4.0; m = n in ("vocalchop", "voicelead", "silklead", "glasslead", "sawlead", "hyper"); ev = [(max(0, t) * b + t0 + k * L * b, d * b, p, v) for k in (0, 1) for t, d, p, v in N] + [(2 * L * b + t0 + (0 if m else i * .004), 1.6 if m else 2.0, lines.n2m(q), 100) for i, q in enumerate(end.split(","))]
     x = synths.play(ev, dur, n, bpm); return master.finish(x + (band(kit, bt, bs, bl, roots, L, b, dur, bars, mid(x, L, b), t0, -.5, -2.0) if kit != "none" else 0), fade=1.4, tilt=False)
-FX = dict(subdrop=(4, -15), impact=(6.5, -16), metalhit=(6, -17), downer=(5, -17), vinyl=(7, -27), tapestop=(4, -17), air=(8, -24), glitch=(4.5, -17), sparkle_fall=(6.5, -17))
+FX = dict(subdrop=(4, -15), impact=(6.5, -16), metalhit=(6, -17), downer=(5, -17), vinyl=(7, -27), tapestop=(4, -17), air=(8, -24), glitch=(4.5, -17), sparkle_fall=(6.5, -17), revcym=(2.2, -18))
 def school(n):
     """学校の音（111〜113）"""
     b = 60 / 96
     if n == "chalk": ev = [(.1 + t * b / 2, k, v, *([L] if L else [])) for t, k, v, L in ((0, "Tap", 108, 0), (1.5, "Tick", 76, 0), (2, "Str", 100, .2), (3, "Tick", 70, 0), (3.5, "Tick", 84, 0), (4, "Tap", 106, 0), (5, "Str", 92, .16), (5.5, "Tick", 72, 0), (6, "Long", 104, .5), (7.5, "Tick", 80, 0), (8, "Tap", 108, 0), (8.5, "Tick", 74, 0), (9, "Str", 100, .2), (10, "Tap", 100, 0), (10.75, "Tick", 72, 0), (11, "Str", 96, .18), (11.5, "Tick", 84, 0), (12, "Long", 106, .8), (15, "Dot", 118, 0))]; return master.finish(foley.chalk(ev, 7.4), target=-24, tilt=False, fade=.6)
+    F_ = lambda x, l=-18: master.finish(x, target=l, tilt=False, fade=1.2)
+    if n == "drop": q = .36; return F_(foley.drop([(.15 + a * q, .2, p, v) for a, p, v in ((0, 93, 84), (3, 95, 88), (5, 92, 84), (7, 88, 92), (8, 93, 100), (11, 88, 80), (12, 88, 88), (12.5, 90, 92), (13, 95, 104), (14.5, 93, 90), (16, 88, 92), (16.5, 90, 92), (17, 97, 108), (18.5, 95, 90), (19.5, 93, 100), (22, 105, 72))], 10.5))
+    if n == "windchime": P_ = [p for p in range(90, 121) if p % 12 in (9, 11, 1, 4, 6)]; return F_(foley.windchime([(.15 + 1.9 * (i / 16) ** .85, .3, p, 92 - 14 * abs(i / 16 - .4)) for i, p in enumerate(P_[:16])] + [(4.2 + 2.2 * (i / 16) ** .85, .3, p, 92 - 14 * abs(i / 16 - .4)) for i, p in enumerate(P_[:16][::-1])], 10.5), -21)
+    if n == "talk":      # はじめは電話ごし、あとは、すぐとなり
+        q = .4; A = lambda t0, N: [(t0 + sum(d for _, d in N[:i]) * q, d * q * .98, p, 100) for i, (p, d) in enumerate(N)]; M5 = ((65, .75), (63, .75), (61, .5), (60, 1), (56, 1.6)); MO = ((56, .5), (60, .5), (56, .5), (60, 1.1)); x = foley.talk(A(.1, MO) + A(1.6, M5) + A(4.4, MO) + A(5.9, M5), 8.6, say="もしもしあいしてる" * 2); i = int(4.2 * SR); y = eq(x[:i], hpf(320), hpf(320), lpf(3300), lpf(3300)); z = x[i:]; return F_(np.concatenate([y * 1.3, z + plate(z, 1.4)[:len(z)] * .12]))
+    if n == "heart": return F_(foley.heart([(.1 + i * .95, .8, 60, 112 - (i % 2) * 6) for i in range(4)] + [(4.1 + i * .62, .5, 60, 112) for i in range(5)], 8.2), -20)
+    if n == "phone": q = .4; return F_(foley.phone([(.1, 1.0, 68, 104), (2.0, 1.0, 68, 104), (3.7, .1, 36, 116)] + [(4.6 + a * q, d * q, 68, 108) for a, d in ((0, .72), (.75, .72), (1.5, .47), (2, .96), (3, .96))] + [(6.8, .1, 37, 116)], 7.6), -20)
+    if n == "clock": return F_(foley.clock([(.1 + i * .5, .1, 36 + i % 2, 108) for i in range(8)] + [(4.1 + i * 1.25, 1.2, 52, 112) for i in range(3)], 10.5), -19)
     if n == "slidedoor": return master.finish(np.concatenate([np.zeros((6000, 2), np.float32), foley.door(1.6, .42), np.zeros((9000, 2), np.float32), foley.door(1.6, .30, 8)]), target=-20, tilt=False, fade=.5)
     return master.finish(foley.chime([(.1 + i * .82, 1.6, p, 108 if i in (0, 4) else 98) for i, p in enumerate((71, 80, 78, 73, 80, 76, 75, 76))], 10.5), target=-18, tilt=False, fade=1.5)
 def fx(n):
     if n not in FX: return school(n)
+    if n == "revcym":      # 吸いこまれた先に、次の場面の一打を置く（それだけだと、使い方が伝わらないので）
+        o = np.zeros((int(6.2 * SR), 2), np.float32)
+        for at, sec in ((0, 2.0), (3.1, 1.1)):
+            r = sfx.make("revcym", sec, 112); i = int(at * SR) + 2000; o[i:i + len(r)] += r * .8; h = play.render("arena", [(0.0, "Kick", 118), (0.0, "Crash1", 104)], 1.0 if at == 0 else 2.0, 112); j = i + len(r); m = min(len(h), len(o) - j); o[j:j + m] += h[:m] / (np.abs(h).max() + 1e-9) * .8
+        return master.finish(o, target=-18, tilt=False, fade=1.0)
     s, l = FX[n]; return master.finish(np.concatenate([np.zeros((3000, 2), np.float32), sfx.make(n, s, 112)]), target=l, tilt=False, fade=.8)
 MAKE = {"ドラム": drums, "ベース": bass, "ギター": guitar_, "鍵盤": keys_, "シンセ": synth_, "効果音": fx}
 SUB = [("ドラム", "1〜16番は、本物のドラマーの演奏を鳴らしています。17〜21番は、電子のドラムです。"), ("ベース", "はじめは音だけ。あとの半分は、ドラムといっしょに鳴らします。"), ("ギター", "はじめは音だけ。あとの半分は、ドラムやベースといっしょに鳴らします。"), ("鍵盤", "はじめは音だけ。あとの半分は、ドラムやベースといっしょに鳴らします（67番は、ずっと1人で弾いています）。"), ("シンセ", "はじめは音だけ。あとの半分は、ドラムやベースといっしょに鳴らします（96番は、ずっと音だけです）。"), ("効果音", "1つずつ、そのまま鳴らします。")]
@@ -58,5 +71,5 @@ if __name__ == "__main__":
         only = {int(a) for a in sys.argv[2:]}
         for p in patches.P:
             if only and p["no"] not in only: continue
-            t = time.time(); y = MAKE[p["cat"]](p["id"]); master.mp3(y, f"{out}/a/{p['no']:03d}.mp3", f"{p['no']} {p['name']}"); play.free(); print(p["no"], p["name"], f"{len(y) / SR:.1f}秒", f"{time.time() - t:.0f}秒で作った", flush=True)
+            t = time.time(); y = (school if p["engine"] == "foley" else MAKE[p["cat"]])(p["id"]); master.mp3(y, f"{out}/a/{p['no']:03d}.mp3", f"{p['no']} {p['name']}"); play.free(); print(p["no"], p["name"], f"{len(y) / SR:.1f}秒", f"{time.time() - t:.0f}秒で作った", flush=True)
     page(out)

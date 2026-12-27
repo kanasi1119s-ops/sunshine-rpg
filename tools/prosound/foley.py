@@ -41,6 +41,28 @@ def door(dur=1.2, slide=.40, seed=3):
         y = sum(b * np.exp(-u / d) * np.sin(2 * np.pi * fr * R.uniform(.98, 1.02) * u) for fr, d, b in ((148, .016, .5), (263, .012, .55), (505, .008, .45), (1480, .006, .24), (2350, .007, .22), (3720, .006, .17), (5200, .004, .10))) * g; w = R.uniform(-.5, .5); e = min(k, n - a); o[a:a + e] += (y[:e, None] * np.array([np.cos((w + 1) * np.pi / 4), np.sin((w + 1) * np.pi / 4)])).astype(np.float32) * .42; q += R.uniform(.7, 1.3) / f
     a = m; k = min(n - a, int(.35 * SR)); u = np.arange(k) / SR; y = sum(b * np.exp(-u / d) * np.sin(2 * np.pi * fr * u) for fr, d, b in ((96, .05, .8), (187, .04, .7), (342, .028, .5), (760, .016, .35), (1900, .009, .22), (3300, .02, .10), (4100, .018, .07))) + eq((R.standard_normal(k) * np.exp(-u / .004)).astype(np.float32), hpf(700)) * .35; o[a:a + k] += (y * .75)[:, None].astype(np.float32)
     o = eq(o, hpf(70)); o = o + _plate(o, .8, 6, 180, 7000, 42) * 10 ** (-14 / 20); return o * .89 / (np.abs(o).max() + 1e-9)
+def drop(ev, dur, seed=7, wet=-9):
+    """雨のしずく「ピチョン」: 水面にできた小さな泡の音（高さが一瞬で上がって、すぐ消える）。高さを選べるので、旋律を鳴らせる。低い音にすると「ポコ」になるので、ド6（84）より上で使う"""
+    n = int(dur * SR); o = np.zeros((n + 2 * SR, 2), np.float32); R = np.random.default_rng(seed); m = int(1.1 * SR); t_ = np.arange(m) / SR
+    for t, d, p, v in ev:
+        f = 440 * 2 ** ((p - 69) / 12); q = (v / 127) ** 1.3; tau = .16 * (1046 / f) ** .45 * R.uniform(.9, 1.15); y = np.zeros(m)
+        for r, a, k, at in ((1, 1, 1, 0), (2.0, .16, .4, 0), (3.01, .05, .25, 0), (2.0, .20 * R.uniform(.5, 1.2), .32, R.uniform(.055, .085)), (3.0, .09 * R.uniform(.3, 1), .22, R.uniform(.10, .14))):      # うしろの2つ: はね返った小さなしずく
+            if f * r > 15000: continue
+            u = np.maximum(t_ - at, 0); ph = 2 * np.pi * f * r * (u + .13 * .010 * (np.exp(-u / .010) - 1)); y += a * np.sin(ph) * np.exp(-u / (tau * k)) * np.minimum(1, u / .0009) * (t_ >= at)
+        y = y.astype(np.float32) * q; z = eq(R.standard_normal(m).astype(np.float32) * np.exp(-t_ / .0022).astype(np.float32), hpf(3500), lpf(11000)) * .10 * q; w = R.uniform(-.65, .65); i = int(t * SR)
+        if i < n: o[i:i + m] += ((y + z)[:, None] * np.array([np.cos((w + 1) * np.pi / 4), np.sin((w + 1) * np.pi / 4)], np.float32) * 1.3)[:len(o) - i]
+    x = eq(o[:n], hpf(500)); x = W.verb(W.norm(x, -20), 2.6, wet, 12, 500, 9500, 71); return x * .5 / (np.abs(x).max() + 1e-9)
+def windchime(ev, dur, seed=8):
+    """ウインドチャイム: 細い金属の棒を1本ずつ鳴らす。棒の高さを選べるので、曲の音だけで「シャララ」と鳴らせる（和音とぶつからない）"""
+    n = int(dur * SR); o = np.zeros((n + 4 * SR, 2), np.float32); R = np.random.default_rng(seed); m = int(3.2 * SR); t_ = np.arange(m) / SR
+    for t, d, p, v in ev:
+        f = 440 * 2 ** ((p - 69) / 12) * (1 + R.normal(0, .0012)); q = v / 127; y = np.zeros((m, 2), np.float32)
+        for r, a, tau in ((1, 1, 1.25), (2.756, .30, .45), (5.404, .10, .18)):
+            if f * r > 17000: continue
+            for c in range(2): y[:, c] += (a * q ** (1 + .5 * np.log2(r)) * np.exp(-t_ / (tau * (2093 / f) ** .5)) * np.sin(2 * np.pi * f * r * (1 + R.normal(0, .0004)) * t_ + R.uniform(0, 1))).astype(np.float32)
+        y *= np.minimum(1, t_ / .0006)[:, None].astype(np.float32); w = np.clip((p - 98) / 16, -1, 1) * .7 + R.uniform(-.1, .1); i = int(t * SR)
+        if i < n: o[i:i + m] += (y * np.array([np.cos((w + 1) * np.pi / 4), np.sin((w + 1) * np.pi / 4)], np.float32) * 1.3)[:len(o) - i]
+    x = W.verb(W.norm(eq(o[:n], hpf(900)), -20), 3.2, -10, 15, 900, 11000, 72); return x * .5 / (np.abs(x).max() + 1e-9)
 CHIME = ((.5, .10, 2.6), (1, 1, 2.0), (2, .42, 1.3), (3, .20, .8), (4, .10, .5), (5.42, .05, .16), (8.1, .03, .06))      # （何倍の高さか, 強さ, 消える速さ）
 def chime(ev, dur, seed=5):
     """放送のチャイム: 倍音を1つずつ足して作る鐘。きれいな倍音が中心なので、和音の上で鳴らしても、にごりにくい（見本帳83番のベルは、金属の倍音が多く、和音とぶつかりやすい）"""
@@ -54,3 +76,90 @@ def chime(ev, dur, seed=5):
         z = eq(R.standard_normal((m, 2)).astype(np.float32) * np.exp(-t_ / .004)[:, None].astype(np.float32), hpf(1200), lpf(7000)) * .10 * q; y = (y + z) * np.minimum(1, t_ / .0012)[:, None].astype(np.float32); y *= np.exp(-np.maximum(t_ - d - .02, 0) / .55)[:, None].astype(np.float32); w = R.uniform(-.35, .35); i = int(t * SR)
         if i < n: y *= np.array([np.cos((w + 1) * np.pi / 4), np.sin((w + 1) * np.pi / 4)], np.float32) * 1.3; o[i:i + m] += y[:len(o) - i]
     x = W.verb(eq(W.norm(o[:n], -20), hpf(180)), 3.0, -11); x = W.shimmer(x, 3.6, -23); return x * .5 / (np.abs(x).max() + 1e-9)
+# ── 2026-12-27「愛してるゲーム（最新版）」のために足した音 ──
+FM = dict(a=((800, 80), (1280, 100), (2750, 150), (3700, 220), (4900, 300)), i=((310, 55), (2350, 110), (3050, 170), (3900, 240), (5000, 320)), u=((350, 60), (1180, 100), (2350, 160), (3600, 240), (4800, 320)), e=((520, 65), (1950, 110), (2700, 160), (3750, 230), (4900, 320)), o=((500, 65), (900, 90), (2600, 160), (3600, 240), (4800, 320)), n=((270, 70), (1150, 260), (2300, 300), (3400, 360), (4700, 420)), r=((400, 90), (1450, 130), (1850, 200), (3500, 260), (4800, 340)))
+_G = dict(zip("あいうえお", "aiueo"), **{"ん": "n"})
+for _c, _row in (("k", "かきくけこ"), ("s", "さ す せそ"), ("t", "た  てと"), ("n", "なにぬねの"), ("h", "はひふへほ"), ("m", "まみむめも"), ("y", "や ゆ よ"), ("r", "らりるれろ"), ("w", "わ   を"), ("g", "がぎぐげご"), ("z", "ざじずぜぞ"), ("d", "だ  でど"), ("b", "ばびぶべぼ")):
+    for _k, _v in zip(_row, "aiueo"):
+        if _k != " ": _G[_k] = _c + _v
+_G.update({"し": "Si", "ち": "Ci", "つ": "Cu"})
+def talk(ev, dur, say="あいしてる", seed=11, wet=None):
+    """しゃべるシンセ: 声の道（のど・口）の形を計算して、音の高さをつけたまま、かなを言う。say: 音の数だけの、かな（足りなければ、句の頭から「あいしてる」をくり返す）。1つの声（重なった音は、前の音を切る）"""
+    n = int(dur * SR); o = np.zeros(n + SR, np.float32); R = np.random.default_rng(seed); ev = sorted(ev); K = [c for c in say if c in _G]; dflt = say == "あいしてる"; q = 0; prev = None; H_ = 220
+    N = []
+    for i, (t, d, p, v) in enumerate(ev):
+        head = prev is None or t - (prev[0] + prev[1]) > .12
+        if head and dflt: q = 0
+        g = _G[K[q % len(K)]] if K else "a"; q += 1
+        if i + 1 < len(ev): d = min(d, ev[i + 1][0] - t)
+        N.append((t, d, p, v, g, head)); prev = (t, d)
+    for i, (t, d, p, v, g, head) in enumerate(N):
+        V = g[-1]; C = g[0] if len(g) > 1 else ""; nx = N[i + 1] if i + 1 < len(N) and N[i + 1][0] - (t + d) < .05 else None; pv = N[i - 1] if i and not head else None
+        gap = {"S": .085, "s": .08, "C": .06, "t": .05, "k": .045, "z": .03, "d": .02, "b": .02, "g": .02}.get(nx[4][0] if nx and len(nx[4]) > 1 else "", 0)      # 次が「し・て・か」などなら、口を閉じる・こする分だけ、早く切る
+        if gap: d = max(.05, d - gap); nx = None
+        L = d + (0 if nx else .02 if gap else .05); m = int(L * SR); k = int(np.ceil(m / H_)) + 1; u = np.arange(k) * H_ / SR; q_ = v / 127
+        f = np.full(k, float(p)); f += (pv[2] - p) * np.exp(-u / .022) if pv else -.9 * np.exp(-u / .035)            # 前の音からすべる・句の頭は少し下から
+        f += .17 * np.sin(2 * np.pi * 5.5 * u + R.uniform(0, 6)) * np.clip((u - .26) / .25, 0, 1) + np.cumsum(R.normal(0, .004, k)); (not nx and not gap) and np.subtract(f, .5 * np.clip((u - (L - .07)) / .07, 0, 1), out=f)
+        a0 = {"": V, "y": "i", "w": "u", "r": "r", "n": "n", "m": "n", "S": "i", "C": "i", "s": V, "t": V, "k": V, "h": V, "g": V, "z": "i", "d": "r", "b": "u"}[C]; ct = {"y": .07, "w": .06, "r": .05, "n": .055, "m": .06, "d": .035, "b": .035, "g": .03, "z": .05}.get(C, .03); src = pv[4][-1] if pv and not C else a0; w = 1 / (1 + np.exp(-(u - ct * .8) / (.012 if C in "nm" and C else .016)))
+        FF = [((np.log(FM[src][j][0]) * (1 - w) + np.log(FM[V][j][0]) * w), FM[src][j][1] * (1 - w) + FM[V][j][1] * w) for j in range(5)]
+        A = np.clip(u / (.012 if head and not C else .008), 0, 1) if head or C in tuple("SCtkhsgzdb") else np.ones(k)
+        if C in ("n", "m"): A = A * (.42 + .58 * w)
+        if C == "r": A = A * (.25 + .75 * np.clip(np.abs(u - .018) / .022, 0, 1))
+        A = A * (.86 + .14 * np.exp(-u / .09)); A = A * (1 if nx else np.clip((L - u) / (.022 if gap else .055), 0, 1)); tt = np.arange(m); idx = tt / H_; fi = np.interp(idx, np.arange(k), 440 * 2 ** ((f - 69) / 12)); ph = np.cumsum(fi) / SR * 2 * np.pi; y = np.zeros(m); hz = 440 * 2 ** ((f - 69) / 12)
+        for h in range(1, int(7600 / hz.min()) + 1):
+            fr = hz * h; g_ = np.ones(k)
+            for lf, bw in FF: F0 = np.exp(lf); g_ = g_ * (F0 ** 2) / np.sqrt((F0 ** 2 - fr ** 2) ** 2 + (bw * 1.25 * fr) ** 2)
+            g_ = g_ * (1 / (1 + (fr / (520 + 900 * q_)) ** 2) ** .5) * np.clip((8000 - fr) / 900, 0, 1); y += np.interp(idx, np.arange(k), g_ * A) * np.sin(ph * h + .35 * h)
+        y = y * (q_ ** .9) * .16; nz = eq(R.standard_normal(m).astype(np.float32), hpf(900), pk(2600, 5, .9), lpf(6500)); y = y + nz * np.interp(idx, np.arange(k), A) * .0045 * (1 + 2.2 * np.exp(-tt / SR / .05) * (C == "h"))      # 息
+        s = int(t * SR); e = min(m, len(o) - s)
+        if e <= 0: continue
+        if pv and C not in tuple("SsCtkzdbg"): c = min(int(.006 * SR), e); y[:c] *= np.linspace(0, 1, c)
+        if nx: c = int(.006 * SR); y[-c:] *= np.linspace(1, 0, c)
+        o[s:s + e] += y[:e].astype(np.float32)
+        def put(z, at, g_):
+            a = s + int(at * SR); z = z[max(0, -a):]; a = max(0, a); w_ = min(len(z), len(o) - a); o[a:a + w_] += (z[:w_] * g_ * q_).astype(np.float32)
+        noise = lambda sec, *F: eq(R.standard_normal(int(sec * SR)).astype(np.float32), *F)
+        if C in ("S", "s", "C", "z"):
+            sec = .085 if C in "Ss" else .055; z = noise(sec, *((hpf(2300), pk(3300, 6, 1.1), lpf(6800)) if C != "s" else (hpf(4300), lpf(9000)))); r = np.arange(len(z)) / len(z); put(z * (np.sin(np.pi * np.minimum(r * (1.15 if C != "C" else 1.0), 1)) ** (.6 if C in "Ss" else .35)), -sec * .86, .085 if C != "z" else .03)
+        if C in ("t", "k", "C", "d", "g"): z = noise(.016, hpf(2600 if C in "tC" else 1300), lpf(7500 if C in "tCd" else 3600)) * np.exp(-np.arange(int(.016 * SR)) / (.004 * SR)); put(z, -.008, .24 if C in "tkC" else .07)
+    x = np.stack([o[:n], o[:n]], 1); x = eq(x, hpf(110)); x = x / (np.abs(x).max() + 1e-9) * .5
+    return x if wet is None else x + _plate(x, 1.4, 18, 250, 7000, 43) * 10 ** (wet / 20)
+def heart(ev, dur, seed=12):
+    """心臓の音「ドクン」: 1つの音で、ド・クンの2つぶん。小さなスピーカーでも聞こえるように、倍の高さの音を少し足す。高さ: 60 ふつう・59 より下は、低くてゆっくり"""
+    n = int(dur * SR); o = np.zeros((n + SR, 2), np.float32); R = np.random.default_rng(seed)
+    for t, d, p, v in ev:
+        q = v / 127; r = 2 ** ((p - 60) / 24)
+        for at, f0, f1, tau, g in ((0, 88, 50, .085, 1.0), (min(.26, max(.17, d * .6)) if d < .45 else .26, 104, 62, .055, .62)):
+            m = int(.5 * SR); u = np.arange(m) / SR; f = (f1 + (f0 - f1) * np.exp(-u / .028)) * r; y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-u / tau) * np.minimum(1, u / .006); y = np.tanh(y * (1.4 + 1.2 * q)) / 1.4; z = eq(R.standard_normal(m).astype(np.float32), hpf(60), lpf(260), lpf(340)) * np.exp(-u / .03) * np.minimum(1, u / .005) * .5; s = int((t + at) * SR); y = (y + z * .35) * g * q ** 1.1; e = min(m, len(o) - s)
+            if e > 0: o[s:s + e] += (y[:e, None] * [1, 1]).astype(np.float32)
+    x = eq(o[:n], hpf(34), pk(120, 3, .9), lpf(900)); return x * .5 / (np.abs(x).max() + 1e-9)
+def phone(ev, dur, seed=13, rate=None):
+    """電話の音: 高さを選べる呼び出し音「プルルル」（本物は約400Hzで、ラ♭（415Hz）とほとんど同じ）。高さ 36＝つながる「カチャ」・37＝切れる「プツッ」。rate: ふるえの速さ（曲の32分音符に合わせると、リズムになる）"""
+    n = int(dur * SR); o = np.zeros(n + SR, np.float32); R = np.random.default_rng(seed); rate = rate or 16.0
+    for t, d, p, v in ev:
+        q = v / 127; s = int(t * SR)
+        if p in (36, 37):
+            m = int(.12 * SR); u = np.arange(m) / SR; y = np.zeros(m)
+            for at, g, f in (((0, 1, 1900), (.034, .55, 2600), (.071, .75, 1500)) if p == 36 else ((0, 1.1, 1300), (.018, .35, 2100))): w = np.maximum(u - at, 0); y += (u >= at) * g * (np.exp(-w / .0018) * R.standard_normal(m) * .8 + np.exp(-w / .006) * np.sin(2 * np.pi * f * w) * .5 + np.exp(-w / .012) * np.sin(2 * np.pi * 190 * w) * .5)
+        else:
+            m = int((d + .03) * SR); u = np.arange(m) / SR; f = 440 * 2 ** ((p - 69) / 12); am = (.5 - .5 * np.cos(2 * np.pi * rate * u)) ** .8; y = (np.sin(2 * np.pi * f * u) + .16 * np.sin(2 * np.pi * 2 * f * u) + .07 * np.sin(2 * np.pi * 3 * f * u)) * am * np.minimum(1, u / .004) * np.clip((d + .025 - u) / .02, 0, 1) * .5
+        e = min(len(y), len(o) - s); (e > 0) and np.add(o[s:s + e], (y[:e] * q).astype(np.float32), out=o[s:s + e])
+    x = eq(np.stack([o[:n], o[:n]], 1), hpf(300), hpf(300), lpf(3400), lpf(3400)); x = sat(x * 2.2, 1.2, .5) / 2.2; return x * .5 / (np.abs(x).max() + 1e-9)
+def clock(ev, dur, seed=14):
+    """柱時計: 高さ 36＝「カチ」・37＝「コチ」・40 より上＝時を打つ「ボーン」（打つ棒の音。高さを選べるので、曲の和音に合わせて鳴らせる）"""
+    n = int(dur * SR); o = np.zeros((n + 6 * SR, 2), np.float32); R = np.random.default_rng(seed)
+    for t, d, p, v in ev:
+        q = v / 127; s = int(t * SR)
+        if p in (36, 37):      # 歯車が止まる音: かたい「カ」と、木の箱のうすい鳴り。長く鳴らすと「ポコ」になるので、短く
+            m = int(.16 * SR); u = np.arange(m) / SR; k = 1.0 if p == 36 else .82; y = np.zeros(m)
+            for at, g in ((0, 1.0), (.011 if p == 36 else .014, .45)):
+                w = np.maximum(u - at, 0); y += (u >= at) * g * sum(a * np.exp(-w / tau) * np.sin(2 * np.pi * f * k * R.uniform(.992, 1.008) * w + R.uniform(0, .5)) for f, a, tau in ((2350, .55, .006), (3720, .5, .0045), (5450, .32, .003), (8100, .14, .002), (1240, .28, .007), (610, .16, .008)))
+            y += eq(R.standard_normal(m).astype(np.float32), hpf(2500), lpf(10000)) * np.exp(-u / .0016) * .5; y = np.stack([y, y], 1) * q ** 1.1 * .8
+        else:
+            m = int(5.5 * SR); u = np.arange(m) / SR; f = 440 * 2 ** ((p - 69) / 12); k = (220 / f) ** .3; y = np.zeros((m, 2))
+            for r, a, tau in ((1, 1, 2.6), (2.0, .30, 1.5), (2.756, .20, .75), (4.0, .08, .7), (5.404, .10, .28), (8.93, .05, .10)):
+                if f * r > 15000: continue
+                for c in range(2): y[:, c] += a * q ** (1 + .4 * np.log2(r)) * np.exp(-u / (tau * k)) * np.sin(2 * np.pi * f * r * (1 + R.normal(0, .0004)) * u + R.uniform(0, .5))
+            z = eq(R.standard_normal((m, 2)).astype(np.float32), hpf(700), lpf(4500)) * np.exp(-u / .006)[:, None] * .22 * q; y = (y + z) * np.minimum(1, u / .0015)[:, None] * .55; y *= np.exp(-np.maximum(u - d - 1.2, 0) / .8)[:, None]
+        e = min(len(y), len(o) - s); (e > 0) and np.add(o[s:s + e], y[:e].astype(np.float32), out=o[s:s + e])
+    x = o[:n]; x = x + _plate(eq(x, hpf(250)), 1.1, 9, 260, 6500, 44) * 10 ** (-15 / 20); return x * .5 / (np.abs(x).max() + 1e-9)

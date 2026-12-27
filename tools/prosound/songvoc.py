@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""songkit で書いた曲に、テトの歌を入れる道具: 歌の楽譜 → 調声 → 歌わせる → 音色をととのえる → 伴奏に合わせて大きさを動かす
+使い方（台本から）:
+  VX = Vox(s, SC, AT, KIND); VX.sing("voc", notes, voice="cute", tune=関数, vib={…})      # notes=[(拍, 長さ, 高さ, かな)]
+  h = VX.under(notes, 小節 → 和音の音, はじめ, おわり); VX.sing("voc2", h, …)                 # 下のハモリ
+  混ぜるときは songrun.py が、treat（音色）→ ride（場面ごとの「歌 − 伴奏」の差をそろえる）→ space（ひびき）の順にかける
+歌の声・調声の決まりは assets-src/ai-songs/_gen/vt3x_lib.py（TETO_VOICES・vocal_polish・sing_ends）と同じ。歌わせるのは tools/singer/sing.py"""
+import sys, os, json, re, hashlib, subprocess, numpy as np, soundfile as sf
+H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(H)); sys.path[:0] = [H, ROOT + "/assets-src/ai-songs/_gen"]
+from dsp import *; from dsp import plate as _plate; import synth as W
+NM = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]; nm = lambda p: f"{NM[p % 12]}{p // 12 - 1}"
+class Scenes:
+    """vt3x_lib の道具が読む、場面の表"""
+    beats = 4
+    def __init__(s, bpm, SC, AT, KIND): s.bpm = bpm; s.scenes = [(n, AT[n], l, KIND.get(n, "verse")) for n, l in SC]; s.nb = sum(l for _, l in SC)
+    def scene_of(s, b):
+        for n, b0, L, k in s.scenes:
+            if b0 <= b < b0 + L: return n, b - b0, L, k
+        n, b0, L, k = s.scenes[-1]; return n, L - 1, L, k
+    def sc(s, name): return next(list(range(b0, b0 + L)) for n, b0, L, k in s.scenes if n == name)
+def parse(js, which=0, shift=0.0, tr=0):
+    """作曲ソフトの曲（JSON）の歌 → [(拍, 長さ, 高さ, かな)]"""
+    o = []; t = 0.0; P = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+    for k in js["vocals"][which]["notes"].split():
+        q = k.split(":"); L = float(q[1]); m = re.match(r"([A-G])([#b]?)(-?\d)", q[0])
+        if m: o.append((round(t + shift, 4), L, P[m[1]] + {"#": 1, "b": -1, "": 0}[m[2]] + 12 * (int(m[3]) + 1) + tr, q[2]))
+        t += L
+    return o
+class Vox:
+    def __init__(v, song, SC, AT, KIND): v.s = song; v.S = Scenes(song.bpm, SC, AT, KIND); v.N = {}
+    def w(v, b): return (v.s.sec(b) - v.s.t0) / v.s.b                       # はね・だんだんおそく、を入れた拍
+    def tokens(v, N):
+        o = []; t = 0.0
+        for b, d, p, k in sorted(N):
+            a, z = v.w(b), v.w(b + d); g = a - t
+            while g > 1e-4: o.append(f"R:{min(g, 16):.4f}"); g -= min(g, 16)
+            o.append(f"{nm(p)}:{z - a:.4f}:{k}"); t = z
+        return " ".join(o + [f"R:{max(.5, v.S.nb * 4 - t):.4f}"])
+    def under(v, N, pcs, a, z, lo=55, table=((3, 0), (4, 0), (5, 1.2), (6, 5), (7, 2.4), (8, .6), (9, .6)), up=False):
+        """a〜z 拍の歌に、和音の音で下（up=True なら上）に重ねる声。pcs(小節) → 和音の音（0〜11）。3度・6度を先に、前の音の近くへ"""
+        o = []; pv = None
+        for b, d, p, k in sorted(N):
+            if not a - 1e-6 <= b < z - 1e-6: continue
+            C = pcs(b, d); best = None
+            for iv, c in table:
+                q = p + iv if up else p - iv
+                if q % 12 not in C or q < lo or q > 79: continue
+                c += .18 * abs(q - pv) if pv is not None else 0
+                if best is None or c < best[0]: best = (c, q)
+            if best: pv = best[1]; o.append((b, d, pv, k))
+        return o
+    def sing(v, st, N, voice="cute", tune=None, vib=None, dyn=None, polish=None, human=.5, more=None, ends=True, log=print):
+        """歌わせて、ステム st にする（楽譜と調声が同じなら、前の歌を使う）"""
+        from vt3x_lib import teto_voice, remark, vocal_polish, sing_ends; import contextlib, io
+        v.N[st] = sorted(N); s = v.s; path = f"{s.work}/{st}.vocal.json"; js = dict(title=st, bpm=s.bpm, beats=4, chords="C", parts=[], sections=[dict(kind=k, bars=L) for _, _, L, k in v.S.scenes], vocals=[dict(voice="teto", notes=v.tokens(N), volume=1.0, pan=0, reverb=0.0, vibrato=30)])
+        json.dump(js, open(path, "w"), ensure_ascii=False); buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            teto_voice(path, voice); tune and remark(path, v.S, tune); vocal_polish(path, v.S, vib or {}, **{**dict(scoop=.12, slash=.4, vib_min_beats=1.25, vib_start=.42, auto=.55, breaths=0.0, head_fade=.06), **(polish or {})})
+            j = json.load(open(path)); m = j["vocals"][0]; m["dynamics"] = dyn or []; m["debreath"] = .5; m["softCons"] = 0.0; m["reverb"] = 0.0; json.dump(j, open(path, "w"), ensure_ascii=False)
+            if ends: sing_ends(path, v.S, human=human, throw=0.0)
+            j = json.load(open(path)); j["vocals"][0].update(more or {}); json.dump(j, open(path, "w"), ensure_ascii=False)
+        key = hashlib.md5(open(path, "rb").read()).hexdigest() + f"/{s.dur:.3f}"; f = s.path(st)
+        if os.path.exists(f) and os.path.exists(f + ".key") and open(f + ".key").read() == key: return f
+        import time; t = time.time(); w = f"{s.work}/{st}.wav"; r = subprocess.run([sys.executable, ROOT + "/tools/singer/sing.py", "render", path, w, "--sr", str(SR)], capture_output=True, text=True, env={**os.environ, "SUNSHINE_VOICEBANKS": os.environ.get("SUNSHINE_VOICEBANKS", "/home/claude/voicebanks"), "HF_HOME": "/tmp/hf"})
+        assert r.returncode == 0 and os.path.exists(w), r.stdout[-800:] + r.stderr[-1500:]
+        x = sf.read(w, dtype="float32", always_2d=True)[0]; os.remove(w); n = int(s.dur * SR); o = np.zeros((n, 2), np.float32); i = int(s.t0 * SR); m = min(len(x), n - i); o[i:i + m] = x[:m, :2] if x.shape[1] > 1 else x[:m].repeat(2, 1); pk_ = float(np.abs(o).max()) or 1; sf.write(f, o * (.9 / pk_), SR, subtype="PCM_24"); open(f + ".key", "w").write(key); log(f"  歌 {st}: {len(N)}音 {time.time() - t:.0f}秒"); return f
+# ---- 音色 ----
+def _on(x, h=441): m = np.abs(x).max(1); k = len(m) // h; e = m[:k * h].reshape(k, h).max(1); return np.repeat(e > e.max() * .02, h)
+def deess(x, f=7200, amt=5.0, over=-9):
+    """サ行のとがりだけを、その瞬間だけおさえる"""
+    b = eq(x, hpf(f * .72), lpf(f * 1.45)); h = 220; k = len(x) // h; e = np.sqrt((b[:k * h].mean(1).reshape(k, h) ** 2).mean(1) + 1e-12); a = np.sqrt((x[:k * h].mean(1).reshape(k, h) ** 2).mean(1) + 1e-12); a = np.maximum(a, np.percentile(a, 70) * .5); d = 20 * np.log10(e / a) - over; g = np.clip(d * .7, 0, amt); g = np.convolve(g, np.hanning(7) / np.hanning(7).sum(), "same"); G = np.interp(np.arange(len(x)), np.arange(k) * h + h / 2, g); return x + b * (10 ** (-G / 20) - 1)[:, None].astype(np.float32)
+def treat(x, bright=0.0, body=0.0, back=False):
+    """歌の音色: 低いこもりを切る → 速い圧縮で山をそろえる → ゆっくりの圧縮で句をそろえる → サ行をおさえる → 言葉の帯域と空気感を少し。back＝うしろの声（やわらかく）"""
+    x = eq(x, hpf(115), hpf(90), pk(290, -1.6 + body, 1.0), pk(1050, -.8, 1.1)); q = x[np.abs(x).max(1) > np.abs(x).max() * .02]; r = db(q)
+    x = comp(x, r + 3, 3.2, 5, 85, 8, 0, rms=2, hp=120); x = comp(x, r - 1, 1.8, 28, 240, 10, 0, rms=12, hp=120); z = comp(x.copy(), r - 14, 6, 4, 120, 6, 0, rms=4, hp=120); z *= 10 ** ((db(q) - 9 - db(z[np.abs(z).max(1) > 1e-3])) / 20); x = x + z      # 並列の圧縮（小さい音をささえる）
+    b = eq(x, hpf(800), lpf(3200)); zz = np.abs(b).max() + 1e-9; x = x + (sat(b / zz * 2.2, 1.6, 1.0, asym=.08, os_=4) / 2.2 * zz - b) * .55      # 言葉の帯域に、うすい倍音
+    x = deess(x, 7200, 6.0 if not back else 9.0, -10); x = eq(x, pk(3400, 1.0 + bright, .9), hs(9500, 1.2 + bright, .7)) if not back else eq(x, hpf(180), pk(2600, -1.5, .9), hs(7000, -2.5)); return x
+def double(x, a=.8, d=(.012, .019), seed=(0., 1.7)):
+    """左右に、少しずれた写しを2本（音の高さが数セントゆれて、べつの人に聞こえる）"""
+    m = x.mean(1); t = np.arange(len(m)) / SR; o = np.zeros((len(m), 2), np.float32)
+    for c, (d0, rt, ph) in enumerate(((d[0], .31, seed[0]), (d[1], .43, seed[1]))): i = np.arange(len(m)) - (d0 + .0016 * np.sin(2 * np.pi * rt * t + ph)) * SR; o[:, c] = np.interp(i, np.arange(len(m)), m, left=0) * a
+    return o
+def kw(z):
+    """耳の感じ方に近い重み（tools/vt3/vocal_clarity.py と同じ）"""
+    from scipy.signal import butter
+    z = sosfilt(butter(2, 100, "hp", fs=SR, output="sos"), z.mean(1)); return z + .6 * sosfilt(butter(1, 1500, "hp", fs=SR, output="sos"), z)
+def ride(M, V, B, N, target, gap=.75, most=6.0, hold=None):
+    """句ごとに「歌 − 伴奏」（dB）を target(拍) にそろえる、なめらかな上げ下げ。N＝歌の音
+    hold: 伴奏が急に消える所で、歌までいっしょに小さくならないように、まわりの句（前後3つ）より、この dB より下げない"""
+    N = sorted(N); P = []; w = 2205; kv, kb = kw(V), kw(B); k = len(kv) // w; ev = (kv[:k * w].reshape(k, w) ** 2).mean(1); eb = (kb[:k * w].reshape(k, w) ** 2).mean(1); top = np.percentile(ev[ev > ev.max() * 1e-3], 90) if (ev > 0).any() else 1
+    for b, d, p, _ in N:
+        if P and b - P[-1][1] < gap and b + d - P[-1][0] <= 9: P[-1][1] = b + d
+        else: P.append([b, b + d])
+    R = []
+    for a, z in P:
+        i, j = M.smp(a) // w, max(M.smp(a) // w + 2, M.smp(z) // w); on = ev[i:j] > top * .01
+        if j > k or on.sum() < 2: R.append((a, z, np.nan)); continue
+        R.append((a, z, target((a + z) / 2) - 10 * np.log10(ev[i:j][on].mean() / max(1e-12, eb[i:j][on].mean())), 10 * np.log10(ev[i:j][on].mean())))
+    g = np.array([r[2] for r in R]); med = np.nanmedian(g); g = np.where(np.isnan(g), med, np.clip(g, med - most, med + most)); X, Y = [], []
+    if hold is not None and len(R) > 3:
+        o = np.array([r[3] if len(r) > 3 else np.nan for r in R]) + g
+        for i in range(len(R)):
+            m = np.nanmedian(o[max(0, i - 3):i + 4])
+            if o[i] < m - hold: g[i] += m - hold - o[i]
+    for (a, z, *_), q in zip(R, g): X += [M.smp(a) - int(.03 * SR), M.smp(z) + int(.02 * SR)]; Y += [q, q]
+    X = np.maximum.accumulate(np.array(X, float) + np.arange(len(X)) * 1e-3); c = np.interp(np.arange(len(V)), X, Y); return 10 ** (c / 20)[:, None].astype(np.float32) if False else (10 ** (c / 20)).astype(np.float32)[:, None]
+def balance(M, V, B, SC, AT, N):
+    """場面ごとの「歌 − 伴奏」（dB）"""
+    w = 2205; kv, kb = kw(V), kw(B); o = {}
+    for n, l in SC:
+        i, j = M.smp(AT[n] * 4), M.smp((AT[n] + l) * 4); k = (j - i) // w
+        if k < 4 or not any(AT[n] * 4 - .1 <= b < (AT[n] + l) * 4 for b, *_ in N): continue
+        a = (kv[i:i + k * w].reshape(k, w) ** 2).mean(1); b = (kb[i:i + k * w].reshape(k, w) ** 2).mean(1); on = a > a.max() * .01; o[n] = round(float(10 * np.log10(a[on].mean() / max(1e-12, b[on].mean()))), 1)
+    return o

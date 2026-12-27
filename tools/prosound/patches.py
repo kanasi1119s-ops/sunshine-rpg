@@ -129,6 +129,17 @@ add(F, "slidedoor", "教室の引き戸", "ガラッと開く、教室のドア"
 add(F, "chime", "放送のチャイム", "学校の放送のような、すんだ鐘の音。音の高さを選んで鳴らせる", "foley", src="計算の音")
 add(Y, "glasslead", "ガラスのリード", "すきとおった、のびるメロディ。長い音は、あとからゆっくりゆれる", "synth", src="計算の音")
 add(Y, "popchord", "はじける和音", "当たった瞬間だけ明るくて、すぐにやわらかくなる和音。はずむ和音に", "synth", src="計算の音")
+# 2026-12-27 に足した「透過率100%（最新版）」の音
+add("ベース", "fretless", "フレットレス", "音から音へ、なめらかにすべる。長い音は、歌うようにゆれる", "bass", src="Pastabass・計算の音")
+add(F, "drop", "雨のしずく", "ピチョンと落ちる、水の音。高さを選べるので、しずくで旋律を鳴らせる", "foley", src="計算の音")
+add(F, "windchime", "ウインドチャイム", "細い金属の棒が、シャララと鳴る。曲に合う高さだけで鳴らせる", "foley", src="計算の音")
+add(F, "revcym", "逆回しのシンバル", "シンバルを逆から鳴らした音。次の場面の頭へ、吸いこまれるように", "fx", src="MuldjordKit")
+# 2026-12-27 に足した「愛してるゲーム（最新版）」の音
+add(Y, "talk", "しゃべるシンセ", "口の形を計算して、かなを言うシンセ。「あいしてる」「もしもし」などと、音の高さをつけたまま話す", "foley", src="計算の音")
+add(F, "heart", "心臓の音", "ドクン、と2つで1回。小さなスピーカーでも聞こえるようにしてある", "foley", src="計算の音")
+add(F, "phone", "電話の音", "プルルルという呼び出し音（高さを選べる）と、つながる音・切れる音", "foley", src="計算の音")
+# 2026-12-27 に足した「眠れない辞書（ポップロック版）」の音
+add(F, "clock", "柱時計", "カチ・コチと進む針の音と、時を打つ「ボーン」。打つ音は、高さを選べる", "foley", src="計算の音")
 # ── クレジット: 曲に使ったら、書かなければいけないもの（くわしくは docs/assets-credits.md「プロ音源 見本帳」）。ここに無い録音（Karoryfer Samples・VCSL・Virtuosity Drums は CC0、SM Drums・Splendid Grand Piano はパブリックドメイン、FreePats のナイロン弦は CC0）は、書かなくてよい
 CREDIT = {
     "DRSKit": "Drum samples: DRSKit by the DrumGizmo team (Lars Muldjord, Bent Bisballe Nyeng) and Jes Eiler (DRSDrums), SFZ by kinwie (CC BY 4.0), edited",
