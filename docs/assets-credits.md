@@ -437,4 +437,5 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
 - 曲「スーパーノヴァ」（U17-58・仮）で書かなければいけないクレジット: MuldjordKit、Marshall JVM のアンプの学習データ、Dark Days のアンプとスピーカー、Adventure Kid のスピーカー。書き方は上の表。曲のページ「12月27日からの曲」のいちばん下に、もう書いてある。ピアノは Splendid Grand Piano、ベースは Black and Blue Basses、ギターは Black And Green Guitars で、どれもクレジットは不要。歌は重音テト（規約は上の「歌声」の表のとおり）。
   - 曲のもとにした数字（1987年の超新星のニュートリノ11個の時刻と強さ）は、論文の表にある事実の数字だけで、図や文章は使っていない。
 - 動画「予鈴 Instagram 1分」（2026-12-27）: 窓の女の子の映像は、人間が渡したもの（30秒の MV）。投稿用の文章には、ピアノ（Salamander Grand Piano）とドラム（MuldjordKit・DRSKit）のクレジットを書いた。この1分で鳴っている音で、クレジットが必要なのはこの3つ。
-
+- 曲「FIRSTAttack」（U17-59・仮）で書かなければいけないクレジット: MuldjordKit、Salamander Grand Piano、Marshall JVM のアンプの学習データ、Dark Days のアンプとスピーカー、Adventure Kid のスピーカー。書き方は上の表。曲のページ「12月27日からの曲」のいちばん下に、もう書いてある。シンセ・効果音は、計算で作った音と、クレジットのいらない録音。歌は重音テト（規約は上の「歌声」の表のとおり）。
+- 動画「愛してるゲーム テト動画」（2026-12-27）: テトの映像は、人間が渡したもの。投稿用の文章に、曲の音のクレジット（DRSKit・MuldjordKit・Headroom Piano・Greg Sullivan's E-Pianos・Kristoffer Ekstrand / AKRT）を書いた。

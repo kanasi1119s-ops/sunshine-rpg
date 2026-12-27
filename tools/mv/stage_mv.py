@@ -120,7 +120,12 @@ def score(j):
 lines = []; k = 0
 # 2026-12-06: 歌詞の行を台本どおりに切る（MV_TEXTLINES に1行1句のかなを書いたファイル）。音の数＝かなの数（拗音は1つ）で順に切る。
 #   自動の切り方だと、旋律の休みが句の途中にある曲（眠れない辞書）で「あおいま／どべ」のように言葉の途中で切れるため
-if os.environ.get("MV_TEXTLINES"):
+# 2026-12-27: 漢字まじりの歌詞をそのまま出す（MV_DISP）。[{"t": 表示の行, "n": 歌う音の数, "x": [[文字のはじめ, おわり], …]}]。かなの行だと、助詞の「は」が「わ」と出るため
+DISP = json.load(open(os.environ["MV_DISP"], encoding="utf-8")) if os.environ.get("MV_DISP") else None
+if DISP:
+    for q in DISP: lines.append(notes[k:k + q["n"]]); k += q["n"]
+    assert k == len(notes), ("歌う音の数が合わない", k, len(notes))
+elif os.environ.get("MV_TEXTLINES"):
     _SM = set("ゃゅょぁぃぅぇぉャュョァィゥェォ")
     for _t in open(os.environ["MV_TEXTLINES"], encoding="utf-8").read().split():
         _n = sum(1 for c in _t if c not in _SM)
@@ -168,7 +173,7 @@ cache = {}
 def line_imgs(i, big):
     key = (i, big)
     if key in cache: return cache[key]
-    t = "".join(n[2] for n in lines[i])
+    t = DISP[i]["t"] if DISP else "".join(n[2] for n in lines[i])
     f = fit_font(FONT_J, t, 50 if big else 34, LYW)
     if big:
         base = text_img(t, f, (240, 232, 240, 255), glow=(0, 0, 0, 255), stroke=3)
@@ -177,6 +182,9 @@ def line_imgs(i, big):
         xs = []; acc = ""
         for n in lines[i]:
             acc += n[2]; xs.append(12 + f.getbbox(acc)[2])
+        if DISP:                               # 漢字は、読みの数で割った所まで色をぬる
+            wx_ = lambda p: 12 + f.getbbox(t[:int(p)])[2] * (1 if int(p) else 0) + ((f.getbbox(t[:int(p) + 1])[2] - (f.getbbox(t[:int(p)])[2] if int(p) else 0)) * (p - int(p)) if p > int(p) + 1e-6 else 0)
+            r = (np.asarray(base).astype(np.float32), np.asarray(hi).astype(np.float32), [wx_(b_) for _, b_ in DISP[i]["x"]], [wx_(a_) for a_, _ in DISP[i]["x"]]); cache[key] = r; return r
         r = (np.asarray(base).astype(np.float32), np.asarray(hi).astype(np.float32), xs, [12 + f.getbbox("".join(n[2] for n in lines[i][:k]))[2] if k else 12 for k in range(len(lines[i]))])
     else:
         r = np.asarray(text_img(t, f, (225, 210, 225, 235), glow=(0, 0, 0, 255), stroke=3)).astype(np.float32)
@@ -317,5 +325,5 @@ for i in ([int(x * FPS) for x in STILL] if STILL else (range(int(RANGE[0] * FPS)
     if STILL: cv2.imwrite(f"{OUT}.still{t:.0f}.png", img); continue
     proc.stdin.write(img.tobytes())
 if proc: proc.stdin.close(); proc.wait()
-json.dump([{"t": LS[k], "end": LE[k], "text": "".join(n[2] for n in lines[k])} for k in range(len(lines))], open(OUT + ".lyrics.json", "w"), ensure_ascii=False)
+json.dump([{"t": LS[k], "end": LE[k], "text": DISP[k]["t"] if DISP else "".join(n[2] for n in lines[k])} for k in range(len(lines))], open(OUT + ".lyrics.json", "w"), ensure_ascii=False)
 print("ok", OUT, N, "コマ", len(lines), "行")
