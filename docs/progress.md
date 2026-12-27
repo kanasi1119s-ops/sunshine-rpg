@@ -5,6 +5,7 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
+2026-12-27 17:20 / claude/awesome-dirac-aqsnwj（実行313: 第7章・第8章にダンジョンの階層を足す）
 
 ## 次回やること（2026-12-27 実行312の時点。下の古い項目より優先）
 1. 7-12u・v: 第7章と第8章にも、ダンジョンの階層を1つずつ足す（roadmap に項目を書いてから始める。手本は `kiri-stele.ts`・`shimohara-core.ts` と `investigate.ts` の `dialSwitchCommands`・`lampSwitchCommands`・`behindGateCommands`。仕掛けは章ごとに形を変える。仕掛けは横のくぼみに置き、IDに `pedestal`・`console`・`record`・`mural`・`crate` などを入れて物の絵にする〔入れないと人の姿になる〕）。
