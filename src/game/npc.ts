@@ -21,11 +21,15 @@ export interface Npc {
   objectKind?: ObjectKind;
   /** このフラグが立つまで、姿が無い（描かない・話しかけられない）。 */
   hiddenUntilFlag?: string;
+  /** このフラグが立ったら、姿が消える（立ち去った人）。 */
+  hiddenAfterFlag?: string;
 }
 
 /** 今の状態で、地図に姿のある人・物だけを返す。 */
 export function visibleNpcs(npcs: Npc[], flags: Flags): Npc[] {
-  return npcs.filter((npc) => !npc.hiddenUntilFlag || flags[npc.hiddenUntilFlag]);
+  return npcs.filter(
+    (npc) => (!npc.hiddenUntilFlag || flags[npc.hiddenUntilFlag]) && !(npc.hiddenAfterFlag && flags[npc.hiddenAfterFlag]),
+  );
 }
 
 const FACING_OFFSET: Record<Direction, { dx: number; dy: number }> = {

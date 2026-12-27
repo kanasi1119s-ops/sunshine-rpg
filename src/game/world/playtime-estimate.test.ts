@@ -32,8 +32,8 @@ const MAIN_MAPS: string[][] = [
   ["sanone-town", "sanone-camp", "sanone-channel", "sanone-cistern"],
   ["kiri-town", "kiri-archive", "kiri-vault", "kiri-stele"],
   ["shimohara-town", "shimohara-field", "shimohara-facility", "shimohara-core"],
-  ["fushima-town", "fushima-dock", "fushima-base"],
-  ["toushin-town", "toushin-lane", "toushin-hall"],
+  ["fushima-town", "fushima-dock", "fushima-base", "fushima-engine"],
+  ["toushin-town", "toushin-lane", "toushin-hall", "toushin-under"],
   ["kyotoukyu-court", "kyotoukyu-corridor", "kyotoukyu-sleep", "kyotoukyu-sanctum"],
 ];
 

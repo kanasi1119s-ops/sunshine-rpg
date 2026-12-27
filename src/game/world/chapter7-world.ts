@@ -1,6 +1,8 @@
 import { innTalkCommands } from "./inn-talks";
 import { CARGO_START_COMMANDS, cargoNpcs, cargoReadyCommands, FERRYMAN_WITNESS_COMMANDS } from "./chapter7-cargo";
 import { createFushimaBaseData, FUSHIMA_BASE_LANDMARKS } from "../map/chapter7/fushima-base";
+import { createFushimaEngineData, FUSHIMA_ENGINE_LANDMARKS } from "../map/chapter7/fushima-engine";
+import { behindGateCommands, stepSwitchCommands } from "./investigate";
 import { createFushimaDockData, FUSHIMA_DOCK_LANDMARKS } from "../map/chapter7/fushima-dock";
 import { createFushimaTownData, FUSHIMA_TOWN_LANDMARKS } from "../map/chapter7/fushima-town";
 import { TOUSHIN_TOWN_ENTRY } from "../map/chapter8/toushin-town";
@@ -59,6 +61,7 @@ export const CHAPTER7_MAPS: Record<string, TileMapData> = {
   "fushima-town": createFushimaTownData(),
   "fushima-base": createFushimaBaseData(),
   "fushima-dock": createFushimaDockData(),
+  "fushima-engine": createFushimaEngineData(),
 };
 
 /** 浮嶼へ到着したとき、一度だけ流す場面つなぎ（`chapter7_intro_seen` フラグで管理）。 */
@@ -163,22 +166,106 @@ export const CHAPTER7_NPCS: Record<string, Npc[]> = {
       commands: ledgerCommands(),
     },
     {
-      id: "fushima-console",
+      id: "fushima-base-panel",
       tileX: FUSHIMA_BASE_LANDMARKS.console.tileX,
       tileY: FUSHIMA_BASE_LANDMARKS.console.tileY,
       color: "#6a8a9a",
-      commands: consoleCommands(),
-    },
-    {
-      id: "fushima-edrea",
-      tileX: FUSHIMA_BASE_LANDMARKS.guard.tileX,
-      tileY: FUSHIMA_BASE_LANDMARKS.guard.tileY,
-      color: "#3a4a7a",
-      spriteName: "エドレア",
-      commands: edreaCommands(),
+      commands: basePanelCommands(),
     },
   ],
+  "fushima-engine": engineNpcs(),
 };
+
+/**
+ * 整備区画の床下の機関室（roadmap 7-12u）。巻き上げ（二つ進む）と戻し（一つ下がる）で、浮き橋を三番の止まりに合わせる。
+ * 仮: セリフと絵は簡易。
+ */
+function engineNpcs(): Npc[] {
+  const L = FUSHIMA_ENGINE_LANDMARKS;
+  const winch = (id: string, at: { tileX: number; tileY: number }, delta: number): Npc => ({
+    id,
+    ...at,
+    color: "#9a8a6a",
+    commands: stepSwitchCommands({
+      prefix: "chapter7_bridge",
+      max: 4,
+      delta,
+      target: 3,
+      solvedFlag: "chapter7_bridge_open",
+      stuck: "歯車が空回りした。そちらへは、もう動かない。",
+      done: "浮き橋は奥にしっかりかかっている。このままにしておこう。",
+      success: [{ type: "message", text: "がちん、と音がして、浮き橋の端が奥の床にかかった！" }],
+    }),
+  });
+  const gated = (commands: EventCommand[]): EventCommand[] =>
+    behindGateCommands({
+      openFlag: "chapter7_bridge_open",
+      defeated: "chapter7_yugami_defeated",
+      message: "浮き橋の向こうだ。手前の鎖車で、橋を奥にかける必要がある。",
+      commands,
+    });
+  return [
+    {
+      id: "fushima-engine-record",
+      ...L.note,
+      color: "#b8a878",
+      commands: [{ type: "message", text: "番人の覚え書きだ。「止まりは零から四まで。橋は零番で眠る。巻き上げは二つ進み、戻しは一つ下がる」" }],
+    },
+    {
+      id: "fushima-engine-mural",
+      ...L.mural,
+      color: "#7a6a5a",
+      commands: [{ type: "message", text: "壁の札に「奥の床にかかるのは、三番の止まり」とある。" }],
+    },
+    winch("fushima-winch-up-console", L.winchUp, 2),
+    winch("fushima-winch-down-console", L.winchDown, -1),
+    {
+      id: "fushima-engine-chest",
+      ...L.chest,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter7_engine_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の部品箱だ。" }],
+          else: [
+            { type: "message", text: "鎖の油の缶の裏に、灯貨の袋が隠してあった。" },
+            { type: "message", text: "300灯貨を手に入れた。" },
+            { type: "giveGold", amount: 300 },
+            { type: "setFlag", flag: "chapter7_engine_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
+    { id: "fushima-console", ...L.console, color: "#6a8a9a", commands: gated(consoleCommands()) },
+    { id: "fushima-edrea", ...L.edrea, color: "#3a4a7a", spriteName: "エドレア", commands: gated(edreaCommands()) },
+  ];
+}
+
+/** 整備区画の地図卓。帳簿を調べたあとは、床下の機関室を示す。 */
+function basePanelCommands(): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter7_yugami_defeated",
+      equals: true,
+      then: [{ type: "message", text: "地図の卓は、もう光らない。" }],
+      else: [
+        {
+          type: "if",
+          flag: "chapter7_ledger_found",
+          equals: true,
+          then: [
+            { type: "message", text: "地図の卓から太い配線が床へ下りている。大もとの監視卓は、この下だ。" },
+            { type: "message", text: "南東の床に、ふたがあった。下りてみよう。", speaker: "レト" },
+          ],
+          else: [{ type: "message", text: "大きな地図の卓がある。灯りは弱い。まずは周りの記録を調べよう。" }],
+        },
+      ],
+    },
+  ];
+}
 
 /**
  * 係留庫の灯柱（roadmap 7-12j）。`before` がともっていれば `flag` を立てる。順がちがえば、ぜんぶ消える。

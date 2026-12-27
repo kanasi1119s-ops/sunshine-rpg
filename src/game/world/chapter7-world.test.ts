@@ -51,8 +51,8 @@ function npcById(mapId: string, id: string) {
 
 const elder = () => npcById("fushima-town", "fushima-elder");
 const ledger = () => npcById("fushima-base", "fushima-ledger");
-const konsole = () => npcById("fushima-base", "fushima-console");
-const edrea = () => npcById("fushima-base", "fushima-edrea");
+const konsole = () => npcById("fushima-engine", "fushima-console");
+const edrea = () => npcById("fushima-engine", "fushima-edrea");
 
 describe("第7章のイベントデータの整合性", () => {
   it("NPCはすべて実在するマップの、通行可能なタイルに置かれている", () => {
@@ -126,10 +126,10 @@ describe("第7章の依頼・拠点調査・章の引き", () => {
   });
 
   it("監視卓は帳簿を調べる前は戦いにならず、調べた後は戦闘「監視卓の歪み」につながる", () => {
-    const before: Flags = {};
+    const before: Flags = { chapter7_bridge_open: true };
     runScripted(konsole().commands, before);
     expect(before.chapter7_console_found).toBeUndefined();
-    const after: Flags = { chapter7_ledger_found: true };
+    const after: Flags = { chapter7_ledger_found: true, chapter7_bridge_open: true };
     runScripted(konsole().commands, after);
     expect(after.chapter7_console_found).toBe(true);
     expect(collectBattleIds(konsole().commands)).toEqual(new Set(["fushima-yugami"]));
@@ -218,5 +218,38 @@ describe("第7章・数の合わない荷", () => {
     for (const flag of ["chapter7_dock_open", "chapter7_yugami_defeated"]) {
       expect(exitProblems(exit, { [flag]: true })).toEqual([]);
     }
+  });
+});
+
+describe("第7章・浮き橋の鎖車", () => {
+  const talk = (id: string, flags: Flags) => runScripted(npcById("fushima-engine", id).commands, flags).join("");
+  const up = (f: Flags) => talk("fushima-winch-up-console", f);
+  const down = (f: Flags) => talk("fushima-winch-down-console", f);
+
+  it("橋がかかるまで、監視卓に近づけない。端をこえては動かない", () => {
+    const flags: Flags = { chapter7_ledger_found: true };
+    expect(talk("fushima-console", flags)).toContain("浮き橋の向こう");
+    expect(flags.chapter7_console_found).toBeUndefined();
+    expect(down(flags)).toContain("今は0番");
+    up(flags);
+    up(flags);
+    expect(up(flags)).toContain("今は4番");
+    expect(flags.chapter7_bridge_open).toBeUndefined();
+  });
+
+  it("三番の止まりに合わせると開く（巻き上げ二回と戻し一回。順はどちらでも）", () => {
+    for (const steps of [[up, up, down], [up, down, up]]) {
+      const flags: Flags = {};
+      steps.forEach((step) => step(flags));
+      expect(flags.chapter7_bridge_open).toBe(true);
+      expect(up(flags)).toContain("しっかりかかっている");
+    }
+  });
+
+  it("床の口は、帳簿を調べるまで開かない。倒したあとの古いセーブは通れる", () => {
+    const hatch = CHAPTER7_MAPS["fushima-base"].exits!.find((e) => e.targetMapId === "fushima-engine")!;
+    expect(exitProblems(hatch, {}).length).toBeGreaterThan(0);
+    expect(exitProblems(hatch, { chapter7_ledger_found: true })).toEqual([]);
+    expect(exitProblems(hatch, { chapter7_yugami_defeated: true })).toEqual([]);
   });
 });

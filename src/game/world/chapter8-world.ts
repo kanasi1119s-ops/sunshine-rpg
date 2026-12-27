@@ -1,5 +1,7 @@
 import { GUARD_WITNESS_COMMANDS, WITNESS_START_COMMANDS, witnessNpcs, witnessReadyCommands } from "./chapter8-witness";
 import { createToushinLaneData, TOUSHIN_LANE_LANDMARKS } from "../map/chapter8/toushin-lane";
+import { createToushinUnderData, TOUSHIN_UNDER_LANDMARKS } from "../map/chapter8/toushin-under";
+import { behindGateCommands } from "./investigate";
 import { createToushinHallData, TOUSHIN_HALL_LANDMARKS } from "../map/chapter8/toushin-hall";
 import { createToushinTownData, TOUSHIN_TOWN_LANDMARKS } from "../map/chapter8/toushin-town";
 import type { TileMapData } from "../map/types";
@@ -16,6 +18,7 @@ export const CHAPTER8_MAPS: Record<string, TileMapData> = {
   "toushin-town": createToushinTownData(),
   "toushin-hall": createToushinHallData(),
   "toushin-lane": createToushinLaneData(),
+  "toushin-under": createToushinUnderData(),
 };
 
 /** 灯芯都へ着いたとき、一度だけ流す場面つなぎ（`chapter8_intro_seen` フラグで管理）。 */
@@ -110,6 +113,7 @@ export const CHAPTER8_NPCS: Record<string, Npc[]> = {
       tileY: TOUSHIN_HALL_LANDMARKS.edrea.tileY,
       color: "#3a4a7a",
       spriteName: "エドレア",
+      hiddenAfterFlag: "chapter8_edrea_revealed",
       commands: edreaCommands(),
     },
     {
@@ -128,7 +132,94 @@ export const CHAPTER8_NPCS: Record<string, Npc[]> = {
       ],
     },
   ],
+  "toushin-under": underNpcs(),
 };
+
+/**
+ * 合議会堂の地下の大灯の間（roadmap 7-12v）。三体の像のうち、まことを語るのは一体だけ。鍵の台座は東。
+ * 仮: セリフと絵は簡易。
+ */
+function underNpcs(): Npc[] {
+  const L = TOUSHIN_UNDER_LANDMARKS;
+  const talk = (id: string, at: { tileX: number; tileY: number }, color: string, text: string): Npc => ({
+    id,
+    ...at,
+    color,
+    commands: [{ type: "message", text }],
+  });
+  const pedestal = (id: string, at: { tileX: number; tileY: number }, correct: boolean): Npc => ({
+    id,
+    ...at,
+    color: "#9a8a6a",
+    commands: [
+      {
+        type: "if",
+        flag: "chapter8_seal_open",
+        equals: true,
+        then: [{ type: "message", text: "石の戸は開いたままだ。" }],
+        else: [
+          {
+            type: "choice",
+            text: "この台座の灯り石を押しますか？",
+            options: [
+              {
+                label: "押す",
+                commands: correct
+                  ? [
+                      { type: "message", text: "灯り石が沈み、重い石の戸が横へすべっていく！" },
+                      { type: "setFlag", flag: "chapter8_seal_open", value: true },
+                    ]
+                  : [{ type: "message", text: "灯り石は沈まない。この台座ではないようだ。" }],
+              },
+              { label: "やめる", commands: [] },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  return [
+    talk("toushin-under-record", L.note, "#b8a878", "古い書き付けだ。「戸の鍵は、三つの台座のひとつ。三体の番人のうち、まことを語るのは一体だけ」"),
+    talk("toushin-statue-west-mural", L.statueWest, "#7a7a8a", "西の番人の像の足もとに刻まれている。「鍵は、西の台座にある」"),
+    talk("toushin-statue-middle-mural", L.statueMiddle, "#7a7a8a", "中の番人の像の足もとに刻まれている。「鍵は、西の台座にはない」"),
+    talk("toushin-statue-east-mural", L.statueEast, "#7a7a8a", "東の番人の像の足もとに刻まれている。「鍵は、東の台座にはない」"),
+    pedestal("toushin-pedestal-west", L.pedestalWest, false),
+    pedestal("toushin-pedestal-middle", L.pedestalMiddle, false),
+    pedestal("toushin-pedestal-east", L.pedestalEast, true),
+    {
+      id: "toushin-under-chest",
+      ...L.chest,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter8_under_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の文箱だ。" }],
+          else: [
+            { type: "message", text: "古い文箱の底に、灯貨の袋があった。" },
+            { type: "message", text: "320灯貨を手に入れた。" },
+            { type: "giveGold", amount: 320 },
+            { type: "setFlag", flag: "chapter8_under_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
+    {
+      id: "toushin-under-edrea",
+      ...L.edrea,
+      color: "#3a4a7a",
+      spriteName: "エドレア",
+      hiddenAfterFlag: "chapter8_edrea_fled",
+      commands: behindGateCommands({
+        openFlag: "chapter8_seal_open",
+        defeated: "chapter8_yugami_defeated",
+        message: "石の戸の向こうで、エドレアの外套が揺れている。像の言葉を読んで、鍵の台座を探そう。",
+        commands: underEdreaCommands(),
+      }),
+    },
+  ];
+}
 
 /** 旧通りの手がかり。審問の証言を引き受けてから調べられる。 */
 function laneClueCommands(flag: string, found: string, talk: EventCommand[]): EventCommand[] {
@@ -428,7 +519,7 @@ function chairCommands(): EventCommand[] {
               type: "if",
               flag: "chapter8_hearing_done",
               equals: true,
-              then: [{ type: "message", text: "審問は続いている。エドレア代表の言葉を、最後まで聞こう。", speaker: "議長セイラン" }],
+              then: [{ type: "message", text: "審問は続いている。エドレア代表の言葉を最後まで聞き、下へ行ったなら追ってくれ。", speaker: "議長セイラン" }],
               else: [
                 {
                   type: "if",
@@ -507,77 +598,71 @@ function hearingCommands(): EventCommand[] {
   ];
 }
 
+/** 議場のエドレア。正体を認めると、地下の大灯の間へ下りる（その後は姿が消える）。 */
 function edreaCommands(): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter8_hearing_done",
+      equals: true,
+      then: [
+        {
+          type: "if",
+          flag: "chapter8_edrea_revealed",
+          equals: true,
+          then: [{ type: "message", text: "代表席は空だ。奥の石段の格子が、上がったままになっている。" }],
+          else: [
+            { type: "message", text: "……そう。すべて、ご存じでしたか。", speaker: "エドレア" },
+            {
+              type: "message",
+              text: "認めましょう。歪みを起こしたのは、わたしです。「静まりの年」に要人を退けたのも、わたしです。",
+              speaker: "エドレア",
+            },
+            {
+              type: "message",
+              text: "灯り石をめぐる争いが再燃すれば、大乱期の炎がまた大陸を焼く。争いの芽になる人を、先に表から消す。それが、いちばん血の流れない平和でした。",
+              speaker: "エドレア",
+            },
+            { type: "message", text: "そんなの、平和ではありません！ 人を消して、村を壊して……！", speaker: "ミナ" },
+            { type: "message", text: "あなたのやり方は、争いの種を自分でまいていただけです。", speaker: "アヤメ" },
+            { type: "message", text: "お話の続きは、この下で。大灯の間には、番人がおります。", speaker: "エドレア" },
+            { type: "message", text: "エドレアは代表席の奥の石段を下りていった。（右奥の石段から追いかけよう）" },
+            { type: "setFlag", flag: "chapter8_edrea_revealed", value: true },
+          ],
+        },
+      ],
+      else: [{ type: "message", text: "審問が始まるまで、お待ちなさい。……わたしは、逃げも隠れもしませんよ。", speaker: "エドレア" }],
+    },
+  ];
+}
+
+/** 大灯の間のエドレア。番人との戦いと、そのあとの逃亡。 */
+function underEdreaCommands(): EventCommand[] {
   return [
     {
       type: "if",
       flag: "chapter8_yugami_defeated",
       equals: true,
       then: [
+        { type: "message", text: "番人が崩れ落ちた。エドレアは、傷ひとつない顔で、静かに外套を羽織った。" },
         {
-          type: "if",
-          flag: "chapter8_edrea_fled",
-          equals: true,
-          then: [{ type: "message", text: "代表席は空だ。机の上に、灯芯都の紋章の入った書き付けだけが残っている。" }],
-          else: [
-            { type: "message", text: "番人が崩れ落ちた。エドレアは、傷ひとつない顔で、静かに外套を羽織った。" },
-            {
-              type: "message",
-              text: "……ここまでにしましょう。あなた方が「正しさ」を選ぶのなら、わたしは、わたしの平和を守るだけです。",
-              speaker: "エドレア",
-            },
-            {
-              type: "message",
-              text: "ソウイチ殿に会いたければ、虚灯宮へいらっしゃい。あの方は、いまも奥で眠っておられる。二十年前と同じ姿で。",
-              speaker: "エドレア",
-            },
-            { type: "message", text: "おじいちゃんは……生きてるの！？", speaker: "ユーリ" },
-            { type: "message", text: "エドレアは煙のように姿を消した。あとには、紋章の書き付けが一枚。書かれているのは「虚灯宮」の三文字だった。" },
-            { type: "setFlag", flag: "chapter8_edrea_fled", value: true },
-          ],
+          type: "message",
+          text: "……ここまでにしましょう。あなた方が「正しさ」を選ぶのなら、わたしは、わたしの平和を守るだけです。",
+          speaker: "エドレア",
         },
+        {
+          type: "message",
+          text: "ソウイチ殿に会いたければ、虚灯宮へいらっしゃい。あの方は、いまも奥で眠っておられる。二十年前と同じ姿で。",
+          speaker: "エドレア",
+        },
+        { type: "message", text: "おじいちゃんは……生きてるの！？", speaker: "ユーリ" },
+        { type: "message", text: "エドレアは煙のように姿を消した。あとには、紋章の書き付けが一枚。書かれているのは「虚灯宮」の三文字だった。" },
+        { type: "setFlag", flag: "chapter8_edrea_fled", value: true },
       ],
       else: [
-        {
-          type: "if",
-          flag: "chapter8_hearing_done",
-          equals: true,
-          then: [
-            {
-              type: "if",
-              flag: "chapter8_edrea_revealed",
-              equals: true,
-              then: [
-                { type: "message", text: "まだ、続けますか。ならば、この広間の番人が相手をします。", speaker: "エドレア" },
-                { type: "startBattle", battleId: "toushin-yugami" },
-              ],
-              else: [
-                { type: "message", text: "……そう。すべて、ご存じでしたか。", speaker: "エドレア" },
-                {
-                  type: "message",
-                  text: "認めましょう。歪みを起こしたのは、わたしです。「静まりの年」に要人を退けたのも、わたしです。",
-                  speaker: "エドレア",
-                },
-                {
-                  type: "message",
-                  text: "灯り石をめぐる争いが再燃すれば、大乱期の炎がまた大陸を焼く。争いの芽になる人を、先に表から消す。それが、いちばん血の流れない平和でした。",
-                  speaker: "エドレア",
-                },
-                { type: "message", text: "そんなの、平和ではありません！ 人を消して、村を壊して……！", speaker: "ミナ" },
-                { type: "message", text: "あなたのやり方は、争いの種を自分でまいていただけです。", speaker: "アヤメ" },
-                {
-                  type: "message",
-                  text: "お引き取りを願いましょう。この広間には、番人がおります。話は、そのあとで。",
-                  speaker: "エドレア",
-                },
-                { type: "setFlag", flag: "chapter8_edrea_revealed", value: true },
-                { type: "message", text: "エドレアが指を鳴らすと、議場の床が青白く光り、歪みの姿となって襲いかかってきた！" },
-                { type: "startBattle", battleId: "toushin-yugami" },
-              ],
-            },
-          ],
-          else: [{ type: "message", text: "審問が始まるまで、お待ちなさい。……わたしは、逃げも隠れもしませんよ。", speaker: "エドレア" }],
-        },
+        { type: "message", text: "まだ、続けますか。ならば、この大灯の番人が相手をします。", speaker: "エドレア" },
+        { type: "message", text: "大きな灯り石が青白く光り、歪みの姿となって襲いかかってきた！" },
+        { type: "startBattle", battleId: "toushin-yugami" },
       ],
     },
   ];

@@ -5,6 +5,7 @@ import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpT
 import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
+import { visibleNpcs } from "../npc";
 
 /** メッセージ・選択肢のstepをすべて拾い集める。選択肢に出会うたびchoiceIndicesを順番に使う（足りなければ0番目）。 */
 function runScripted(
@@ -53,6 +54,7 @@ function npcById(mapId: string, id: string) {
 const clerk = () => npcById("toushin-town", "toushin-clerk");
 const chair = () => npcById("toushin-hall", "toushin-chair");
 const edrea = () => npcById("toushin-hall", "toushin-edrea");
+const underEdrea = () => npcById("toushin-under", "toushin-under-edrea");
 
 describe("第8章のイベントデータの整合性", () => {
   it("NPCはすべて実在するマップの、通行可能なタイルに置かれている", () => {
@@ -117,7 +119,7 @@ describe("第8章の審問・エドレアの告白・章の引き", () => {
     expect(flags.chapter8_hearing_done).toBe(true);
   });
 
-  it("審問の前は、エドレアは戦いにならない。審問のあとは正体と動機を認め、番人戦につながる（C-016）", () => {
+  it("審問の前は、エドレアは戦いにならない。審問のあとは正体と動機を認め、大灯の間の番人戦につながる（C-016）", () => {
     const before: Flags = {};
     runScripted(edrea().commands, before);
     expect(before.chapter8_edrea_revealed).toBeUndefined();
@@ -125,7 +127,8 @@ describe("第8章の審問・エドレアの告白・章の引き", () => {
     const texts = runScripted(edrea().commands, after).join("");
     expect(after.chapter8_edrea_revealed).toBe(true);
     expect(texts).toContain("平和");
-    expect(collectBattleIds(edrea().commands)).toEqual(new Set(["toushin-yugami"]));
+    runScripted(underEdrea().commands, after);
+    expect(collectBattleIds(underEdrea().commands)).toEqual(new Set(["toushin-yugami"]));
   });
 
   it("番人を倒すとエドレアが虚灯宮へ去り、報告で終章への道が開く。逃亡の前に報告しても開かない", () => {
@@ -133,7 +136,7 @@ describe("第8章の審問・エドレアの告白・章の引き", () => {
     runScripted(chair().commands, early);
     expect(early.chapter8_kyotoukyu_open).toBeUndefined();
     const flags: Flags = { chapter8_yugami_defeated: true, chapter8_hearing_done: true };
-    const texts = runScripted(edrea().commands, flags).join("");
+    const texts = runScripted(underEdrea().commands, flags).join("");
     expect(texts).toContain("虚灯宮");
     expect(flags.chapter8_edrea_fled).toBe(true);
     runScripted(chair().commands, flags);
@@ -200,5 +203,36 @@ describe("第8章・証人の取り下げ", () => {
     for (const flag of ["chapter8_dorn_found", "chapter8_hearing_done", "chapter8_lane_memo"]) {
       expect(exitProblems(exit, { [flag]: true })).toEqual([]);
     }
+  });
+});
+
+describe("第8章・大灯の間の像の謎", () => {
+  const npc = (id: string) => npcById("toushin-under", id);
+  const talk = (id: string, flags: Flags) => runScripted(npc(id).commands, flags, [0]).join("");
+
+  it("石の戸が開くまで、戦いにならない", () => {
+    const flags: Flags = { chapter8_edrea_revealed: true };
+    expect(talk("toushin-under-edrea", flags)).toContain("石の戸の向こう");
+    expect(talk("toushin-under-edrea", flags)).not.toContain("番人が相手");
+  });
+
+  it("まことが一体だけになる台座は東。ほかの台座では開かない", () => {
+    // 像の言葉（西にある／西にはない／東にはない）のうち、正しいものがちょうど一つになる場所。
+    const truths = (at: string) => [at === "west", at !== "west", at !== "east"].filter(Boolean).length;
+    expect(["west", "middle", "east"].filter((at) => truths(at) === 1)).toEqual(["east"]);
+    const flags: Flags = {};
+    talk("toushin-pedestal-west", flags);
+    talk("toushin-pedestal-middle", flags);
+    expect(flags.chapter8_seal_open).toBeUndefined();
+    talk("toushin-pedestal-east", flags);
+    expect(flags.chapter8_seal_open).toBe(true);
+  });
+
+  it("石段は、エドレアが認めるまで通れない。議場のエドレアは、下りたあと姿が消える", () => {
+    const stairs = CHAPTER8_MAPS["toushin-hall"].exits!.find((e) => e.targetMapId === "toushin-under")!;
+    expect(exitProblems(stairs, {}).length).toBeGreaterThan(0);
+    expect(exitProblems(stairs, { chapter8_edrea_revealed: true })).toEqual([]);
+    expect(visibleNpcs([edrea()], { chapter8_edrea_revealed: true })).toEqual([]);
+    expect(visibleNpcs([underEdrea()], { chapter8_edrea_fled: true })).toEqual([]);
   });
 });

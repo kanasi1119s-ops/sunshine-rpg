@@ -5,6 +5,7 @@ const WALL = 2;
 const CONSOLE = 3;
 const CABLE = 4;
 const DOOR = 5;
+const HATCH = 6;
 
 const TILE_COLORS: Record<number, string> = {
   [FLOOR]: "#6f7a86",
@@ -12,6 +13,7 @@ const TILE_COLORS: Record<number, string> = {
   [CONSOLE]: "#4f7080",
   [CABLE]: "#7a6a8a",
   [DOOR]: "#5a5a66",
+  [HATCH]: "#1c202a",
 };
 
 const NON_WALKABLE = new Set([WALL, CONSOLE, CABLE]);
@@ -57,6 +59,9 @@ export function createFushimaBaseData(): TileMapData {
     }
   }
 
+  // 床下の機関室へ下りる口。
+  set(15, 11, HATCH);
+
   return {
     width: WIDTH,
     height: HEIGHT,
@@ -73,6 +78,18 @@ export function createFushimaBaseData(): TileMapData {
         targetMapId: "fushima-dock",
         targetTileX: 10,
         targetTileY: 1,
+      },
+      {
+        // 床の口から、浮き橋の機関室へ。
+        tileX: 15,
+        tileY: 11,
+        targetMapId: "fushima-engine",
+        targetTileX: 9,
+        targetTileY: 14,
+        requires: {
+          anyFlag: ["chapter7_ledger_found", "chapter7_yugami_defeated"],
+          messages: ["床に重いふたがある。何があるか分からないうちは、開けないでおこう。"],
+        },
       },
     ],
   };

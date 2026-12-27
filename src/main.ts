@@ -117,6 +117,8 @@ import { SHIMOHARA_CORE_ENTRY } from "./game/map/chapter6/shimohara-core";
 import { FUSHIMA_TOWN_ENTRY } from "./game/map/chapter7/fushima-town";
 import { FUSHIMA_DOCK_ENTRY } from "./game/map/chapter7/fushima-dock";
 import { FUSHIMA_BASE_ENTRY } from "./game/map/chapter7/fushima-base";
+import { FUSHIMA_ENGINE_ENTRY } from "./game/map/chapter7/fushima-engine";
+import { TOUSHIN_UNDER_ENTRY } from "./game/map/chapter8/toushin-under";
 import { TOUSHIN_TOWN_ENTRY } from "./game/map/chapter8/toushin-town";
 import { TOUSHIN_HALL_ENTRY } from "./game/map/chapter8/toushin-hall";
 import { TOUSHIN_LANE_ENTRY } from "./game/map/chapter8/toushin-lane";
@@ -383,9 +385,11 @@ const MAP_BGM_ID: Record<string, string> = {
   "fushima-town": "town-ukishima",
   "fushima-dock": "town-ukishima",
   "fushima-base": "ruins-ukishima",
+  "fushima-engine": "ruins-ukishima",
   "toushin-town": "town-toushin",
   "toushin-lane": "town-toushin",
   "toushin-hall": "hall-gikai",
+  "toushin-under": "hall-gikai",
   "kyotoukyu-court": "kyoto-road",
   "kyotoukyu-corridor": "kyoto-road",
   "kyotoukyu-sleep": "unease",
@@ -1212,6 +1216,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
     action: () => switchMap("fushima-base", FUSHIMA_BASE_ENTRY.tileX, FUSHIMA_BASE_ENTRY.tileY),
   },
   {
+    label: () => "マップ: 浮嶼・浮き橋の機関室 へワープ",
+    action: () => switchMap("fushima-engine", FUSHIMA_ENGINE_ENTRY.tileX, FUSHIMA_ENGINE_ENTRY.tileY),
+  },
+  {
     label: () => "マップ: 灯芯都の町 へワープ",
     action: () => switchMap("toushin-town", TOUSHIN_TOWN_ENTRY.tileX, TOUSHIN_TOWN_ENTRY.tileY),
   },
@@ -1222,6 +1230,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
   {
     label: () => "マップ: 灯芯都・合議会堂 へワープ",
     action: () => switchMap("toushin-hall", TOUSHIN_HALL_ENTRY.tileX, TOUSHIN_HALL_ENTRY.tileY),
+  },
+  {
+    label: () => "マップ: 灯芯都・大灯の間 へワープ",
+    action: () => switchMap("toushin-under", TOUSHIN_UNDER_ENTRY.tileX, TOUSHIN_UNDER_ENTRY.tileY),
   },
   {
     label: () => "マップ: 虚灯宮・外庭 へワープ",

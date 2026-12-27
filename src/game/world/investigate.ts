@@ -203,6 +203,40 @@ export function lampSwitchCommands(options: {
   ];
 }
 
+/**
+ * 止まりから止まりへ動かすてこ（浮き橋）。今の止まりは `prefix_1`〜`prefix_<max>` の印で覚える（どれも無ければ零番）。
+ * `delta` だけ動かし、端をこえるときは動かない。`target` に止まると `solvedFlag` が立つ。
+ */
+export function stepSwitchCommands(options: {
+  prefix: string;
+  max: number;
+  delta: number;
+  target: number;
+  solvedFlag: string;
+  stuck: string;
+  done: string;
+  success: EventCommand[];
+}): EventCommand[] {
+  const { prefix, max, delta, target, solvedFlag, stuck, done, success } = options;
+  const move = (from: number): EventCommand[] => {
+    const to = from + delta;
+    if (to < 0 || to > max) {
+      return [{ type: "message", text: `${stuck}（今は${from}番の止まり）` }];
+    }
+    const marks = Array.from({ length: max }, (_, i): EventCommand => ({ type: "setFlag", flag: `${prefix}_${i + 1}`, value: i + 1 === to }));
+    return [
+      { type: "message", text: `鎖が鳴って、浮き橋は${to}番の止まりへ動いた。` },
+      ...marks,
+      ...(to === target ? [...success, { type: "setFlag" as const, flag: solvedFlag, value: true }] : []),
+    ];
+  };
+  let act = move(0);
+  for (let at = max; at >= 1; at--) {
+    act = [{ type: "if", flag: `${prefix}_${at}`, equals: true, then: move(at), else: act }];
+  }
+  return [{ type: "if", flag: solvedFlag, equals: true, then: [{ type: "message", text: done }], else: act }];
+}
+
 /** `openFlag` が立つまで `message` だけを表示する。ボスを倒したあと（古いセーブを含む）は、そのまま `commands` を流す。 */
 export function behindGateCommands(options: {
   openFlag: string;

@@ -6,6 +6,7 @@ const DAIS = 3;
 const SEAT = 4;
 const DOOR = 5;
 const CARPET = 6;
+const STAIRS = 7;
 
 const TILE_COLORS: Record<number, string> = {
   [FLOOR]: "#a49a8a",
@@ -14,6 +15,7 @@ const TILE_COLORS: Record<number, string> = {
   [SEAT]: "#5a4a3a",
   [DOOR]: "#4a5a86",
   [CARPET]: "#8a3a4a",
+  [STAIRS]: "#1c1a26",
 };
 
 const NON_WALKABLE = new Set([WALL, DAIS, SEAT]);
@@ -65,6 +67,9 @@ export function createToushinHallData(): TileMapData {
     }
   }
 
+  // 代表席の奥から、地下の大灯の間へ下りる石段。
+  set(19, 3, STAIRS);
+
   return {
     width: WIDTH,
     height: HEIGHT,
@@ -81,6 +86,18 @@ export function createToushinHallData(): TileMapData {
         targetMapId: "toushin-lane",
         targetTileX: 12,
         targetTileY: 1,
+      },
+      {
+        // 石段から、大灯の間へ。
+        tileX: 19,
+        tileY: 3,
+        targetMapId: "toushin-under",
+        targetTileX: 9,
+        targetTileY: 14,
+        requires: {
+          anyFlag: ["chapter8_edrea_revealed", "chapter8_yugami_defeated"],
+          messages: ["壁ぎわに下りの石段がある。鉄の格子が下りていて、通れない。"],
+        },
       },
     ],
   };
