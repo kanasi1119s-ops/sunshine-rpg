@@ -7,7 +7,7 @@ if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(H + "/nam.c
 _l = C.CDLL(so); _m = {}
 def load(name):
     if name in _m: return _m[name]
-    j = json.load(open(f"{R}/assets-src/nam-models/{name}.nam")); cfg = []; rf = 1; L = j["config"]["layers"]
+    j = json.load(open(f"{R}/assets-src/nam-models/{name}.nam")); j = j["config"]["submodels"][-1]["model"] if "submodels" in j["config"] else j; cfg = []; rf = 1; L = j["config"]["layers"]
     for q in L:
         n = len(q["dilations"]); K = q.get("kernel_sizes") or [q["kernel_size"]] * n; h = q.get("head") or {}; a = q["activation"]; a = a[0] if isinstance(a, list) else a; a = a["type"] if isinstance(a, dict) else a
         cfg += [q["input_size"], q["channels"], h.get("out_channels", q.get("head_size")), h.get("kernel_size", 1), int(h.get("bias", q.get("head_bias", False))), n, {"Tanh": 0, "LeakyReLU": 1, "ReLU": 2}[a], int(bool(q.get("gated", False))), *K, *q["dilations"]]; rf += sum((k - 1) * d for k, d in zip(K, q["dilations"])) + h.get("kernel_size", 1) - 1

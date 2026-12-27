@@ -6,16 +6,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sampler, synth; from dsp import *; from dsp import plate as _plate; from kits import match, E as _E
 # 高さごとの量の手本（30-60, 60-120, 120-250, 250-500, 500-1k, 1-2k, 2-4k, 4-8k, 8-16k）
 TB = dict(finger=[-4, 0, -3, -8, -14, -19, -25, -33, -46], bright=[-4, 0, -3, -7, -11, -14, -17, -23, -36], loud=[-5, 0, -3.5, -7, -10, -11, -14, -22, -36], flat=[-3, 0, -2.5, -9, -17, -26, -35, -45, -56], mute=[-4, 0, -3, -9, -15, -20, -26, -34, -46], upright=[-5, 0, -1.5, -6, -12, -18, -24, -31, -42], pick=[-5, 0, -3, -8, -12, -15, -19, -27, -40])
-DEF = dict(lib="growly", art="reg", dyn=.8, even=.85, rel=-9, edges=None, near=1, rng=(23, 64), stop=.045, short=None, c1=(-20, 2.2, 20, 140, 2), lowc=True, amp=None, ampmix=.4, cab=None, lat=.002, eq=[], c2=None, tgt="finger", lim=4.5, room=None, vib=None, mwah=None)
+DEF = dict(lib="growly", art="reg", dyn=.8, even=.85, rel=-9, edges=None, near=1, rng=(23, 64), stop=.045, short=None, c1=(-20, 2.2, 20, 140, 2), lowc=True, amp=None, ampmix=.4, cab=None, split=300, fuse=None, lat=.002, eq=[], c2=None, tgt="finger", lim=4.5, room=None, vib=None, mwah=None)
 def tone(x, st):
     x = eq(x, hpf(30)); x = x * 10 ** ((-20 - db(x[np.abs(x) > 1e-4])) / 20); a = st["c1"]
     if a: x = comp(x, a[0], a[1], a[2], a[3], 8, a[4], rms=2)
     if st["lowc"]: lo = eq(x, lpf(190), lpf(190)); hi = x - lo; lo = comp(lo, -24, 2.5, 25, 180, 8, 1.5, rms=8); x = lo + hi
     if st["amp"]:      # アンプ: 300Hz より上だけを歪ませて、もとの音にまぜる（低い所まで歪ませると、にごって点も下がる。2026-12-27 にくらべた）
-        kind, g = st["amp"]; hi = eq(x, hpf(300), hpf(300)); lo = x - eq(x, hpf(300), hpf(300))
-        if kind == "nam": import amp; y = resample_poly(amp.nam(resample_poly(x * 10 ** (g / 20), 160, 147).astype(np.float32), "bass-preamp"), 147, 160).astype(np.float32)[:len(x)]
+        kind, g, *o = st["amp"]; fc = st["split"]; hi = eq(x, hpf(fc), hpf(fc)); lo = x - hi; u4 = lambda q: resample_poly(q, 160, 147).astype(np.float32); d4 = lambda q: resample_poly(q, 147, 160).astype(np.float32)[:len(x)]
+        if kind == "nam": import amp; y = d4(amp.nam(u4(x * 10 ** (g / 20)), "bass-preamp"))
+        elif kind == "hg": import amp; y = d4(amp.cab(amp.nam(u4(eq(x, hpf(130), pk(850, 4, .7)) * g), o[0]), o[1]))      # ラウド用: 上の帯だけを、ギターの深いアンプと箱へ
+        elif kind == "fuzz": u = resample_poly(eq(x, hpf(80), lpf(2800)) * g, 4, 1); z = np.tanh(u + .3) - np.tanh(.3); z = z + .35 * (np.abs(z) - np.abs(z).mean()); y = eq(resample_poly(np.tanh(z * 2.5), 1, 4).astype(np.float32)[:len(x)], lpf(st["cab"] or 4200), lpf(6500))
         else: y = eq(sat(eq(x, hpf(200), pk(900, 4, .7)) * 3, g, 1, asym=.1, os_=4), lpf(st["cab"] or 4500))
-        y = eq(y, hpf(300), hpf(300)); y = np.pad(y, (0, len(x) - len(y))) * 10 ** ((db(hi) - db(y)) / 20); m = st["ampmix"]; x = lo + hi * (1 - m) + y * m
+        y = eq(y, hpf(fc), hpf(fc)); y = np.pad(y, (0, len(x) - len(y))) * 10 ** ((db(hi) - db(y)) / 20); m = st["ampmix"]; x = lo + hi * (1 - m) + y * m
     x = _E(x, st["eq"]); a = st["c2"]
     if a: x = comp(x, a[0], a[1], a[2], a[3], 6, a[4], rms=1, hp=60)
     y, d = match(np.stack([x, x], 1), TB[st["tgt"]] if isinstance(st["tgt"], str) else st["tgt"], st["lim"])
@@ -37,6 +39,11 @@ STYLE = {
     "upright": dict(lib="meat", lat=.006, rng=(21, 60), rel=-60, dyn=1.0, even=.75, c1=(-22, 2.2, 25, 160, 2.5), lowc=True, c2=None, tgt="upright", lim=4, eq=[("hpf", 38), ("pk", 100, 1.5, .8), ("pk", 900, 2, .8)], room=(.7, -20), stop=.09),
     "upsoft": dict(lib="meat", rng=(21, 60), rel=-60, dyn=.9, even=.75, edges=[88, 126, 127], c1=(-24, 2, 30, 180, 3), c2=None, lat=.006, tgt=[-5, 0, -1, -7, -15, -24, -34, -44, -55], lim=5, eq=[("hpf", 38), ("lpf", 3800)], room=(1.1, -17), stop=.13),
     "upold": dict(lib="rubner", lat=.006, rng=(24, 57), rel=-60, dyn=1.0, even=.75, c1=(-22, 3, 15, 130, 3), c2=(-20, 2, 10, 120, 1), tgt=[-9, -1.5, 0, -4.5, -10, -15, -20, -27, -38], lim=4.5, eq=[("hpf", 42), ("pk", 1200, 2, .8)], room=(.5, -18), stop=.08),
+    # ラウド系（2026-12-28）: 低い所はきれいなまま、上だけを深く歪ませる。いちばん低い弦（シ・ラ）まで使える
+    "dropgrit": dict(lib="babyblue", rng=(21, 60), rel=-60, stop=.025, c1=(-24, 4, 8, 90, 4), amp=("hg", .3, "marshall-jvm-g4", "egipt/412-v30-dyn"), split=260, ampmix=.7, eq=[("pk", 330, -4, 1), ("pk", 1200, 2, .8)], tgt=[-2.5, 0, -4, -8, -9.5, -10.5, -13, -23, -39], lim=8),
+    "clank": dict(lib="growly", rel=-14, stop=.02, c1=(-24, 4, 5, 70, 4), amp=("nam", 4), ampmix=.35, eq=[("pk", 300, -4, .9), ("pk", 750, -2, 1.2), ("pk", 1800, 4, .8), ("pk", 3400, 5, .9), ("hs", 6000, 2)], tgt=[-5, 0, -4, -8, -11, -10, -10, -18, -31], lim=9),
+    "fuzzbass": dict(lib="babyblue", rng=(21, 60), rel=-60, stop=.03, c1=(-22, 3, 12, 110, 3), amp=("fuzz", 14), split=300, ampmix=.6, tgt=[-4, 0, -2.5, -6, -9.5, -12.5, -16, -25, -40], lim=8),
+    "fusebass": dict(lib="babyblue", rng=(23, 60), rel=-60, stop=.02, c1=(-24, 4, 8, 80, 4), amp=("nam", 5), ampmix=.6, fuse=-3, tgt=[-2.5, 0, -3.5, -7, -9.5, -11, -14.5, -22, -34], lim=8),
 }
 W = synth
 def _syn(ev, dur, name):
@@ -69,7 +76,10 @@ def mwah(x, ev, f0, f1, sec):
     for i, (t, d, p, v) in enumerate(E_): a = int(t * SR); b = min(len(x), int((E_[i + 1][0] if i + 1 < len(E_) else t + d + 1) * SR)); k = np.arange(max(0, b - a)) / SR; c[a:b] = np.minimum(1, k / sec) ** .7 * np.minimum(1, .55 + d)
     bp = lambda f, q: sosfilt(np.array([[(al := np.sin(w := 2 * np.pi * f / SR) / (2 * q)) / (1 + al), 0, -al / (1 + al), 1, -2 * np.cos(w) / (1 + al), (1 - al) / (1 + al)]]), x).astype(np.float32)
     return x + bp(f0, 1.6) * (1 - c) * .5 + bp((f0 * f1) ** .5, 1.8) * (4 * c * (1 - c)) * 1.0 + bp(f1, 2.2) * c * 1.7
+def fuse(x, ev, dur, st):
+    """同じ音を弾くシンセを、180Hz より上に重ねる（1本の楽器に聞こえるように、大きさをベースの上の帯にそろえる）"""
+    z = W.raw(dict(o1=dict(wt="saw", lev=.5, uni=5, det=13, spr=.9), o2=dict(wt="pulse", pos=.3, lev=.3, uni=2, det=8, spr=.6), filt=2, cut=1500, res=.18, cKey=.2, cEnv=1.6, cVel=.8, fenv=(.002, .01, .18, .35, .06), drive=1.2, amp=(.002, .01, .5, .75, .03), velAmp=.35), ev, dur, 5); z = eq(sat(z / .4, 2.0, .8, os_=4) * .4, hpf(180), hpf(180)); h = eq(x, hpf(180), hpf(180)); a = lambda q: db(q[np.abs(q).max(1) > 1e-4]); y = x + z[:len(x)] * 10 ** ((a(h) - a(z) + st["fuse"]) / 20); return match(y, st["tgt"], st["lim"])[0]
 def play(ev, dur, name, seed=1, glide=None):
     if name in SYN: x = _syn(ev, dur, name)
-    else: st = {**DEF, **STYLE[name]}; glide = slides(ev) if name == "fretless" and glide is None else glide; x = sampler.mono(ev, dur, st["lib"], st["art"], seed, st["even"], st["dyn"], st["rel"], st["edges"], st["near"], st["rng"], st["stop"], glide, 0, st["short"], lat=st["lat"], vib=st["vib"]); x = mwah(transient(x, -5, 2), ev, *st["mwah"]) if st["mwah"] else x; x = tone(x, st)
+    else: st = {**DEF, **STYLE[name]}; glide = slides(ev) if name == "fretless" and glide is None else glide; x = sampler.mono(ev, dur, st["lib"], st["art"], seed, st["even"], st["dyn"], st["rel"], st["edges"], st["near"], st["rng"], st["stop"], glide, 0, st["short"], lat=st["lat"], vib=st["vib"]); x = mwah(transient(x, -5, 2), ev, *st["mwah"]) if st["mwah"] else x; x = fuse(tone(x, st), ev, dur, st) if st["fuse"] is not None else tone(x, st)
     return x * .5 / (np.abs(x).max() + 1e-9)

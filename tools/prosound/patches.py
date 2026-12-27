@@ -140,23 +140,49 @@ add(F, "heart", "心臓の音", "ドクン、と2つで1回。小さなスピー
 add(F, "phone", "電話の音", "プルルルという呼び出し音（高さを選べる）と、つながる音・切れる音", "foley", src="計算の音")
 # 2026-12-27 に足した「眠れない辞書（ポップロック版）」の音
 add(F, "clock", "柱時計", "カチ・コチと進む針の音と、時を打つ「ボーン」。打つ音は、高さを選べる", "foley", src="計算の音")
+# 2026-12-28 に足した「ラウド系」（人間「ラウド系のプロ用音源を20ぐらい作りましょう」）。試聴ページでは、「ラウド系」にまとめて出る
+L = "ラウド系"
+add(D, "core", "メタルコア・ドラム", "短くて重いキックに、いつも同じ「カチッ」を重ねた音。リフと合わせてたたく曲に", "kit", src="CrocellKit・MuldjordKit・計算の音", grp=L)
+add(D, "djent", "かわいたメタル・ドラム", "ひびきをほとんど消した、かたい音。ずれたリズムでも、1打ずつ聞こえる", "kit", src="CrocellKit・計算の音", grp=L)
+add(D, "loudarena", "ラウド・アリーナ", "大きな会場のひびき。ゆっくりしたサビや、最後の山に", "kit", src="CrocellKit・計算の音", grp=L)
+add(D, "numetal", "はねるラウド・ドラム", "高く「カンッ」と鳴るスネア。体がゆれるリズムに", "kit", src="CrocellKit・Frankensnare・計算の音", grp=L)
+add(D, "industrial", "インダストリアル", "歪ませた電子の太鼓に、鉄をたたく音を重ねた。機械のようなリズムに", "ekit", src="計算の音・CrocellKit", grp=L)
+add(B, "dropgrit", "重低音グリット", "低い所はきれいなまま、上だけゴリッと歪む。いちばん低い弦まで使える", "bass", src="Black And Blue Basses", grp=L)
+add(B, "clank", "金属弦", "弦が「ガキッ」と鳴る、明るい音。速い曲でも1音ずつ聞こえる", "bass", src="Growlybass", grp=L)
+add(B, "fuzzbass", "ファズ・ベース", "ざらざらにつぶした、太い音。重くてゆっくりしたリフに", "bass", src="Black And Blue Basses", grp=L)
+add(B, "fusebass", "シンセ合体ベース", "本物のベースに、同じ音のシンセを重ねた。電子音とまざるラウドに", "bass", src="Black And Blue Basses・計算の音", grp=L)
+add(G, "dropriff", "ドロップ・リフ", "弦を低く下げた歪み。左右で別のアンプを通した。休みと一撃で押すリフに", "guitar", src="Black And Green Guitars", grp=L)
+add(G, "darkwall", "暗い壁", "左右いっぱいの、暗くて厚い歪み。大きな和音をのばすサビに", "guitar", src="Black And Green Guitars", grp=L)
+add(G, "glosswall", "つやのある壁", "歪んでいても、和音の1音ずつが聞こえる。走る曲のサビに", "guitar", src="Black And Green Guitars", grp=L)
+add(G, "octlead", "オクターブ・リード", "1オクターブはなれた2つの音で弾く、大きな旋律。やまびこつき", "guitar", src="Black And Green Guitars", grp=L)
+add(G, "panic", "不協和の一撃", "半音でぶつかる高い音を、短くたたきつける。場面をこわしたいときに", "guitar", src="Black And Green Guitars", grp=L)
+add(G, "loudclean", "嵐の前のクリーン", "澄んだ音を、長いひびきの中で1音ずつ。静かな場面に", "guitar", src="Shinyguitar・Black And Green Guitars", grp=L)
+add(Y, "hardsaw", "攻めるスーパーソー", "深く歪ませて、前に押し出す和音。ギターと同時に鳴っても負けない", "synth", src="計算の音", grp=L)
+add(Y, "glimmer", "壁のうしろの光", "歪んだギターのうしろで、広くまたたく和音。サビを明るくする", "synth", src="計算の音", grp=L)
+add(Y, "wobble", "うなる低音", "拍に合わせて、口をあけしめするようにうなる。いちばん重い場面に", "synth", src="計算の音", grp=L)
+add(F, "onehit", "全員の一撃", "ギター・ベース・ドラム・落ちる低音を、1つの大きな音にまとめた", "fx", src="計算の音", also=("core", "dropriff", "dropgrit"), grp=L)
+add(F, "pickscrape", "ピック・スクレイプ", "ピックで弦をこすり下ろす「ギャーッ」という音。一撃の前に", "fx", src="EG-IPT Dataset", cr="darkdays-ss darkdays/", grp=L)
 # ── クレジット: 曲に使ったら、書かなければいけないもの（くわしくは docs/assets-credits.md「プロ音源 見本帳」）。ここに無い録音（Karoryfer Samples・VCSL・Virtuosity Drums は CC0、SM Drums・Splendid Grand Piano はパブリックドメイン、FreePats のナイロン弦は CC0）は、書かなくてよい
 CREDIT = {
     "DRSKit": "Drum samples: DRSKit by the DrumGizmo team (Lars Muldjord, Bent Bisballe Nyeng) and Jes Eiler (DRSDrums), SFZ by kinwie (CC BY 4.0), edited",
     "MuldjordKit": "Drum samples: MuldjordKit by Lars Muldjord / DrumGizmo, SFZ by kinwie (CC BY 4.0), edited",
+    "CrocellKit": "Drum samples: CrocellKit by DrumGizmo.org (Lars Muldjord / JBOSound), CC BY 4.0, edited",
     "Headroom Piano": "Piano samples: Headroom Piano by Bengt Nilsson, SFZ by kinwie (CC BY 4.0), edited",
     "Greg Sullivan E-Pianos": "Electric piano samples: Greg Sullivan's E-Pianos, SFZ by kinwie (CC BY 3.0), edited",
     "Salamander Grand Piano": "Piano samples: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0), edited",
     "marshall-jvm": "Amp model trained on the Marshall JVM 410H Dataset by Š. Miklánek, A. Wright, V. Välimäki, J. Schimmel (CC BY 4.0), doi:10.5281/zenodo.7970723",
     "darkdays-ss": "Amp capture by Dark Days — https://darkdays.net (CC BY 4.0)",
     "darkdays/": "Cabinet IRs by Dark Days — https://darkdays.net (CC BY 4.0)",
+    "EG-IPT": "Guitar pick scrape samples: EG-IPT Dataset by M. Fiorini, N. Brochec, J. Borg, R. Pasini (CC BY 4.0), doi:10.5281/zenodo.15205644, edited",
+    "egipt/": "Cabinet IR derived from the EG-IPT Dataset by M. Fiorini, N. Brochec, J. Borg, R. Pasini (CC BY 4.0), doi:10.5281/zenodo.15205644",
     "adventure-kid/": "Cabinet impulse responses by Kristoffer Ekstrand / Adventure Kid Research & Technology — https://www.adventurekid.se/ (CC BY 4.0)",
 }
 def credits(ids):
     """使った音源（番号か名前の並び）→ 書かなければいけないクレジットの行"""
-    t = ""
+    t = ""; ids = list(ids)
     for x in ids:
-        p = get(x); t += " " + p["src"]
+        p = get(x); t += " " + p["src"] + " " + p.get("cr", ""); ids += [q for q in p.get("also", ()) if q not in ids]
         if p["engine"] == "guitar": import guitars; t += " " + str(guitars.CH[p["id"]])
+        if p["engine"] == "bass": import basses; t += " " + str(basses.STYLE.get(p["id"], ""))
         if p["engine"] == "keys": import keys; t += " " + str(keys.STYLE[p["id"]])
     return [v for k, v in CREDIT.items() if k in t]

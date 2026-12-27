@@ -5,7 +5,7 @@
 import os, sys, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import guitar, sampler, synth; from dsp import *; from dsp import plate as _plate; from amp import nam, cab, FS
-AK, JD, DD = "adventure-kid/", "jester-dyne/", "darkdays/"
+AK, JD, DD, EG = "adventure-kid/", "jester-dyne/", "darkdays/", "egipt/"
 G0 = {"green", "black", "aco"}
 def di(S, dur, lib, seed, trans=0, even=.6, dyn=.9, rel=-9, near=1, stop=.05, ghost=-13):
     """弦ごとに弾いて、合わせた直の音（44.1kHz・1本）"""
@@ -36,7 +36,8 @@ def one(x, c):
     return y * 10 ** ((-20 - db(y[np.abs(y) > 1e-4])) / 20)
 FN = dict(pk=pk, hs=hs, ls=ls, hpf=hpf, lpf=lpf); F_ = lambda a: FN[a[0]](*a[1:])
 # 明るさの手本
-TG = dict(clean=[-60, -20, -3, 0, -3, -6.5, -11, -20, -38], jazz=[-60, -13, 0, -1, -6.5, -15, -27, -42, -58], crunch=[-55, -17, -4, -1, -1, -2.5, -4, -11, -32], wall=[-50, -14, -1.8, -1.4, -1.9, -.6, 0, -6.7, -30], lead=[-58, -28, -17, -9, -3, 0, -2, -9, -29], fuzz=[-50, -14, -2, 0, -2, -3, -5, -13, -30], aco=[-60, -8, 0, -2.5, -7, -9.5, -10.5, -15, -26], finger=[-60, -8, 0, -3, -9, -12.5, -14, -20, -33], nylon=[-60, -9, 0, -3, -9.5, -15.5, -23, -33, -48], twang=[-60, -18, -3, 0, -3, -5, -7, -15, -33])
+TG = dict(clean=[-60, -20, -3, 0, -3, -6.5, -11, -20, -38], jazz=[-60, -13, 0, -1, -6.5, -15, -27, -42, -58], crunch=[-55, -17, -4, -1, -1, -2.5, -4, -11, -32], wall=[-50, -14, -1.8, -1.4, -1.9, -.6, 0, -6.7, -30], lead=[-58, -28, -17, -9, -3, 0, -2, -9, -29], fuzz=[-50, -14, -2, 0, -2, -3, -5, -13, -30], aco=[-60, -8, 0, -2.5, -7, -9.5, -10.5, -15, -26], finger=[-60, -8, 0, -3, -9, -12.5, -14, -20, -33], nylon=[-60, -9, 0, -3, -9.5, -15.5, -23, -33, -48], twang=[-60, -18, -3, 0, -3, -5, -7, -15, -33],
+          drop=[-38, -7, -.5, -2.5, -3.5, -1.5, 0, -7, -27], dark=[-36, -6, 0, -3, -6, -3.8, -2.5, -10.5, -33], gloss=[-50, -14, -2.5, -1, -1.5, -1, 0, -6.5, -26], oct=[-60, -30, -14, -4, -1, 0, -2, -9, -29], panic=[-58, -26, -10, -4, -2, 0, -.5, -7, -26], night=[-52, -12, 0, -1.5, -6, -9.5, -13, -22, -38])
 CH = {  # 名前: 左右のもとになる演奏 [(ギター, 種, 左右, 音づくり)] と、仕上げ
     "sparkle": dict(takes=[("green", 1, -.35, {}), ("black", 2, .35, {})], tone=dict(pre=[("hpf", 80)], comp=(-24, 3), soft=(.5, .1), cab=AK + "vintage-us-002+" + AK + "misc-001", tgt=TG["clean"]), plate=(1.7, -15)),
     "jazzbox": dict(takes=[("archE", 1, 0, {})], tone=dict(pre=[("hpf", 70)], comp=(-22, 2), soft=(.35, .1), cab=AK + "vintage-us-002", tgt=TG["jazz"]), plate=(1.1, -17)),
@@ -58,6 +59,13 @@ CH = {  # 名前: 左右のもとになる演奏 [(ギター, 種, 左右, 音�
     "twelve": dict(takes=[("aco", 1, -.6, {}), ("aco", 4, .6, {})], twelve=True, tone=dict(pre=[("hpf", 90)], comp=(-22, 2.2), tgt=[-60, -13, -1, -1, -5, -6.5, -7.5, -11, -22], lim=12), plate=(1.6, -16)),
     "blues": dict(takes=[("emily", 1, 0, {})], tone=dict(pre=[("hpf", 95), ("hs", 2000, 5)], amp="marshall-jvm-g2", drive=.16, cab=AK + "vintage-us-002+" + AK + "vintage-us-001", post=[("hpf", 75)], tgt=[-58, -21, -7, -2, 0, -2, -5, -14, -34]), plate=(1.7, -14)),
     "tapping": dict(takes=[("black", 1, -.3, {}), ("green", 2, .3, {})], tone=dict(pre=[("hpf", 110), ("hs", 3000, 3)], comp=(-30, 6), soft=(.45, .08), cab=AK + "misc-003", tgt=[-60, -26, -7, -1, 0, -3, -7, -14, -31]), plate=(1.4, -15)),
+    # ラウド系（2026-12-28）。弦を下げたギター用。低い弦のにごりは、アンプの前の hpf で切る
+    "dropriff": dict(takes=[("black", 1, -.95, {}), ("green", 2, .95, dict(pre=[("hpf", 100), ("pk", 950, 4, .8), ("lpf", 7000)], amp="highgain-a", drive=.08, cab=JD + "brutal-4x12-04+" + DD + "v30-2x12-edge-1in"))], groups=[(6, 5), (4, 3, 2, 1)], tone=dict(pre=[("hpf", 95), ("pk", 800, 4, .8), ("lpf", 7000)], amp="darkdays-ss-highgain-di", drive=.11, cab=JD + "greenback-4x12-01+" + DD + "v30-2x12-cone-1in", post=[("hpf", 70), ("pk", 420, -2, .9), ("lpf", 9500)], tgt=TG["drop"]), stop=.03, plate=None),
+    "darkwall": dict(takes=[("black", 1, -1, {}), ("green", 2, 1, dict(cab=JD + "greenback-4x12-05+" + EG + "412-v30-dyn"))], groups=[(6, 5, 4), (3, 2, 1)], tone=dict(pre=[("hpf", 80), ("pk", 700, 2, .8)], amp="highgain-a", drive=.08, cab=JD + "greenback-4x12-01+" + DD + "v30-2x12-mix-deep", post=[("hpf", 62), ("lpf", 8000)], tgt=TG["dark"]), plate=(2.4, -24)),
+    "glosswall": dict(takes=[("green", 1, -.92, {}), ("black", 2, .92, dict(cab=JD + "greenback-4x12-02+" + DD + "v30-2x12-edge-1in"))], groups=[(6, 5, 4), (3, 2, 1)], tone=dict(pre=[("hpf", 95), ("hs", 2500, 2)], amp="marshall-jvm-g2", drive=.1, cab=JD + "greenback-4x12-01+" + DD + "v30-2x12-cone-1in", post=[("hpf", 80)], tgt=TG["gloss"]), plate=(1.2, -23)),
+    "octlead": dict(takes=[("green", 1, -.4, {}), ("black", 2, .4, dict(cab=JD + "brutal-4x12-11"))], tone=dict(pre=[("hpf", 150), ("pk", 900, 3, .7)], amp="darkdays-ss-highgain-di", drive=.16, cab=JD + "greenback-4x12-01+" + DD + "v30-2x12-cone-1in", post=[("pk", 4200, -2, .9)], tgt=TG["oct"]), dly=(.75, -15), plate=(2.6, -12)),
+    "panic": dict(takes=[("black", 1, -.85, {}), ("green", 2, .85, dict(cab=JD + "brutal-4x12-07"))], tone=dict(pre=[("hpf", 170), ("pk", 1400, 4, .7)], amp="highgain-a", drive=.2, cab=JD + "brutal-4x12-04+" + DD + "v30-2x12-cap-1in", post=[("hpf", 120), ("lpf", 9000)], tgt=TG["panic"]), stop=.02, plate=(.5, -20)),
+    "loudclean": dict(takes=[("archE", 1, -.45, {}), ("green", 4, .45, {})], tone=dict(pre=[("hpf", 70), ("hs", 3000, 3)], comp=(-26, 3.5), soft=(.75, .1), cab=AK + "vintage-us-002+" + DD + "v30-2x12-mix-balanced", tgt=TG["night"]), dly=(.75, -13), plate=(4.2, -9), shim=(4.0, -21)),
 }
 def play(S, dur, name, seed=1, bpm=100, trans=0):
     c = CH[name]; O = np.zeros((int(dur * SR), 2), np.float32); SS = S if c.get("split") else [S] * len(c["takes"])
@@ -70,7 +78,10 @@ def play(S, dur, name, seed=1, bpm=100, trans=0):
             e = np.zeros(len(x), np.float32); st = sorted({round(n[0], 2) for N in T.values() for n in N}); g = []; [g.append(t) for t in st if not g or t - g[-1] > .35]
             for a, b in zip(g, g[1:] + [dur]): i0, i1 = int(a * SR), int(b * SR); u = np.arange(i1 - i0) / SR; e[i0:i1] = np.minimum(1, u / c["swell"]) ** 1.6 * np.minimum(1, (len(u) - np.arange(len(u))) / (.06 * SR))
             x = x * e[:len(x)]
-        y = one(x, {**c["tone"], **ov}) * 10 ** ((c.get("mix", [0] * 9)[i]) / 20); O += guitar.pan(y, p)[:len(O)]
+        if c.get("groups"):      # 弦の組ごとに、別のアンプに通す（1台に全部入れると、弦どうしが混ざってにごる。和音の1音ずつを聞かせたいとき）
+            D_ = [di({k: v for k, v in T.items() if k in q}, dur, lib, seed + sd, trans, stop=c.get("stop", .05)) for q in c["groups"]]; lv = [db(d[np.abs(d) > 1e-4]) if (np.abs(d) > 1e-4).sum() > 500 else None for d in D_]; top = max([l for l in lv if l is not None] or [0]); y = sum(one(d, {**c["tone"], **ov}) * 10 ** (max(-9, (l - top) * .6) / 20) for d, l in zip(D_, lv) if l is not None)
+        else: y = one(x, {**c["tone"], **ov})
+        y = y * 10 ** ((c.get("mix", [0] * 9)[i]) / 20); O += guitar.pan(y, p)[:len(O)]
     if c.get("trem"): r, dp = c["trem"]; r = r or bpm / 60 * 2; t = np.arange(len(O)) / SR; w = .5 - .5 * np.cos(2 * np.pi * r * t); O = O * (1 - dp * w ** .8)[:, None].astype(np.float32)
     if c.get("dly"): O = synth.echo(O, bpm, c["dly"][0], .3, c["dly"][1])
     if c.get("shim"): O = synth.shimmer(O, *c["shim"])

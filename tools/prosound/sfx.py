@@ -12,8 +12,19 @@ def _pad(L, n):
     return o
 def _nz(sec, seed, *f): x = np.random.default_rng(seed).standard_normal((int(sec * SR), 2)).astype(np.float32); return eq(x, *f) if f else x
 def _drum(kit, inst, tune, k=-2): p = kits.Piece(kit, inst, tune); y = p.v[k]; return y[:, :1] * .7 + y[:, 1:3] * .7 + y[:, 3:5] * .5
-def make(name, sec=6.0, bpm=100, seed=1): x = eq(_make(name, sec, bpm, seed), hpf(18)); return x * .89 / max(1e-9, float(np.abs(x).max()))
-def _make(name, sec, bpm, seed):
+def sf3(font, name):
+    """作曲ソフトの音源（SF3）の中の録音を、1つ取り出す（モノラル・44.1kHz）"""
+    import struct, io, soundfile as sf; b = open(f"{os.path.dirname(os.path.abspath(__file__))}/../../assets-src/soundfont/extra/{font}.sf3", "rb").read(); C = {}
+    def walk(a, z):
+        while a + 8 <= z:
+            t, n = b[a:a + 4], struct.unpack("<I", b[a + 4:a + 8])[0]; walk(a + 12, a + 8 + n) if t == b"LIST" else C.__setitem__(t, (a + 8, n)); a += 8 + n + (n & 1)
+    walk(12, len(b)); s0 = C[b"smpl"][0]; h, n = C[b"shdr"]
+    for k in range(n // 46):
+        q = b[h + 46 * k:h + 46 * k + 46]
+        if q[:20].split(b"\0")[0].decode("latin1").startswith(name): st, en = struct.unpack("<II", q[20:28]); x, r = sf.read(io.BytesIO(b[s0 + st:s0 + en]), dtype="float32"); return x if r == SR else resample_poly(x, SR, r).astype(np.float32)
+    raise KeyError(name)
+def make(name, sec=6.0, bpm=100, seed=1, root=35): x = eq(_make(name, sec, bpm, seed, root), hpf(18)); return x * .89 / max(1e-9, float(np.abs(x).max()))
+def _make(name, sec, bpm, seed, root=35):
     n = int(sec * SR); R = np.random.default_rng(seed)
     if name == "subdrop":
         t = T(3.2); f = 27 + 78 * np.exp(-t / .62); y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-np.maximum(t - .25, 0) / 1.05) * np.minimum(1, t / .004); y = sat((y * .8).astype(np.float32), 2.2, .7, asym=.1); y[-3000:] *= np.linspace(1, 0, 3000); c = _drum("mul", "Kick", -2)[:int(.12 * SR)]; c = eq(c, hpf(900)) * .5; return _pad([(0, y * .9), (0, c)], n)
@@ -48,8 +59,16 @@ def _make(name, sec, bpm, seed):
                 if w > 0: o[s:s + w] += z[:w] * (1 - .09 * r) * np.array([1, .45] if (k + r) % 2 else [.45, 1], np.float32)
                 q += L
         return W.verb(W.ott(o, .3), .8, -18)
+    if name == "onehit":      # 全員の一撃: 下げたギター・ベース・ドラム・落ちる低音を、1つの大きな音に。root＝ギターのいちばん低い音（ベースはその1オクターブ下）
+        import guitars, basses; d = min(sec, 5.0); r = root; o = max(0, r - 35); S_ = {6: [(.02, 1.9, r, 120)], 5: [(.022, 1.9, r + 7, 118)], 4: [(.024, 1.9, r + 12, 116)]}; g = guitars.play(S_, d, "dropriff", seed); bs = basses.play([(.02, 1.9, r - 12, 118)], d, "dropgrit", seed); st = kits.STYLE["core"]; k = kits.play([(.02, "Kick", 126), (.02, "Crash1", 118), (.02, "China", 104), (.022, "Snare", 116)], d, "core", seed); t = T(2.2); f = 440 * 2 ** ((r - 12 - 69) / 12); w = np.sin(2 * np.pi * np.cumsum(f + 70 * np.exp(-t / .05)) / SR) * np.exp(-np.maximum(t - .2, 0) / .7) * np.minimum(1, t / .004); w[-2000:] *= np.linspace(1, 0, 2000); lv = lambda x, y: x * 10 ** ((y - db(x[:int(.6 * SR)])) / 20)
+        x = lv(k, -17) + lv(g, -18) + lv(bs, -20); x = x + _pad([(.02, w.astype(np.float32) * .16)], len(x)); x = comp(x, -16, 3, 12, 160, 6, 1, rms=3, hp=90); x = sat(x / .5, .9, .5) * .5; x = x + _plate(eq(x, hpf(160)), 3.4, 26, 170, 6500, 8) * 10 ** (-10 / 20); return _pad([(0, x)], n)
+    if name == "pickscrape":      # ピックで、巻いた弦をこすり下ろす（EG-IPT の本物の録音）。読む速さをだんだん遅くして、下へ落ちるように聞かせる（上がる音にはしない）。左右は別の録音
+        import amp; m = int(min(sec, 1.7) * SR); t = np.arange(m) / SR; L = []
+        for k, q in enumerate(("scratch-card_172-65", "scratch-card_172-52")):
+            y = sf3("guitar-fx-egipt", q); y = np.concatenate([y, y[::-1]]); r = 1.45 * (.62 / 1.45) ** (t / t[-1]) * (1 + .02 * np.sin(2 * np.pi * (2.3 + k) * t + k)); p = np.cumsum(r) + (.12 + .1 * k) * SR; y = np.interp(p, np.arange(len(y)), y).astype(np.float32); y = eq(y, hpf(180), pk(1800, 4, .7)); e = np.minimum(1, t / .02) * np.minimum(1, (t[-1] - t) / .10); y = (y * e).astype(np.float32); y = y * 10 ** ((-26 - db(y)) / 20); u = resample_poly(y * .16, 160, 147).astype(np.float32); z = amp.cab(amp.nam(u, "darkdays-ss-highgain-di"), "jester-dyne/greenback-4x12-01+darkdays/v30-2x12-cone-1in" if k == 0 else "jester-dyne/greenback-4x12-05+darkdays/v30-2x12-edge-1in"); z = resample_poly(z, 147, 160).astype(np.float32); z = np.pad(z, (0, max(0, m - len(z))))[:m]; z = eq((z * np.minimum(1, (t[-1] - t) / .08)).astype(np.float32), hpf(150), hs(5500, -2)); L.append(z * 10 ** ((-20 - db(z)) / 20))
+        x = np.stack([L[0] + .3 * L[1], L[1] + .3 * L[0]], 1).astype(np.float32); x = x / np.abs(x).max(); x = _pad([(.02, x)], n); return x + _plate(x, 2.0, 18, 300, 6500, 14) * 10 ** (-13 / 20)
     if name == "sparkle_fall":
         N = [96, 91, 89, 86, 84, 81, 79, 77, 74, 72, 69, 67, 65, 62, 60]; ev = []; q = 0.0
         for i, p in enumerate(N): ev.append((q, .5, p + int(R.choice([0, 0, 0, -12])), 104 - i * 3.5)); q += .062 + .0075 * i + R.uniform(-.01, .01)
         x = W.raw(dict(o1=dict(wt="sine", lev=.5, phr=0), o2=dict(wt="sine", lev=0, semi=21.69), fm=.08, fmEnv=.9, fmKey=.6, menv=(.001, 0, .3, 0, .2), filt=1, cut=9500, amp=(.001, 0, .8, 0, .7), velAmp=.8), ev, sec, 3, panr=.85); return W.shimmer(W.verb(eq(x, hs(6500, -2)), 3.4, -8), 4, -18)
-ALL = ["subdrop", "impact", "metalhit", "downer", "vinyl", "tapestop", "air", "glitch", "sparkle_fall"]
+ALL = ["subdrop", "impact", "metalhit", "downer", "vinyl", "tapestop", "air", "glitch", "sparkle_fall", "onehit", "pickscrape"]

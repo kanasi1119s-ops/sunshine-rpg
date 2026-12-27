@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """プロ音源（電子のドラム）: 計算で作った低い音・雑音に、本物の太鼓の「当たる音」を重ねた、今のドラム。クラップの音は使わない。
-使い方: ekits.play([(秒, 楽器, 強さ)], 長さ, "house|trap|future|hybrid|chill|garage2") → 左右の音"""
+使い方: ekits.play([(秒, 楽器, 強さ)], 長さ, "house|trap|future|hybrid|chill|industrial") → 左右の音"""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kits; from dsp import *; from dsp import plate as _plate
@@ -19,6 +19,15 @@ def mixin(L):
     for a in L: a = a if a.ndim > 1 else a[:, None] * np.ones(2, np.float32); o[:len(a)] += a
     return o
 def soft(x, d): return np.tanh(x * d) / np.tanh(d) if d else x
+def clang(f0, sec, dec, R, n_=9, bend=.04):
+    """鉄の板や、ドラム缶をたたいた音: 倍音のそろわない音を重ねる（高いほど早く消える）"""
+    t = T(sec); o = np.zeros((len(t), 2), np.float32)
+    for k, r in enumerate((1, 1.483, 1.932, 2.546, 2.63, 3.377, 3.894, 4.721, 5.317, 6.79, 8.15)[:n_]):
+        f = f0 * r * (1 + R.normal(0, .004)); g = np.exp(-t / (dec / (1 + .33 * k))) / (1 + .28 * k); w = 2 * np.pi * np.cumsum(f * (1 + bend * np.exp(-t / .012))) / SR; o += np.stack([np.sin(w + k), np.sin(w * 1.0015 + k * 1.7)], 1).astype(np.float32) * g[:, None].astype(np.float32)
+    o[:40] *= np.linspace(0, 1, 40)[:, None]; o[-300:] *= np.linspace(1, 0, 300)[:, None]; return o / np.abs(o).max()
+def tin(sec, dec, f, R, hp=7000):
+    """電子の金属のハット: ずれた四角い波を6つ重ねて、高い所だけ残す"""
+    t = np.arange(int(sec * SR * 2)) / (SR * 2); x = sum(np.sign(np.sin(2 * np.pi * f * r * t + R.uniform(0, 6))) for r in (1, 1.342, 1.519, 1.783, 2.09, 2.63)).astype(np.float32); x = resample_poly(x, 1, 2).astype(np.float32); t = np.arange(len(x)) / SR; y = eq(x, hpf(hp), hpf(hp), lpf(14000)) * np.exp(-t / dec); y[-200:] *= np.linspace(1, 0, 200); return y / (np.abs(y).max() + 1e-9)
 def hit(name, i, v, R):
     """1打を作る。強さで、明るさと長さが変わる"""
     q = v / 127; g = 10 ** (kits.vol(v, 1.2) / 20); b = .5 + .5 * q; dv = kits.vol(v); N = lambda *a, **k: noise(*a, R=R, **k); up = 10 ** (R.normal(0, .35) / 20); H = i[:3] == "Hat"
@@ -49,6 +58,15 @@ def hit(name, i, v, R):
         elif i in ("HatOpen", "HatHalf"): y = real("mul", "HatOpen", 0, 1.2, dv, R, .4, .5, .15, eqs=[hpf(500)], fade=.3) * .5
         elif H: y = real("mul", "HatTight", 0, .3, dv, R, .5, .4, .1, eqs=[hpf(600)], fade=.1) * .5
         else: y = real("mul", kits.SUB.get(i, i) if i not in ("Tom1", "Tom2", "Tom3", "Tom4", "Crash1", "Crash2", "China", "Ride", "RideBell") else i, 0, 5, dv, R, .6 if i[:3] == "Tom" else 0, .5, .4, eqs=[hpf(60 if i[:3] == "Tom" else 280), pk(420, -4, .9)], fade=.8) * (.9 if i[:3] == "Tom" else .55)
+    elif name == "industrial":      # 歪ませた電子の太鼓に、鉄の音と、メタルのドラムの当たりを重ねる
+        if i == "Kick": a = mixin([tone_drop(.34, 47, [(200, .015), (900, .0028)], 1, .05, .07), N(.03, .006, [hpf(1200), pk(3600, 5, .8)], .5)]); y = mixin([soft(a, 4.5) * .8, real("cro", "Kick", 0, .25, dv, R, .55, .1, .1, eqs=[hpf(260), pk(4300, 6, .9)], fade=.1)])
+        elif i in ("Snare", "Rim"): a = mixin([tone_drop(.22, 176, [(160, .011)], .55, .015, .05), real("cro", "Snare", -1, .5, dv, R, .6, .3, .3, eqs=[hpf(120)], fade=.25), clang(411, .3, .05, R) * .22 * b, N(.26, .06, [hpf(900), pk(3900, 5, .7)], .5 * b, hold=.03)]); y = soft(a, 2.6) * .8
+        elif i == "SideStick": y = clang(1180, .16, .035, R) * .6
+        elif i in ("HatOpen", "HatHalf"): y = mixin([tin(.42, .16, 540, R) * .5, real("cro", "HatOpen", 1, .45, -4, R, .3, .4, eqs=[hpf(3500)], fade=.2)])
+        elif H: y = mixin([tin(.09, .02, 540, R) * .5, real("cro", "HatTight", 1, .08, dv, R, .5, .3, eqs=[hpf(4000)], fade=.03)])
+        elif i[:3] == "Tom": f = dict(Tom1=196, Tom2=147, Tom3=110, Tom4=82)[i]; y = soft(mixin([clang(f, .9, .3, R, 7, .1) * .5, tone_drop(.5, f * .5, [(f, .02)], .8, .03, .14), real("cro", i, 0, .5, dv, R, .5, .3, .2, eqs=[hpf(200)], fade=.2)]), 2.0) * .8
+        elif i in ("China", "Crash1", "Crash2", "Splash"): y = soft(mixin([real("cro", i, -1, 4, dv, R, 0, .6, .3, eqs=[hpf(300)], fade=1.0), clang(620 if i == "China" else 930, 1.0, .25, R, 11) * .12]), 1.6) * .6; g = 1
+        else: y = real("cro", i if i in ("Ride", "RideBell") else "Ride", 0, 3, dv, R, .4, .5, .2, eqs=[hpf(400)], fade=1.0) * .6; g = 1
     else:      # chill
         if i == "Kick": y = mixin([soft(tone_drop(.34, 50, [(95, .018), (180, .004)], .85, .03, .085), 1.2), real("gog", "Kick", -1, .12, -8, R, .28, .1, .1, eqs=[hpf(110), lpf(3200)], fade=.06)])
         elif i in ("Snare", "Rim"): y = mixin([tone_drop(.16, 176, [(70, .012)], .3, .01, .045), real("bru", "Snare", 1, .3, dv, R, .5, .4, fade=.15, eqs=[hpf(150), lpf(9000)]), N(.2, .05, [hpf(900), lpf(7000)], .16 * b)])
@@ -66,6 +84,7 @@ SET = {  # tgt＝明るさの手本、verb＝スネアの響き（秒, dB）、d
     "trap": dict(tgt=[-1, 0, -9, -17, -21, -17.5, -16.5, -13, -13], lim=5, verb=(.9, -20), clip=5, drive=1.2, bal=dict(HatTight=1)),
     "future": dict(tgt=[-2, 0, -8, -14, -18.5, -16.5, -16, -13, -13.5], lim=5, verb=(1.5, -12), clip=5, drive=1.3, bal=dict(Snare=1)),
     "hybrid": dict(tgt="bright", lim=5, verb=(1.2, -15), clip=5, drive=1.4, bal={}),
+    "industrial": dict(tgt=[-2.5, 0, -6.5, -11.5, -15.5, -14, -13.5, -12, -14.5], lim=6, verb=(.8, -15), clip=6, drive=2.4, bal=dict(Snare=.5, Rim=.5, China=1.5, Tom1=1, Tom2=1, Tom3=1, Tom4=1)),
     "chill": dict(tgt=[-4, 0, -4.5, -11, -17, -18.5, -20, -20, -24], lim=5, verb=(1.1, -16), clip=2, drive=.8, bal=dict(Kick=-1.5)),
 }
 _C = {}

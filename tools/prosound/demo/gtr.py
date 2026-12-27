@@ -2,13 +2,13 @@
 import numpy as np
 TU = {6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64}
 class G:
-    def __init__(s, seed=1): s.S = {k: [] for k in range(1, 7)}; s.R = np.random.default_rng(seed); s.end = []
+    def __init__(s, seed=1, tu=None): s.TU = tu or TU; s.S = {k: [] for k in range(1, 7)}; s.R = np.random.default_rng(seed); s.end = []
     def fr(s, shape): q = shape.split("-") if "-" in shape else list(shape); return {6 - i: int(c) for i, c in enumerate(q) if c != "x"}
-    def note(s, b, d, st, f, v=92, sl=0, sec=0.0, mute=False): s.S[st].append([b + s.R.normal(0, .004), d, TU[st] + f, float(np.clip(v + s.R.normal(0, 3), 20, 126)), sl, sec, mute]); return s
+    def note(s, b, d, st, f, v=92, sl=0, sec=0.0, mute=False): s.S[st].append([b + s.R.normal(0, .004), d, s.TU[st] + f, float(np.clip(v + s.R.normal(0, 3), 20, 126)), sl, sec, mute]); return s
     def strum(s, b, d, shape, dr="D", v=92, sp=.026, only=None, mute=False):
         """dr: D＝上から（低い弦から）、U＝下から（高い弦から。軽く、細い方だけ）"""
         F = s.fr(shape); L = sorted(F, reverse=dr == "D"); L = [k for k in L if only is None or k in only]; L = L if dr == "D" else L[:4]; j = s.R.normal(0, .005)
-        for i, k in enumerate(L): w = (1 - .03 * i if dr == "D" else .94 - .05 * i); s.S[k].append([b + j + i * sp * (.8 if dr == "D" else .7), max(.03, d - i * sp), TU[k] + F[k], float(np.clip(v * w + s.R.normal(0, 3), 18, 126)), 0, 0.0, mute])
+        for i, k in enumerate(L): w = (1 - .03 * i if dr == "D" else .94 - .05 * i); s.S[k].append([b + j + i * sp * (.8 if dr == "D" else .7), max(.03, d - i * sp), s.TU[k] + F[k], float(np.clip(v * w + s.R.normal(0, 3), 18, 126)), 0, 0.0, mute])
         return s
     def pat(s, bar, shape, p, v=92, d=.95, sp=.022, ring=True):
         """16分の並び: D/U＝強く、d/u＝ふつう、x＝弦をおさえてこする、.＝のばす・休み"""
@@ -120,14 +120,58 @@ def tapping():
     for b, q in enumerate(P):
         for i, (st, f) in enumerate(q): g.note(b * 4 + i / 4, .24 if st == 1 else .5, st, f, 104 if i in (0, 3, 6, 9, 12) else 88)
     return g, 128, 4, ("strum", "x-7-9-9-0-0"), [49, 45, 40, 47], "piccolo", "drive", "jbass", "pop"
-ALL = dict(sparkle=sparkle, jazzbox=jazzbox, cutting=cutting, britcrunch=britcrunch, modernwall=modernwall, loudriff=loudriff, singlead=singlead, twinlead=twinlead, fuzz=fuzz, slide=slide, octave=octave, ambient=ambient, tremolo=tremolo, acostrum=acostrum, acofinger=acofinger, archtop=archtop, nylon=nylon, twelve=twelve, blues=blues, tapping=tapping)
+# ── ラウド系（133番〜）。弦をぜんぶ下げて弾く: DB＝いちばん低い弦がシ（ドロップB）
+DB = {6: 35, 5: 42, 4: 47, 3: 52, 2: 56, 1: 61}
+def dropriff():      # 休みと、長くのばす一撃をまぜる（刻みだけにしない）
+    g = G(31, DB); c = lambda b, d, f, v=112: g.strum(b, d, f"{f}{f}{f}xxx" if f < 10 else f"{f}-{f}-{f}-x-x-x", "D", v, .006); lo = lambda b, d=.22, f=0, v=104: g.note(b, d, 6, f, v); m = lambda b, v=92: g.note(b, .2, 6, 0, v, mute=True)
+    for o in (0, 8):
+        c(o, .7, 0, 118); lo(o + .75, .22, 3); lo(o + 1, .22, 5); c(o + 1.5, .7, 0, 114); c(o + 2.25, .45, 6, 110); c(o + 2.75, .45, 5, 106); m(o + 3.25); c(o + 3.5, .48, 3, 112)
+        if o == 0: c(4, 1.4, 0, 118); g.note(5.5, .22, 5, 5, 100).note(5.75, .22, 5, 6, 104).note(6, .22, 5, 5, 98).note(6.25, .22, 5, 3, 100); c(6.5, .45, 1, 112); c(7, .95, 3, 114)
+        else: c(12, .7, 0, 118); c(12.75, .7, 1, 114); c(13.5, .45, 0, 110); lo(14, .22, 0); lo(14.25, .22, 3); lo(14.5, .22, 6); lo(14.75, .22, 5); c(15, .95, 8, 116)
+    return g, 150, 4, ("strum", "000xxx"), "follow", "core", "core", "dropgrit", "follow"
+def darkwall():      # 2拍ずつの、大きな和音。上の弦だけが動く
+    g = G(32, DB)
+    for b, sh in ((0, "00025x"), (2, "00026x"), (4, "8-8-8-7-6-x"), (6, "8-8-8-7-10-x"), (8, "33355x"), (10, "33358x"), (12, "55533x"), (14, "55543x")): g.strum(b, 1.92, sh, "D", 112 if b % 4 == 0 else 104, .014)
+    return g, 92, 4, ("strum", "00025x"), [23, 31, 26, 28], "loudarena", "half", "dropgrit", "root"
+def glosswall():      # 開いた弦をまぜた和音を、とめずに弾く
+    g = G(33)
+    for b, sh in enumerate(("x02400", "x24400", "0-7-9-9-0-0", "x-0-7-9-0-0")):
+        for i, k in enumerate("D.DUD.DU" if b % 2 == 0 else "D.DUDUDU"):
+            if k != ".": g.strum(b * 4 + i * .5, .98 if i == 0 or (i == 4 and b % 2 == 0) else .48, sh, "D" if k == "D" else "U", 112 if i in (0, 3, 6) else 98, .012)
+    return g, 176, 4, ("strum", "0-7-9-9-0-0"), [45, 47, 40, 45], "core", "drive", "clank", "eighth"
+def octlead():      # 1オクターブはなれた2つの音で、大きな旋律
+    g = G(34, DB); o = lambda b, d, f, v=104, sl=0: (g.note(b, d, 4, f, v, sl, .08 if sl else 0), g.note(b + .006, d, 2, f + 3, v - 4, sl, .08 if sl else 0))
+    for b, d, f, v, sl in ((0, 1.4, 12, 112, 2), (1.5, .45, 10, 96, 0), (2, .95, 7, 102, 0), (3, .95, 8, 100, 0), (4, 1.4, 10, 110, 2), (5.5, .45, 8, 96, 0), (6, 1.9, 5, 104, 0), (8, .95, 7, 106, 0), (9, .45, 8, 98, 0), (9.5, .95, 10, 106, 0), (10.5, 1.4, 15, 116, 3), (12, .95, 14, 108, 0), (13, .95, 12, 102, 0), (14, 1.9, 10, 108, 2)): o(b, d, f, v, sl)
+    return g, 158, 4, ("two", (2.4, 59, 71)), [23, 31, 28, 30], "loudarena", "drive", "dropgrit", "eighth"
+def panic():      # 半音でぶつかる高い和音と、いちばん低い弦の一撃
+    g = G(35, DB); hi = lambda b, d, f, v=112: g.strum(b, d, f"x-x-x-x-{f + 4}-{f}", "D", v, .004); lo = lambda b, d=.45, f=0, v=116: g.strum(b, d, f"{f}{f}{f}xxx", "D", v, .005)
+    for o in (0, 8):
+        lo(o, .7); hi(o + .75, .2, 10); hi(o + 1, .2, 10, 100); lo(o + 1.5, .45); hi(o + 2, .45, 13, 116); lo(o + 2.75, .7, 1); hi(o + 3.5, .2, 10); hi(o + 3.75, .2, 9, 106)
+        if o == 0: lo(4, .7); hi(4.75, .2, 10); hi(5, .2, 10, 100); lo(5.5, .45); hi(6, .95, 16, 118); lo(7.25, .22, 3); lo(7.5, .45, 1)
+        else: lo(12, .45); hi(12.5, .2, 10); lo(13, .45); hi(13.5, .2, 13); lo(14, .45, 1); hi(14.5, .2, 16); hi(14.75, .2, 15, 110); hi(15, .95, 9, 118)
+    return g, 138, 4, ("strum", "000xxx"), "follow", "djent", "djent", "dropgrit", "follow"
+def loudclean():      # 大きな音が来る前の、しずかな弾き方。低い弦を鳴らしたまま、上を1音ずつ
+    g = G(36, DB)
+    for b, (lo, hi_) in enumerate((((6, 0), ((4, 3), (3, 2), (2, 5), (1, 1), (2, 3), (3, 5), (2, 6))), ((6, 8), ((4, 8), (3, 7), (2, 6), (1, 5), (2, 6), (3, 9), (2, 8))), ((6, 3), ((4, 7), (3, 5), (2, 5), (1, 3), (2, 6), (3, 5), (1, 5))), ((6, 5), ((4, 5), (3, 3), (2, 3), (1, 5), (2, 5), (3, 7), (1, 3))))):
+        g.note(b * 4, 3.9, *lo, 102)
+        for i, (st, f) in enumerate(hi_): g.note(b * 4 + .5 + i * .5, 1.9, st, f, 98 if i in (2, 5) else 80)
+    return g, 82, 4, ("strum", "00025x"), [23, 31, 26, 28], "loudarena", "half", "fusebass", "root"
+ALL = dict(dropriff=dropriff, darkwall=darkwall, glosswall=glosswall, octlead=octlead, panic=panic, loudclean=loudclean, sparkle=sparkle, jazzbox=jazzbox, cutting=cutting, britcrunch=britcrunch, modernwall=modernwall, loudriff=loudriff, singlead=singlead, twinlead=twinlead, fuzz=fuzz, slide=slide, octave=octave, ambient=ambient, tremolo=tremolo, acostrum=acostrum, acofinger=acofinger, archtop=archtop, nylon=nylon, twelve=twelve, blues=blues, tapping=tapping)
 BL = {  # ベースの動き: (拍, 長さ, 根音からの高さ, 強さ)。1小節ぶん
     "pop": ((0, .9, 0, 108), (1.5, .4, 0, 90), (2, .45, 7, 94), (2.75, .2, 0, 78), (3, .45, 0, 98), (3.5, .4, 5, 86)), "rock": ((0, .7, 0, 110), (.75, .2, 0, 80), (1.5, .45, 0, 96), (2, .45, 0, 104), (2.5, .45, 7, 92), (3, .45, 0, 98), (3.5, .45, 10, 90)), "eighth": tuple((i * .5, .46, 0, 108 if i in (0, 3, 6) else 92) for i in range(8)),
     "funk": ((0, .2, 0, 110), (.75, .2, 12, 98), (1.5, .2, 10, 90), (1.75, .3, 0, 98), (2.5, .2, 7, 92), (3.25, .2, 10, 86), (3.5, .3, 12, 98)), "walk": ((0, .95, 0, 104), (1, .95, 4, 92), (2, .95, 7, 98), (3, .95, 9, 92)), "two": ((0, .95, 0, 102), (2, .95, 7, 94)), "slow": ((0, 1.4, 0, 102), (1.75, .2, 0, 76), (2, 1.3, 7, 92), (3.5, .45, 5, 82)), "root": ((0, 1.4, 0, 104), (2, .9, 0, 96), (3, .9, 0, 92)), "long": ((0, 3.8, 0, 98),), "bossa": ((0, 1.4, 0, 100), (1.5, .4, 7, 80), (2, 1.4, 7, 94), (3.5, .45, 0, 78)),
     "soul": ((0, .6, 0, 106), (.75, .2, 0, 80), (1.5, .4, 7, 92), (2, .4, 9, 96), (2.75, .2, 7, 80), (3, .4, 5, 92), (3.5, .4, 7, 88)), "riff": ((0, .45, 0, 112), (.5, .2, 0, 92), (.75, .2, 0, 88), (1, .45, 3, 106), (1.5, .2, 0, 92), (1.75, .2, 0, 88), (2.25, .42, 5, 104), (2.75, .42, 3, 100), (3.5, .45, 6, 106)), "house": ((.5, .22, 0, 104), (.75, .2, 12, 88), (1.5, .22, 0, 100), (2.5, .22, 0, 104), (3.25, .2, 12, 88), (3.5, .22, 7, 96)), "none": (),
 }
+def follow(S):
+    """ベースを、ギターのいちばん低い音にそろえる（1オクターブ下）"""
+    N = sorted((n[0], n[1], n[2] - 12, n[3]) for st in (6, 5) for n in S.S[st]); o = []
+    for n in N:
+        if o and n[0] - o[-1][0] < .06: o[-1] = min(o[-1], n, key=lambda q: q[2]); continue
+        o.append(n)
+    return o
 def bassline(kind, roots, off=0, lo=28):
     o = []
+    if kind == "follow": return [(t + off, d, p, v) for t, d, p, v in roots]
     for b, r in enumerate(roots):
         r = r + 12 if r < lo else r
         for t, d, i, v in BL[kind]: p = r + i; o.append((off + b * 4 + t, d, p if p < 60 else p - 12, v))

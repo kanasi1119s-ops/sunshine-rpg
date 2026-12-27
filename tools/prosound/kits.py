@@ -47,7 +47,38 @@ class Piece:
         """dbv = いちばん強い音から見て、何dB小さい音がほしいか（0 以下）"""
         t = s.top + dbv * .95; d = np.abs(s.lv - t); n = len(d); k = np.argsort(d + np.array([99 if i in s.last else 0 for i in range(n)]))[:max(2, min(5, n // 4))]; w = np.exp(-d[k] / 1.2) + .02; i = int(R.choice(k, p=w / w.sum())); s.last = (s.last + [i])[-min(4, n // 3):]; return s.v[i], (t - s.lv[i])
 def vol(v, c=1.5): return max(-34.0, 20 * c * np.log10(max(v, 1) / 127))
-_P = {}
+_P = {}; _tg = {}; _al = {}
+def trig(i, a):
+    """トリガー（ラウド用）: 生の太鼓に重ねる、いつも同じ形の「当たり」と、下をささえる「重み」。a＝(当たり dB, 重み dB, 重みの高さ Hz, 消える速さ 秒)"""
+    k = (GRP(i), *a)
+    if k not in _tg:
+        c, w, f0, dc = a; n = int(.55 * SR); t = np.arange(n) / SR; z = np.random.default_rng(11).standard_normal(n).astype(np.float32); nm = lambda x: x / np.abs(x).max()
+        if GRP(i) == "K": y = nm(eq(z, hpf(2200), hpf(1500), pk(4300, 7, 1.1), lpf(11000)) * np.exp(-t / .0026)) + .6 * np.sin(2 * np.pi * np.cumsum(2600 + 2600 * np.exp(-t / .0018)) / SR) * np.exp(-t / .0035); s = np.sin(2 * np.pi * np.cumsum(f0 + 95 * np.exp(-t / .016) + 240 * np.exp(-t / .0032)) / SR) * np.minimum(1, t / .0012) * np.exp(-np.maximum(t - .035, 0) / dc); s = np.tanh(1.7 * s) / np.tanh(1.7)
+        else: y = eq(z, hpf(1100), pk(5200, 4, .8), lpf(13000)) * (np.exp(-t / .035) * .7 + np.exp(-t / .006)); s = np.sin(2 * np.pi * np.cumsum(f0 + 80 * np.exp(-t / .009)) / SR) * np.minimum(1, t / .001) * np.exp(-np.maximum(t - .012, 0) / dc)
+        f = np.ones(n); f[-2500:] = np.linspace(1, 0, 2500); _tg[k] = ((nm(y) * f * 10 ** (c / 20)).astype(np.float32), (s * f * 10 ** (w / 20)).astype(np.float32))
+    return _tg[k]
+def align(p, s, lo, hi):
+    """重ねる音の、向きとずれを決める（もとの太鼓と打ち消し合わず、低い所がいちばん増える所。0〜6ミリ秒）"""
+    n = int(.16 * SR); c = np.mean([np.pad(y[:n, 0], (0, max(0, n - len(y)))) for y in p.v[-6:]], 0); s = np.pad(s[:n], (0, max(0, n - len(s)))); b = (-1.0, 0, 1)
+    for g in (1, -1):
+        for d in range(0, int(.006 * SR), 22): z = c + g * np.concatenate([np.zeros(d, np.float32), s[:n - d]]); b = max(b, (float((eq(z, hpf(lo), lpf(hi)) ** 2).sum()), d, g))
+    return b[1:]
+def layers(st, i, v, d, p, y, R):
+    """近くのマイクの列（y の 0 列め）に、トリガーと、ほかの録音（lay＝(録音, 楽器, 音程, dB, のばす長さ)）を重ねる"""
+    g = GRP(i); L = []
+    for kx, ix_, tn, gd, hd in st.get("lay", {}).get(i, ()):
+        a = (kx, ix_, tn, *(hd or (None, .1)), -5, False); p2 = _P.get(a) or _P.setdefault(a, Piece(*a)); z, r = p2.pick(d, R); k = (id(p), a)
+        if k not in _al: _al[k] = align(p, p2.v[-1][:, 0], *((40, 140) if g == "K" else (120, 420)))
+        L.append((_al[k], z[:, 0] * 10 ** ((r * .85 + gd) / 20)))
+    q = st.get("trig", {}).get(g) if i in ("Kick", "Snare", "Rim") else None
+    if q:
+        c, s = trig(i, q); k = (id(p), g, q)
+        if k not in _al: _al[k] = align(p, s, *((40, 130) if g == "K" else (130, 330)))
+        L += [((0, 1), c * 10 ** (vol(v, .35) / 20)), (_al[k], s * 10 ** (vol(v, .8) / 20))]
+    if not L: return y
+    n = max([len(y)] + [len(z) + dl for (dl, _), z in L]); y = np.pad(y, ((0, n - len(y)), (0, 0)))
+    for (dl, sg), z in L: y[dl:dl + len(z), 0] += sg * z
+    return y
 def piece(st, i):
     kit = st["kit"]; J = _J.setdefault(kit, json.load(open(f"{D}/{kit}/kit.json"))); g = GRP(i); ov = st.get("swap", {}).get(i)
     if ov: kit, j = ov
@@ -58,7 +89,7 @@ def piece(st, i):
             j = SUB.get(j, "Snare")
     tn = st.get("tune", {}); hd = st.get("hold", {}); a = (kit, j, tn.get(i, tn.get(g, 0)), *(hd.get(i, hd.get(g, (None, .1)))), st.get("c2", {}).get(g, -5), st.get("nox", False))
     if a not in _P:
-        if len(_P) > 24: _P.clear()      # 覚えておくのは、1つのセットのぶんだけ（ためすぎると、メモリーが足りなくなる）
+        if len(_P) > 30: _P.clear(); _al.clear()      # 覚えておくのは、1つのセットのぶんだけ（ためすぎると、メモリーが足りなくなる）
         _P[a] = Piece(*a)
     return _P[a]
 def render(ev, dur, st, seed=1, trim={}):
@@ -71,7 +102,9 @@ def render(ev, dur, st, seed=1, trim={}):
             if g == "H": stop[a] = (ev[b][0], .03)
             elif GRP(g) in "KST": stop[a] = (ev[b][0], .06)
     for q, (t, i, v) in enumerate(ev):
-        p = piece(st, i); d = vol(v, st.get("curve", 1.5)); y, r = p.pick(d, R); a0 = int(t * SR); m = min(len(y), n - a0)
+        p = piece(st, i); d = vol(v, st.get("curve", 1.5)); y, r = p.pick(d, R); a0 = int(t * SR)
+        if st.get("trig") or st.get("lay"): y = layers(st, i, v, d, p, y * 10 ** (r * .85 / 20), R); r = 0
+        m = min(len(y), n - a0)
         if m <= 0 or a0 < 0: continue
         k = 10 ** ((r * .85 + trim.get(i, 0)) / 20); y = y[:m] * k
         if q in stop:
@@ -156,6 +189,11 @@ STYLE = {
     "lofi": dict(kit="smd", tune=dict(K=-1, S=-1, H=-1), hold=dict(K=(.14, .08), S=(.15, .09)), room=-12, crush=-10, tgt="dark", lim=7, lofi=dict(), curve=1.3),
     "break": dict(kit="smd", tune=dict(K=2, S=3, T=3, H=2, C=2), hold=dict(K=(.08, .05), S=(.12, .06)), room=-9, roomsec=.3, crush=-5, bus=3.5, buss=2.4, tgt=[-6, 0, -1.5, -8, -14, -14, -14.5, -12, -15], lim=6, clip=6),
     "ballad": dict(kit="mul", tune=dict(S=-2, K=-1, T=-1), room=-2, roomcomp=5, plate=(2.6, -11, .05), crush=-15, tgt="jisho", lim=6, clip=4),
+    # ラウド系（2026-12-28）: メタルのキット（CrocellKit）に、トリガーと重みを重ねる
+    "core": dict(kit="cro", trig=dict(K=(-5, -4, 52, .08), S=(-13, -10, 205, .05)), lay=dict(Snare=[("mul", "Snare", 0, -6, None)]), hold=dict(K=(.10, .05), T=(.4, .25)), room=-9, roomsec=.5, crush=-10, keq=[("hpf", 34), ("pk", 58, 2.5, 1.2), ("pk", 340, -9, .8), ("pk", 4600, 6, .9), ("hs", 8500, 3)], seq=[("hpf", 95), ("pk", 205, 3, 1.2), ("pk", 520, -4, 1.1), ("pk", 4800, 4, .9), ("hs", 9500, 3)], katt=4, ksus=-4, satt=4, kr=5, sr=5, clip=6, bus=2.8, buss=1.1, tgt=[-3, 0, -7, -14.5, -19.5, -17, -16, -15, -17], lim=7),
+    "djent": dict(kit="cro", tune=dict(S=2, T=1), trig=dict(K=(-3, -6, 58, .045), S=(-11, -14, 235, .03)), hold=dict(K=(.07, .035), S=(.12, .05), T=(.2, .09)), room=-20, crush=-9, close=1.5, oh=-2, keq=[("hpf", 38), ("pk", 66, 3, 1.2), ("pk", 380, -11, .8), ("pk", 5200, 8, .9), ("hs", 8500, 4)], seq=[("hpf", 110), ("pk", 235, 3, 1.3), ("pk", 620, -4, 1.1), ("pk", 5600, 5, .9), ("hs", 10000, 3)], teq=[("hpf", 60), ("pk", 110, 3, 1), ("pk", 420, -7, .9), ("pk", 4800, 6, .9)], katt=6, ksus=-6, satt=5, ssus=-4, kr=6, sr=5, tr=4, clip=6, bus=2.4, tgt=[-4, 0, -8, -16, -19.5, -16.5, -15, -14.5, -16.5], lim=7),
+    "loudarena": dict(kit="cro", tune=dict(S=-1.5, T=-1), trig=dict(K=(-8, -4, 47, .13), S=(-15, -7, 182, .07)), room=-1, roomsec=.8, roomcomp=6, crush=-14, plate=(1.9, -15, .03), keq=[("hpf", 30), ("pk", 55, 3, 1.1), ("pk", 340, -7, .9), ("pk", 4000, 5, .9), ("hs", 8500, 2)], seq=[("hpf", 85), ("pk", 182, 3, 1.1), ("pk", 520, -4, 1.1), ("pk", 4400, 4, .9), ("hs", 9500, 2)], katt=3, kr=4.5, sr=4.5, clip=6, bus=3, buss=.9, tgt=[-2.5, 0, -5.5, -12, -18, -17, -17, -15, -17], lim=7),
+    "numetal": dict(kit="cro", swap=dict(Snare=("frk", "S13"), Rim=("frk", "S13")), tune=dict(S=3.5, K=1), trig=dict(K=(-6, -7, 60, .05)), hold=dict(K=(.09, .05), T=(.3, .15)), room=-6, roomsec=.35, crush=-7, oh=-1, keq=[("hpf", 38), ("pk", 72, 3, 1.1), ("pk", 360, -7, .9), ("pk", 3400, 5, .9)], seq=[("hpf", 120), ("pk", 270, 3, 1.3), ("pk", 760, 2, 1.6), ("pk", 4200, 3, .9)], katt=4, ksus=-4, satt=4, ssus=2, kr=5, sr=3, clip=5, bus=3, buss=2, tgt=[-5, 0, -5, -11.5, -15.5, -14.5, -14, -12.5, -16], lim=7, curve=1.35),
 }
 def events(mid, map_=GM):
     R, N, P = midi.read(mid); return [(t, map_[a], v) for t, d, c, a, v, i in R if c == 9 and a in map_]

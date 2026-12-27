@@ -45,6 +45,16 @@ def build(name, ev, dur, bpm, grid=None):
     b = 60 / bpm; T0 = min(e[0] for e in ev) if grid is None else grid; hi = [e for e in ev if e[2] >= 48]
     if name == "supersaw":
         x = S(dict(o1=dict(wt="saw", lev=.5, uni=9, det=21, spr=1), o2=dict(wt="saw", lev=.26, uni=7, det=13, spr=1, semi=12), o3=dict(wt="saw", lev=.2, uni=3, det=6, spr=.35, semi=-12), noise=.02, noiseHp=6000, filt=1, cut=8500, cKey=.2, cEnv=.6, fenv=(.004, 0, .5, .4, .2), amp=(.004, 0, 1.4, .85, .14), velAmp=.3), ev, dur); x = W.ott(W.norm(eq(x, hpf(140), pk(420, -2, .9)), -20), .3); x = W.verb(x, 1.9, -15); return W.pump(W.monolow(x, 200), bpm, .72, .34, 1, T0)
+    if name == "hardsaw":      # ラウド系: 深く歪ませて、前へ押し出すスーパーソー（低い所はギターにゆずる）
+        x = S(dict(o1=dict(wt="saw", lev=.5, uni=9, det=26, spr=1), o2=dict(wt="saw", lev=.3, uni=5, det=16, spr=.9, semi=12), o3=dict(wt="growl", pos=.3, lev=.28, uni=3, det=10, spr=.6, semi=-12), filt=1, cut=7200, cKey=.2, cEnv=.8, fenv=(.002, 0, .3, .5, .1), amp=(.002, 0, 1.2, .9, .05), velAmp=.3), ev, dur); x = W.norm(eq(x, hpf(150)), -20); x = sat(x * 5, 2.4, .85, os_=4) / 5; x = W.ott(eq(x, pk(420, -2.5, .9), pk(2200, 1.5, .7), hs(7500, -3)), .4); return W.monolow(W.verb(x, 1.3, -16), 200)
+    if name == "glimmer":      # ラウド系: 歪みの壁のうしろで光る和音。壁とぶつかる 350Hz から下を切り、左右に広げて、8分でゆっくりまたたく
+        x = S(dict(o1=dict(wt="saw", lev=.28, uni=7, det=12, spr=1), o2=dict(wt="glass", pos=.1, posLfo=.2, lev=.34, semi=12, uni=3, det=7, spr=1), o3=dict(wt="sine", lev=.16, semi=24), noise=.02, noiseHp=5000, filt=2, cut=5200, cKey=.2, cLfo=.5, lfoR=1 / (b * 8), amp=(.10, 0, 3, .95, 1.0), velAmp=.25), ev, dur); x = gate(eq(W.norm(x, -20), hpf(330), hpf(260), pk(2600, 1.5, .8), hs(5000, 4)), bpm, "ooxxooxxooxxooxx", T0, .5, .05); return W.shimmer(W.verb(W.width(x, 1.25), 4.8, -7), 4.4, -15)
+    if name == "wobble":      # ラウド系: 拍に合わせて、口をあけしめするようにうなる低音。ev の5つめに「1拍に何回」を書ける（なければ 2・3・4… と変わる）
+        E4 = [tuple(e[:4]) for e in ev]; q = W.norm(S(dict(o1=dict(wt="growl", pos=.25, lev=.5, uni=3, det=9, spr=.6), o2=dict(wt="saw", lev=.3, uni=3, det=14, spr=.8), filt=0, amp=(.003, 0, 2, .95, .03), velAmp=.2, glide=.02), E4, dur, mono=True), -20); q = sat(q * 5, 2.0, .85, os_=4) / 5; t = np.arange(len(q)) / SR; c = np.zeros(len(q)); L = sorted(ev, key=lambda e: e[0])
+        for i, e in enumerate(L): r = e[4] if len(e) > 4 else (2, 3, 4, 2, 6, 3)[i % 6]; i0 = int(e[0] * SR); i1 = int((L[i + 1][0] if i + 1 < len(L) else dur) * SR); c[i0:i1] = (.5 + .5 * np.cos(2 * np.pi * r * (t[i0:i1] - e[0]) / b)) ** 1.3
+        k = int(.004 * SR); c = np.convolve(c, np.ones(k) / k, "same"); F = (170, 340, 700, 1400, 2600, 4200); pos = c * (len(F) - 1); o = np.zeros_like(q)
+        for i, f in enumerate(F): o += eq(q, lpf(f, 1.5), lpf(f * 1.25)) * np.maximum(0, 1 - np.abs(pos - i))[:, None].astype(np.float32)
+        s_ = W.norm(S(dict(o1=dict(wt="sine", lev=.9, phr=0), filt=0, amp=(.003, 0, 2, .95, .04), velAmp=.2, glide=.02), E4, dur, mono=True), -20); return W.monolow(W.ott(W.norm(eq(o, hpf(110)), -18), .35) + s_ * .42, 200)
     if name == "popchord":      # 当たった瞬間だけ明るく、0.1秒でやわらかくなる（広げすぎない重ね）。へこみは付けない（曲のキックに合わせて、混ぜるときに作る）
         x = S(dict(o1=dict(wt="saw", lev=.5, uni=7, det=10, spr=1), o2=dict(wt="saw", lev=.28, uni=5, det=6, spr=1, semi=12), o3=dict(wt="sine", lev=.22, semi=-12), filt=2, cut=1400, res=.08, cKey=.3, cEnv=3.8, cVel=.6, fenv=(.003, 0, .10, .22, .12), amp=(.004, 0, 1.4, .85, .12), velAmp=.3), ev, dur); x = W.ott(W.norm(eq(x, hpf(140), pk(420, -1.5, .9)), -20), .15); return W.monolow(W.verb(x, 1.9, -14), 200)
     if name == "futurechord":
@@ -93,12 +103,12 @@ def build(name, ev, dur, bpm, grid=None):
         x = S(dict(o1=dict(wt="saw", lev=.36, uni=2, det=6, spr=.8), o2=dict(wt="pulse", pos=.25, posLfo=.2, lev=.28, uni=2, det=5, spr=.7), o3=dict(wt="sine", lev=.15, semi=-12), lfoR=.35, filt=2, cut=980, res=.12, cKey=.3, cEnv=1.9, cVel=1.3, fenv=(.004, 0, .45, .3, .2), amp=(.006, 0, 1.2, .65, .2), velAmp=.45), ev, dur); return W.verb(W.ens(W.norm(eq(x, hpf(90)), -20), .0018, .5, .3), 1.7, -16)
     if name == "arpglow":
         x = S(dict(o1=dict(wt="glass", pos=.05, lev=.35, uni=2, det=5, spr=1), o2=dict(wt="sine", lev=.4, phr=0), filt=1, cut=4600, cVel=1.5, amp=(.004, 0, .5, .0, .5), velAmp=.7), ev, dur, panr=.8); return W.shimmer(W.verb(W.norm(eq(x, hpf(200)), -20), 3.8, -8), 4.2, -17)
-NAMES = ["supersaw", "futurechord", "glasspluck", "softpluck", "bell", "airpad", "deeppad", "choirpad", "vocalchop", "voicelead", "silklead", "sawlead", "octjump", "gatepad", "digikey", "tapekeys", "stab", "grain", "seq", "hyper", "wire", "warmkeys", "arpglow", "glasslead", "popchord"]
+NAMES = ["supersaw", "futurechord", "glasspluck", "softpluck", "bell", "airpad", "deeppad", "choirpad", "vocalchop", "voicelead", "silklead", "sawlead", "octjump", "gatepad", "digikey", "tapekeys", "stab", "grain", "seq", "hyper", "wire", "warmkeys", "arpglow", "glasslead", "popchord", "hardsaw", "glimmer", "wobble"]
 # 明るさの手本（高い所が尖らないように、上をおさえた線）
-TS = dict(wide=[-40, -16, -6, -2, 0, -2, -5, -9, -15], lead=[-50, -24, -9, -2, 0, -2, -5, -11, -20], soft=[-40, -14, -3, 0, -3, -9, -16, -24, -34], pad=[-36, -12, -3, 0, -2, -6, -11, -17, -25])
-TG = dict(supersaw="wide", futurechord="wide", gatepad="wide", airpad=None, sawlead="lead", hyper="lead", stab="wide", seq="wide", warmkeys="soft", deeppad="pad")
+TS = dict(wide=[-40, -16, -6, -2, 0, -2, -5, -9, -15], lead=[-50, -24, -9, -2, 0, -2, -5, -11, -20], soft=[-40, -14, -3, 0, -3, -9, -16, -24, -34], pad=[-36, -12, -3, 0, -2, -6, -11, -17, -25], hard=[-40, -18, -6, -2, 0, -1, -3.5, -8, -15], wob=[-1, 0, -3, -4.5, -6, -7, -9, -13, -21])
+TG = dict(supersaw="wide", futurechord="wide", gatepad="wide", airpad=None, sawlead="lead", hyper="lead", stab="wide", seq="wide", warmkeys="soft", deeppad="pad", hardsaw="hard", wobble="wob")
 def play(ev, dur, name, bpm=120, grid=None):
     """grid＝拍の頭の秒（曲の中で使うとき。へこみや刻みを、拍に合わせるため）"""
     x = build(name, ev, dur, bpm, grid); t = TG.get(name)
-    if t: x, _ = match(x, TS[t], 3.5)
+    if t: x, _ = match(x, TS[t], 6 if name in ("hardsaw", "wobble") else 3.5)
     return x * .5 / (np.abs(x).max() + 1e-9)

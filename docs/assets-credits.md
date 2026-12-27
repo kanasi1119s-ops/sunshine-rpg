@@ -438,4 +438,11 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
   - 曲のもとにした数字（1987年の超新星のニュートリノ11個の時刻と強さ）は、論文の表にある事実の数字だけで、図や文章は使っていない。
 - 動画「予鈴 Instagram 1分」（2026-12-27）: 窓の女の子の映像は、人間が渡したもの（30秒の MV）。投稿用の文章には、ピアノ（Salamander Grand Piano）とドラム（MuldjordKit・DRSKit）のクレジットを書いた。この1分で鳴っている音で、クレジットが必要なのはこの3つ。
 - 曲「FIRSTAttack」（U17-59・仮）で書かなければいけないクレジット: MuldjordKit、Salamander Grand Piano、Marshall JVM のアンプの学習データ、Dark Days のアンプとスピーカー、Adventure Kid のスピーカー。書き方は上の表。曲のページ「12月27日からの曲」のいちばん下に、もう書いてある。シンセ・効果音は、計算で作った音と、クレジットのいらない録音。歌は重音テト（規約は上の「歌声」の表のとおり）。
+- **2026-12-28 に足した「ラウド系」20種類（124〜143番）**
+  - 124〜128（ドラム）と 142（全員の一撃）: **CrocellKit 1.1**（DrumGizmo、CC BY 4.0。上の表と同じもの）の打音を、`tools/prosound/fetch_crocell.py` で取り出して使う（元の zip は落とさない。取り出した録音は git に入れない）→ **クレジットが必要**: 「Drum samples: CrocellKit by DrumGizmo.org (Lars Muldjord / JBOSound), CC BY 4.0, edited」。124 と 142 はスネアに MuldjordKit も重ねる → **MuldjordKit のクレジットも必要**。127 のスネアは Frankensnare（CC0・不要）。
+  - 129・131・132（ベース）は Black And Blue Basses、130 は Growlybass（どちらも CC0・不要）。129 はマーシャル JVM のアンプの学習データと、EG-IPT の箱の響きを通す → **どちらも必要**。
+  - 133〜138（ギター）は Black And Green Guitars・Shinyguitar（CC0・不要）。アンプは、Dark Days・マーシャル JVM（CC BY 4.0・**必要**）と、`highgain-a.nam`（NeuralAmpModelerCore、MIT。著作権の表示は `assets-src/nam-models/LICENSE-NeuralAmpModelerCore.txt`）。箱は Jester Dyne（CC0・不要）、Dark Days・Adventure Kid・EG-IPT（**必要**）。
+  - 139〜141（シンセ）: 計算で自作。クレジット不要。
+  - 143（ピック・スクレイプ）: **EG-IPT Dataset**（CC BY 4.0）の録音（作曲ソフト用の `guitar-fx-egipt.sf3` に入れてあるもの）→ **必要**: 「Guitar pick scrape samples: EG-IPT Dataset by M. Fiorini, N. Brochec, J. Borg, R. Pasini (CC BY 4.0), doi:10.5281/zenodo.15205644, edited」。
+  - どの番号に何が必要かは `python3 tools/prosound/play.py credits <番号…>` で出る。見本帳のページのいちばん下にも書いてある。
 - 動画「愛してるゲーム テト動画」（2026-12-27）: テトの映像は、人間が渡したもの。投稿用の文章に、曲の音のクレジット（DRSKit・MuldjordKit・Headroom Piano・Greg Sullivan's E-Pianos・Kristoffer Ekstrand / AKRT）を書いた。
