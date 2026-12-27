@@ -100,10 +100,12 @@ import { GARASUKO_WAREHOUSE_ENTRY } from "./game/map/chapter2/garasuko-warehouse
 import { GARASUKO_CELLAR_ENTRY } from "./game/map/chapter2/garasuko-cellar";
 import { GARASUKO_LOCKYARD_ENTRY } from "./game/map/chapter2/garasuko-lockyard";
 import { TETSUKUSARI_DEEP_ENTRY } from "./game/map/chapter3/tetsukusari-deep";
+import { TETSUKUSARI_FURNACE_ENTRY } from "./game/map/chapter3/tetsukusari-furnace";
 import { TETSUKUSARI_TOWN_ENTRY } from "./game/map/chapter3/tetsukusari-town";
 import { SANONE_TOWN_ENTRY } from "./game/map/chapter4/sanone-town";
 import { SANONE_CAMP_ENTRY } from "./game/map/chapter4/sanone-camp";
 import { SANONE_CHANNEL_ENTRY } from "./game/map/chapter4/sanone-channel";
+import { SANONE_CISTERN_ENTRY } from "./game/map/chapter4/sanone-cistern";
 import { KIRI_VAULT_ENTRY } from "./game/map/chapter5/kiri-vault";
 import { KIRI_TOWN_ENTRY } from "./game/map/chapter5/kiri-town";
 import { KIRI_ARCHIVE_ENTRY } from "./game/map/chapter5/kiri-archive";
@@ -363,9 +365,11 @@ const MAP_BGM_ID: Record<string, string> = {
   "tetsukusari-town": "town-tetsu",
   "tetsukusari-mine": "mine",
   "tetsukusari-deep": "mine",
+  "tetsukusari-furnace": "mine",
   "sanone-town": "town-sanone",
   "sanone-camp": "camp",
   "sanone-channel": "camp",
+  "sanone-cistern": "camp",
   "kiri-town": "town-kiri",
   "kiri-archive": "archive",
   "kiri-vault": "archive",
@@ -1140,8 +1144,16 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
     action: () => switchMap("tetsukusari-deep", TETSUKUSARI_DEEP_ENTRY.tileX, TETSUKUSARI_DEEP_ENTRY.tileY),
   },
   {
+    label: () => "ワープ: 鉄鏈鉱山の地の底の炉室",
+    action: () => switchMap("tetsukusari-furnace", TETSUKUSARI_FURNACE_ENTRY.tileX, TETSUKUSARI_FURNACE_ENTRY.tileY),
+  },
+  {
     label: () => "ワープ: 砂音の地下水道",
     action: () => switchMap("sanone-channel", SANONE_CHANNEL_ENTRY.tileX, SANONE_CHANNEL_ENTRY.tileY),
+  },
+  {
+    label: () => "ワープ: 砂音の沈み蔵",
+    action: () => switchMap("sanone-cistern", SANONE_CISTERN_ENTRY.tileX, SANONE_CISTERN_ENTRY.tileY),
   },
   {
     label: () => "ワープ: 霧断崖の封じ書庫",

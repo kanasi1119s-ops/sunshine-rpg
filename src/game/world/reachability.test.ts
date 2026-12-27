@@ -126,4 +126,30 @@ describe("到達可能性", () => {
     }
     expect(bad).toEqual([]);
   });
+
+  it("人や仕掛けが通路をふさがない（NPCを壁として数えても、すべての隣にたどり着ける）", () => {
+    const bad: string[] = [];
+    for (const [mapId, npcs] of Object.entries(WORLD_NPCS)) {
+      const map = createTileMap(WORLD_MAPS[mapId]);
+      const blocked = new Set(npcs.map((n) => `${n.tileX},${n.tileY}`));
+      const queue = [...(seeds[mapId] ?? [])];
+      const seen = new Set(queue.map((s) => `${s.x},${s.y}`));
+      for (let i = 0; i < queue.length; i++) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const x = queue[i].x + dx;
+          const y = queue[i].y + dy;
+          if (isWalkable(map, x, y) && !blocked.has(`${x},${y}`) && !seen.has(`${x},${y}`)) {
+            seen.add(`${x},${y}`);
+            queue.push({ x, y });
+          }
+        }
+      }
+      for (const npc of npcs) {
+        if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen.has(`${npc.tileX + dx},${npc.tileY + dy}`))) {
+          bad.push(`${mapId} の ${npc.id}（${npc.tileX},${npc.tileY}）`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
 });

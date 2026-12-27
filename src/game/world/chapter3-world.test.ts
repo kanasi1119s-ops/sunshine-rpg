@@ -14,7 +14,7 @@ function orcaNpc() {
 }
 
 function dorunNpc() {
-  const dorun = CHAPTER3_NPCS["tetsukusari-deep"]?.find((npc) => npc.id === "tetsukusari-dorun");
+  const dorun = CHAPTER3_NPCS["tetsukusari-furnace"]?.find((npc) => npc.id === "tetsukusari-dorun");
   if (!dorun) {
     throw new Error("tetsukusari-dorun が見つからない");
   }
@@ -127,19 +127,19 @@ describe("第3章・オルカとのやり取り", () => {
 
 describe("第3章・鉱山の調査と伏線", () => {
   it("装置を調べるとC-006（人為的な実験の確定）が立つ", () => {
-    const flags: Flags = {};
-    runScripted(npcById("tetsukusari-deep", "tetsukusari-machine").commands, flags);
+    const flags: Flags = { chapter3_vent_open: true };
+    runScripted(npcById("tetsukusari-furnace", "tetsukusari-machine").commands, flags);
     expect(flags.chapter3_machine_found).toBe(true);
   });
 
   it("ドルンと対峙すると戦闘が始まる（テキストに労働争議の目くらましが含まれる）", () => {
-    const texts = runScripted(dorunNpc().commands, {});
+    const texts = runScripted(dorunNpc().commands, { chapter3_vent_open: true });
     expect(texts.join("")).toContain("煙幕");
   });
 
   it("討伐前は指示書（C-007）が見つからず、討伐後に「静まりの年」が見つかる", () => {
-    const machine = npcById("tetsukusari-deep", "tetsukusari-machine");
-    const before: Flags = {};
+    const machine = npcById("tetsukusari-furnace", "tetsukusari-machine");
+    const before: Flags = { chapter3_vent_open: true };
     runScripted(machine.commands, before);
     expect(before.chapter3_clue_c007_found).toBeUndefined();
 
@@ -213,5 +213,35 @@ describe("第3章・消えた当番表", () => {
 
   it("ボスを倒したあとの古いセーブは通れる", () => {
     expect(exitProblems(exit, { chapter3_yugami_defeated: true })).toEqual([]);
+  });
+});
+
+describe("第3章・地の底の炉室の風の扉", () => {
+  const talk = (id: string, flags: Flags) => runScripted(npcById("tetsukusari-furnace", id).commands, flags).join("");
+  const door = (side: string, flags: Flags) => talk(`tetsukusari-vent-machine-${side}`, flags);
+
+  it("熱気が抜けるまで、装置にもドルンにも近づけない", () => {
+    const flags: Flags = {};
+    expect(talk("tetsukusari-machine", flags)).toContain("近づけない");
+    expect(talk("tetsukusari-dorun", flags)).toContain("近づけない");
+    expect(flags.chapter3_machine_found).toBeUndefined();
+  });
+
+  it("西と東を開け、中を閉じたときだけ熱が抜ける。全部開けても、中を閉じ直せば解ける", () => {
+    const flags: Flags = {};
+    door("middle", flags);
+    door("west", flags);
+    door("east", flags);
+    expect(flags.chapter3_vent_open).toBeUndefined();
+    door("middle", flags);
+    expect(flags.chapter3_vent_open).toBe(true);
+    door("middle", flags);
+    expect(flags.chapter3_vent_middle).toBe(false);
+  });
+
+  it("実験区画の穴から炉室へ下り、戻れる。ボスを倒した古いセーブは、扉を動かさなくても調べられる", () => {
+    expect(CHAPTER3_MAPS["tetsukusari-deep"].exits!.some((e) => e.targetMapId === "tetsukusari-furnace")).toBe(true);
+    expect(CHAPTER3_MAPS["tetsukusari-furnace"].exits!.some((e) => e.targetMapId === "tetsukusari-deep")).toBe(true);
+    expect(talk("tetsukusari-machine", { chapter3_yugami_defeated: true })).toContain("静まりの年");
   });
 });

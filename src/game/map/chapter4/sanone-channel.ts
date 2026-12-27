@@ -3,11 +3,14 @@ import type { TileMapData } from "../types";
 const FLOOR = 1;
 const WALL = 2;
 const BLOCK = 3;
+/** 積み替えの広間の奥にある、下の貯水槽への石段。 */
+const HOLE = 4;
 
 const TILE_COLORS: Record<number, string> = {
   [FLOOR]: "#8a7048",
   [WALL]: "#3a2e1e",
   [BLOCK]: "#6a5030",
+  [HOLE]: "#0e0b08",
 };
 
 const WIDTH = 18;
@@ -26,6 +29,8 @@ const ROOMS: [number, number, number, number][] = [
   [9, 5, 9, 7],
   [5, 2, 13, 5], // 積み替えの広間
 ];
+
+const DEEP_HOLE = { x: 9, y: 2 };
 
 /** 通れない置き物。 */
 const BLOCKS: [number, number][] = [[2, 7], [3, 7], [16, 8], [16, 9], [6, 2], [7, 2], [11, 2], [12, 2]];
@@ -51,6 +56,9 @@ export function createSanoneChannelData(): TileMapData {
     set(x, y, BLOCK);
   }
 
+  set(DEEP_HOLE.x, DEEP_HOLE.y, HOLE);
+  collision[DEEP_HOLE.y * WIDTH + DEEP_HOLE.x] = 0;
+
   return {
     width: WIDTH,
     height: HEIGHT,
@@ -62,6 +70,7 @@ export function createSanoneChannelData(): TileMapData {
     collision,
     exits: [
       { tileX: SOUTH_GATE.x, tileY: SOUTH_GATE.y, targetMapId: "sanone-camp", targetTileX: 9, targetTileY: 13 },
+      { tileX: DEEP_HOLE.x, tileY: DEEP_HOLE.y, targetMapId: "sanone-cistern", targetTileX: 9, targetTileY: 18 },
     ],
   };
 }
@@ -73,5 +82,4 @@ export const SANONE_CHANNEL_ENTRY = { tileX: SOUTH_GATE.x, tileY: HEIGHT - 2 };
 export const SANONE_CHANNEL_LANDMARKS = {
   marks: { tileX: 4, tileY: 8 },
   chest: { tileX: 15, tileY: 8 },
-  dorun: { tileX: 9, tileY: 3 },
 };

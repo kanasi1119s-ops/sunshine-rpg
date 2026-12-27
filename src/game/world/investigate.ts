@@ -76,3 +76,37 @@ export function orderedSwitchCommands(options: {
   );
   return [{ type: "if", flag, equals: true, then: [{ type: "message", text: done }], else: act }];
 }
+
+/**
+ * 入れたり切ったりできる仕掛け（風の扉・重り）。`switches` の印がすべて正しい組み合わせになると `solvedFlag` が立つ。
+ * そろったあとは `done` だけ表示し、動かせない。
+ */
+export function comboSwitchCommands(options: {
+  flag: string;
+  solvedFlag: string;
+  solution: Record<string, boolean>;
+  done: string;
+  turnOn: string;
+  turnOff: string;
+  success: EventCommand[];
+}): EventCommand[] {
+  const { flag, solvedFlag, solution, done, turnOn, turnOff, success } = options;
+  const check = Object.entries(solution).reduceRight<EventCommand[]>(
+    (then, [name, equals]) => [{ type: "if", flag: name, equals, then, else: [] }],
+    [...success, { type: "setFlag", flag: solvedFlag, value: true }],
+  );
+  const toggle = (text: string, value: boolean): EventCommand[] => [
+    { type: "message", text },
+    { type: "setFlag", flag, value },
+    ...check,
+  ];
+  return [
+    {
+      type: "if",
+      flag: solvedFlag,
+      equals: true,
+      then: [{ type: "message", text: done }],
+      else: [{ type: "if", flag, equals: true, then: toggle(turnOff, false), else: toggle(turnOn, true) }],
+    },
+  ];
+}

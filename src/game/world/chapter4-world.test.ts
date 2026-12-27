@@ -102,19 +102,19 @@ describe("第4章の依頼と調査", () => {
   });
 
   it("荷馬車を調べる前のドルンは会話にならず、調べた後に「さらに上の方」と語る（C-008）", () => {
-    const dorun = npcById("sanone-channel", "sanone-dorun");
-    const before: Flags = {};
+    const dorun = npcById("sanone-cistern", "sanone-dorun");
+    const before: Flags = { chapter4_scale_open: true };
     runScripted(dorun.commands, before);
     expect(before.chapter4_dorun_met).toBeUndefined();
 
-    const after: Flags = { chapter4_wagon_found: true };
+    const after: Flags = { chapter4_wagon_found: true, chapter4_scale_open: true };
     const texts = runScripted(dorun.commands, after);
     expect(after.chapter4_dorun_met).toBe(true);
     expect(texts.join("")).toContain("さらに上の方");
   });
 
   it("ドルンの場面は戦闘「砂嵐の歪み」につながる", () => {
-    const dorun = npcById("sanone-channel", "sanone-dorun");
+    const dorun = npcById("sanone-cistern", "sanone-dorun");
     expect(collectBattleIds(dorun.commands)).toEqual(new Set(["sanone-yugami"]));
   });
 
@@ -213,5 +213,34 @@ describe("第4章・にせの水札", () => {
 
   it("ボスを倒したあとの古いセーブは通れる", () => {
     expect(exitProblems(exit, { chapter4_yugami_defeated: true })).toEqual([]);
+  });
+});
+
+describe("第4章・沈み蔵の石の台", () => {
+  const talk = (id: string, flags: Flags) => runScripted(npcById("sanone-cistern", id).commands, flags).join("");
+  const sack = (weight: string, flags: Flags) => talk(`sanone-crate-${weight}`, flags);
+
+  it("格子が上がるまで、ドルンにも荷箱にも近づけない", () => {
+    const flags: Flags = { chapter4_wagon_found: true };
+    expect(talk("sanone-dorun", flags)).toContain("近づけない");
+    expect(talk("sanone-cistern-chest", flags)).toContain("届かない");
+    expect(flags.chapter4_dorun_met).toBeUndefined();
+  });
+
+  it("荷札の差の12（5と7）を載せたときだけ開く。3を載せてしまっても、下ろせば解ける", () => {
+    const flags: Flags = {};
+    sack("three", flags);
+    sack("five", flags);
+    sack("seven", flags);
+    expect(flags.chapter4_scale_open).toBeUndefined();
+    sack("three", flags);
+    expect(flags.chapter4_scale_open).toBe(true);
+    sack("five", flags);
+    expect(flags.chapter4_sack_five).toBe(true);
+  });
+
+  it("地下水道の石段から沈み蔵へ下り、戻れる", () => {
+    expect(CHAPTER4_MAPS["sanone-channel"].exits!.some((e) => e.targetMapId === "sanone-cistern")).toBe(true);
+    expect(CHAPTER4_MAPS["sanone-cistern"].exits!.some((e) => e.targetMapId === "sanone-channel")).toBe(true);
   });
 });

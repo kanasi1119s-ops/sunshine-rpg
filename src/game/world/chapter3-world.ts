@@ -4,7 +4,8 @@ import { createTetsukusariDeepData, TETSUKUSARI_DEEP_LANDMARKS } from "../map/ch
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
-import { investigateCommands, whenAllFound } from "./investigate";
+import { createTetsukusariFurnaceData, TETSUKUSARI_FURNACE_LANDMARKS } from "../map/chapter3/tetsukusari-furnace";
+import { comboSwitchCommands, investigateCommands, whenAllFound } from "./investigate";
 import { MINER_ROSTER_COMMANDS, ROSTER_START_COMMANDS, rosterNpcs, rosterReadyCommands } from "./chapter3-roster";
 
 /**
@@ -15,6 +16,7 @@ export const CHAPTER3_MAPS: Record<string, TileMapData> = {
   "tetsukusari-town": createTetsukusariTownData(),
   "tetsukusari-mine": createTetsukusariMineData(),
   "tetsukusari-deep": createTetsukusariDeepData(),
+  "tetsukusari-furnace": createTetsukusariFurnaceData(),
 };
 
 /** 鉄鏈鉱山へ到着したとき、一度だけ流す短い場面つなぎ（`chapter3_intro_seen` フラグで管理）。 */
@@ -118,23 +120,96 @@ export const CHAPTER3_NPCS: Record<string, Npc[]> = {
         },
       ],
     },
-    {
-      id: "tetsukusari-machine",
-      tileX: TETSUKUSARI_DEEP_LANDMARKS.machine.tileX,
-      tileY: TETSUKUSARI_DEEP_LANDMARKS.machine.tileY,
-      color: "#5a4a70",
-      commands: machineCommands(),
-    },
-    {
-      id: "tetsukusari-dorun",
-      tileX: TETSUKUSARI_DEEP_LANDMARKS.dorun.tileX,
-      tileY: TETSUKUSARI_DEEP_LANDMARKS.dorun.tileY,
-      color: "#5a3a6a",
-      spriteName: "ドルン",
-      commands: dorunCommands(),
-    },
   ],
+  "tetsukusari-furnace": furnaceNpcs(),
 };
+
+/**
+ * 地の底の炉室（roadmap 7-12q）。風の扉を「西は開け、中は閉じ、東は開ける」にすると熱気が抜ける。
+ * 仮: セリフと絵は簡易。
+ */
+function furnaceNpcs(): Npc[] {
+  const L = TETSUKUSARI_FURNACE_LANDMARKS;
+  const door = (id: string, at: { tileX: number; tileY: number }, flag: string, name: string): Npc => ({
+    id,
+    ...at,
+    color: "#8a6a40",
+    commands: comboSwitchCommands({
+      flag,
+      solvedFlag: "chapter3_vent_open",
+      solution: { chapter3_vent_west: true, chapter3_vent_middle: false, chapter3_vent_east: true },
+      done: `${name}は、このままにしておこう。風がよく通っている。`,
+      turnOn: `${name}を開けた。`,
+      turnOff: `${name}を閉じた。`,
+      success: [{ type: "message", text: "ごうっと風が鳴り、こもっていた熱気が抜けていく。炉の間に近づけるようになった！" }],
+    }),
+  });
+  return [
+    {
+      id: "tetsukusari-furnace-record",
+      ...L.chart,
+      color: "#8a7a5a",
+      commands: [
+        { type: "message", text: "古い坑の見取り図が、板に打ちつけてある。「風は西の口から吸い、東の口へ吐かせること」" },
+        { type: "message", text: "西と東の扉は、開けておくということだな。", speaker: "レト" },
+      ],
+    },
+    {
+      id: "tetsukusari-furnace-note",
+      ...L.warning,
+      color: "#a09060",
+      commands: [
+        { type: "message", text: "走り書きの紙が落ちている。「中の扉を開けると、熱が逆に回る。閉じたままにせよ」" },
+        { type: "message", text: "この字、装置を動かしている人たちの覚え書きでしょうか。", speaker: "ミナ" },
+      ],
+    },
+    door("tetsukusari-vent-machine-west", L.westDoor, "chapter3_vent_west", "西の風の扉"),
+    door("tetsukusari-vent-machine-east", L.eastDoor, "chapter3_vent_east", "東の風の扉"),
+    door("tetsukusari-vent-machine-middle", L.middleDoor, "chapter3_vent_middle", "中の風の扉"),
+    {
+      id: "tetsukusari-furnace-chest",
+      ...L.chest,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter3_furnace_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の道具箱だ。" }],
+          else: [
+            { type: "message", text: "熱に焼けた道具箱がある。中の灯貨は無事だった。" },
+            { type: "message", text: "150灯貨を手に入れた。" },
+            { type: "giveGold", amount: 150 },
+            { type: "setFlag", flag: "chapter3_furnace_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
+    { id: "tetsukusari-machine", ...L.machine, color: "#5a4a70", commands: behindHeat(machineCommands()) },
+    { id: "tetsukusari-dorun", ...L.dorun, color: "#5a3a6a", spriteName: "ドルン", commands: behindHeat(dorunCommands()) },
+  ];
+}
+
+/** 熱気が抜けるまでは近づけない。ボスを倒したあと（古いセーブを含む）は、そのまま調べられる。 */
+function behindHeat(commands: EventCommand[]): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter3_yugami_defeated",
+      equals: true,
+      then: commands,
+      else: [
+        {
+          type: "if",
+          flag: "chapter3_vent_open",
+          equals: true,
+          then: commands,
+          else: [{ type: "message", text: "奥の炉の間から、焼けるような熱気が吹きつけて近づけない。風の扉で、熱を逃がせないだろうか。" }],
+        },
+      ],
+    },
+  ];
+}
 
 function lostMinerCommands(): EventCommand[] {
   return [

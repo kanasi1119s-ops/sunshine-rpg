@@ -4,7 +4,8 @@ import { createSanoneChannelData, SANONE_CHANNEL_LANDMARKS } from "../map/chapte
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
-import { investigateCommands, whenAllFound } from "./investigate";
+import { createSanoneCisternData, SANONE_CISTERN_LANDMARKS } from "../map/chapter4/sanone-cistern";
+import { comboSwitchCommands, investigateCommands, whenAllFound } from "./investigate";
 import { CAMEL_WITNESS_COMMANDS, WATER_START_COMMANDS, waterNpcs } from "./chapter4-water";
 
 /**
@@ -16,6 +17,7 @@ export const CHAPTER4_MAPS: Record<string, TileMapData> = {
   "sanone-town": createSanoneTownData(),
   "sanone-camp": createSanoneCampData(),
   "sanone-channel": createSanoneChannelData(),
+  "sanone-cistern": createSanoneCisternData(),
 };
 
 /** 砂音へ到着したとき、一度だけ流す場面つなぎ（`chapter4_intro_seen` フラグで管理）。 */
@@ -125,16 +127,111 @@ export const CHAPTER4_NPCS: Record<string, Npc[]> = {
         },
       ],
     },
-    {
-      id: "sanone-dorun",
-      tileX: SANONE_CHANNEL_LANDMARKS.dorun.tileX,
-      tileY: SANONE_CHANNEL_LANDMARKS.dorun.tileY,
-      color: "#5a3a6a",
-      spriteName: "ドルン",
-      commands: dorunCommands(),
-    },
   ],
+  "sanone-cistern": cisternNpcs(),
 };
+
+/**
+ * 地下水道の底の沈み蔵（roadmap 7-12r）。二枚の荷札の差（32 − 20 = 12）だけ、石の台に砂袋を載せる。
+ * 仮: セリフと絵は簡易。
+ */
+function cisternNpcs(): Npc[] {
+  const L = SANONE_CISTERN_LANDMARKS;
+  const sack = (id: string, at: { tileX: number; tileY: number }, flag: string, weight: number): Npc => ({
+    id,
+    ...at,
+    color: "#b09060",
+    commands: comboSwitchCommands({
+      flag,
+      solvedFlag: "chapter4_scale_open",
+      solution: { chapter4_sack_three: false, chapter4_sack_five: true, chapter4_sack_seven: true },
+      done: "石の台はつり合っている。このままにしておこう。",
+      turnOn: `目盛り${weight}の砂袋を、石の台に載せた。`,
+      turnOff: `目盛り${weight}の砂袋を、石の台から下ろした。`,
+      success: [{ type: "message", text: "石の台がぐっと沈んで、止まった。奥の格子が、音を立てて上がっていく！" }],
+    }),
+  });
+  return [
+    {
+      id: "sanone-cistern-record-gate",
+      ...L.gateTag,
+      color: "#a09060",
+      commands: [
+        { type: "message", text: "荷札の束がある。「野営地に着いたとき。ラクダの背の荷、目盛り32」" },
+        { type: "message", text: "ラクダ番の人が言っていた、重すぎる荷ですね。", speaker: "ユーリ" },
+      ],
+    },
+    {
+      id: "sanone-cistern-record-town",
+      ...L.townTag,
+      color: "#a09060",
+      commands: [
+        { type: "message", text: "別の荷札の束だ。「町へ出すとき。ラクダの背の荷、目盛り20」" },
+        { type: "message", text: "差の分が、この下で抜かれていたのね。", speaker: "ガイド" },
+      ],
+    },
+    {
+      id: "sanone-cistern-mural",
+      ...L.plate,
+      color: "#7a6a5a",
+      commands: [
+        { type: "message", text: "橋のわきに、大きな石の台がある。「抜いた荷の重さを載せよ。多くても少なくても、戸は開かぬ」と刻まれている。" },
+      ],
+    },
+    sack("sanone-crate-three", L.sackThree, "chapter4_sack_three", 3),
+    sack("sanone-crate-five", L.sackFive, "chapter4_sack_five", 5),
+    sack("sanone-crate-seven", L.sackSeven, "chapter4_sack_seven", 7),
+    {
+      id: "sanone-cistern-chest",
+      ...L.chest,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter4_scale_open",
+          equals: true,
+          then: [
+            {
+              type: "if",
+              flag: "chapter4_cistern_chest_opened",
+              equals: true,
+              then: [{ type: "message", text: "空の荷箱だ。" }],
+              else: [
+                { type: "message", text: "蔵の隅の荷箱に、灯貨の袋があった。" },
+                { type: "message", text: "200灯貨を手に入れた。" },
+                { type: "giveGold", amount: 200 },
+                { type: "setFlag", flag: "chapter4_cistern_chest_opened", value: true },
+              ],
+            },
+          ],
+          else: [{ type: "message", text: "格子の向こうに荷箱が見える。格子が下りていて、手が届かない。" }],
+        },
+      ],
+    },
+    { id: "sanone-dorun", ...L.dorun, color: "#5a3a6a", spriteName: "ドルン", commands: behindGrate(dorunCommands()) },
+  ];
+}
+
+/** 格子が上がるまではドルンに近づけない。ボスを倒したあと（古いセーブを含む）は、そのまま調べられる。 */
+function behindGrate(commands: EventCommand[]): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter4_yugami_defeated",
+      equals: true,
+      then: commands,
+      else: [
+        {
+          type: "if",
+          flag: "chapter4_scale_open",
+          equals: true,
+          then: commands,
+          else: [{ type: "message", text: "奥は鉄の格子で閉じられていて、近づけない。石の台が、格子を動かすしかけらしい。" }],
+        },
+      ],
+    },
+  ];
+}
 
 function guildMasterCommands(): EventCommand[] {
   return [

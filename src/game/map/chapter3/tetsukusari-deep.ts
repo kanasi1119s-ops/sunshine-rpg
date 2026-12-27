@@ -3,11 +3,14 @@ import type { TileMapData } from "../types";
 const FLOOR = 1;
 const WALL = 2;
 const BLOCK = 3;
+/** 装置の間の隅にあいた、送風坑への縦穴。 */
+const HOLE = 4;
 
 const TILE_COLORS: Record<number, string> = {
   [FLOOR]: "#5b544a",
   [WALL]: "#2b2722",
   [BLOCK]: "#5a4a70",
+  [HOLE]: "#0e0b08",
 };
 
 const WIDTH = 18;
@@ -26,6 +29,8 @@ const ROOMS: [number, number, number, number][] = [
   [9, 5, 9, 7],
   [5, 2, 13, 5], // 装置の間
 ];
+
+const DEEP_HOLE = { x: 12, y: 2 };
 
 /** 通れない置き物。 */
 const BLOCKS: [number, number][] = [[8, 2], [9, 2], [10, 2], [8, 3], [9, 3], [10, 3], [15, 6], [11, 6], [2, 9]];
@@ -51,6 +56,9 @@ export function createTetsukusariDeepData(): TileMapData {
     set(x, y, BLOCK);
   }
 
+  set(DEEP_HOLE.x, DEEP_HOLE.y, HOLE);
+  collision[DEEP_HOLE.y * WIDTH + DEEP_HOLE.x] = 0;
+
   return {
     width: WIDTH,
     height: HEIGHT,
@@ -62,6 +70,7 @@ export function createTetsukusariDeepData(): TileMapData {
     collision,
     exits: [
       { tileX: SOUTH_GATE.x, tileY: SOUTH_GATE.y, targetMapId: "tetsukusari-mine", targetTileX: 8, targetTileY: 3 },
+      { tileX: DEEP_HOLE.x, tileY: DEEP_HOLE.y, targetMapId: "tetsukusari-furnace", targetTileX: 9, targetTileY: 16 },
     ],
   };
 }
@@ -73,6 +82,4 @@ export const TETSUKUSARI_DEEP_ENTRY = { tileX: SOUTH_GATE.x, tileY: HEIGHT - 2 }
 export const TETSUKUSARI_DEEP_LANDMARKS = {
   notice: { tileX: 3, tileY: 10 },
   chest: { tileX: 15, tileY: 8 },
-  machine: { tileX: 9, tileY: 4 },
-  dorun: { tileX: 7, tileY: 5 },
 };
