@@ -3,16 +3,20 @@ import type { TileMapData } from "../types";
 const FLOOR = 1;
 const WALL = 2;
 const BLOCK = 3;
+/** 原本の間の隅の、碑の間へ下りる石段。 */
+const HOLE = 4;
 
 const TILE_COLORS: Record<number, string> = {
   [FLOOR]: "#6e6a62",
   [WALL]: "#2e3038",
   [BLOCK]: "#6a4c34",
+  [HOLE]: "#0e0b08",
 };
 
 const WIDTH = 18;
 const HEIGHT = 18;
 const SOUTH_GATE = { x: 9, y: HEIGHT - 1 };
+const DEEP_HOLE = { x: 12, y: 4 };
 
 /** 掘って床にする四角 [x1, y1, x2, y2]（両端を含む）。 */
 const ROOMS: [number, number, number, number][] = [
@@ -51,6 +55,9 @@ export function createKiriVaultData(): TileMapData {
     set(x, y, BLOCK);
   }
 
+  set(DEEP_HOLE.x, DEEP_HOLE.y, HOLE);
+  collision[DEEP_HOLE.y * WIDTH + DEEP_HOLE.x] = 0;
+
   return {
     width: WIDTH,
     height: HEIGHT,
@@ -62,6 +69,17 @@ export function createKiriVaultData(): TileMapData {
     collision,
     exits: [
       { tileX: SOUTH_GATE.x, tileY: SOUTH_GATE.y, targetMapId: "kiri-archive", targetTileX: 9, targetTileY: 2 },
+      {
+        tileX: DEEP_HOLE.x,
+        tileY: DEEP_HOLE.y,
+        targetMapId: "kiri-stele",
+        targetTileX: 9,
+        targetTileY: 16,
+        requires: {
+          anyFlag: ["chapter5_ledger_found", "chapter5_yugami_defeated"],
+          messages: ["隅に、下りる石段がある。……その前に、書架の奥を調べよう。"],
+        },
+      },
     ],
   };
 }
@@ -74,5 +92,4 @@ export const KIRI_VAULT_LANDMARKS = {
   desk: { tileX: 4, tileY: 9 },
   chest: { tileX: 15, tileY: 9 },
   ledger: { tileX: 9, tileY: 2 },
-  keeper: { tileX: 9, tileY: 4 },
 };

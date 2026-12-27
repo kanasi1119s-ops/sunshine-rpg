@@ -5,6 +5,8 @@ const WALL = 2;
 const MACHINE = 3;
 const PIPE = 4;
 const DOOR = 5;
+/** 装置の裏の、動力室へ下りる床の口。 */
+const HOLE = 6;
 
 const TILE_COLORS: Record<number, string> = {
   [FLOOR]: "#7d8590",
@@ -12,6 +14,7 @@ const TILE_COLORS: Record<number, string> = {
   [MACHINE]: "#5c6b78",
   [PIPE]: "#8a7a5a",
   [DOOR]: "#5a5a66",
+  [HOLE]: "#0e0b08",
 };
 
 const NON_WALKABLE = new Set([WALL, MACHINE, PIPE]);
@@ -20,6 +23,7 @@ const WIDTH = 20;
 const HEIGHT = 14;
 
 const SOUTH_DOOR = { x: 9, y: HEIGHT - 1 };
+const DEEP_HOLE = { x: 9, y: 1 };
 /** 奥の大きな装置（3x2）。「静まりの年」に使われた発生装置の試作機。 */
 const MACHINE_ORIGIN = { x: 8, y: 3 };
 
@@ -57,6 +61,8 @@ export function createShimoharaFacilityData(): TileMapData {
     }
   }
 
+  set(DEEP_HOLE.x, DEEP_HOLE.y, HOLE);
+
   return {
     width: WIDTH,
     height: HEIGHT,
@@ -74,6 +80,17 @@ export function createShimoharaFacilityData(): TileMapData {
         targetTileX: 11,
         targetTileY: 1,
       },
+      {
+        tileX: DEEP_HOLE.x,
+        tileY: DEEP_HOLE.y,
+        targetMapId: "shimohara-core",
+        targetTileX: 9,
+        targetTileY: 16,
+        requires: {
+          anyFlag: ["chapter6_log_found", "chapter6_yugami_defeated"],
+          messages: ["装置の裏の床板が、少し浮いている。……まずは周りの記録を調べよう。"],
+        },
+      },
     ],
   };
 }
@@ -86,5 +103,4 @@ export const SHIMOHARA_FACILITY_LANDMARKS = {
   machine: { tileX: MACHINE_ORIGIN.x + 1, tileY: MACHINE_ORIGIN.y + 2 },
   log: { tileX: 4, tileY: 5 },
   panel: { tileX: 15, tileY: 5 },
-  guard: { tileX: 7, tileY: 7 },
 };

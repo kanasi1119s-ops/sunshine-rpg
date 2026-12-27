@@ -1,10 +1,11 @@
 import { createKiriArchiveData, KIRI_ARCHIVE_LANDMARKS } from "../map/chapter5/kiri-archive";
 import { createKiriTownData, KIRI_TOWN_LANDMARKS } from "../map/chapter5/kiri-town";
 import { createKiriVaultData, KIRI_VAULT_LANDMARKS } from "../map/chapter5/kiri-vault";
+import { createKiriSteleData, KIRI_STELE_LANDMARKS } from "../map/chapter5/kiri-stele";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
-import { investigateCommands, whenAllFound } from "./investigate";
+import { behindGateCommands, dialSwitchCommands, investigateCommands, whenAllFound } from "./investigate";
 import { BELL_START_COMMANDS, bellNpcs, bellReadyCommands, RINGER_WITNESS_COMMANDS } from "./chapter5-bell";
 
 /**
@@ -16,6 +17,7 @@ export const CHAPTER5_MAPS: Record<string, TileMapData> = {
   "kiri-town": createKiriTownData(),
   "kiri-archive": createKiriArchiveData(),
   "kiri-vault": createKiriVaultData(),
+  "kiri-stele": createKiriSteleData(),
 };
 
 /** 霧断崖へ到着したとき、一度だけ流す場面つなぎ（`chapter5_intro_seen` フラグで管理）。 */
@@ -114,15 +116,95 @@ export const CHAPTER5_NPCS: Record<string, Npc[]> = {
       color: "#8a6a4a",
       commands: ledgerCommands(),
     },
+  ],
+  "kiri-stele": steleNpcs(),
+};
+
+/**
+ * 封じ書庫の下の碑の間（roadmap 7-12s）。三つの回し石を、巡礼歌の順（鐘・霧・月）に西から合わせる。
+ * 仮: セリフと絵は簡易。
+ */
+function steleNpcs(): Npc[] {
+  const L = KIRI_STELE_LANDMARKS;
+  // 石ごとに、最初に正面を向いている印がちがう（`symbols[0]`）。
+  const dial = (
+    id: string,
+    at: { tileX: number; tileY: number },
+    flag: string,
+    symbols: [string, string, string],
+  ): Npc => ({
+    id,
+    ...at,
+    color: "#8a9088",
+    commands: dialSwitchCommands({
+      flag,
+      symbols,
+      solvedFlag: "chapter5_dials_open",
+      solution: {
+        chapter5_dial_west_1: false,
+        chapter5_dial_west_2: true,
+        chapter5_dial_middle_1: true,
+        chapter5_dial_middle_2: false,
+        chapter5_dial_east_1: true,
+        chapter5_dial_east_2: false,
+      },
+      done: "三つの印は歌の順に並んでいる。石の戸は開いたままだ。",
+      success: [{ type: "message", text: "三つの石が、かちりと重い音を立てた。奥の石の戸が、ゆっくり横へ開いていく！" }],
+    }),
+  });
+  return [
+    {
+      id: "kiri-stele-record",
+      ...L.song,
+      color: "#c8b890",
+      commands: [
+        { type: "message", text: "巡礼歌を写した紙だ。「鐘が鳴れば人は戸を閉め、霧が立てば道は消え、月が出れば筆は走る」" },
+        { type: "message", text: "鐘で人を遠ざけて、霧にまぎれて、月明かりで書く……。書き換えの手順みたいですね。", speaker: "ミナ" },
+      ],
+    },
+    {
+      id: "kiri-stele-mural",
+      ...L.mural,
+      color: "#7a6a5a",
+      commands: [
+        { type: "message", text: "壁に文字が彫られている。「回し石は三つ。歌の起こる順に、西より東へ並べよ」" },
+      ],
+    },
+    dial("kiri-dial-west-pedestal", L.dialWest, "chapter5_dial_west", ["霧", "月", "鐘"]),
+    dial("kiri-dial-middle-pedestal", L.dialMiddle, "chapter5_dial_middle", ["鐘", "霧", "月"]),
+    dial("kiri-dial-east-pedestal", L.dialEast, "chapter5_dial_east", ["霧", "月", "鐘"]),
+    {
+      id: "kiri-stele-chest",
+      ...L.chest,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter5_stele_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の供え箱だ。" }],
+          else: [
+            { type: "message", text: "古い供え箱に、灯貨の袋が残っていた。" },
+            { type: "message", text: "240灯貨を手に入れた。" },
+            { type: "giveGold", amount: 240 },
+            { type: "setFlag", flag: "chapter5_stele_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
     {
       id: "kiri-keeper",
-      tileX: KIRI_VAULT_LANDMARKS.keeper.tileX,
-      tileY: KIRI_VAULT_LANDMARKS.keeper.tileY,
+      ...L.keeper,
       color: "#3a3a4a",
-      commands: keeperCommands(),
+      commands: behindGateCommands({
+        openFlag: "chapter5_dials_open",
+        defeated: "chapter5_yugami_defeated",
+        message: "黒いローブの影は、閉じた石の戸の向こうだ。広間の回し石が、戸を動かすしかけらしい。",
+        commands: keeperCommands(),
+      }),
     },
-  ],
-};
+  ];
+}
 
 function priestCommands(): EventCommand[] {
   return [
@@ -382,6 +464,7 @@ function ledgerCommands(): EventCommand[] {
               text: "灯芯都の元合議会員が、「静まりの年」に姿を消した三人のうちの一人……。",
               speaker: "レト",
             },
+            { type: "message", text: "そのとき、書架の陰で足音がした。黒いローブの影が、東の隅の階段を駆けおりていく！" },
             { type: "setFlag", flag: "chapter5_ledger_found", value: true },
           ],
           else: [{ type: "message", text: "古い綴りの棚だ。まずは、閲覧机の碑文の写しを確かめたほうがよさそうだ。" }],
@@ -404,7 +487,7 @@ function keeperCommands(): EventCommand[] {
           flag: "chapter5_ledger_found",
           equals: true,
           then: [
-            { type: "message", text: "「……原本を見つけてしまいましたか」――黒いローブの男が、書架の陰から振り向いた。" },
+            { type: "message", text: "「……原本を見つけてしまいましたか」――黒いローブの男が、石の碑の陰から振り向いた。" },
             {
               type: "message",
               text: "碑文を書き換えたのは、あなたですね。誰の命令で、こんなことを！",
@@ -427,7 +510,7 @@ function keeperCommands(): EventCommand[] {
             { type: "setFlag", flag: "chapter5_keeper_met", value: true },
             { type: "startBattle", battleId: "kiri-yugami" },
           ],
-          else: [{ type: "message", text: "黒いローブの男が、書架の前で巻物を整理している。今は話しかけづらい雰囲気だ。" }],
+          else: [{ type: "message", text: "黒いローブの男が、碑の前で巻物を整理している。今は話しかけづらい雰囲気だ。" }],
         },
       ],
     },

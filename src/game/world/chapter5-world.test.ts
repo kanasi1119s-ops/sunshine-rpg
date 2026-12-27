@@ -111,11 +111,11 @@ describe("第5章の依頼と調査", () => {
   });
 
   it("写字官は原本を見つける前は戦いにならず、見つけた後は戦闘「予言の歪み」につながる", () => {
-    const keeper = npcById("kiri-vault", "kiri-keeper");
+    const keeper = npcById("kiri-stele", "kiri-keeper");
     const before: Flags = {};
     runScripted(keeper.commands, before);
     expect(before.chapter5_keeper_met).toBeUndefined();
-    const after: Flags = { chapter5_ledger_found: true };
+    const after: Flags = { chapter5_ledger_found: true, chapter5_dials_open: true };
     runScripted(keeper.commands, after);
     expect(after.chapter5_keeper_met).toBe(true);
     expect(collectBattleIds(keeper.commands)).toEqual(new Set(["kiri-yugami"]));
@@ -200,5 +200,37 @@ describe("第5章・鳴らないはずの鐘", () => {
 
   it("ボスを倒したあとの古いセーブは通れる", () => {
     expect(exitProblems(exit, { chapter5_yugami_defeated: true })).toEqual([]);
+  });
+});
+
+describe("第5章・碑の間の回し石", () => {
+  const talk = (id: string, flags: Flags) => runScripted(npcById("kiri-stele", id).commands, flags).join("");
+
+  it("石の戸が開くまで、写字官に近づけない", () => {
+    const flags: Flags = { chapter5_ledger_found: true };
+    expect(talk("kiri-keeper", flags)).toContain("石の戸の向こう");
+    expect(flags.chapter5_keeper_met).toBeUndefined();
+  });
+
+  it("西から鐘・霧・月に合わせたときだけ開く。回しすぎても、もう一周すれば合わせられる", () => {
+    const flags: Flags = {};
+    expect(talk("kiri-dial-west-pedestal", flags)).toContain("「月」");
+    expect(talk("kiri-dial-west-pedestal", flags)).toContain("「鐘」");
+    talk("kiri-dial-middle-pedestal", flags);
+    talk("kiri-dial-middle-pedestal", flags); // 回しすぎて「月」
+    expect(talk("kiri-dial-east-pedestal", flags)).toContain("「月」");
+    expect(flags.chapter5_dials_open).toBeUndefined();
+    talk("kiri-dial-middle-pedestal", flags);
+    expect(flags.chapter5_dials_open).toBeUndefined();
+    expect(talk("kiri-dial-middle-pedestal", flags)).toContain("「霧」");
+    expect(flags.chapter5_dials_open).toBe(true);
+    expect(talk("kiri-dial-east-pedestal", flags)).toContain("開いたまま");
+  });
+
+  it("封じ書庫の石段は、原本を見つけるまで下りられない。戻れる", () => {
+    const down = CHAPTER5_MAPS["kiri-vault"].exits!.find((e) => e.targetMapId === "kiri-stele")!;
+    expect(exitProblems(down, {}).length).toBeGreaterThan(0);
+    expect(exitProblems(down, { chapter5_ledger_found: true })).toEqual([]);
+    expect(CHAPTER5_MAPS["kiri-stele"].exits!.some((e) => e.targetMapId === "kiri-vault")).toBe(true);
   });
 });

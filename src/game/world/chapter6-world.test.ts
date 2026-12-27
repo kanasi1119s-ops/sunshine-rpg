@@ -49,7 +49,7 @@ function npcById(mapId: string, id: string) {
 
 const watchman = () => npcById("shimohara-town", "shimohara-watchman");
 const ayame = () => npcById("shimohara-town", "shimohara-ayame");
-const dorun = () => npcById("shimohara-facility", "shimohara-dorun");
+const dorun = () => npcById("shimohara-core", "shimohara-dorun");
 
 describe("第6章のイベントデータの整合性", () => {
   it("NPCはすべて実在するマップの、通行可能なタイルに置かれている", () => {
@@ -110,9 +110,10 @@ describe("第6章の依頼と調査", () => {
 
   it("ドルンは記録を調べる前は戦いにならず、調べた後は戦闘「試作機の歪み」につながる", () => {
     const before: Flags = {};
+    before.chapter6_lamps_open = true;
     runScripted(dorun().commands, before);
     expect(before.chapter6_dorun_met).toBeUndefined();
-    const after: Flags = { chapter6_log_found: true };
+    const after: Flags = { chapter6_log_found: true, chapter6_lamps_open: true };
     runScripted(dorun().commands, after);
     expect(after.chapter6_dorun_met).toBe(true);
     expect(collectBattleIds(dorun().commands)).toEqual(new Set(["shimohara-yugami"]));
@@ -204,5 +205,33 @@ describe("第6章・片道の足あと", () => {
   it("扉を見つけた・ボスを倒した古いセーブは通れる", () => {
     expect(exitProblems(exit, { chapter6_door_found: true })).toEqual([]);
     expect(exitProblems(exit, { chapter6_yugami_defeated: true })).toEqual([]);
+  });
+});
+
+describe("第6章・動力室の三つの灯", () => {
+  const talk = (id: string, flags: Flags) => runScripted(npcById("shimohara-core", id).commands, flags).join("");
+
+  it("扉が上がるまで、ドルンに近づけない", () => {
+    const flags: Flags = { chapter6_log_found: true };
+    expect(talk("shimohara-dorun", flags)).toContain("防寒の扉の向こう");
+    expect(flags.chapter6_dorun_met).toBeUndefined();
+  });
+
+  it("一番と三番で三つともともる。二番を引いてしまっても、もう一度引けば戻る", () => {
+    const flags: Flags = {};
+    expect(talk("shimohara-lever-two-console", flags)).toContain("赤の灯は消えている、青の灯はともっている");
+    talk("shimohara-lever-two-console", flags);
+    talk("shimohara-lever-one-console", flags);
+    expect(flags.chapter6_lamps_open).toBeUndefined();
+    talk("shimohara-lever-three-console", flags);
+    expect(flags.chapter6_lamps_open).toBe(true);
+    expect(talk("shimohara-lever-two-console", flags)).toContain("ともったまま");
+  });
+
+  it("施設の床の口は、記録を読むまで下りられない。戻れる", () => {
+    const down = CHAPTER6_MAPS["shimohara-facility"].exits!.find((e) => e.targetMapId === "shimohara-core")!;
+    expect(exitProblems(down, {}).length).toBeGreaterThan(0);
+    expect(exitProblems(down, { chapter6_log_found: true })).toEqual([]);
+    expect(CHAPTER6_MAPS["shimohara-core"].exits!.some((e) => e.targetMapId === "shimohara-facility")).toBe(true);
   });
 });

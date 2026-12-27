@@ -2,10 +2,11 @@ import { innTalkCommands } from "./inn-talks";
 import { createShimoharaFacilityData, SHIMOHARA_FACILITY_LANDMARKS } from "../map/chapter6/shimohara-facility";
 import { createShimoharaFieldData, SHIMOHARA_FIELD_LANDMARKS } from "../map/chapter6/shimohara-field";
 import { createShimoharaTownData, SHIMOHARA_TOWN_LANDMARKS } from "../map/chapter6/shimohara-town";
+import { createShimoharaCoreData, SHIMOHARA_CORE_LANDMARKS } from "../map/chapter6/shimohara-core";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
-import { investigateCommands, whenAllFound } from "./investigate";
+import { behindGateCommands, investigateCommands, lampSwitchCommands, whenAllFound } from "./investigate";
 import { FOOTPRINT_START_COMMANDS, footprintNpcs, footprintReadyCommands, INNKEEPER_WITNESS_COMMANDS } from "./chapter6-footprints";
 
 /**
@@ -17,6 +18,7 @@ import { FOOTPRINT_START_COMMANDS, footprintNpcs, footprintReadyCommands, INNKEE
 export const CHAPTER6_MAPS: Record<string, TileMapData> = {
   "shimohara-town": createShimoharaTownData(),
   "shimohara-facility": createShimoharaFacilityData(),
+  "shimohara-core": createShimoharaCoreData(),
   "shimohara-field": createShimoharaFieldData(),
 };
 
@@ -155,16 +157,85 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
       color: "#6a8a9a",
       commands: panelCommands(),
     },
+  ],
+  "shimohara-core": coreNpcs(),
+};
+
+/**
+ * 戦跡の施設の床下の動力室（roadmap 7-12t）。三つのてこで、三つの灯をすべてともす。
+ * 仮: セリフと絵は簡易。
+ */
+function coreNpcs(): Npc[] {
+  const L = SHIMOHARA_CORE_LANDMARKS;
+  const lamps = [
+    { flag: "chapter6_lamp_red", name: "赤" },
+    { flag: "chapter6_lamp_blue", name: "青" },
+    { flag: "chapter6_lamp_white", name: "白" },
+  ];
+  const lever = (id: string, at: { tileX: number; tileY: number }, label: string, toggles: string[]): Npc => ({
+    id,
+    ...at,
+    color: "#9a8a6a",
+    commands: lampSwitchCommands({
+      lamps,
+      toggles,
+      solvedFlag: "chapter6_lamps_open",
+      pull: `${label}のてこを引いた。`,
+      done: "三つの灯はともったままだ。このままにしておこう。",
+      success: [{ type: "message", text: "三つの灯がそろった！　凍りついた防寒の扉が、きしみながら上がっていく。" }],
+    }),
+  });
+  return [
+    {
+      id: "shimohara-core-record",
+      ...L.note,
+      color: "#b8a878",
+      commands: [
+        { type: "message", text: "見張りの覚え書きだ。「一番は赤と青、二番は青と白、三番は白だけにつながる。引くたびに入れ替わる」" },
+      ],
+    },
+    {
+      id: "shimohara-core-mural",
+      ...L.mural,
+      color: "#7a6a5a",
+      commands: [{ type: "message", text: "壁の札に「赤・青・白、三つそろって扉は上がる」とある。" }],
+    },
+    lever("shimohara-lever-one-console", L.leverOne, "一番", ["chapter6_lamp_red", "chapter6_lamp_blue"]),
+    lever("shimohara-lever-three-console", L.leverThree, "三番", ["chapter6_lamp_white"]),
+    lever("shimohara-lever-two-console", L.leverTwo, "二番", ["chapter6_lamp_blue", "chapter6_lamp_white"]),
+    {
+      id: "shimohara-core-chest",
+      ...L.chest,
+      color: "#c8a040",
+      commands: [
+        {
+          type: "if",
+          flag: "chapter6_core_chest_opened",
+          equals: true,
+          then: [{ type: "message", text: "空の部品箱だ。" }],
+          else: [
+            { type: "message", text: "部品箱の底に、灯貨の袋が押しこまれていた。" },
+            { type: "message", text: "260灯貨を手に入れた。" },
+            { type: "giveGold", amount: 260 },
+            { type: "setFlag", flag: "chapter6_core_chest_opened", value: true },
+          ],
+        },
+      ],
+    },
     {
       id: "shimohara-dorun",
-      tileX: SHIMOHARA_FACILITY_LANDMARKS.guard.tileX,
-      tileY: SHIMOHARA_FACILITY_LANDMARKS.guard.tileY,
+      ...L.dorun,
       color: "#5a3a6a",
       spriteName: "ドルン",
-      commands: dorunCommands(),
+      commands: behindGateCommands({
+        openFlag: "chapter6_lamps_open",
+        defeated: "chapter6_yugami_defeated",
+        message: "黒い外套の背中は、下りた防寒の扉の向こうだ。広間の三つのてこが、扉につながっているらしい。",
+        commands: dorunCommands(),
+      }),
     },
-  ],
-};
+  ];
+}
 
 /** 3つの痕跡がそろったら、扉の場所を考える。まちがえても、仲間が正して先へ進める。 */
 function moundCommands(): EventCommand[] {
@@ -423,6 +494,7 @@ function logCommands(): EventCommand[] {
           speaker: "レト",
         },
         { type: "message", text: "歪みは、ここで「作られた」んですね。……自然に起きたものではありませんでした。", speaker: "ミナ" },
+        { type: "message", text: "続きに「本体は床下の動力室に置く」とある。装置の裏の床板が、開いたままだ。下りてみよう。", speaker: "レト" },
         { type: "setFlag", flag: "chapter6_log_found", value: true },
       ],
     },

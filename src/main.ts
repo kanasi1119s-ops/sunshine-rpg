@@ -107,11 +107,13 @@ import { SANONE_CAMP_ENTRY } from "./game/map/chapter4/sanone-camp";
 import { SANONE_CHANNEL_ENTRY } from "./game/map/chapter4/sanone-channel";
 import { SANONE_CISTERN_ENTRY } from "./game/map/chapter4/sanone-cistern";
 import { KIRI_VAULT_ENTRY } from "./game/map/chapter5/kiri-vault";
+import { KIRI_STELE_ENTRY } from "./game/map/chapter5/kiri-stele";
 import { KIRI_TOWN_ENTRY } from "./game/map/chapter5/kiri-town";
 import { KIRI_ARCHIVE_ENTRY } from "./game/map/chapter5/kiri-archive";
 import { SHIMOHARA_TOWN_ENTRY } from "./game/map/chapter6/shimohara-town";
 import { SHIMOHARA_FIELD_ENTRY } from "./game/map/chapter6/shimohara-field";
 import { SHIMOHARA_FACILITY_ENTRY } from "./game/map/chapter6/shimohara-facility";
+import { SHIMOHARA_CORE_ENTRY } from "./game/map/chapter6/shimohara-core";
 import { FUSHIMA_TOWN_ENTRY } from "./game/map/chapter7/fushima-town";
 import { FUSHIMA_DOCK_ENTRY } from "./game/map/chapter7/fushima-dock";
 import { FUSHIMA_BASE_ENTRY } from "./game/map/chapter7/fushima-base";
@@ -373,9 +375,11 @@ const MAP_BGM_ID: Record<string, string> = {
   "kiri-town": "town-kiri",
   "kiri-archive": "archive",
   "kiri-vault": "archive",
+  "kiri-stele": "archive",
   "shimohara-town": "town-shimo",
   "shimohara-field": "facility",
   "shimohara-facility": "facility",
+  "shimohara-core": "facility",
   "fushima-town": "town-ukishima",
   "fushima-dock": "town-ukishima",
   "fushima-base": "ruins-ukishima",
@@ -1160,6 +1164,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
     action: () => switchMap("kiri-vault", KIRI_VAULT_ENTRY.tileX, KIRI_VAULT_ENTRY.tileY),
   },
   {
+    label: () => "ワープ: 霧断崖の碑の間",
+    action: () => switchMap("kiri-stele", KIRI_STELE_ENTRY.tileX, KIRI_STELE_ENTRY.tileY),
+  },
+  {
     label: () => "マップ: 砂音の町 へワープ",
     action: () => switchMap("sanone-town", SANONE_TOWN_ENTRY.tileX, SANONE_TOWN_ENTRY.tileY),
   },
@@ -1186,6 +1194,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
   {
     label: () => "マップ: 霜原・戦跡の施設 へワープ",
     action: () => switchMap("shimohara-facility", SHIMOHARA_FACILITY_ENTRY.tileX, SHIMOHARA_FACILITY_ENTRY.tileY),
+  },
+  {
+    label: () => "マップ: 霜原・凍った動力室 へワープ",
+    action: () => switchMap("shimohara-core", SHIMOHARA_CORE_ENTRY.tileX, SHIMOHARA_CORE_ENTRY.tileY),
   },
   {
     label: () => "マップ: 浮嶼の町 へワープ",

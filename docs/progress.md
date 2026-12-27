@@ -5,10 +5,9 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
-2026-12-27 13:20 / claude/awesome-dirac-rtlw3s（実行312: 第5章・第6章のダンジョン階層）
 
-## 次回やること（2026-12-27 実行311の時点。下の古い項目より優先）
-1. 7-12s・t: 第5章と第6章にも、ダンジョンの階層を1つずつ足す（手本は `tetsukusari-furnace.ts`・`sanone-cistern.ts` と `investigate.ts` の `orderedSwitchCommands`・`comboSwitchCommands`。仕掛けは章ごとに形を変える。仕掛けは幅1マスの通路の上に置かない＝横のくぼみに置く。調べる物のIDに `machine`・`record`・`mural`・`crate` などを入れると物の絵になる）。
+## 次回やること（2026-12-27 実行312の時点。下の古い項目より優先）
+1. 7-12u・v: 第7章と第8章にも、ダンジョンの階層を1つずつ足す（roadmap に項目を書いてから始める。手本は `kiri-stele.ts`・`shimohara-core.ts` と `investigate.ts` の `dialSwitchCommands`・`lampSwitchCommands`・`behindGateCommands`。仕掛けは章ごとに形を変える。仕掛けは横のくぼみに置き、IDに `pedestal`・`console`・`record`・`mural`・`crate` などを入れて物の絵にする〔入れないと人の姿になる〕）。
 2. E-1: 敵の絵の次の4体は保留（2026-12-27 も huggingface.co に接続できない＝環境の通信設定。許可されたら `/make-art`）。
 3. 次の本格テストは、実行320まで。
 4. 人間のテストプレイで確かめてもらうこと: 効果音の聞こえ方、灯り草の2個まで・「かばう」を含むボス戦の手ごたえ、実機のスマホでの文字の読みやすさ、新しい仕掛け（栓・舵輪・風の扉・重さ合わせ）の分かりやすさ。

@@ -110,3 +110,114 @@ export function comboSwitchCommands(options: {
     },
   ];
 }
+
+/**
+ * 回すたびに3つの印が順に変わる石（`symbols[0]` が最初に正面を向いている印）。印は `flag_1`・`flag_2` の2つで覚える。
+ * すべての石が `solution` の組み合わせになると `solvedFlag` が立ち、そのあとは `done` だけ表示する。
+ */
+export function dialSwitchCommands(options: {
+  flag: string;
+  symbols: [string, string, string];
+  solvedFlag: string;
+  solution: Record<string, boolean>;
+  done: string;
+  success: EventCommand[];
+}): EventCommand[] {
+  const { flag, symbols, solvedFlag, solution, done, success } = options;
+  const check = Object.entries(solution).reduceRight<EventCommand[]>(
+    (then, [name, equals]) => [{ type: "if", flag: name, equals, then, else: [] }],
+    [...success, { type: "setFlag", flag: solvedFlag, value: true }],
+  );
+  const turn = (index: number): EventCommand[] => [
+    { type: "message", text: `石を回した。正面に「${symbols[index]}」の印が来た。` },
+    { type: "setFlag", flag: `${flag}_1`, value: index === 1 },
+    { type: "setFlag", flag: `${flag}_2`, value: index === 2 },
+    ...check,
+  ];
+  return [
+    {
+      type: "if",
+      flag: solvedFlag,
+      equals: true,
+      then: [{ type: "message", text: done }],
+      else: [
+        {
+          type: "if",
+          flag: `${flag}_1`,
+          equals: true,
+          then: turn(2),
+          else: [{ type: "if", flag: `${flag}_2`, equals: true, then: turn(0), else: turn(1) }],
+        },
+      ],
+    },
+  ];
+}
+
+/**
+ * 引くと、つながっている灯（`toggles`）が「ともる／消える」と入れ替わるてこ。
+ * `lamps` がすべてともると `solvedFlag` が立ち、そのあとは `done` だけ表示する。
+ */
+export function lampSwitchCommands(options: {
+  lamps: { flag: string; name: string }[];
+  toggles: string[];
+  solvedFlag: string;
+  pull: string;
+  done: string;
+  success: EventCommand[];
+}): EventCommand[] {
+  const { lamps, toggles, solvedFlag, pull, done, success } = options;
+  const flip = toggles.map(
+    (flag): EventCommand => ({
+      type: "if",
+      flag,
+      equals: true,
+      then: [{ type: "setFlag", flag, value: false }],
+      else: [{ type: "setFlag", flag, value: true }],
+    }),
+  );
+  // 灯の今のようすを、1つの文にまとめて知らせる。
+  const report = (index: number, parts: string[], allLit: boolean): EventCommand[] => {
+    if (index === lamps.length) {
+      const status: EventCommand = { type: "message", text: `${parts.join("、")}。` };
+      return allLit ? [status, ...success, { type: "setFlag", flag: solvedFlag, value: true }] : [status];
+    }
+    const { flag, name } = lamps[index];
+    return [
+      {
+        type: "if",
+        flag,
+        equals: true,
+        then: report(index + 1, [...parts, `${name}の灯はともっている`], allLit),
+        else: report(index + 1, [...parts, `${name}の灯は消えている`], false),
+      },
+    ];
+  };
+  return [
+    {
+      type: "if",
+      flag: solvedFlag,
+      equals: true,
+      then: [{ type: "message", text: done }],
+      else: [{ type: "message", text: pull }, ...flip, ...report(0, [], true)],
+    },
+  ];
+}
+
+/** `openFlag` が立つまで `message` だけを表示する。ボスを倒したあと（古いセーブを含む）は、そのまま `commands` を流す。 */
+export function behindGateCommands(options: {
+  openFlag: string;
+  defeated: string;
+  message: string;
+  commands: EventCommand[];
+}): EventCommand[] {
+  const { openFlag, defeated, message, commands } = options;
+  return [
+    {
+      type: "if",
+      flag: defeated,
+      equals: true,
+      then: commands,
+      else: [{ type: "if", flag: openFlag, equals: true, then: commands, else: [{ type: "message", text: message }] }],
+    },
+  ];
+}
