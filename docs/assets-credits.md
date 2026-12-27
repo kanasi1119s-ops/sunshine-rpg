@@ -446,4 +446,5 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
   - 143（ピック・スクレイプ）: **EG-IPT Dataset**（CC BY 4.0）の録音（作曲ソフト用の `guitar-fx-egipt.sf3` に入れてあるもの）→ **必要**: 「Guitar pick scrape samples: EG-IPT Dataset by M. Fiorini, N. Brochec, J. Borg, R. Pasini (CC BY 4.0), doi:10.5281/zenodo.15205644, edited」。
   - どの番号に何が必要かは `python3 tools/prosound/play.py credits <番号…>` で出る。見本帳のページのいちばん下にも書いてある。
 - 曲「Bahamut」（U17-60・仮）で書かなければいけないクレジット: MuldjordKit、CrocellKit、Salamander Grand Piano、Marshall JVM のアンプの学習データ、Dark Days のアンプとスピーカー、EG-IPT（弦こすりの音と箱の響き）、Adventure Kid のスピーカー。曲のページ「12月27日からの曲」のいちばん下に、もう書いてある。
+- 曲「ポリグラフ」（U17-61・仮）: DRSKit、Greg Sullivan's E-Pianos、Marshall JVM のアンプの学習データ、Adventure Kid のスピーカー。曲「うろ覚え」（U17-62・仮）: Headroom Piano、Naked Drums、Adventure Kid のスピーカー。どちらも、曲のページ「12月27日からの曲」のいちばん下に、もう書いてある。
 - 動画「愛してるゲーム テト動画」（2026-12-27）: テトの映像は、人間が渡したもの。投稿用の文章に、曲の音のクレジット（DRSKit・MuldjordKit・Headroom Piano・Greg Sullivan's E-Pianos・Kristoffer Ekstrand / AKRT）を書いた。
