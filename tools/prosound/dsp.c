@@ -37,3 +37,16 @@ void gate(const float *key, float *x, int n, int ch, double sr, double thr, doub
     for (int c = 0; c < ch; c++) x[(long)i * ch + c] = (float)(x[(long)i * ch + c] * g);
   }
 }
+// 先読みのリミッター: 山が来る look ms 前から、まっすぐ下げはじめる。もどすときは rel ms でなめらかに。env = 1サンプルごとの山（4倍の細かさで測ったもの）
+double limiter(const float *env, float *x, int n, int ch, double sr, double ceil, double look_ms, double rel_ms) {
+  int L = (int)(look_ms * 0.001 * sr); if (L < 1) L = 1; double r = co(rel_ms, sr), g = 1, mx = 0; double *q = malloc(sizeof(double) * (n + 1));
+  for (int i = 0; i < n; i++) q[i] = env[i] > ceil ? ceil / env[i] : 1.0;
+  // うしろから: 先の山に向けて、dB でまっすぐ下がる線を引く
+  double st = 0, tgt = 1; int left = 0; double *l = malloc(sizeof(double) * n);
+  for (int i = 0; i < n; i++) l[i] = 20 * log10(q[i]);
+  double c = 0; (void)st; (void)tgt; (void)left;
+  for (int i = n - 1; i >= 0; i--) { double s = 24.0 / L; c = c + s; if (c > 0) c = 0; if (l[i] < c) c = l[i]; l[i] = c; }
+  g = 0;
+  for (int i = 0; i < n; i++) { g = l[i] < g ? l[i] : r * g + (1 - r) * l[i]; if (-g > mx) mx = -g; double w = pow(10, g / 20); for (int k = 0; k < ch; k++) x[(long)i * ch + k] = (float)(x[(long)i * ch + k] * w); }
+  free(q); free(l); return mx;
+}

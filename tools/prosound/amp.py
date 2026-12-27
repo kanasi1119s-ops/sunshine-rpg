@@ -28,5 +28,5 @@ def ir(name):
     o = []
     for f in name.split("+"):
         x, sr = sf.read(f"{R}/assets-src/ir/{f}.wav", always_2d=True, dtype="float32"); x = x.mean(1); x = resample_poly(x, FS, sr) if sr != FS else x; k = int(np.argmax(np.abs(x))); x = x[max(0, k - 24):][:int(.25 * FS)]; x = np.concatenate([np.zeros(max(0, 24 - k), np.float32), x]); x = x * np.sign(x[24]); o.append(x / np.sqrt((x ** 2).sum()))
-    n = max(map(len, o)); s = sum(np.pad(x, (0, n - len(x))) for x in o); e = int(.05 * FS); s[-e:] *= np.linspace(1, 0, e); _ir[name] = (s / np.sqrt((s ** 2).sum())).astype(np.float32); return _ir[name]
+    n = max(map(len, o)); s = sum(np.pad(x, (0, n - len(x))) for x in o); e = min(int(.05 * FS), len(s) // 3); s[-e:] *= np.linspace(1, 0, e); _ir[name] = (s / np.sqrt((s ** 2).sum())).astype(np.float32); return _ir[name]
 def cab(x, name): return oaconvolve(x, ir(name))[24:24 + len(x)].astype(np.float32)

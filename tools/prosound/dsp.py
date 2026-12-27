@@ -3,7 +3,7 @@ import os, ctypes as C, subprocess, numpy as np
 from scipy.signal import sosfilt, resample_poly, lfilter
 H = os.path.dirname(os.path.abspath(__file__)); so = "/tmp/prosound-dsp.so"
 if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(H + "/dsp.c"): subprocess.run(["gcc", "-O3", "-march=native", "-ffast-math", "-shared", "-fPIC", "-o", so, H + "/dsp.c", "-lm"], check=True)
-_l = C.CDLL(so); _l.comp.restype = C.c_double; _f = lambda a: a.ctypes.data_as(C.POINTER(C.c_float)); d_ = C.c_double; SR = 44100
+_l = C.CDLL(so); _l.comp.restype = C.c_double; _l.limiter.restype = C.c_double; _f = lambda a: a.ctypes.data_as(C.POINTER(C.c_float)); d_ = C.c_double; SR = 44100
 def _key(x, key, hp=0):
     k = x if key is None else key; k = np.abs(k).max(1) if k.ndim > 1 and hp == 0 else (k.mean(1) if k.ndim > 1 else k)
     return np.ascontiguousarray((sosfilt(hpf(hp), k) if hp else k).astype(np.float32))
@@ -15,6 +15,9 @@ def transient(x, att=0, sus=0, key=None):
     x = np.ascontiguousarray(x, np.float32); y = x if x.ndim > 1 else x[:, None]; _l.transient(_f(_key(y, key)), _f(y), len(y), y.shape[1], d_(SR), d_(att), d_(sus)); return x
 def gate(x, thr=-40, rng=-20, hold=60, rel=80, key=None):
     x = np.ascontiguousarray(x, np.float32); y = x if x.ndim > 1 else x[:, None]; _l.gate(_f(_key(y, key)), _f(y), len(y), y.shape[1], d_(SR), d_(thr), d_(rng), d_(hold), d_(rel)); return x
+def limit(x, ceil=-1.0, look=3.0, rel=70):
+    """先読みのリミッター（山だけを、にごらせずにおさえる）。戻り値は、音と、いちばん下げた量 dB"""
+    x = np.ascontiguousarray(x, np.float32).copy(); y = x if x.ndim > 1 else x[:, None]; p = np.abs(resample_poly(y, 4, 1, axis=0)).max(1); p = p[:len(p) // 4 * 4].reshape(-1, 4).max(1); e = np.maximum(np.abs(y).max(1), np.pad(p, (0, max(0, len(y) - len(p))))[:len(y)]).astype(np.float32); m = _l.limiter(_f(e), _f(y), len(y), y.shape[1], d_(SR), d_(10 ** (ceil / 20)), d_(look), d_(rel)); return x, float(m)
 def _bq(b0, b1, b2, a0, a1, a2): return np.array([[b0 / a0, b1 / a0, b2 / a0, 1, a1 / a0, a2 / a0]])
 def pk(f, g, q=1.0, sr=SR): A = 10 ** (g / 40); w = 2 * np.pi * f / sr; a = np.sin(w) / (2 * q); c = np.cos(w); return _bq(1 + a * A, -2 * c, 1 - a * A, 1 + a / A, -2 * c, 1 - a / A)
 def ls(f, g, s=0.7, sr=SR): A = 10 ** (g / 40); w = 2 * np.pi * f / sr; c = np.cos(w); a = np.sin(w) / 2 * np.sqrt((A + 1 / A) * (1 / s - 1) + 2); r = 2 * np.sqrt(A) * a; return _bq(A * ((A + 1) - (A - 1) * c + r), 2 * A * ((A - 1) - (A + 1) * c), A * ((A + 1) - (A - 1) * c - r), (A + 1) + (A - 1) * c + r, -2 * ((A - 1) + (A + 1) * c), (A + 1) + (A - 1) * c - r)

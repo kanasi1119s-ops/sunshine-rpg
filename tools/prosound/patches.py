@@ -1,0 +1,141 @@
+"""プロ音源の一覧（番号・名前・使い方）。番号は、試聴ページ「プロ音源 見本帳」と同じ。いちど付けた番号は変えない（増やすときは、うしろに足す）
+get("arena") や get(2) で、1つ分の設定が返る。鳴らし方は play.py"""
+P = []
+def add(cat, id, name, desc, engine, **k): P.append(dict(no=len(P) + 1, cat=cat, id=id, name=name, desc=desc, engine=engine, **k))
+def get(x): return next(p for p in P if p["no"] == x or p["id"] == x)
+D = "ドラム"
+add(D, "studio", "スタジオ・ポップ", "くせのない、まっすぐな音。どんな曲にも合わせやすい", "kit", src="DRSKit")
+add(D, "arena", "アリーナ・ロック", "大きな会場のひびき。スネアが太くて、サビで広がる", "kit", src="MuldjordKit")
+add(D, "metal", "メタル・タイト", "短くて鋭い。速いキックでも、つぶれずに聞こえる", "kit", src="MuldjordKit")
+add(D, "jazz", "ジャズ・スティック", "上から録った音が中心。ライドが長くのびる", "kit", src="Virtuosity Drums")
+add(D, "brush", "ジャズ・ブラシ", "ブラシでこする、やわらかいドラム", "kit", src="Big Rusty Drums")
+add(D, "vintage", "ビッグ・ヴィンテージ", "24インチの大きなキック。70年代ロックの、太くてあたたかい音", "kit", src="Big Rusty Drums")
+add(D, "garage", "ガレージ", "せまい部屋でおもいきりたたいた、荒くて元気な音", "kit", src="Unruly Drums")
+add(D, "funk", "ファンク・ドライ", "ひびきを止めて、短くはじける音。こまかいリズム向き", "kit", src="SM Drums")
+add(D, "dead70", "ソウル・ミュート", "太鼓に布をかけたような、かわいた音。ソウルや大人っぽいポップに", "kit", src="Gogodze Phu Vol II")
+add(D, "indie", "インディー・ルーム", "小さな部屋のひびきと、ドンと鳴る大きなキック", "kit", src="Swirly Drums")
+add(D, "piccolo", "ピッコロ・スネア", "高くて細いスネアが、カンと抜ける", "kit", src="DRSKit・Frankensnare")
+add(D, "deep", "ディープ・スネア", "低くて重いスネア。ゆっくりした曲に", "kit", src="DRSKit・Frankensnare")
+add(D, "bigsnare", "巨大スネア", "20インチの大きなスネア。ズドンと落ちる", "kit", src="Big Rusty Drums・Frankensnare")
+add(D, "lofi", "ローファイ・テープ", "テープを通した、まるくて少しゆれる音", "kit", src="SM Drums")
+add(D, "break", "ブレイクビーツ", "高さを上げて、ぎゅっとつぶした音。速い曲のくり返しに", "kit", src="SM Drums")
+add(D, "ballad", "バラード・ホール", "スネアのひびきが長く残る。歌を大きく見せたいときに", "kit", src="MuldjordKit")
+add(D, "house", "ハウス", "まっすぐなキックと、明るいハット。踊れる四つ打ち", "ekit", src="計算の音・SM Drums・MuldjordKit")
+add(D, "trap", "トラップ", "短いキックと、細かく転がるハット", "ekit", src="計算の音・DRSKit・Frankensnare・SM Drums・MuldjordKit")
+add(D, "future", "フューチャーベース", "大きくはじけるスネア。キラキラした曲のサビに", "ekit", src="計算の音・MuldjordKit・SM Drums")
+add(D, "hybrid", "ハイブリッド・ロック", "生のドラムに、電子の低い音と雑音を重ねた、今のロック", "ekit", src="計算の音・MuldjordKit")
+add(D, "chill", "チルアウト", "やわらかい電子ドラム。夜っぽい、ゆったりした曲に", "ekit", src="計算の音・Gogodze Phu Vol II・Big Rusty Drums・SM Drums")
+B = "ベース"
+add(B, "jbass", "ジャズベース・クリア", "指で弾いた、明るくてはっきりした音。迷ったらこれ", "bass", src="Growlybass")
+add(B, "jbassamp", "ジャズベース・アンプ", "少しだけ歪ませた、前に出る音。ロックに", "bass", src="Growlybass")
+add(B, "funkstac", "ファンク・ショート", "短く切って弾く、歯切れのいい音", "bass", src="Growlybass")
+add(B, "flat", "ソウル・フラット弦", "まるくて太い。むかしのソウルのような、あたたかい音", "bass", src="Swagbass")
+add(B, "flatpick", "ピック・ドライブ", "ピックで弾く、芯のある音。速い8ビートに", "bass", src="Pastabass")
+add(B, "mutepick", "ミュート・ピック", "弦を手でおさえた、短くてまるい音", "bass", src="Pastabass")
+add(B, "six", "6弦ベース", "ギターに近い高さまで出る。ゆっくりしたメロディに", "bass", src="Pastabass")
+add(B, "neck", "やわらか指弾き", "角のない、あたたかい音。歌のうしろに", "bass", src="Pastabass")
+add(B, "deep", "ディープ・ベース", "体にひびく低さ。すき間の多い、ゆったりした曲に", "bass", src="Fashionbass")
+add(B, "hollow", "ホロウ・ボディ", "木の箱が鳴る、素朴な音。アコギと合う", "bass", src="Big Little Bass")
+add(B, "loud", "ラウド5弦", "明るくゴリッとした、指弾きの重い音", "bass", src="Black And Blue Basses")
+add(B, "upright", "ウッドベース・太い", "木の鳴りがしっかり聞こえる、ジャズの歩くベース", "bass", src="Meatbass")
+add(B, "upsoft", "ウッドベース・やわらか", "そっと弾いた、包むような音", "bass", src="Meatbass")
+add(B, "upold", "ウッドベース・渋め", "まん中の高さが強い、昔の録音のような音", "bass", src="Double Bass（D. Smolken）")
+add(B, "sub", "シンセ・サブ", "いちばん低い所をささえる、まっすぐな低音", "bass", src="計算の音")
+add(B, "b808", "808ロング", "長くのびて、音から音へすべる低音。トラップに", "bass", src="計算の音")
+add(B, "reese", "うねるベース", "太くて、ゆっくり動く音。速いドラムと", "bass", src="計算の音")
+add(B, "fmbass", "FMベース", "はじける、かたい芯のある音。四つ打ちに", "bass", src="計算の音")
+add(B, "analog", "ブン・ベース", "ブンと鳴って、すぐ閉じる。踊れる曲に", "bass", src="計算の音")
+add(B, "growl", "グロウル・ベース", "うなるように動く音。曲の山場に", "bass", src="計算の音")
+G = "ギター"
+add(G, "sparkle", "きらめきクリーン", "すきとおった音。1音ずつばらして弾く伴奏に", "guitar", src="Black And Green Guitars")
+add(G, "jazzbox", "ジャズ・まろやか", "まるくて落ちついた、ジャズの和音", "guitar", src="Shinyguitar")
+add(G, "cutting", "ファンク・カッティング", "短く切る、軽い和音。踊れる曲に", "guitar", src="Emilyguitar・Shinyguitar")
+add(G, "britcrunch", "クランチ・コード", "強く弾くと、少しだけ歪む。バンドの和音に", "guitar", src="Black And Green Guitars")
+add(G, "modernwall", "歪みの壁", "左右から包む、厚い歪み。サビの後ろに", "guitar", src="Black And Green Guitars")
+add(G, "loudriff", "ラウド・リフ", "重くて明るい歪み。くり返しのフレーズで押す", "guitar", src="Black And Green Guitars")
+add(G, "singlead", "歌うリード", "長くのびる音。チョーキングが気持ちいい", "guitar", src="Black And Green Guitars")
+add(G, "twinlead", "ツイン・リード", "2本のギターが、ハモりながら動く", "guitar", src="Black And Green Guitars")
+add(G, "fuzz", "ファズ", "ざらっとした、つぶれた歪み。くせの強い曲に", "guitar", src="Emilyguitar・Black And Green Guitars")
+add(G, "slide", "スライドギター", "音から音へすべる。広い空のような音", "guitar", src="Shinyguitar")
+add(G, "octave", "オクターブ奏法", "2つの高さを同時に弾く、大人っぽいメロディ", "guitar", src="Shinyguitar")
+add(G, "ambient", "アンビエント", "はじく音が消えて、ふわっとふくらむ。長いひびきつき", "guitar", src="Black And Green Guitars・Shinyguitar")
+add(G, "tremolo", "トレモロ・クリーン", "音の大きさが、ゆらゆら波打つ", "guitar", src="Black And Green Guitars")
+add(G, "acostrum", "アコギ・ストローク", "左右2本でかき鳴らす、明るいアコギ", "guitar", src="Shinyguitar")
+add(G, "acofinger", "アコギ・指弾き", "1音ずつ、ていねいに弾くアコギ。歌の近くに", "guitar", src="Shinyguitar")
+add(G, "archtop", "アーチトップ生音", "アンプを通さない、木の箱の音。はねるリズムに", "guitar", src="Shinyguitar")
+add(G, "nylon", "ナイロン弦", "やわらかい弦のギター。ボサノバや静かな曲に", "guitar", src="Spanish Classical Guitar")
+add(G, "twelve", "12弦アコギ", "弦が2本ずつ鳴る、きらきらしたアコギ", "guitar", src="Shinyguitar")
+add(G, "blues", "ブルース・リード", "少しだけ歪ませた、しゃべるような音", "guitar", src="Emilyguitar")
+add(G, "tapping", "タッピング", "指で弦をたたいて、高い音を速くならべる", "guitar", src="Black And Green Guitars")
+K = "鍵盤"
+add(K, "grandpop", "グランドピアノ・ポップ", "明るくて前に出る。バンドの中でも埋もれない", "keys", src="Salamander Grand Piano")
+add(K, "grandsoft", "グランドピアノ・しずか", "そっと触れた、やわらかい音。バラードに", "keys", src="Salamander Grand Piano")
+add(K, "steinway", "コンサートピアノ", "広い場所で弾いた、大きなグランドピアノ", "keys", src="Splendid Grand Piano")
+add(K, "c3close", "ロックピアノ", "弦のすぐ近くで録った、かたくて元気な音", "keys", src="Headroom Piano")
+add(K, "c3room", "ジャズピアノ", "少しはなれて録った、部屋の空気が入る音", "keys", src="Headroom Piano")
+add(K, "felt", "フェルト・ピアノ", "布をはさんで弾いたような、近くてこもった音", "keys", src="VCSL")
+add(K, "upright", "アップライトピアノ", "家や学校にあるピアノ。はねる曲が似合う", "keys", src="VCSL")
+add(K, "lofi", "ローファイ・ピアノ", "テープを通した、ゆらゆらするピアノ", "keys", src="VCSL")
+add(K, "cp80", "エレクトリック・グランド", "弦の音を電気で拾うピアノ。金属っぽくて、よくのびる", "keys", src="Greg Sullivan E-Pianos")
+add(K, "wurli", "ウーリッツァー", "少しざらっとした、ソウルのエレピ", "keys", src="Greg Sullivan E-Pianos")
+add(K, "wurlidrive", "ウーリッツァー・歪み", "アンプで歪ませた、太いエレピ", "keys", src="Greg Sullivan E-Pianos")
+add(K, "pianet", "ピアネット", "短くてかわいい音のエレピ。こまかいリズムに", "keys", src="Greg Sullivan E-Pianos")
+add(K, "rhodes", "まろやかエレピ", "鈴のような出だしと、まるいのび。左右にゆれる", "keys", src="計算の音")
+add(K, "rockorgan", "ロック・オルガン", "回るスピーカーで、うなるオルガン。後半で回転が速くなる", "keys", src="計算の音")
+add(K, "softorgan", "やわらかオルガン", "ゆっくり回る、あたたかいオルガン", "keys", src="計算の音")
+add(K, "transistor", "トランジスタ・オルガン", "明るくて軽いオルガン。はずむ曲に", "keys", src="Caveman Cosmonaut")
+add(K, "dream", "ドリーム・ピアノ", "ピアノのうしろに、光るようなひびきがひろがる", "keys", src="Salamander Grand Piano・計算の音")
+Y = "シンセ"
+add(Y, "supersaw", "ワイド・スーパーソー", "左右いっぱいに広がる、今の電子音楽の和音", "synth", src="計算の音")
+add(Y, "futurechord", "ふくらむ和音", "ふわっとふくらんで、こまかくゆれる和音", "synth", src="計算の音")
+add(Y, "glasspluck", "ガラスのプラック", "ガラスを軽くたたいたような、すきとおった音", "synth", src="計算の音")
+add(Y, "softpluck", "まるいプラック", "角のない、やさしくはじける音", "synth", src="計算の音")
+add(Y, "bell", "きらめきベル", "光るように長くのびる、鐘の音", "synth", src="計算の音")
+add(Y, "airpad", "空気のパッド", "息がまざったような、うすくて広い和音", "synth", src="計算の音")
+add(Y, "deeppad", "深いパッド", "低くてあたたかい。夜の曲の下じきに", "synth", src="計算の音")
+add(Y, "choirpad", "声のようなパッド", "「あー」「おー」と、口の形が変わる和音", "synth", src="計算の音")
+add(Y, "vocalchop", "ボーカルチョップ", "声をこまかく切ったようなメロディ。本物の声は使っていない", "synth", src="計算の音")
+add(Y, "voicelead", "声のリード", "歌うようにつながる、声に近いメロディ", "synth", src="計算の音")
+add(Y, "silklead", "なめらかリード", "すべるようにつながる、まるいメロディ", "synth", src="計算の音")
+add(Y, "sawlead", "太いリード", "バンドの中でも負けない、力強いメロディ", "synth", src="計算の音")
+add(Y, "octjump", "オクターブ・ジャンプ", "1〜2オクターブを、16分で飛びまわる音", "synth", src="計算の音")
+add(Y, "gatepad", "刻むパッド", "のびる和音を、リズムに合わせて切った音", "synth", src="計算の音")
+add(Y, "digikey", "デジタル・キー", "かたい出だしと、しずかなのび。すっきりした伴奏に", "synth", src="計算の音")
+add(Y, "tapekeys", "テープ・キー", "音程が少しゆれる、ざらっとした鍵盤。ゆったりした曲に", "synth", src="計算の音")
+add(Y, "stab", "ハウス・スタブ", "短く切った和音。四つ打ちの上ではねる", "synth", src="計算の音")
+add(Y, "grain", "つぶつぶパッド", "音をこまかいつぶにして、空中にまいた音", "synth", src="計算の音")
+add(Y, "seq", "うごくシーケンス", "明るさが動き続ける、16分のくり返し", "synth", src="計算の音")
+add(Y, "hyper", "ハイパー・リード", "つぶして前に出した、速いメロディ", "synth", src="計算の音")
+add(Y, "wire", "はじく弦", "細い金属の弦を、計算ではじいた音", "synth", src="計算の音")
+add(Y, "warmkeys", "あたたかいキー", "まるくて厚い和音。歌のうしろに置きやすい", "synth", src="計算の音")
+add(Y, "arpglow", "光の点", "長いひびきの中で、ぽつぽつ光る高い音", "synth", src="計算の音")
+F = "効果音"
+add(F, "subdrop", "サブドロップ", "体の下へ、ずーんと落ちていく低音。サビの頭に", "fx", src="計算の音・MuldjordKit")
+add(F, "impact", "インパクト", "大きな太鼓を重ねた「ドーン」。長いひびきつき", "fx", src="Big Rusty Drums・Frankensnare・計算の音")
+add(F, "metalhit", "金属のインパクト", "大きな鉄の板をたたいたような音", "fx", src="Big Rusty Drums・MuldjordKit・計算の音")
+add(F, "downer", "落ちていく音", "上から下へ、すーっと下がる。場面のかわり目に", "fx", src="計算の音")
+add(F, "vinyl", "レコードのノイズ", "プチプチ、サーという音。曲のはじまりに", "fx", src="計算の音")
+add(F, "tapestop", "テープが止まる音", "鳴っていた和音が、ぐにゃっと下がって止まる", "fx", src="Salamander Grand Piano")
+add(F, "air", "ひびく空気", "かすかに音程のある、風のような音。静かな出だしに", "fx", src="計算の音")
+add(F, "glitch", "グリッチ", "太鼓をこまかく切って、ばらばらにした音", "fx", src="SM Drums・MuldjordKit")
+add(F, "sparkle_fall", "降りてくる光", "キラキラした音が、上からぱらぱら降りてくる", "fx", src="計算の音")
+# ── クレジット: 曲に使ったら、書かなければいけないもの（くわしくは docs/assets-credits.md「プロ音源 見本帳」）。ここに無い録音（Karoryfer Samples・VCSL・Virtuosity Drums は CC0、SM Drums・Splendid Grand Piano はパブリックドメイン、FreePats のナイロン弦は CC0）は、書かなくてよい
+CREDIT = {
+    "DRSKit": "Drum samples: DRSKit by the DrumGizmo team (Lars Muldjord, Bent Bisballe Nyeng) and Jes Eiler (DRSDrums), SFZ by kinwie (CC BY 4.0), edited",
+    "MuldjordKit": "Drum samples: MuldjordKit by Lars Muldjord / DrumGizmo, SFZ by kinwie (CC BY 4.0), edited",
+    "Headroom Piano": "Piano samples: Headroom Piano by Bengt Nilsson, SFZ by kinwie (CC BY 4.0), edited",
+    "Greg Sullivan E-Pianos": "Electric piano samples: Greg Sullivan's E-Pianos, SFZ by kinwie (CC BY 3.0), edited",
+    "Salamander Grand Piano": "Piano samples: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0), edited",
+    "marshall-jvm": "Amp model trained on the Marshall JVM 410H Dataset by Š. Miklánek, A. Wright, V. Välimäki, J. Schimmel (CC BY 4.0), doi:10.5281/zenodo.7970723",
+    "darkdays-ss": "Amp capture by Dark Days — https://darkdays.net (CC BY 4.0)",
+    "darkdays/": "Cabinet IRs by Dark Days — https://darkdays.net (CC BY 4.0)",
+    "adventure-kid/": "Cabinet impulse responses by Kristoffer Ekstrand / Adventure Kid Research & Technology — https://www.adventurekid.se/ (CC BY 4.0)",
+}
+def credits(ids):
+    """使った音源（番号か名前の並び）→ 書かなければいけないクレジットの行"""
+    t = ""
+    for x in ids:
+        p = get(x); t += " " + p["src"]
+        if p["engine"] == "guitar": import guitars; t += " " + str(guitars.CH[p["id"]])
+        if p["engine"] == "keys": import keys; t += " " + str(keys.STYLE[p["id"]])
+    return [v for k, v in CREDIT.items() if k in t]

@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""プロ音源（ベースいろいろ）: 本物のベースの録音を、曲調ごとの音に仕上げる。シンセのベースもここ
+使い方: play([(秒, 長さ, 高さ, 強さ)], 長さ, "名前") → 左右の音"""
+import os, sys, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sampler, synth; from dsp import *; from dsp import plate as _plate; from kits import match, E as _E
+# 高さごとの量の手本（30-60, 60-120, 120-250, 250-500, 500-1k, 1-2k, 2-4k, 4-8k, 8-16k）
+TB = dict(finger=[-4, 0, -3, -8, -14, -19, -25, -33, -46], bright=[-4, 0, -3, -7, -11, -14, -17, -23, -36], loud=[-5, 0, -3.5, -7, -10, -11, -14, -22, -36], flat=[-3, 0, -2.5, -9, -17, -26, -35, -45, -56], mute=[-4, 0, -3, -9, -15, -20, -26, -34, -46], upright=[-5, 0, -1.5, -6, -12, -18, -24, -31, -42], pick=[-5, 0, -3, -8, -12, -15, -19, -27, -40])
+DEF = dict(lib="growly", art="reg", dyn=.8, even=.85, rel=-9, edges=None, near=1, rng=(23, 64), stop=.045, short=None, c1=(-20, 2.2, 20, 140, 2), lowc=True, amp=None, ampmix=.4, cab=None, lat=.002, eq=[], c2=None, tgt="finger", lim=4.5, room=None, vib=None)
+def tone(x, st):
+    x = eq(x, hpf(30)); x = x * 10 ** ((-20 - db(x[np.abs(x) > 1e-4])) / 20); a = st["c1"]
+    if a: x = comp(x, a[0], a[1], a[2], a[3], 8, a[4], rms=2)
+    if st["lowc"]: lo = eq(x, lpf(190), lpf(190)); hi = x - lo; lo = comp(lo, -24, 2.5, 25, 180, 8, 1.5, rms=8); x = lo + hi
+    if st["amp"]:      # アンプ: 300Hz より上だけを歪ませて、もとの音にまぜる（低い所まで歪ませると、にごって点も下がる。2026-12-27 にくらべた）
+        kind, g = st["amp"]; hi = eq(x, hpf(300), hpf(300)); lo = x - eq(x, hpf(300), hpf(300))
+        if kind == "nam": import amp; y = resample_poly(amp.nam(resample_poly(x * 10 ** (g / 20), 160, 147).astype(np.float32), "bass-preamp"), 147, 160).astype(np.float32)[:len(x)]
+        else: y = eq(sat(eq(x, hpf(200), pk(900, 4, .7)) * 3, g, 1, asym=.1, os_=4), lpf(st["cab"] or 4500))
+        y = eq(y, hpf(300), hpf(300)); y = np.pad(y, (0, len(x) - len(y))) * 10 ** ((db(hi) - db(y)) / 20); m = st["ampmix"]; x = lo + hi * (1 - m) + y * m
+    x = _E(x, st["eq"]); a = st["c2"]
+    if a: x = comp(x, a[0], a[1], a[2], a[3], 6, a[4], rms=1, hp=60)
+    y, d = match(np.stack([x, x], 1), TB[st["tgt"]] if isinstance(st["tgt"], str) else st["tgt"], st["lim"])
+    if st["room"]: sec, lv = st["room"]; y = y + _plate(eq(y, hpf(110)), sec, 8, 130, 6500, 31) * 10 ** (lv / 20)
+    return y
+STYLE = {
+    "jbass": dict(lib="growly", tgt="bright", eq=[("pk", 900, 2, .8), ("pk", 280, -2, 1), ("pk", 2400, 2, .9)]),
+    "jbassamp": dict(lib="growly", amp=("soft", 1.6), ampmix=.45, tgt="bright", lim=5, eq=[("pk", 750, 3, .8)]),
+    "funkstac": dict(lib="growly", short=.42, tgt="bright", lim=5, c1=(-22, 3, 10, 80, 3), stop=.02, rel=-6, eq=[("pk", 2600, 4, .8), ("pk", 400, -3, .9), ("hs", 5000, 3)]),
+    "flat": dict(lib="swag", lat=.006, tgt="flat", lim=4, eq=[("pk", 110, 2, .8), ("pk", 600, 1.5, .9)], stop=.06),
+    "flatpick": dict(lib="linguine", tgt="pick", lim=4.5, amp=("soft", 1.2), ampmix=.3, eq=[("pk", 1400, 2.5, .8)]),
+    "mutepick": dict(lib="tagliatelle", tgt="mute", lim=4.5, rel=-60, eq=[("pk", 900, 2, .9)], stop=.03),
+    "six": dict(lib="spaghetti", rng=(25, 73), tgt=[-22, -6, 0, -3, -8, -12, -16, -22, -34], lim=5, rel=-60, lowc=False, eq=[("hpf", 60), ("pk", 1800, 2.5, .8)], room=(1.6, -17), stop=.12, amp=("soft", .9), ampmix=.3),
+    "neck": dict(lib="fetuccine", tgt="finger", lim=4, rel=-60, eq=[("pk", 130, 1.5, .8), ("pk", 700, 1.5, .8)], stop=.06),
+    "deep": dict(lib="fashion", tgt=[-1.5, 0, -3.5, -10, -17, -23, -30, -40, -52], lim=5, eq=[("pk", 70, 2, .8), ("lpf", 3800)], stop=.05),
+    "hollow": dict(lib="biglittle", tgt=[-5, 0, -1.5, -6, -11, -16, -22, -30, -42], lim=7, rel=-60, amp=("soft", 1.4), ampmix=.5, eq=[("pk", 180, 1.5, .8), ("hs", 900, 8)], room=(.6, -21), stop=.07, dyn=1.0),
+    "loud": dict(lib="babyblue", rng=(23, 63), rel=-60, amp=("nam", 5), ampmix=.7, tgt="loud", lim=6, c1=(-22, 3, 12, 100, 3), eq=[("pk", 260, -2, .9), ("pk", 2600, 2, .8)], stop=.02),
+    "upright": dict(lib="meat", lat=.006, rng=(21, 60), rel=-60, dyn=1.0, even=.75, c1=(-22, 2.2, 25, 160, 2.5), lowc=True, c2=None, tgt="upright", lim=4, eq=[("hpf", 38), ("pk", 100, 1.5, .8), ("pk", 900, 2, .8)], room=(.7, -20), stop=.09),
+    "upsoft": dict(lib="meat", rng=(21, 60), rel=-60, dyn=.9, even=.75, edges=[88, 126, 127], c1=(-24, 2, 30, 180, 3), c2=None, lat=.006, tgt=[-5, 0, -1, -7, -15, -24, -34, -44, -55], lim=5, eq=[("hpf", 38), ("lpf", 3800)], room=(1.1, -17), stop=.13),
+    "upold": dict(lib="rubner", lat=.006, rng=(24, 57), rel=-60, dyn=1.0, even=.75, c1=(-22, 3, 15, 130, 3), c2=(-20, 2, 10, 120, 1), tgt=[-9, -1.5, 0, -4.5, -10, -15, -20, -27, -38], lim=4.5, eq=[("hpf", 42), ("pk", 1200, 2, .8)], room=(.5, -18), stop=.08),
+}
+W = synth
+def _syn(ev, dur, name):
+    """シンセのベース。戻り値は左右"""
+    S = lambda p, **k: W.raw(p, ev, dur, 3, **k)
+    if name == "sub":
+        x = S(dict(o1=dict(wt="sine", lev=.85, phr=0), o2=dict(wt="round", pos=.55, lev=.3, phr=0), filt=1, cut=1400, cKey=.5, cEnv=1, fenv=(.004, .02, .25, .3, .1), amp=(.006, .02, 3, .75, .07), glide=.07, velAmp=.35, drift=0), mono=True); x = sat(x / .4, 2.2, .85, asym=.15) * .4; x = W.monolow(eq(x, hpf(26)), 400)
+    elif name == "b808":
+        x = S(dict(o1=dict(wt="sine", lev=1, phr=0), filt=0, amp=(.002, .06, 1.1, 0, .09), pEnv=22, menv=(.0008, 0, .028, 0, .1), glide=.09, velAmp=.3, drift=0), mono=True); x = sat(x / .4, 3.2, .85, asym=.12, os_=4) * .4; n = W.raw(dict(o1=dict(wt="sine", lev=0), noise=.5, noiseHp=2500, filt=1, cut=7000, amp=(.0005, 0, .012, 0, .01)), ev, dur, 5); x = W.monolow(eq(x, hpf(25), lpf(5500)), 500) + n * .12
+    elif name == "reese":
+        x = S(dict(o1=dict(wt="saw", lev=.45, uni=3, det=16, spr=.7), o2=dict(wt="saw", lev=.35, uni=2, det=22, spr=.9, cent=7), o3=dict(wt="sine", lev=.55, phr=0), filt=2, cut=760, res=.22, cEnv=1.1, fenv=(.12, .05, .5, .45, .1), cLfo=1.1, lfoR=.37, lfoS=0, drive=1.2, amp=(.004, 0, 1, .95, .05), glide=.05, velAmp=.3), mono=True); x = sat(x / .4, 1.6, .7) * .4; x = W.monolow(x, 160)
+    elif name == "fmbass":
+        x = S(dict(o1=dict(wt="sine", lev=.8, phr=0), o2=dict(wt="sine", lev=0, semi=12, phr=0), o3=dict(wt="sine", lev=.35, semi=0, phr=0), fm=.35, fmEnv=3.4, fmVel=.6, menv=(.001, 0, .07, .05, .05), filt=1, cut=5200, amp=(.002, .02, .32, .35, .045), velAmp=.45, drift=0)); x = sat(x / .4, 1.7, .7) * .4; x = W.monolow(W.verb(x, .5, -24, lo=500), 250)
+    elif name == "analog":
+        x = S(dict(o1=dict(wt="saw", lev=.55, uni=2, det=7, spr=.35), o2=dict(wt="pulse", pos=.25, lev=.35, cent=-6), o3=dict(wt="sine", lev=.5, semi=0, phr=0), filt=2, cut=240, res=.34, cEnv=3.3, cVel=1.6, fenv=(.002, .01, .13, .08, .08), drive=1.4, amp=(.002, .01, .4, .6, .05), velAmp=.45)); x = sat(x / .4, 1.6, .7) * .4; x = W.monolow(x, 200)
+    elif name == "growl":
+        x = S(dict(o1=dict(wt="growl", lev=.55, pos=.1, posLfo=.32, posEnv=.35, uni=3, det=9, spr=.6), o2=dict(wt="saw", lev=.16, uni=2, det=18, spr=.9, semi=12), o3=dict(wt="sine", lev=.6, phr=0), filt=1, cut=2600, res=.3, cLfo=1.1, lfoR=4.6, lfoS=0, lfoGlob=0, menv=(.03, 0, .35, .25, .1), drive=1.8, amp=(.004, .02, .8, .8, .06), glide=.06, velAmp=.3), mono=True); x = W.ott(sat(x / .4, 2.4, .8, os_=4) * .4, .4); x = W.monolow(x, 170)
+    y, d = match(W.norm(x, -20), {"sub": [-1, 0, -5, -14, -23, -31, -40, -52, -64], "b808": [0, -.5, -5, -12, -20, -28, -34, -40, -50], "reese": [-1, 0, -3, -7, -11, -15, -21, -30, -42], "fmbass": [-2, 0, -3, -8, -13, -18, -23, -31, -42], "analog": [-3, 0, -3, -7, -12, -16, -20, -27, -38], "growl": [-1, 0, -3, -6, -10, -13, -16, -21, -30]}[name], 4); return y
+SYN = ("sub", "b808", "reese", "fmbass", "analog", "growl")
+def play(ev, dur, name, seed=1, glide=None):
+    if name in SYN: x = _syn(ev, dur, name)
+    else: st = {**DEF, **STYLE[name]}; x = tone(sampler.mono(ev, dur, st["lib"], st["art"], seed, st["even"], st["dyn"], st["rel"], st["edges"], st["near"], st["rng"], st["stop"], glide, 0, st["short"], lat=st["lat"]), st)
+    return x * .5 / (np.abs(x).max() + 1e-9)

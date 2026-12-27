@@ -252,7 +252,7 @@
 | Sam's Sonor / LivingRoom Upright Micro / BJDNielPercussions | https://sfzinstruments.github.io/ | CC BY-SA 4.0（ShareAlike の扱いがむずかしい） |
 | Unreal Instruments の各種 / Standard Bass / Estate Grand LE / Piano in 162 / Church Steinway / Maestro Concert Grand / Terkelsen's Marimba ほか、規約が Custom または空欄のもの | https://sfzinstruments.github.io/ | 規約の本文を読めていない |
 | Karoryfer の有料品（Baconwulf、Beefowulf ほか） / SFZ 一覧で Commercial のもの | https://sfzinstruments.github.io/ | 有料（人間の承認が必要） |
-| Meatbass（Karoryfer） | https://shop.karoryfer.com/pages/free-meatbass | **記録のくいちがい**: 上の記録（2026-10-07）は GPL 3、SFZ 一覧は CC0-1.0。LICENSE を直接読んで確かめるまで使わない |
+| Meatbass（Karoryfer） | https://shop.karoryfer.com/pages/free-meatbass | **記録のくいちがい**: 上の記録（2026-10-07）は GPL 3、SFZ 一覧は CC0-1.0。LICENSE を直接読んで確かめるまで使わない → **2026-12-27 に GitHub の LICENSE を直接読み、CC0 1.0 の全文と確かめた。使ってよい**（下の「プロ音源 見本帳」で使用） |
 | Sforzatron（Plogue。Taijiguy の無料メロトロン） | https://sfzinstruments.github.io/keyboards/sforzatron/ | SFZ 一覧のライセンス欄が空で、配布元の規約も確かめられていない（2026-10-14）。規約が読めないので使わない |
 | Pianobook の各サンプルパック | https://www.pianobook.co.uk/faq/ | FAQ は「作曲・制作に商用でも使ってよい。ただしこれらを商用のサンプルライブラリにしないこと」。パックごとに作者の規約が違い、SoundFont をソフトに同梱して配る形が認められるか不明。個別のパックの規約を読むまで使わない |
 
@@ -397,3 +397,30 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
   - エレキギター: Black And Green Guitars（Karoryfer Samples、録音 Brian Wood、CC0・不要）
   - アコギ: Shinyguitar の acoustic（Karoryfer Samples、D. Smolken、CC0・不要）。明るさの目標は、Discord GM Bank のマーティン HD-28 の録音を測った数字だけ（音は使っていない）
   - ギターのアンプと箱は、使った音色による: `wall`・`wallR`・`crunch` はマーシャル JVM410H のデータから学習した NAM（CC BY 4.0・**必要**）。`lead`・`leadR`・`ring` は Dark Days の NAM（CC BY 4.0・**必要**）。箱の Greenback・Brutal（Jester Dyne、CC0・不要）と、リードと `strum` に混ぜた V30（Dark Days、CC BY 4.0・**必要**）
+
+## プロ音源 見本帳 110種類（2026-12-27。`tools/prosound`・曲を書き出すときだけ使う。録音は git にもゲームにも入れず、道具で取り寄せる）
+
+曲に使ったとき、書かなければいけないクレジットは `python3 tools/prosound/play.py credits <番号…>` で出る。どの番号がどの録音かは `play.py list`。
+
+| 録音 | 入手元（2026-12-27 に取り寄せ） | 規約（確かめた所） | クレジット |
+|---|---|---|---|
+| DRSKit（Lars Muldjord・Bent Bisballe Nyeng・Jes Eiler〔DRSDrums〕。SFZ 化 kinwie） | https://github.com/sfzinstruments/DrumGizmo.DRSKit | CC BY 4.0（LICENSE）。商用・改変可 | **必要**: 「Drum samples: DRSKit by the DrumGizmo team (Lars Muldjord, Bent Bisballe Nyeng) and Jes Eiler (DRSDrums), SFZ by kinwie (CC BY 4.0), edited」 |
+| MuldjordKit（Lars Muldjord。Tama Superstar。SFZ 化 kinwie） | https://github.com/sfzinstruments/DrumGizmo.MuldjordKit | CC BY 4.0（LICENSE） | **必要**: 「Drum samples: MuldjordKit by Lars Muldjord / DrumGizmo, SFZ by kinwie (CC BY 4.0), edited」 |
+| Virtuosity Drums（Versilian Studios。演奏 Austin McMahon） | https://github.com/sfzinstruments/virtuosity_drums | CC0 1.0（LICENSE） | 不要 |
+| Big Rusty Drums・Unruly Drums・Swirly Drums・Gogodze Phu Vol II・Frankensnare（Karoryfer Samples） | https://github.com/sfzinstruments/karoryfer.big-rusty-drums ほか、同じ書き方 | CC0 1.0（それぞれの LICENSE） | 不要 |
+| SM Drums（Scott McLean・Tod Stillwell・Suleiman Ali。1965年の Ludwig など） | https://github.com/sfzinstruments/SMDrums | パブリックドメイン（SFZ 一覧 https://sfzinstruments.github.io/drums/sm_drums の表記）。リポジトリに LICENSE の文書は無い。公開したときの記事（Bedroom Producers Blog・AudioTechnology）にも、商用でも個人でも無料で使ってよい、という作者の説明がある | 不要 |
+| Growlybass・Fashionbass・Pastabass（録音 spacecoyote）・Swagbass・Big Little Bass・Black And Blue Basses（babyblue）・Meatbass・Double Bass（D. Smolken、2013） | https://github.com/sfzinstruments/karoryfer.growlybass ほか、同じ書き方。最後の1つは https://github.com/sfzinstruments/dsmolken.double-bass | CC0 1.0（それぞれの LICENSE） | 不要 |
+| Black And Green Guitars・Emilyguitar・Shinyguitar（Karoryfer Samples） | 上の表にあるもの | CC0 1.0 | 不要 |
+| Spanish Classical Guitar（FreePats、roberto@zenvoid.org、2008） | https://github.com/freepats/spanish-classical-guitar | CC0 1.0（LICENSE・README） | 不要 |
+| Salamander Grand Piano V3（Alexander Holm） | 上の表にあるもの | CC BY 3.0 | **必要** |
+| Splendid Grand Piano（AKAI が 2000年ごろパブリックドメインで公開したスタインウェイの録音。SFZ 化 kinwie） | https://github.com/sfzinstruments/SplendidGrandPiano | パブリックドメイン（README） | 不要 |
+| Headroom Piano（Bengt Nilsson。Yamaha C3。SFZ 化 kinwie） | https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano | CC BY 4.0（LICENSE）。README に「もとの楽器の名前を残すこと」 | **必要**: 「Piano samples: Headroom Piano by Bengt Nilsson, SFZ by kinwie (CC BY 4.0), edited」 |
+| Greg Sullivan's E-Pianos（Yamaha CP80・Hohner Pianet T・Wurlitzer EP200。SFZ 化 kinwie） | https://github.com/sfzinstruments/GregSullivan.E-Pianos | CC BY 3.0（LICENSE・README） | **必要**: 「Electric piano samples: Greg Sullivan's E-Pianos, SFZ by kinwie (CC BY 3.0), edited」 |
+| VCSL（Versilian Studios。アップライトピアノ Knight・Yamaha） | https://github.com/sgossner/VCSL | CC0 1.0（LICENSE） | 不要 |
+| Caveman Cosmonaut（Karoryfer Samples。Unitra B-11 トランジスタオルガン） | https://github.com/sfzinstruments/karoryfer.caveman-cosmonaut | CC0 1.0（LICENSE） | 不要 |
+| ギターとベースのアンプ・箱: マーシャル JVM の NAM、Dark Days の NAM と V30、Adventure Kid のスピーカー、NeuralAmpModelerCore の bass-preamp | 上の表にあるもの | CC BY 4.0（bass-preamp は MIT） | CC BY のものは **必要**（上の表の書き方で） |
+| Groove MIDI Dataset（1〜16番の試し聞きのドラムの演奏。`tools/prosound/phrases/drums.json` に19フレーズ） | 上の表にあるもの | CC BY 4.0 | この演奏を曲やページで鳴らすときは **必要**（上の表の書き方で） |
+
+- 使わないことにしたもの: Sneakybass（CC0。とても小さい音で弾いてあり、高さが安定しない）、jRhodes3c・3d（非営利）、Salamander Drumkit・Sam's Sonor・BJDNiel（同じ条件で公開する義務）、Rickenbacker 4001（非営利）、Kay banjo（GPL）、Terkelsen Marimba（規約の文書が無い）。Osiris Piano（CC0）は使えるが、強さが2段だけなので、今回は見送った。
+- シンセ（79〜101番）・シンセのベース・オルガン・まろやかエレピは、外部の素材を使わず、計算で自作（`synth.c`）。クレジット不要。
+

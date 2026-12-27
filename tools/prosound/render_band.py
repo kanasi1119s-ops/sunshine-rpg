@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """曲のドラム・ベース・ギターを、プロ音源（tools/prosound）で弾き直して、ミックス用のステム（44.1kHz・24ビット・左右）に書き出す。
-使い方: python3 tools/prosound/render_band.py <曲の JSON> <出力の置き場> [--gtr ギターの JSON] [--old 前のステムの置き場（大きさをそろえる）…] [--only drums,bass,piano,wallL] [--seed n] [--tones 音づくりの表.json] [--sec 秒]
+使い方: python3 tools/prosound/render_band.py <曲の JSON> <出力の置き場> [--gtr ギターの JSON] [--old 前のステムの置き場（大きさをそろえる）…] [--only drums,bass,piano,wallL] [--seed n] [--tones 音づくりの表.json] [--patch "drums=arena,bass=flatpick,piano=felt"] [--sec 秒]
+--patch: 見本帳（patches.py）の番号か名前で、音源を選ぶ。左は、曲の JSON の楽器の名前（drums はドラムぜんぶ）。右の音源が、どの種類でもよい（ピアノのパートを、シンセで鳴らすなど）
 音づくりの表: {"ステムの名前": ["green か black", "音色（guitar.TONES）", {"drive": .4, …}, たね]}。書いていないギターのステムは作らない（前の音のまま使う）"""
 import sys, os, re, json, glob, subprocess, tempfile, time
 import numpy as np, soundfile as sf
@@ -25,6 +26,15 @@ def main():
         if f: x, _ = sf.read(f[0], dtype="float32"); g = db(kwt(x)) - db(kwt(y)); y = y * 10 ** (g / 20)
         pk = float(np.abs(y).max()); y = y * (.97 / pk) if pk > .97 else y; sf.write(f"{out}/{k}.flac", y, SR, subtype="PCM_24"); print(f"○ {k} 山 {min(pk, .97):.2f} 大きさ {db(y):.1f}dB 高さごと {np.round(ltas(y) - ltas(y).max()).astype(int).tolist()} {time.time() - t0:.0f}秒", flush=True)
     with tempfile.TemporaryDirectory() as tmp:
+        PT = dict(q.split("=") for q in (opt("--patch") or "").split(",") if q)
+        for k, pt in PT.items():
+            if not W(k): continue
+            import play as PL, patches, kits; p = patches.get(int(pt) if pt.isdigit() else pt); m = midi_of(song, ("kick", "snare", "hihat", "tom", "crash", "ride") if k == "drums" else (k,), tmp)
+            if not m: print("×", k, "のパートが、曲にありません"); continue
+            if k == "drums": ev = [(t + LAT, i, v) for t, i, v in kits.events(m)]
+            else: R, _, _ = midi.read(m); q = 96 / np.median([r[4] for r in R]); ev = [(t + LAT, d, n, float(np.clip(v * q, 8, 127))) for t, d, c, n, v, i in R]
+            save(k, PL.render(p["no"], [e for e in ev if e[0] < dur], dur, float(j["bpm"]), seed, PN.pedals(m) if k != "drums" else (), LAT)); PL.free()
+        W_ = W; W = lambda k: W_(k) and k not in PT
         if W("drums"):
             m = midi_of(song, ("kick", "snare", "hihat", "tom", "crash", "ride"), tmp)
             if m: save("drums", D.mix(D.render([(t + LAT, k, v) for t, k, v in D.events(m)], dur, seed), opt("--drumtone", "jisho_stem"), show=False))
