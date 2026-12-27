@@ -5,6 +5,7 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
+2026-12-27 13:20 / claude/awesome-dirac-rtlw3s（実行312: 第5章・第6章のダンジョン階層）
 
 ## 次回やること（2026-12-27 実行311の時点。下の古い項目より優先）
 1. 7-12s・t: 第5章と第6章にも、ダンジョンの階層を1つずつ足す（手本は `tetsukusari-furnace.ts`・`sanone-cistern.ts` と `investigate.ts` の `orderedSwitchCommands`・`comboSwitchCommands`。仕掛けは章ごとに形を変える。仕掛けは幅1マスの通路の上に置かない＝横のくぼみに置く。調べる物のIDに `machine`・`record`・`mural`・`crate` などを入れると物の絵になる）。
