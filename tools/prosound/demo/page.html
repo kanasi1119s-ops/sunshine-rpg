@@ -26,6 +26,7 @@ nav a:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .p{grid-column:1/3;display:grid;grid-template-columns:56px 1fr;align-items:center;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:12px 0;min-height:68px;cursor:pointer}
 .p:focus-visible,.h:focus-visible{outline:2px solid var(--red);outline-offset:-3px;border-radius:12px}
 .n{font:400 24px/1 "Dela Gothic One",sans-serif;text-align:center;font-variant-numeric:tabular-nums}
+.n.w{font-size:17px}
 .row.on .n{color:var(--red)}
 .p b{display:block;font-size:17px;line-height:1.35}
 .p span span{display:block;font-size:14px;line-height:1.5;color:var(--sub)}
@@ -59,7 +60,7 @@ const D=/*DATA*/,C=/*CATS*/;
 const $=s=>document.querySelector(s),K="psound-pick";
 let pk=new Set();try{pk=new Set(JSON.parse(localStorage.getItem(K)||"[]"))}catch(e){}
 $("#nav").innerHTML=C.map(([n],i)=>D.some(d=>d[1]===i)?`<a href="#c${i}">${n}</a>`:"").join("");
-$("#main").innerHTML=C.map(([n,s],i)=>{const L=D.filter(d=>d[1]===i);return `<section id="c${i}"><h2>${n}<small>${L.length?L.length+"種類":""}</small></h2>`+(L.length?`<p class="csub">${s}</p><div class="list">`+L.map(d=>`<div class="row" id="r${d[0]}"><button class="p" data-p="${d[0]}" aria-label="${d[0]}番、${d[2]}を鳴らす"><span class="n">${d[0]}</span><span><b>${d[2]}</b><span class="d">${d[3]}</span></span></button><button class="h" data-h="${d[0]}" aria-pressed="false" aria-label="${d[0]}番を選ぶ">♡</button><i></i></div>`).join("")+`</div>`:`<p class="soon">いま作っています。</p>`)+`</section>`}).join("");
+$("#main").innerHTML=C.map(([n,s],i)=>{const L=D.filter(d=>d[1]===i);return `<section id="c${i}"><h2>${n}<small>${L.length?L.length+"種類":""}</small></h2>`+(L.length?`<p class="csub">${s}</p><div class="list">`+L.map(d=>`<div class="row" id="r${d[0]}"><button class="p" data-p="${d[0]}" aria-label="${d[0]}番、${d[2]}を鳴らす"><span class="n${d[0]>99?" w":""}">${d[0]}</span><span><b>${d[2]}</b><span class="d">${d[3]}</span></span></button><button class="h" data-h="${d[0]}" aria-pressed="false" aria-label="${d[0]}番を選ぶ">♡</button><i></i></div>`).join("")+`</div>`:`<p class="soon">いま作っています。</p>`)+`</section>`}).join("");
 const au=new Audio();let on=0;const cache={};
 const row=n=>$("#r"+n),desc=n=>D.find(d=>d[0]===n)[3];
 function stop(){if(!on)return;const r=row(on);r.classList.remove("on");r.querySelector("i").style.width="0";on=0;au.pause()}
