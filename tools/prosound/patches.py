@@ -2,7 +2,11 @@
 get("arena") や get(2) で、1つ分の設定が返る。鳴らし方は play.py"""
 P = []
 def add(cat, id, name, desc, engine, **k): P.append(dict(no=len(P) + 1, cat=cat, id=id, name=name, desc=desc, engine=engine, **k))
-def get(x): return next(p for p in P if p["no"] == x or p["id"] == x)
+def get(x, cat=None):
+    """番号か名前で1つ選ぶ。同じ名前が2つあるもの（deep・lofi・upright）は、番号で書くか、cat（種類）を付ける"""
+    L = [p for p in P if (p["no"] == x or p["id"] == x) and (cat is None or p["cat"] == cat)]
+    if len(L) != 1: raise KeyError(f"「{x}」は、見本帳にありません" if not L else f"「{x}」は " + "・".join(f"{p['no']}番（{p['cat']}）" for p in L) + " の2つあります。番号で書いてください")
+    return L[0]
 D = "ドラム"
 add(D, "studio", "スタジオ・ポップ", "くせのない、まっすぐな音。どんな曲にも合わせやすい", "kit", src="DRSKit")
 add(D, "arena", "アリーナ・ロック", "大きな会場のひびき。スネアが太くて、サビで広がる", "kit", src="MuldjordKit")
@@ -119,6 +123,12 @@ add(F, "tapestop", "テープが止まる音", "鳴っていた和音が、ぐ�
 add(F, "air", "ひびく空気", "かすかに音程のある、風のような音。静かな出だしに", "fx", src="計算の音")
 add(F, "glitch", "グリッチ", "太鼓をこまかく切って、ばらばらにした音", "fx", src="SM Drums・MuldjordKit")
 add(F, "sparkle_fall", "降りてくる光", "キラキラした音が、上からぱらぱら降りてくる", "fx", src="計算の音")
+# 2026-12-27 に足した「学校の音」（曲「予鈴」のために作った）
+add(F, "chalk", "黒板のチョーク", "チョークで書く音。トン・カッ・シャーで、リズムも刻める", "foley", src="drawing with chalk（sinny、CC0）・計算の音")
+add(F, "slidedoor", "教室の引き戸", "ガラッと開く、教室のドア", "foley", src="計算の音")
+add(F, "chime", "放送のチャイム", "学校の放送のような、すんだ鐘の音。音の高さを選んで鳴らせる", "foley", src="計算の音")
+add(Y, "glasslead", "ガラスのリード", "すきとおった、のびるメロディ。長い音は、あとからゆっくりゆれる", "synth", src="計算の音")
+add(Y, "popchord", "はじける和音", "当たった瞬間だけ明るくて、すぐにやわらかくなる和音。はずむ和音に", "synth", src="計算の音")
 # ── クレジット: 曲に使ったら、書かなければいけないもの（くわしくは docs/assets-credits.md「プロ音源 見本帳」）。ここに無い録音（Karoryfer Samples・VCSL・Virtuosity Drums は CC0、SM Drums・Splendid Grand Piano はパブリックドメイン、FreePats のナイロン弦は CC0）は、書かなくてよい
 CREDIT = {
     "DRSKit": "Drum samples: DRSKit by the DrumGizmo team (Lars Muldjord, Bent Bisballe Nyeng) and Jes Eiler (DRSDrums), SFZ by kinwie (CC BY 4.0), edited",

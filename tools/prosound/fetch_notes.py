@@ -89,6 +89,9 @@ def finish(name):
             if m[9] < .5 or abs(m[7] - med) > 70: m[7], m[10] = round(med, 1), 0.0      # 測れなかったものは、まわりの値にする
         print(name, a, len(I), "録音 高さ", min(m[0] for m in I), "〜", max(m[0] for m in I), "段", ix[a]["layers"], "書き方のずれ", ix["_oct"], "オクターブ ずれ（セント）中央 %.0f 幅 %.0f〜%.0f 測れない %d" % (med, np.percentile(c, 5), np.percentile(c, 95), int((q < .5).sum())), flush=True)
     J.write_text(json.dumps(ix)); verify(name, A)
+def broken(y):
+    """録音そのものがこわれていないか（大きすぎた所で、数の符号がひっくり返っている「バチッ」）。となりどうしの数のまん中から、全体の山の6割より大きくはなれている点があれば、こわれている"""
+    y = np.asarray(y, np.float32).reshape(len(y), -1).mean(1); return len(y) > 9 and float(np.abs(y[1:-1] - .5 * (y[:-2] + y[2:])).max()) > .6 * float(np.abs(y).max())
 def verify(name, A):
     """直した高さで鳴らしたつもりで測り直し、まだずれているものは、もう一度直す。直しきれないものは使わない印（最後の数字 1）をつける"""
     J = OUT / f"{name}.json"; ix = json.loads(J.read_text()); sk = fx = 0
@@ -99,6 +102,7 @@ def verify(name, A):
             y = x[m[3]:m[3] + m[4]]; f = 440 * 2 ** ((m[0] - 69) / 12); k = np.arange(int(.45 * SR)) / SR; z = y[m[6] + 900:m[6] + 900 + len(k)]; k = k[:len(z)] + 900 / SR; r = 2 ** (-(m[7] + m[10] * .8 * np.exp(-k / .25)) / 1200); u = np.cumsum(r) - r[0]; w = np.interp(u[u < len(z) - 1], np.arange(len(z)), z); c, q = _cents(w, f, 130); bad = 0
             if q > .55 and abs(c) > 9 and abs(c) < 70: m[7] = round(m[7] + c, 1); fx += 1
             elif q <= .4 or abs(c) > 12: bad = 1
+            if broken(y): bad = 1
             m[11:] = [bad]; by.setdefault((m[0], m[1]), []).append(m)
         for g in by.values():
             if all(m[11] for m in g):

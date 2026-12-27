@@ -398,7 +398,7 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
   - アコギ: Shinyguitar の acoustic（Karoryfer Samples、D. Smolken、CC0・不要）。明るさの目標は、Discord GM Bank のマーティン HD-28 の録音を測った数字だけ（音は使っていない）
   - ギターのアンプと箱は、使った音色による: `wall`・`wallR`・`crunch` はマーシャル JVM410H のデータから学習した NAM（CC BY 4.0・**必要**）。`lead`・`leadR`・`ring` は Dark Days の NAM（CC BY 4.0・**必要**）。箱の Greenback・Brutal（Jester Dyne、CC0・不要）と、リードと `strum` に混ぜた V30（Dark Days、CC BY 4.0・**必要**）
 
-## プロ音源 見本帳 110種類（2026-12-27。`tools/prosound`・曲を書き出すときだけ使う。録音は git にもゲームにも入れず、道具で取り寄せる）
+## プロ音源 見本帳 115種類（2026-12-27。はじめは110種類、同じ日に5つ足した。`tools/prosound`・曲を書き出すときだけ使う。録音は git にもゲームにも入れず、道具で取り寄せる）
 
 曲に使ったとき、書かなければいけないクレジットは `python3 tools/prosound/play.py credits <番号…>` で出る。どの番号がどの録音かは `play.py list`。
 
@@ -423,4 +423,9 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
 
 - 使わないことにしたもの: Sneakybass（CC0。とても小さい音で弾いてあり、高さが安定しない）、jRhodes3c・3d（非営利）、Salamander Drumkit・Sam's Sonor・BJDNiel（同じ条件で公開する義務）、Rickenbacker 4001（非営利）、Kay banjo（GPL）、Terkelsen Marimba（規約の文書が無い）。Osiris Piano（CC0）は使えるが、強さが2段だけなので、今回は見送った。
 - シンセ（79〜101番）・シンセのベース・オルガン・まろやかエレピは、外部の素材を使わず、計算で自作（`synth.c`）。クレジット不要。
+- **2026-12-27 に足した5つ（111〜115番。曲「予鈴」のため）**
+  - 111 黒板のチョーク: こする音は、録音「drawing with chalk」（作者 sinny、https://opengameart.org/content/drawing-with-chalk ）の2本を、短く切り出して使う。ページの表記 License: **CC0**。作者の言葉「No credits needed but I appreciate it」＝クレジットは不要（書くと喜ばれる）。元ファイルは `assets-src/sfx/opengameart-chalk/`（51KB、加工なし）。板に当たる音は計算で自作。
+  - 112 教室の引き戸・113 放送のチャイム・114 ガラスのリード・115 はじける和音: 外部の素材は使わず、計算で自作（`tools/prosound/foley.py`・`synths.py`）。クレジット不要。
+  - 113 のチャイムは**音色だけ**。学校のチャイムの本物の旋律は使わない（曲「予鈴」の鐘の4つの音も自作）。
+- 曲「予鈴」（U17-54・仮）で書かなければいけないクレジット: DRSKit、MuldjordKit、Greg Sullivan's E-Pianos、Salamander Grand Piano、Adventure Kid のスピーカー（書き方は上の表。曲のページ「12月27日からの曲」のいちばん下に書いた）。
 

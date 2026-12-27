@@ -28,6 +28,18 @@ def lib(g):
     m = {}
     for k, v in json.load(open(M)).items(): kd, n, l, r = k.split(","); m[kd, int(n), l, int(r)] = v
     lv = {l: np.median([v[2] for k, v in m.items() if k[0] == "ord" and k[2] == l and 45 <= k[1] <= 69]) for l in LAYS[g][0]}; _c[g] = (D, m, lv); return _c[g]
+_h = {}
+def hiss(g):
+    """線で直に録ったギターの、弱くはじいた録音のうち、録音機の「サー」が目立つもの（のびている所で、9kHz より上が、全体から −26dB より近い）。使わない（green の高い音の弱い段に多い）"""
+    if g not in _h:
+        f = LIB + f"guitar-hiss-{g}.json"
+        if g == "aco": _h[g] = set(); return _h[g]      # マイクで録った鉄の弦は、高い所が鳴るのがふつうなので、見ない
+        if not os.path.exists(f):
+            x, s, I = lib(g)[0]["ord"]; o = []
+            for (n, l, r), (i, _) in I.items(): y = x[i * s + int(.35 * SR):i * s + int(1.6 * SR)]; h = eq(y, *[hpf(9000)] * 3)[500:]; (db(h) - db(y) > -26) and o.append([n, l, r])
+            json.dump(o, open(f, "w"))
+        _h[g] = {tuple(k) for k in json.load(open(f))}
+    return _h[g]
 def play(x, rate):
     """x（44.1kHz）を 48kHz の列に読みかえる。rate は高さの比（数か列）"""
     r = np.asarray(rate, np.float64) * SR / FS
@@ -52,14 +64,16 @@ def string(N, dur, g="green", seed=1, even=.55, vs=.09, rel=-7.0, trans=0, lat=.
     D, m, lv = lib(g); x, s, I = D["ord"]; xs, ss, Is = D.get("stac") or D["mute"]; xr, sr_, Ir = D["rel"]; rnd = np.random.default_rng(seed); n = int(dur * FS) + FS; out = np.zeros(n, np.float32); last = []
     for i, (t, d, p, v, sl, st_, mute) in enumerate(N):
         if t >= dur: break
-        nx = N[i + 1][0] if i + 1 < len(N) else 1e9; p = min(86, max(40, p + trans)); LAY, EDGE, TRIM = LAYS[g]; l = LAY[int(np.searchsorted(EDGE, v + rnd.normal(0, 3)))]; kd = "stac" if mute else "ord"; T = Is if mute else I
-        C = [(p + q, "f" if mute else l, r) for q in (0, 0, 0, -1, 1) for r in (1, 2, 3, 4) if (p + q, "f" if mute else l, r) in T and (p + q, r) not in last]; C = C if g != "aco" else sorted([k for k in T if k[1] == ("f" if mute else l) and (k[0], k[2]) not in last], key=lambda k: abs(k[0] - p) + rnd.uniform(0, 1.2))[:4]; C = C or [k for k in T if k[0] == p]; k = C[rnd.integers(len(C))]; last = (last + [(k[0], k[2])])[-4:]; j, pk = T[k]; on, cents, L = m[(kd, *k)]
+        nx = N[i + 1][0] if i + 1 < len(N) else 1e9; p = min(86, max(40, p + trans)); LAY, EDGE, TRIM = LAYS[g]; l = LAY[int(np.searchsorted(EDGE, v + rnd.normal(0, 3)))]; kd = "stac" if mute else "ord"; T = Is if mute else I; bad = () if mute else hiss(g); up = 0.0
+        if bad:                                                     # きれいな録音がない弱い段は、1つ強い段を、そのぶん小さく鳴らす
+            while l != LAY[-1] and not any((p + q, l, r) in T and (p + q, l, r) not in bad for q in (0, -1, 1) for r in (1, 2, 3, 4)): z = LAY.index(l); l = LAY[z + 1]; up += lv[l] + TRIM[z + 1] - lv[LAY[z]] - TRIM[z]
+        C = [(p + q, "f" if mute else l, r) for q in (0, 0, 0, -1, 1) for r in (1, 2, 3, 4) if (p + q, "f" if mute else l, r) in T and (p + q, r) not in last and (p + q, l, r) not in bad]; C = C if g != "aco" else sorted([k for k in T if k[1] == ("f" if mute else l) and (k[0], k[2]) not in last], key=lambda k: abs(k[0] - p) + rnd.uniform(0, 1.2))[:4]; C = C or [k for k in T if k[0] == p and k not in bad and k[1] == ('f' if mute else l)] or [k for k in T if k[0] == p]; k = C[rnd.integers(len(C))]; last = (last + [(k[0], k[2])])[-4:]; j, pk = T[k]; on, cents, L = m[(kd, *k)]
         base = 2 ** (((p - k[0]) * 100 - cents + rnd.normal(0, 1.5)) / 1200); src = (xs if mute else x)[j * (ss if mute else s):(j + 1) * (ss if mute else s)]
         if sl:                                                      # すべりこみ: 下のフレットではじいて、フレットを1つずつ上がる
             M = int(len(src) / base * FS / SR) + FS; tt = (np.arange(M) - on * FS / SR) / FS; u = np.clip(tt / st_, 0, 1); stp = u * sl; fr = np.floor(stp + 1e-9); w = np.clip((stp - fr) / .45, 0, 1); q = np.minimum(fr + w * w * (3 - 2 * w), sl); rate = base * 2 ** ((q - sl) / 12)
             y = play(src, rate)
         else: y = play(src, base)
-        G = 10 ** ((even * (lv[l] - L) + (v - 92) * vs + TRIM[LAY.index(l)]) / 20) * pk; y = y * G; q = int(np.clip(on * .8, 10, 240)); y[:q] *= np.linspace(0, 1, q) ** 2; a0 = int(round((t + lat) * FS)) - int(on / base * FS / SR); e = min(t + d, nx); gap = nx - (t + d); f = .008 if gap < .03 else .03; e = (nx - .001 if gap < .03 else e) + lat; a = int(round((e - f) * FS)) - a0; b = a + int(f * FS)
+        G = 10 ** ((even * (lv[l] - L) + (v - 92) * vs + TRIM[LAY.index(l)] - up) / 20) * pk; y = y * G; q = int(np.clip(on * .8, 10, 240)); y[:q] *= np.linspace(0, 1, q) ** 2; a0 = int(round((t + lat) * FS)) - int(on / base * FS / SR); e = min(t + d, nx); gap = nx - (t + d); f = .008 if gap < .03 else .03; e = (nx - .001 if gap < .03 else e) + lat; a = int(round((e - f) * FS)) - a0; b = a + int(f * FS)
         if b < len(y): a = max(a, 0); y = y[:b]; w = np.linspace(0, 1, b - a); y[a:b] *= np.cos(w * np.pi / 2) ** 2
         if a0 < 0: y = y[-a0:]; a0 = 0
         o = min(len(y), n - a0); 

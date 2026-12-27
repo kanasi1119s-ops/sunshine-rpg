@@ -38,6 +38,9 @@ def render(patch, ev, dur, bpm=120.0, seed=1, ped=(), grid=None):
         return guitars.play(ev if isinstance(ev, dict) or (ev and isinstance(ev[0], dict)) else strings(ev), dur, n, seed, bpm)
     if e == "keys": import keys; return keys.play(ev, dur, n, ped, seed)
     if e == "synth": import synths; return synths.play(ev, dur, n, bpm, grid)
+    if e == "foley":
+        import foley
+        return foley.chalk(ev, dur, seed) if n == "chalk" else foley.chime(ev, dur) if n == "chime" else foley.door(dur)
     import sfx; return sfx.make(n, dur, bpm, seed)
 def free():
     """読みこんだ録音を忘れる（たくさんの音源を続けて鳴らすと、メモリーが足りなくなるため）"""
@@ -51,7 +54,8 @@ def check(only=None):
         if only and p["no"] not in only: continue
         if p["engine"] in ("kit", "ekit"): ev = [(.1 + i * .25, k, v) for i, (k, v) in enumerate((("Kick", 110), ("HatTight", 80), ("Snare", 112), ("HatOpen", 90), ("Tom1", 100), ("Tom4", 105), ("Ride", 90), ("Crash1", 100)))]
         elif p["cat"] == "ベース": ev = [(.1 + i * .3, .27, n, 98) for i, n in enumerate((33, 36, 40, 45, 43, 28))]
-        elif p["id"] in ("vocalchop", "voicelead", "silklead", "sawlead", "hyper"): ev = [(.1 + i * .3, .28, n, 98) for i, n in enumerate((64, 67, 71, 69, 72, 64))]
+        elif p["id"] in ("vocalchop", "voicelead", "silklead", "glasslead", "sawlead", "hyper"): ev = [(.1 + i * .3, .28, n, 98) for i, n in enumerate((64, 67, 71, 69, 72, 64))]
+        elif p["id"] == "chalk": ev = [(.1 + i * .25, k, 105) for i, k in enumerate(("Tap", "Tick", "Str", "Tap", "Long", "Dot"))]
         else: ev = [(.1 + i * .6, .55, n, 92) for i in range(3) for n in ((48, 55, 60, 64), (45, 57, 60, 64), (43, 55, 59, 62))[i]]
         try: x = render(p["no"], ev, 3.0, 120); a = np.abs(x); er = [m for c, m in ((not np.isfinite(x).all(), "数がこわれている"), (a.max() < .05, "ほとんど無音"), (a.max() > 1.0001, "山が大きすぎる"), (x.ndim != 2 or x.shape[1] != 2, "左右になっていない"), (abs(x.mean()) > .01, "まん中がずれている"), (abs(db(x[:, 0]) - db(x[:, 1])) > 7, "片側に寄りすぎ")) if c]
         except Exception as ex: er = [f"エラー {type(ex).__name__}: {ex}"]

@@ -45,6 +45,8 @@ def build(name, ev, dur, bpm, grid=None):
     b = 60 / bpm; T0 = min(e[0] for e in ev) if grid is None else grid; hi = [e for e in ev if e[2] >= 48]
     if name == "supersaw":
         x = S(dict(o1=dict(wt="saw", lev=.5, uni=9, det=21, spr=1), o2=dict(wt="saw", lev=.26, uni=7, det=13, spr=1, semi=12), o3=dict(wt="saw", lev=.2, uni=3, det=6, spr=.35, semi=-12), noise=.02, noiseHp=6000, filt=1, cut=8500, cKey=.2, cEnv=.6, fenv=(.004, 0, .5, .4, .2), amp=(.004, 0, 1.4, .85, .14), velAmp=.3), ev, dur); x = W.ott(W.norm(eq(x, hpf(140), pk(420, -2, .9)), -20), .3); x = W.verb(x, 1.9, -15); return W.pump(W.monolow(x, 200), bpm, .72, .34, 1, T0)
+    if name == "popchord":      # 当たった瞬間だけ明るく、0.1秒でやわらかくなる（広げすぎない重ね）。へこみは付けない（曲のキックに合わせて、混ぜるときに作る）
+        x = S(dict(o1=dict(wt="saw", lev=.5, uni=7, det=10, spr=1), o2=dict(wt="saw", lev=.28, uni=5, det=6, spr=1, semi=12), o3=dict(wt="sine", lev=.22, semi=-12), filt=2, cut=1400, res=.08, cKey=.3, cEnv=3.8, cVel=.6, fenv=(.003, 0, .10, .22, .12), amp=(.004, 0, 1.4, .85, .12), velAmp=.3), ev, dur); x = W.ott(W.norm(eq(x, hpf(140), pk(420, -1.5, .9)), -20), .15); return W.monolow(W.verb(x, 1.9, -14), 200)
     if name == "futurechord":
         x = S(dict(o1=dict(wt="saw", lev=.45, uni=9, det=19, spr=1), o2=dict(wt="pulse", pos=.3, lev=.2, uni=5, det=12, spr=.9), o3=dict(wt="sine", lev=.2, semi=-12), filt=2, cut=1300, res=.12, cKey=.25, cEnv=2.3, fenv=(.16, 0, .55, .45, .2), cLfo=.9, lfoS=0, lfoR=1 / (b / 3), lfoGlob=1, lfoFade=.12, amp=(.075, 0, 1.2, .9, .1), velAmp=.25), ev, dur); x = W.ott(W.norm(eq(x, hpf(120)), -20), .4); return W.monolow(W.verb(x, 1.6, -16), 180)
     if name == "glasspluck":
@@ -65,6 +67,8 @@ def build(name, ev, dur, bpm, grid=None):
         x = S(dict(o1=dict(wt="saw", lev=.4, uni=2, det=4, spr=.35), o2=dict(wt="round", pos=.6, lev=.3), noise=.03, noiseHp=2500, filt=1, cut=6500, glide=.075, amp=(.03, 0, 3, .92, .09), velAmp=.35, drift=6), ev, dur, mono=True); s = sorted(ev); x = vowel(x, [(e[0], "uoaoueou"[i % 8]) for i, e in enumerate(s)], 1.1, .12); return W.verb(W.norm(eq(x, hpf(160)), -20), 2.4, -11)
     if name == "silklead":
         x = S(dict(o1=dict(wt="round", pos=.3, lev=.55, uni=2, det=3, spr=.4), o2=dict(wt="sine", lev=.16, semi=12), filt=1, cut=4200, cKey=.4, cVel=1, glide=.06, amp=(.012, 0, 3, .9, .1), velAmp=.45), ev, dur, mono=True); return W.verb(W.echo(sat(W.norm(x, -20) * 4, 1.4, .7) / 4, bpm, .75, .3, -20), 1.9, -13)
+    if name == "glasslead":
+        x = S(dict(o1=dict(wt="glass", pos=.15, lev=.35, uni=3, det=6, spr=.8), o2=dict(wt="round", pos=.25, lev=.45), o3=dict(wt="sine", lev=.16, semi=12), filt=1, cut=4200, cKey=.4, cVel=1, glide=.06, amp=(.012, 0, 3, .9, .1), velAmp=.45, vib=.16, vibR=5.4, vibD=.32), ev, dur, mono=True); return W.verb(W.norm(x, -20), 1.9, -13)
     if name == "sawlead":
         x = S(dict(o1=dict(wt="saw", lev=.45, uni=5, det=11, spr=.7), o2=dict(wt="pulse", pos=.3, lev=.25, semi=-12), o3=dict(wt="saw", lev=.1, semi=12, uni=2, det=8, spr=.8), filt=2, cut=3600, res=.12, cEnv=1.1, fenv=(.004, 0, .4, .5, .1), drive=.4, glide=.05, amp=(.005, 0, 3, .92, .07), velAmp=.3), ev, dur, mono=True); x = W.ott(W.norm(eq(x, hpf(150), pk(3200, -1.5, 1)), -20), .3); return W.verb(W.echo(x, bpm, .75, .3, -19), 1.5, -15)
     if name == "octjump":
@@ -89,7 +93,7 @@ def build(name, ev, dur, bpm, grid=None):
         x = S(dict(o1=dict(wt="saw", lev=.36, uni=2, det=6, spr=.8), o2=dict(wt="pulse", pos=.25, posLfo=.2, lev=.28, uni=2, det=5, spr=.7), o3=dict(wt="sine", lev=.15, semi=-12), lfoR=.35, filt=2, cut=980, res=.12, cKey=.3, cEnv=1.9, cVel=1.3, fenv=(.004, 0, .45, .3, .2), amp=(.006, 0, 1.2, .65, .2), velAmp=.45), ev, dur); return W.verb(W.ens(W.norm(eq(x, hpf(90)), -20), .0018, .5, .3), 1.7, -16)
     if name == "arpglow":
         x = S(dict(o1=dict(wt="glass", pos=.05, lev=.35, uni=2, det=5, spr=1), o2=dict(wt="sine", lev=.4, phr=0), filt=1, cut=4600, cVel=1.5, amp=(.004, 0, .5, .0, .5), velAmp=.7), ev, dur, panr=.8); return W.shimmer(W.verb(W.norm(eq(x, hpf(200)), -20), 3.8, -8), 4.2, -17)
-NAMES = ["supersaw", "futurechord", "glasspluck", "softpluck", "bell", "airpad", "deeppad", "choirpad", "vocalchop", "voicelead", "silklead", "sawlead", "octjump", "gatepad", "digikey", "tapekeys", "stab", "grain", "seq", "hyper", "wire", "warmkeys", "arpglow"]
+NAMES = ["supersaw", "futurechord", "glasspluck", "softpluck", "bell", "airpad", "deeppad", "choirpad", "vocalchop", "voicelead", "silklead", "sawlead", "octjump", "gatepad", "digikey", "tapekeys", "stab", "grain", "seq", "hyper", "wire", "warmkeys", "arpglow", "glasslead", "popchord"]
 # 明るさの手本（高い所が尖らないように、上をおさえた線）
 TS = dict(wide=[-40, -16, -6, -2, 0, -2, -5, -9, -15], lead=[-50, -24, -9, -2, 0, -2, -5, -11, -20], soft=[-40, -14, -3, 0, -3, -9, -16, -24, -34], pad=[-36, -12, -3, 0, -2, -6, -11, -17, -25])
 TG = dict(supersaw="wide", futurechord="wide", gatepad="wide", airpad=None, sawlead="lead", hyper="lead", stab="wide", seq="wide", warmkeys="soft", deeppad="pad")
