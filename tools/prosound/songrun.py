@@ -10,7 +10,7 @@
   python3 台本.py json 出力.json         似た曲さがし・記録用の楽譜"""
 import sys, os, json, collections, numpy as np, soundfile as sf
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
-from dsp import *; import master, songvoc as SV; from songmix import Mixer, glue, tone, finish; from songkit import Song, n2m, PC
+from dsp import *; import master, songvoc as SV, synth as W; from songmix import Mixer, glue, tone, finish; from songkit import Song, n2m, PC
 import re
 NN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 def kicks(G): s = G["s"]; return [(s.sec(max(0, q)), v) for d in G["KICKS"] for q, i, v in s.ev.get(d, ()) if i == "Kick" and v > 60]
@@ -32,6 +32,7 @@ def voice(G, M, B, log=print):
     for n, e in X.get("eq", {}).items():      # 場面ごとの、歌の音色（言葉のない「あ」だけの所の、鼻にかかる高さをへらす、など）
         i, j = M.smp(G["AT"][n] * 4), M.smp((G["AT"][n] + dict(G["SC"])[n]) * 4)
         if j - i > SR // 2: k = SR // 100; w = np.ones(j - i, np.float32); w[:k] = np.linspace(0, 1, k); w[-k:] = np.linspace(1, 0, k); V[i:j] += (eq(V[i:j], *[dict(pk=pk, hs=hs, ls=ls, hpf=hpf, lpf=lpf)[q[0]](*q[1:]) for q in e]) - V[i:j]) * w[:, None]
+    if X.get("air") is not None: V = SV.air(V, X["air"])      # 歌の、とても高い所のきらめき（書かなければ、これまでと同じ）
     V = V * SV.ride(M, V, B, N, tg, hold=X.get("hold")); L_ = X.get("lift", [])
     if L_:      # 大事な言葉だけ、手で少し上げる [(はじめの拍, 終わりの拍, dB)…]
         X_, Y_ = [], []
@@ -62,11 +63,12 @@ def mix(G, vocal=True, seg=None, only=None, C=None, log=print):
     if V: S = S + voice(G, M, S, log)
     x = glue(S); tf = s.work + f"/tone{'' if V else '-bgm'}.json"; c = [(p * q) ** .5 for p, q in BANDS]
     if seg:
-        T = json.load(open(tf)) if os.path.exists(tf) else [0] * 9; x = eq(x, ls(c[0] * 1.35, T[0], .7), *[pk(c[i], T[i], .9) for i in range(1, 8)], hs(c[8] * .72, T[8], .7)); i, j = M.smp(seg[0] * 4), M.smp(seg[1] * 4); return x[i:j]
+        x = W.monobass(x, G["MONO"]) if G.get("MONO") else x; T = json.load(open(tf)) if os.path.exists(tf) else [0] * 9; x = eq(x, ls(c[0] * 1.35, T[0], .7), *[pk(c[i], T[i], .9) for i in range(1, 8)], hs(c[8] * .72, T[8], .7)); i, j = M.smp(seg[0] * 4), M.smp(seg[1] * 4); return x[i:j]
     LD = G["LOUD"]; W_ = [l for _, l in SC]
     for k in range(2):      # 場面の大きさ: 決めた強さに合わせる（なめらかに）
         L = [master.lufs(x[M.smp(AT[n] * 4):M.smp((AT[n] + l) * 4)]) for n, l in SC]; T_ = [LD[n] for n, _ in SC]; off = np.average([q - w for q, w in zip(L, T_)], weights=W_); g = {n: float(np.clip(w + off - q, -4.5, 4.5)) for (n, _), q, w in zip(SC, L, T_)}; log("場面の上げ下げ", {k_: round(v, 1) for k_, v in g.items() if abs(v) > .15}) if k == 0 else 0; x = x * M.auto(g, ramp=G.get("RAMP", .08))[:, None]
     if G.get("SHAPE"): x = x * (10 ** (np.interp(np.arange(len(x)), [M.smp(b) for b, _ in G["SHAPE"]], [v for _, v in G["SHAPE"]]) / 20)).astype(np.float32)[:, None]      # 拍ごとの、手で書いた上げ下げ [(拍, dB)…]（前奏の、はじめの1音が小さすぎないように など）
+    x = W.monobass(x, G["MONO"]) if G.get("MONO") else x      # 低い所をまん中へ（見本と、ほめてもらった曲は、120Hz より下の左右の差が 0.01〜0.07）
     x, dt = tone(x, G["KTGT"], 3.2, .8); x = eq(x, hs(9000, G.get("TOP", -2.0))); json.dump([float(q) for q in dt], open(tf, "w")); log("明るさの直し", np.round(dt, 1)); x, g = finish(x, G.get("LUFS", -13.3), -1.0); M.table(x) if log is print else 0; log("いちばん下げた量", round(g, 1)); f = int(G.get("FADE", 2.2) * SR); x[-f:] *= (np.cos(np.linspace(0, np.pi / 2, f)) ** 2)[:, None].astype(np.float32)
     z = G.get("END"); x = x[int((s.t0 - .12) * SR):]; return x[:int(z * SR)] if z else x
 def span(G, n): s = G["s"]; a = G["AT"][n]; l = dict(G["SC"])[n]; return int((s.sec(a * 4) - s.t0 + .12) * SR), int((s.sec((a + l) * 4) - s.t0 + .12) * SR)

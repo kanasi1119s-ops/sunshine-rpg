@@ -56,6 +56,9 @@ def width(x, w): m = x.mean(1, keepdims=True); return m + (x - m) * w
 def monolow(x, f=140):
     """低い所はまん中へ（左右でぶつからない）"""
     lo = eq(x, lpf(f), lpf(f)); hi = x - lo; return hi + lo.mean(1, keepdims=True)
+def monobass(x, f=130):
+    """低い所を、しっかりまん中へ: 左右の差の音から、f より下を急に切る（monolow は f の近くに左右の差が残る。前の曲の音を変えないために、別の道具にした）"""
+    m = x.mean(1, keepdims=True); d = eq((x[:, :1] - x[:, 1:]) * .5, hpf(f, .541), hpf(f, 1.307)); return np.concatenate([m + d, m - d], 1).astype(np.float32)
 def ott(x, amt=.35, up=1.0):
     """帯ごとに、大きい所をおさえ、小さい所を持ち上げる（今の電子音楽の、つまった明るさ）"""
     o = 0; a = eq(x, lpf(160), lpf(160)); c = eq(x, hpf(2600), hpf(2600)); b = x - a - c

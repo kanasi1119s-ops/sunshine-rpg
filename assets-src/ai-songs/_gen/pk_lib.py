@@ -120,6 +120,7 @@ class Kit:
             for i, bar in enumerate(L):
                 for w in bar.split():
                     if w[0] == "r": q += L_(w[1:]); continue
+                    if w[0] == "~": x = o[-1]; o[-1] = (x[0], x[1] + L_(w[1:]), *x[2:]); q += L_(w[1:]); continue      # 前の小節の音を、のばす
                     m = re.match(r"([A-G][#b]?\d)([ぁ-ゖー]+)([\d.]+t?)$", w); assert m, (n, i, w); o.append((k.AT[n] * 4 + q, L_(m[3]), n2m(m[1]), m[2])); q += L_(m[3])
                 assert abs(q - (i + 1) * 4) < 1e-6, (n, "小節", i, "合計", round(q - i * 4, 3), bar.strip()); q = (i + 1) * 4.0
         return sorted(o)

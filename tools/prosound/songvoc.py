@@ -49,6 +49,16 @@ class Vox:
                 if best is None or c < best[0]: best = (c, q)
             if best: pv = best[1]; o.append((b, d, pv, k))
         return o
+    def chops(v, st, N, gate=.32, lead=.045, **o):
+        """歌のかけら（ボーカルチョップ）: 本物の歌声で短く歌わせて、1つずつ、頭と終わりを切りそろえ、ステム st にする。gate＝鳴らす長さ（拍）。歌のない山のフックや、合いの手に使う"""
+        raw = st + "0"; v.sing(raw, N, **o); s = v.s; f = s.path(st); key = f"{open(s.path(raw) + '.key').read()}/{gate}/{lead}/1"
+        if os.path.exists(f) and os.path.exists(f + ".key") and open(f + ".key").read() == key: return
+        x = sf.read(s.path(raw), dtype="float32", always_2d=True)[0]; y = np.zeros_like(x); a = int(lead * SR); f1, f2 = int(.006 * SR), int(.028 * SR)
+        for b, d, p, w in sorted(N):
+            i = int(s.sec(b) * SR) - a; n = a + int(min(d * .97, gate) * s.b * SR)
+            if i < 0 or i + n > len(x) or n < f1 + f2: continue
+            q = x[i:i + n].copy(); q[:f1] *= np.linspace(0, 1, f1)[:, None]; q[-f2:] *= (np.cos(np.linspace(0, np.pi / 2, f2)) ** 2)[:, None]; r = np.sqrt((q ** 2).mean()) + 1e-6; y[i:i + n] += q * min(3.0, .12 / r)      # 1つずつ、大きさをそろえる
+        sf.write(f, y, SR, subtype="PCM_24"); open(f + ".key", "w").write(key)
     def sing(v, st, N, voice="cute", tune=None, vib=None, dyn=None, polish=None, human=.5, more=None, ends=True, log=print):
         """歌わせて、ステム st にする（楽譜と調声が同じなら、前の歌を使う）"""
         from vt3x_lib import teto_voice, remark, vocal_polish, sing_ends; import contextlib, io
@@ -75,6 +85,12 @@ def treat(x, bright=0.0, body=0.0, back=False):
     x = comp(x, r + 3, 3.2, 5, 85, 8, 0, rms=2, hp=120); x = comp(x, r - 1, 1.8, 28, 240, 10, 0, rms=12, hp=120); z = comp(x.copy(), r - 14, 6, 4, 120, 6, 0, rms=4, hp=120); z *= 10 ** ((db(q) - 9 - db(z[np.abs(z).max(1) > 1e-3])) / 20); x = x + z      # 並列の圧縮（小さい音をささえる）
     b = eq(x, hpf(800), lpf(3200)); zz = np.abs(b).max() + 1e-9; x = x + (sat(b / zz * 2.2, 1.6, 1.0, asym=.08, os_=4) / 2.2 * zz - b) * .55      # 言葉の帯域に、うすい倍音
     x = deess(x, 7200, 6.0 if not back else 9.0, -10); x = eq(x, pk(3400, 1.0 + bright, .9), hs(9500, 1.2 + bright, .7)) if not back else eq(x, hpf(180), pk(2600, -1.5, .9), hs(7000, -2.5)); return x
+def air(x, tgt=-19.0, lo=8000, most=16.0):
+    """歌の、とても高い所（8kHz〜）のきらめき。雑音は足さず、声の 3.8〜8kHz から倍音を作って、歌ぜんたいより tgt dB 下になるまで足す。
+    もとから高い所が出ている瞬間（サ行など）には足さない。声のない所にも足さない（2026-12-28: 見本の歌は −16〜−19dB、うちの歌は −29dB だった）"""
+    m = np.abs(x).max() + 1e-9; b = eq(x, hpf(3800), hpf(3800), lpf(8000)); z = np.abs(b).max() + 1e-9; h = sat(b / z * 3.0, 3.2, 1.0, asym=.18, os_=4); h = eq(h, hpf(lo), hpf(lo * .95), lpf(16500)); w = 441; n = len(x) // w
+    P = lambda y: 10 * np.log10((y[:n * w].mean(1).reshape(n, w) ** 2).mean(1) + 1e-12); e, eh, ea = P(x), P(eq(x, hpf(lo), hpf(lo))), P(h); top = np.percentile(e[e > e.max() - 40], 85) if (e > e.max() - 40).any() else 0; on = e > top - 26; body = P(eq(x, lpf(1500))); on &= body > e - 9      # 声（母音）が鳴っている所だけ
+    want = 10 ** ((e + tgt) / 10) - 10 ** (eh / 10); g = np.where(on & (want > 0), np.sqrt(np.maximum(want, 0) / 10 ** (ea / 10)), 0); g = np.minimum(g, 10 ** (most / 20) * np.median(g[g > 0]) if (g > 0).any() else 0); k = np.hanning(9); g = np.convolve(g, k / k.sum(), "same"); g = np.interp(np.arange(len(x)), np.arange(n) * w + w / 2, g); return x + h * g[:, None].astype(np.float32)
 def double(x, a=.8, d=(.012, .019), seed=(0., 1.7)):
     """左右に、少しずれた写しを2本（音の高さが数セントゆれて、べつの人に聞こえる）"""
     m = x.mean(1); t = np.arange(len(m)) / SR; o = np.zeros((len(m), 2), np.float32)

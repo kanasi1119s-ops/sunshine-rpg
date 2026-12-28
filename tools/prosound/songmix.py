@@ -4,9 +4,11 @@
   lv   鳴っている所の大きさ（LUFS）。先に全部そろえてから、下の上げ下げをする
   eq   [("hpf", 120), ("pk", 2500, -2, 1), ("hs", 7000, -2)] …  comp (しきい値dB（自分の平均から）, 比, 立ち上がりms, 戻りms)
   pan  -1（左）〜 1（右）   w 広がり（1＝そのまま）   lo この高さより下をまん中に
+  tr   (打つ瞬間 dB, のばし dB)＝太鼓などの、立ち上がりを強く・あとの響きを短く（書かなければ何もしない）
   peak 山を、lv からこの dB までにおさえる（短くて鋭い音がとび出ないように）
   duck キックが鳴る間に下げる量 dB   dyn (主役のパート, 高さHz, はば, 下げる量dB)＝主役が鳴っている間だけ、その高さをゆずる
   rm / pl / hl  短い部屋・板・大きなホールの響きに送る量 dB（奥に置きたいパートほど大きく）
+  eqs  {"場面": [("hs", 3000, 4)]}＝その場面だけ、音色を変える
   open [(拍, 長さ拍), …]＝その拍で、こもった音から、ゆっくり明るくひらく
   au   {"場面": dB}   pt [(拍, dB), …]＝なめらかな上げ下げ"""
 import sys, os, json, numpy as np, soundfile as sf
@@ -53,6 +55,7 @@ class Mixer:
         if not (np.abs(x) > 1e-4).any(): return None
         x = E(x, c.get("eq")); kn = m.known.get(st, {})
         if c.get("comp"): t, r, a, rl = c["comp"]; q = x[np.abs(x).max(1) > 1e-3]; ref = kn.get("db", db(q)); m.lvl.setdefault(st, {})["db"] = ref; x = comp(x, ref + t, r, a, rl, 8, 0, rms=4, hp=70 if c.get("chp", 1) else 0)
+        if c.get("tr"): z = np.abs(x).max(); x = transient(x, *c["tr"]) if z > 0 else x
         if c.get("sat"): z = np.sqrt((x[np.abs(x).max(1) > 1e-3] ** 2).mean()) * 4; x = sat(x / z, *c["sat"]) * z
         if c.get("lo"): x = W.monolow(x, c["lo"])
         if c.get("w", 1) != 1: x = W.width(x, c["w"])
@@ -62,6 +65,10 @@ class Mixer:
         if c.get("peak"): x, _ = limit(x, c["lv"] + c["peak"], 1.5, 40)      # 短くて鋭い音（チョークなど）が、とび出ないように
         if c.get("dyn"):
             k, f, bw, d = c["dyn"]; w = 2 * np.pi * f / SR; al = np.sin(w) * bw / 2; b = sosfilt(np.array([[al / (1 + al), 0, -al / (1 + al), 1, -2 * np.cos(w) / (1 + al), (1 - al) / (1 + al)]]), x, axis=0).astype(np.float32); x = x + b * ((10 ** (-d * m.keyenv(k) / 20)) - 1)[:, None].astype(np.float32)
+        for n, e in c.get("eqs", {}).items():      # 場面ごとの音色（Aメロは暗く、歌のない山は明るく、など）
+            if n not in m.at: continue
+            i, j = m.smp(m.at[n] * 4), m.smp((m.at[n] + dict(m.sc)[n]) * 4); f = int(.012 * SR)
+            if j - i > 4 * f: w = np.ones(j - i, np.float32); w[:f] = np.linspace(0, 1, f); w[-f:] = np.linspace(1, 0, f); x[i:j] += (E(x[i:j], e) - x[i:j]) * w[:, None]
         if c.get("open"):      # 決めた拍で、こもった音から、花がひらくように明るくなる
             lo = eq(x, lpf(520), lpf(520)); G = np.ones(m.n, np.float32)
             for b, d in c["open"]:

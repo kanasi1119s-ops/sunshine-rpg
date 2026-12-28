@@ -5,6 +5,9 @@ import os, sys, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import synth as W; from dsp import *; from kits import match
 S = lambda p, ev, dur, seed=3, **k: W.raw(p, ev, dur, seed, **k)
+OPT = {}      # 曲の中で使うときの決めごと: pump=0（音の中の、拍ごとのへこみを付けない。へこませるのは、混ぜるときにキックに合わせて）・echo=0（やまびこを付けない）・close=1（超のこぎり: 当たった瞬間だけ明るく、すぐに閉じる。ほかの音の場所があく）
+_pump = lambda x, bpm, dep, *a: W.pump(x, bpm, OPT.get("pump", dep), *a) if OPT.get("pump", dep) else x
+_echo = lambda x, *a: W.echo(x, *a) if OPT.get("echo", 1) else x
 VOW = dict(a=[(860, 95, 0), (1320, 120, -4), (2800, 190, -14), (3900, 260, -20)], i=[(330, 60, 0), (2450, 160, -13), (3150, 210, -15), (4100, 280, -20)], u=[(370, 60, 0), (900, 90, -9), (2600, 180, -26), (3500, 240, -30)], e=[(560, 75, 0), (1950, 150, -8), (2800, 200, -13), (3900, 270, -20)], o=[(500, 70, 0), (930, 95, -5), (2650, 180, -21), (3600, 240, -27)])
 def bp(x, f, bw):
     w = 2 * np.pi * f / SR; q = f / bw; a = np.sin(w) / (2 * q); return sosfilt(np.array([[a / (1 + a), 0, -a / (1 + a), 1, -2 * np.cos(w) / (1 + a), (1 - a) / (1 + a)]]), x, axis=0).astype(np.float32)
@@ -44,7 +47,7 @@ Z = dict(o1={}, o2={}, o3={})
 def build(name, ev, dur, bpm, grid=None):
     b = 60 / bpm; T0 = min(e[0] for e in ev) if grid is None else grid; hi = [e for e in ev if e[2] >= 48]
     if name == "supersaw":
-        x = S(dict(o1=dict(wt="saw", lev=.5, uni=9, det=21, spr=1), o2=dict(wt="saw", lev=.26, uni=7, det=13, spr=1, semi=12), o3=dict(wt="saw", lev=.2, uni=3, det=6, spr=.35, semi=-12), noise=.02, noiseHp=6000, filt=1, cut=8500, cKey=.2, cEnv=.6, fenv=(.004, 0, .5, .4, .2), amp=(.004, 0, 1.4, .85, .14), velAmp=.3), ev, dur); x = W.ott(W.norm(eq(x, hpf(140), pk(420, -2, .9)), -20), .3); x = W.verb(x, 1.9, -15); return W.pump(W.monolow(x, 200), bpm, .72, .34, 1, T0)
+        x = S(dict(o1=dict(wt="saw", lev=.5, uni=9, det=21, spr=1), o2=dict(wt="saw", lev=.26, uni=7, det=13, spr=1, semi=12), o3=dict(wt="saw", lev=.2, uni=3, det=6, spr=.35, semi=-12), noise=.02, noiseHp=6000, **(dict(filt=2, cut=1600, cKey=.2, cEnv=2.5, fenv=(.004, 0, .14, .4, .2), amp=(.004, 0, .45, .65, .10)) if OPT.get("close") else dict(filt=1, cut=8500, cKey=.2, cEnv=.6, fenv=(.004, 0, .5, .4, .2), amp=(.004, 0, 1.4, .85, .14))), velAmp=.3), ev, dur); x = W.ott(W.norm(eq(x, hpf(140), pk(420, -2, .9)), -20), .3); x = W.verb(x, 1.9, -15); return _pump(W.monolow(x, 200), bpm, .72, .34, 1, T0)
     if name == "hardsaw":      # ラウド系: 深く歪ませて、前へ押し出すスーパーソー（低い所はギターにゆずる）
         x = S(dict(o1=dict(wt="saw", lev=.5, uni=9, det=26, spr=1), o2=dict(wt="saw", lev=.3, uni=5, det=16, spr=.9, semi=12), o3=dict(wt="growl", pos=.3, lev=.28, uni=3, det=10, spr=.6, semi=-12), filt=1, cut=7200, cKey=.2, cEnv=.8, fenv=(.002, 0, .3, .5, .1), amp=(.002, 0, 1.2, .9, .05), velAmp=.3), ev, dur); x = W.norm(eq(x, hpf(150)), -20); x = sat(x * 5, 2.4, .85, os_=4) / 5; x = W.ott(eq(x, pk(420, -2.5, .9), pk(2200, 1.5, .7), hs(7500, -3)), .4); return W.monolow(W.verb(x, 1.3, -16), 200)
     if name == "glimmer":      # ラウド系: 歪みの壁のうしろで光る和音。壁とぶつかる 350Hz から下を切り、左右に広げて、8分でゆっくりまたたく
@@ -60,7 +63,7 @@ def build(name, ev, dur, bpm, grid=None):
     if name == "futurechord":
         x = S(dict(o1=dict(wt="saw", lev=.45, uni=9, det=19, spr=1), o2=dict(wt="pulse", pos=.3, lev=.2, uni=5, det=12, spr=.9), o3=dict(wt="sine", lev=.2, semi=-12), filt=2, cut=1300, res=.12, cKey=.25, cEnv=2.3, fenv=(.16, 0, .55, .45, .2), cLfo=.9, lfoS=0, lfoR=1 / (b / 3), lfoGlob=1, lfoFade=.12, amp=(.075, 0, 1.2, .9, .1), velAmp=.25), ev, dur); x = W.ott(W.norm(eq(x, hpf(120)), -20), .4); return W.monolow(W.verb(x, 1.6, -16), 180)
     if name == "glasspluck":
-        x = S(dict(o1=dict(wt="sine", lev=.7, phr=0), o2=dict(wt="sine", lev=0, semi=19.02, phr=0), o3=dict(wt="glass", lev=.22, pos=.2, posEnv=.6, uni=2, det=5, spr=.9), fm=.05, fmEnv=1.5, fmVel=.8, fmKey=.4, menv=(.0008, 0, .11, 0, .1), filt=1, cut=8500, amp=(.001, 0, .42, 0, .28), velAmp=.7), ev, dur, panr=.35); return W.verb(W.echo(eq(W.norm(x, -20), hpf(180)), bpm, .75, .3, -19), 1.8, -13)
+        x = S(dict(o1=dict(wt="sine", lev=.7, phr=0), o2=dict(wt="sine", lev=0, semi=19.02, phr=0), o3=dict(wt="glass", lev=.22, pos=.2, posEnv=.6, uni=2, det=5, spr=.9), fm=.05, fmEnv=1.5, fmVel=.8, fmKey=.4, menv=(.0008, 0, .11, 0, .1), filt=1, cut=8500, amp=(.001, 0, .42, 0, .28), velAmp=.7), ev, dur, panr=.35); return W.verb(_echo(eq(W.norm(x, -20), hpf(180)), bpm, .75, .3, -19), 1.8, -13)
     if name == "softpluck":
         x = S(dict(o1=dict(wt="round", pos=.5, posEnv=.3, lev=.6, uni=2, det=5, spr=.6), o3=dict(wt="sine", lev=.2, semi=-12, phr=0), menv=(.001, 0, .07, 0, .05), filt=2, cut=620, cKey=.55, cEnv=2.4, cVel=1.6, fenv=(.001, 0, .085, .05, .08), amp=(.0015, 0, .34, .0, .16), velAmp=.65), ev, dur, panr=.2); return W.verb(W.norm(eq(x, hpf(120)), -20), 1.5, -15)
     if name == "bell":
@@ -72,15 +75,15 @@ def build(name, ev, dur, bpm, grid=None):
     if name == "choirpad":
         x = S(dict(o1=dict(wt="saw", lev=.4, uni=7, det=15, spr=1), o2=dict(wt="pulse", pos=.4, lev=.2, uni=3, det=9, spr=.8), noise=.03, noiseHp=2000, filt=1, cut=7000, amp=(.22, 0, 3, .95, .8), velAmp=.25), ev, dur); s = sorted({round(e[0], 2) for e in ev}); x = vowel(x, [(t, "aoaueo"[i % 6]) for i, t in enumerate(s)], 1.08, .25); return W.verb(eq(W.norm(x, -20), hpf(150), pk(3000, -2, .9)), 3.8, -9)
     if name == "vocalchop":
-        x = S(dict(o1=dict(wt="saw", lev=.4, uni=2, det=5, spr=.5), o2=dict(wt="pulse", pos=.55, lev=.25), noise=.035, noiseHp=2500, filt=1, cut=7500, pEnv=-2.2, menv=(.0005, 0, .032, 0, .05), glide=.045, amp=(.007, .03, .5, .55, .05), velAmp=.4, drift=5), ev, dur, mono=True); s = sorted(ev); x = vowel(x, [(e[0], "aeouaioe"[i % 8]) for i, e in enumerate(s)], 1.14, .04); x = W.ott(W.norm(eq(x, hpf(190)), -20), .3); return W.verb(W.echo(x, bpm, .75, .25, -20), 1.7, -13)
+        x = S(dict(o1=dict(wt="saw", lev=.4, uni=2, det=5, spr=.5), o2=dict(wt="pulse", pos=.55, lev=.25), noise=.035, noiseHp=2500, filt=1, cut=7500, pEnv=-2.2, menv=(.0005, 0, .032, 0, .05), glide=.045, amp=(.007, .03, .5, .55, .05), velAmp=.4, drift=5), ev, dur, mono=True); s = sorted(ev); x = vowel(x, [(e[0], "aeouaioe"[i % 8]) for i, e in enumerate(s)], 1.14, .04); x = W.ott(W.norm(eq(x, hpf(190)), -20), .3); return W.verb(_echo(x, bpm, .75, .25, -20), 1.7, -13)
     if name == "voicelead":
         x = S(dict(o1=dict(wt="saw", lev=.4, uni=2, det=4, spr=.35), o2=dict(wt="round", pos=.6, lev=.3), noise=.03, noiseHp=2500, filt=1, cut=6500, glide=.075, amp=(.03, 0, 3, .92, .09), velAmp=.35, drift=6), ev, dur, mono=True); s = sorted(ev); x = vowel(x, [(e[0], "uoaoueou"[i % 8]) for i, e in enumerate(s)], 1.1, .12); return W.verb(W.norm(eq(x, hpf(160)), -20), 2.4, -11)
     if name == "silklead":
-        x = S(dict(o1=dict(wt="round", pos=.3, lev=.55, uni=2, det=3, spr=.4), o2=dict(wt="sine", lev=.16, semi=12), filt=1, cut=4200, cKey=.4, cVel=1, glide=.06, amp=(.012, 0, 3, .9, .1), velAmp=.45), ev, dur, mono=True); return W.verb(W.echo(sat(W.norm(x, -20) * 4, 1.4, .7) / 4, bpm, .75, .3, -20), 1.9, -13)
+        x = S(dict(o1=dict(wt="round", pos=.3, lev=.55, uni=2, det=3, spr=.4), o2=dict(wt="sine", lev=.16, semi=12), filt=1, cut=4200, cKey=.4, cVel=1, glide=.06, amp=(.012, 0, 3, .9, .1), velAmp=.45), ev, dur, mono=True); return W.verb(_echo(sat(W.norm(x, -20) * 4, 1.4, .7) / 4, bpm, .75, .3, -20), 1.9, -13)
     if name == "glasslead":
         x = S(dict(o1=dict(wt="glass", pos=.15, lev=.35, uni=3, det=6, spr=.8), o2=dict(wt="round", pos=.25, lev=.45), o3=dict(wt="sine", lev=.16, semi=12), filt=1, cut=4200, cKey=.4, cVel=1, glide=.06, amp=(.012, 0, 3, .9, .1), velAmp=.45, vib=.16, vibR=5.4, vibD=.32), ev, dur, mono=True); return W.verb(W.norm(x, -20), 1.9, -13)
     if name == "sawlead":
-        x = S(dict(o1=dict(wt="saw", lev=.45, uni=5, det=11, spr=.7), o2=dict(wt="pulse", pos=.3, lev=.25, semi=-12), o3=dict(wt="saw", lev=.1, semi=12, uni=2, det=8, spr=.8), filt=2, cut=3600, res=.12, cEnv=1.1, fenv=(.004, 0, .4, .5, .1), drive=.4, glide=.05, amp=(.005, 0, 3, .92, .07), velAmp=.3), ev, dur, mono=True); x = W.ott(W.norm(eq(x, hpf(150), pk(3200, -1.5, 1)), -20), .3); return W.verb(W.echo(x, bpm, .75, .3, -19), 1.5, -15)
+        x = S(dict(o1=dict(wt="saw", lev=.45, uni=5, det=11, spr=.7), o2=dict(wt="pulse", pos=.3, lev=.25, semi=-12), o3=dict(wt="saw", lev=.1, semi=12, uni=2, det=8, spr=.8), filt=2, cut=3600, res=.12, cEnv=1.1, fenv=(.004, 0, .4, .5, .1), drive=.4, glide=.05, amp=(.005, 0, 3, .92, .07), velAmp=.3), ev, dur, mono=True); x = W.ott(W.norm(eq(x, hpf(150), pk(3200, -1.5, 1)), -20), .3); return W.verb(_echo(x, bpm, .75, .3, -19), 1.5, -15)
     if name == "octjump":
         x = S(dict(o1=dict(wt="pulse", pos=.45, posEnv=.3, lev=.5, uni=2, det=5, spr=.7), o2=dict(wt="saw", lev=.18, uni=2, det=9, spr=.9), menv=(.001, 0, .09, 0, .05), filt=1, cut=3400, cKey=.3, cEnv=1.3, cVel=1.4, fenv=(.001, 0, .1, .15, .05), amp=(.0015, 0, .15, .3, .05), velAmp=.6), ev, dur, panr=.25); return W.verb(W.norm(eq(x, hpf(170), hs(6000, 1)), -20), 1.3, -17)
     if name == "gatepad":
@@ -94,7 +97,7 @@ def build(name, ev, dur, bpm, grid=None):
     if name == "grain":
         x = S(dict(o1=dict(wt="glass", pos=.1, posLfo=.2, lev=.4, uni=3, det=8, spr=1), o2=dict(wt="round", pos=.3, lev=.35), lfoR=.2, filt=1, cut=5000, amp=(.08, 0, 3, .9, .9), velAmp=.3), ev, dur); y = grains(x, dur, 5, int(95 * dur)); return W.verb(W.norm(eq(y, hpf(220), hs(7000, -2)), -20) + W.norm(x, -30), 4.2, -8)
     if name == "seq":
-        x = S(dict(o1=dict(wt="saw", lev=.42, uni=2, det=6, spr=.5), o2=dict(wt="pulse", pos=.2, lev=.3), filt=2, cut=1150, res=.42, cKey=.3, cEnv=1.6, cVel=2.2, fenv=(.001, 0, .09, .05, .05), cLfo=1.1, lfoS=0, lfoR=1 / (b * 16), drive=.8, amp=(.001, 0, .16, .2, .04), velAmp=.5), ev, dur, panr=.2); return W.verb(W.echo(W.norm(eq(x, hpf(120)), -20), bpm, .75, .25, -20), 1.0, -18)
+        x = S(dict(o1=dict(wt="saw", lev=.42, uni=2, det=6, spr=.5), o2=dict(wt="pulse", pos=.2, lev=.3), filt=2, cut=1150, res=.42, cKey=.3, cEnv=1.6, cVel=2.2, fenv=(.001, 0, .09, .05, .05), cLfo=1.1, lfoS=0, lfoR=1 / (b * 16), drive=.8, amp=(.001, 0, .16, .2, .04), velAmp=.5), ev, dur, panr=.2); return W.verb(_echo(W.norm(eq(x, hpf(120)), -20), bpm, .75, .25, -20), 1.0, -18)
     if name == "hyper":
         x = S(dict(o1=dict(wt="growl", pos=.35, posEnv=.4, lev=.4, uni=3, det=10, spr=.7), o2=dict(wt="saw", lev=.3, uni=3, det=14, spr=.9), menv=(.002, 0, .2, .3, .1), filt=1, cut=5600, drive=1.2, glide=.018, amp=(.002, 0, 2, .85, .04), velAmp=.25), ev, dur, mono=True); x = sat(W.norm(x, -20) * 5, 2.2, .85, os_=4) / 5; x = W.ott(eq(x, hpf(190), hs(7500, -4)), .4); return W.verb(x, 1.0, -17)
     if name == "wire":
@@ -107,8 +110,8 @@ NAMES = ["supersaw", "futurechord", "glasspluck", "softpluck", "bell", "airpad",
 # 明るさの手本（高い所が尖らないように、上をおさえた線）
 TS = dict(wide=[-40, -16, -6, -2, 0, -2, -5, -9, -15], lead=[-50, -24, -9, -2, 0, -2, -5, -11, -20], soft=[-40, -14, -3, 0, -3, -9, -16, -24, -34], pad=[-36, -12, -3, 0, -2, -6, -11, -17, -25], hard=[-40, -18, -6, -2, 0, -1, -3.5, -8, -15], wob=[-1, 0, -3, -4.5, -6, -7, -9, -13, -21])
 TG = dict(supersaw="wide", futurechord="wide", gatepad="wide", airpad=None, sawlead="lead", hyper="lead", stab="wide", seq="wide", warmkeys="soft", deeppad="pad", hardsaw="hard", wobble="wob")
-def play(ev, dur, name, bpm=120, grid=None):
+def play(ev, dur, name, bpm=120, grid=None, opt=None):
     """grid＝拍の頭の秒（曲の中で使うとき。へこみや刻みを、拍に合わせるため）"""
-    x = build(name, ev, dur, bpm, grid); t = TG.get(name)
+    OPT.clear(); OPT.update(opt or {}); x = build(name, ev, dur, bpm, grid); OPT.clear(); t = TG.get(name)
     if t: x, _ = match(x, TS[t], 6 if name in ("hardsaw", "wobble") else 3.5)
     return x * .5 / (np.abs(x).max() + 1e-9)

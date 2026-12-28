@@ -144,12 +144,13 @@ class Song:
             if only and st not in only: continue
             ev = s.events(st); n = sum(len(v) for v in ev.values()) if isinstance(ev, dict) else len(ev)
             if not n: continue
-            o = s.O[st]; key = hashlib.md5(json.dumps([str(s.P[st]), ev if not isinstance(ev, dict) else sorted((k, v) for k, v in ev.items()), o.get("grid"), o.get("ped"), *([sorted(o["fo"].items())] if o.get("fo") else []), o.get("glide") and sorted(o["glide"].items()), s.bpm, round(s.dur, 3), seed], default=str).encode()).hexdigest(); kf = s.path(st) + ".key"
+            o = s.O[st]; key = hashlib.md5(json.dumps([str(s.P[st]), ev if not isinstance(ev, dict) else sorted((k, v) for k, v in ev.items()), o.get("grid"), o.get("ped"), *([sorted(o["fo"].items())] if o.get("fo") else []), *([sorted(o["opt"].items())] if o.get("opt") else []), o.get("glide") and sorted(o["glide"].items()), s.bpm, round(s.dur, 3), seed], default=str).encode()).hexdigest(); kf = s.path(st) + ".key"
             if os.path.exists(kf) and open(kf).read() == key and os.path.exists(s.path(st)): continue
             t = time.time(); gr = o.get("grid", s.t0)
             if s.P[st] == "chalk": x = foley.chalk(ev, s.dur, seed)
             elif s.P[st] in BAND: x = band(s.P[st], ev, s.dur, seed)
             elif o.get("fo"): x = getattr(foley, patches.get(s.P[st])["id"])(ev, s.dur, **o["fo"])      # fo＝foley の音に渡す決めごと（しゃべるシンセの say など）
+            elif o.get("opt"): import synths; x = synths.play(ev, s.dur, patches.get(s.P[st])["id"], s.bpm, gr, o["opt"])      # opt＝シンセの決めごと（pump=0 へこみなし・echo=0 やまびこなし）
             elif o.get("glide"): import basses; x = basses.play(ev, s.dur, patches.get(s.P[st])["id"], seed, o["glide"])
             else: x = play.render(s.P[st], ev, s.dur, s.bpm, seed, [(s.sec(a), s.sec(b)) for a, b in o.get("ped", ())], gr)
             play.free(); x = x * (.9 / max(1e-9, float(np.abs(x).max()))); sf.write(s.path(st), x, SR, subtype="PCM_24"); open(kf, "w").write(key); print(f"  {st:<10} {n:4d}音 {time.time() - t:5.1f}秒", flush=True)

@@ -7,6 +7,9 @@ description: サンシャイン作曲ソフトの形式で、Claude Code 自身�
 
 APIキーは使わない。曲は、あなた（Claude Code）が「AIソング形式」のJSONで書き、`tools/composer/song.mjs` で確かめて書き出す。
 
+## 作ってはいけない曲
+- **ジャズは、人間の許可が出るまで、ぜったいに作らない**（2026-12-28 人間「ジャズ曲は許可あるまで絶対に作らないで」）。こちらでジャンルを決めるときも、えらばない。許可が出たら、この行を消して、日付を `docs/sound/composer-preferences.md` に書く。
+
 ## はじめに必ず読む（2026-10-29 人間「音の重ね方・作り方のテクニックをすべて共有できるように」）
 - `docs/sound/composer-preferences.md` … 旭さんの好みと決まり（使わない音・ドラム・ギター・歌・点数の目標・渡し方）
 - `docs/sound/layering-techniques.md` … 音の重ね方・空間・強弱・検査の技術（学んで確かめたことのまとめ）
