@@ -25,7 +25,7 @@ def treated(G, st, **k):
     return t
 def _cut(M, f): x = sf.read(f, start=M.off, frames=M.n, dtype="float32", always_2d=True)[0]; return np.pad(x, ((0, max(0, M.n - len(x))), (0, 0)))[:M.n]
 def voice(G, M, B, log=print):
-    """歌を、伴奏 B に合わせてのせる。VOX = dict(vx=Vox, main="voc", target={場面: 歌−伴奏 dB, "*": …}, eq={場面: [("pk", 高さ, dB, はば) …]}, back=[(ステム, 本線より何 dB 下, 左右の広がり)], duo=[(ステム, 本線との差 dB（または [(拍, dB)…] で動かす）, 左右, 広がり)]（かけ合いの相手）, deq={ステム: [("hs", 3000, -5) …]}（duo の声の音色）, plate={…}, hall={…}, bright=…, hold=伴奏が消えても歌をこれ以上小さくしない dB, lift=[(はじめの拍, 終わりの拍, dB) …]（大事な言葉だけ上げる）)"""
+    """歌を、伴奏 B に合わせてのせる。VOX = dict(vx=Vox, main="voc", target={場面: 歌−伴奏 dB, "*": …}, eq={場面: [("pk", 高さ, dB, はば) …]}, back=[(ステム, 本線より何 dB 下, 左右の広がり)], duo=[(ステム, 本線との差 dB（または [(拍, dB)…] で動かす）, 左右, 広がり)]（かけ合いの相手）, deq={ステム: [("hs", 3000, -5) …]}（duo の声の音色）, plate={…}, hall={…}, bright=…, space=歌の間だけ、伴奏の同じ高さを引く dB（4〜8。書かなければ何もしない）, hold=伴奏が消えても歌をこれ以上小さくしない dB, lift=[(はじめの拍, 終わりの拍, dB) …]（大事な言葉だけ上げる）)"""
     X = G["VOX"]; vx = X["vx"]; N = [e for e in vx.N[X.get("main", "voc")] if not M.seg or M.seg[0] <= e[0] < M.seg[1]]; T = X["target"]; tg = lambda b: T.get(scene(G, b), T["*"])
     V = _cut(M, treated(G, X.get("main", "voc"), bright=X.get("bright", 0.0), body=X.get("body", 0.0)))
     if not N: return np.zeros_like(B)
@@ -92,7 +92,10 @@ def mix(G, vocal=True, seg=None, only=None, C=None, log=print):
     S = M.run(only)
     if "POST" in G: S = G["POST"](M, S)
     if G.get("EDIT"): S = edits(G, M, S)
-    if V: S = S + voice(G, M, S, log)
+    if V:
+        v_ = voice(G, M, S, log)
+        if G["VOX"].get("space"): S = SV.space(S, v_, G["VOX"]["space"])      # 歌が鳴っている瞬間だけ、歌と同じ高さの帯を、伴奏から引く（書いた曲だけ）
+        S = S + v_
     x = glue(S); tf = s.work + f"/tone{'' if V else '-bgm'}.json"; c = [(p * q) ** .5 for p, q in BANDS]
     if seg:
         x = W.monobass(x, G["MONO"]) if G.get("MONO") else x; T = json.load(open(tf)) if os.path.exists(tf) else [0] * 9; x = eq(x, ls(c[0] * 1.35, T[0], .7), *[pk(c[i], T[i], .9) for i in range(1, 8)], hs(c[8] * .72, T[8], .7)); i, j = M.smp(seg[0] * 4), M.smp(seg[1] * 4); return (x * blink(G, M, len(x)))[i:j]

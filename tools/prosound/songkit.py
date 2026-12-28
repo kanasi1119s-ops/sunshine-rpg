@@ -24,6 +24,13 @@ def band(name, ev, dur, seed=1):
     for k, N in ev.items():
         if N: z = Gt.string(N, dur, lib, sd * 100 + k); y = z if isinstance(y, int) else y + z
     x = Gt.tone(y, tn); x = np.pad(x, (0, max(0, int(dur * SR) - len(x))))[:int(dur * SR)]; return np.stack([x, x], 1)
+def relcut(x, ev, keep=1.0, most=9.0, fade=.004, tail=0.0, bright=4.0, sq=1):
+    """リリースカット（2026-12-29）: 鍵盤をはなした瞬間に、余韻まで、ぷつっと切る。今のボカロ・J-POPの、はじけるピアノの音。keep＝書いた長さの何倍まで鳴らすか・most＝長くても何秒まで・bright＝高い所を足す dB・sq＝つぶして前に出す"""
+    n = len(x); e = np.zeros(n, np.float32); f = max(8, int(fade * SR))
+    for t, d, *_ in ev: a, z = int(t * SR), int((t + min(most, d * keep)) * SR); e[max(0, a - 40):min(n, z)] = 1
+    c = np.cumsum(np.concatenate([np.zeros(f), e]).astype(np.float64)); g = ((c[f:] - c[:-f])[:n] / f).astype(np.float32); y = x * (tail + (1 - tail) * g)[:, None]
+    if sq: q = y[np.abs(y).max(1) > 1e-3]; y = comp(y, db(q) - 2, 4, 3, 60, 6, 0, rms=2, hp=90); y = sat(y / (np.abs(y).max() + 1e-9) * 1.4, 1.5, .5) / 1.4
+    return eq(y, hpf(120), pk(330, -3, .9), pk(2600, 2.5, .8), hs(6500, bright)) if bright else y
 class Song:
     def __init__(s, bpm, bars, work, swing=0.0, pre=1, tail=4.0, seed=54):
         s.bpm = bpm; s.b = 60 / bpm; s.bars = bars; s.work = work; s.sw = swing; s.t0 = s.b * pre; s.dur = s.t0 + bars * 4 * s.b + tail; s.ev = {}; s.P = {}; s.O = {}; s.seed = seed; os.makedirs(work + "/stems", exist_ok=True); s.g = {}; s.rit = None; s.CH = {}
@@ -144,7 +151,7 @@ class Song:
             if only and st not in only: continue
             ev = s.events(st); n = sum(len(v) for v in ev.values()) if isinstance(ev, dict) else len(ev)
             if not n: continue
-            o = s.O[st]; key = hashlib.md5(json.dumps([str(s.P[st]), ev if not isinstance(ev, dict) else sorted((k, v) for k, v in ev.items()), o.get("grid"), o.get("ped"), *([sorted(o["fo"].items())] if o.get("fo") else []), *([sorted(o["opt"].items())] if o.get("opt") else []), o.get("glide") and sorted(o["glide"].items()), s.bpm, round(s.dur, 3), seed], default=str).encode()).hexdigest(); kf = s.path(st) + ".key"
+            o = s.O[st]; key = hashlib.md5(json.dumps([str(s.P[st]), ev if not isinstance(ev, dict) else sorted((k, v) for k, v in ev.items()), o.get("grid"), o.get("ped"), *([sorted(o["fo"].items())] if o.get("fo") else []), *([sorted(o["opt"].items())] if o.get("opt") else []), o.get("glide") and sorted(o["glide"].items()), *([str(o["rc"])] if o.get("rc") else []), s.bpm, round(s.dur, 3), seed], default=str).encode()).hexdigest(); kf = s.path(st) + ".key"
             if os.path.exists(kf) and open(kf).read() == key and os.path.exists(s.path(st)): continue
             t = time.time(); gr = o.get("grid", s.t0)
             if s.P[st] == "chalk": x = foley.chalk(ev, s.dur, seed)
@@ -153,6 +160,7 @@ class Song:
             elif o.get("opt"): import synths; x = synths.play(ev, s.dur, patches.get(s.P[st])["id"], s.bpm, gr, o["opt"])      # opt＝シンセの決めごと（pump=0 へこみなし・echo=0 やまびこなし）
             elif o.get("glide"): import basses; x = basses.play(ev, s.dur, patches.get(s.P[st])["id"], seed, o["glide"])
             else: x = play.render(s.P[st], ev, s.dur, s.bpm, seed, [(s.sec(a), s.sec(b)) for a, b in o.get("ped", ())], gr)
+            if o.get("rc"): x = relcut(x, ev, **(o["rc"] if isinstance(o["rc"], dict) else {}))
             play.free(); x = x * (.9 / max(1e-9, float(np.abs(x).max()))); sf.write(s.path(st), x, SR, subtype="PCM_24"); open(kf, "w").write(key); print(f"  {st:<10} {n:4d}音 {time.time() - t:5.1f}秒", flush=True)
     def load(s, st): return sf.read(s.path(st), dtype="float32", always_2d=True)[0]
     # ---- 似た曲さがしに使う、作曲ソフトの形の楽譜 ----

@@ -102,6 +102,17 @@ def air(x, tgt=-19.0, lo=8000, most=16.0):
     m = np.abs(x).max() + 1e-9; b = eq(x, hpf(3800), hpf(3800), lpf(8000)); z = np.abs(b).max() + 1e-9; h = sat(b / z * 3.0, 3.2, 1.0, asym=.18, os_=4); h = eq(h, hpf(lo), hpf(lo * .95), lpf(16500)); w = 441; n = len(x) // w
     P = lambda y: 10 * np.log10((y[:n * w].mean(1).reshape(n, w) ** 2).mean(1) + 1e-12); e, eh, ea = P(x), P(eq(x, hpf(lo), hpf(lo))), P(h); top = np.percentile(e[e > e.max() - 40], 85) if (e > e.max() - 40).any() else 0; on = e > top - 26; body = P(eq(x, lpf(1500))); on &= body > e - 9      # 声（母音）が鳴っている所だけ
     want = 10 ** ((e + tgt) / 10) - 10 ** (eh / 10); g = np.where(on & (want > 0), np.sqrt(np.maximum(want, 0) / 10 ** (ea / 10)), 0); g = np.minimum(g, 10 ** (most / 20) * np.median(g[g > 0]) if (g > 0).any() else 0); k = np.hanning(9); g = np.convolve(g, k / k.sum(), "same"); g = np.interp(np.arange(len(x)), np.arange(n) * w + w / 2, g); return x + h * g[:, None].astype(np.float32)
+def space(B, V, depth=6.0, lo=350, hi=9000, n=2048, hop=512, block=240):
+    """歌のために、伴奏の場所をあける（2026-12-29）: 歌が鳴っている瞬間だけ、歌と同じ高さの帯を、伴奏から depth dB まで引く。歌を大きくしなくても、言葉が聞き取れる。伴奏のほかの高さと、歌のない所は、変わらない"""
+    w = np.hanning(n + 1)[:-1].astype(np.float32); f = np.fft.rfftfreq(n, 1 / SR); L = len(B); v = V.mean(1); K = int(np.ceil(L / hop)) + 1; pad = n; Bp = np.pad(B, ((pad, pad + n), (0, 0))); vp = np.pad(v, (pad, pad + n)); o = np.zeros_like(Bp); nrm = np.zeros(len(Bp), np.float32)
+    E = np.unique(np.concatenate([[0], np.searchsorted(f, 100 * 2 ** (np.arange(0, 8, 1 / 3))), [len(f)]])); bi = np.repeat(np.arange(len(E) - 1), np.diff(E)); ce = np.array([f[a:b].mean() for a, b in zip(E, E[1:])]); W = np.clip(np.interp(np.log2(ce + 1), np.log2([lo * .5, lo * 1.6, hi, hi * 1.6]), [0, 1, 1, .4]), 0, 1); W[ce < lo * .6] = 0
+    N = (len(Bp) - n) // hop; g0 = np.zeros(len(E) - 1); r_at, r_rl = np.exp(-hop / (.012 * SR)), np.exp(-hop / (.075 * SR))
+    for s in range(0, N, block):
+        I = np.arange(s, min(N, s + block)); ix = I[:, None] * hop + np.arange(n)[None]; X = np.fft.rfft(Bp[ix] * w[None, :, None], axis=1); Y = np.abs(np.fft.rfft(vp[ix] * w[None], axis=1)) ** 2; P = (np.abs(X) ** 2).mean(2); pv = np.add.reduceat(Y, E[:-1], axis=1); pb = np.add.reduceat(P, E[:-1], axis=1); r = np.sqrt(pv / (pv + pb * .5 + 1e-12)) * W[None]; g = np.zeros_like(r)
+        for q in range(len(I)): c = np.where(r[q] > g0, r_at, r_rl); g0 = c * g0 + (1 - c) * r[q]; g[q] = g0
+        G = 10 ** (-depth * g / 20); G = G[:, bi]; k_ = np.hanning(11)[1:-1]; k_ /= k_.sum(); G = np.apply_along_axis(lambda z: np.convolve(np.pad(z, 4, "edge"), k_, "valid"), 1, G) if False else G; Z = np.fft.irfft(X * G[:, :, None], n, axis=1).astype(np.float32) * w[None, :, None]
+        for q, i in enumerate(I): o[i * hop:i * hop + n] += Z[q]; nrm[i * hop:i * hop + n] += w * w
+    return (o / np.maximum(nrm, 1e-3)[:, None])[pad:pad + L].astype(np.float32)
 def double(x, a=.8, d=(.012, .019), seed=(0., 1.7)):
     """左右に、少しずれた写しを2本（音の高さが数セントゆれて、べつの人に聞こえる）"""
     m = x.mean(1); t = np.arange(len(m)) / SR; o = np.zeros((len(m), 2), np.float32)

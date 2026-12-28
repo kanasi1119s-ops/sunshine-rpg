@@ -33,7 +33,8 @@ class HK:
         CN = [e for e in N if dbl is None or any((k.AT[n] + a) * 4 - .6 <= e[0] < (k.AT[n] + z) * 4 - .6 for n, a, z in dbl)]; VX.N["dbl1"] = CN; VX.N["dbl2"] = CN; VX.N["voc2"] = sorted(sum((VX.under(N, PC, (k.AT[n] + a) * 4 - .6, (k.AT[n] + z) * 4 - .6, up=up) for n, a, z in harm), []))
         def tune(x):
             L, u = x["len"], x["prev"] is not None and x["midi"] > x["prev"]; return ("!" if x["head"] or L >= .7 else "") + ("/" if u and x["midi"] >= x["prev"] + 5 and L >= .4 else "") + ("~" if L >= 1.4 else "")
-        CL = dict(hCons=1.9, zCons=2.0, sCons=1.3, consMain=1, burst=1.1) | (more or {}); g.DY = k.dyn(dyn or {n: (.2, .3) for n, _ in k.SC if n in SING})
+        # 声だけなら burst 1.1 でも聞き取れる。伴奏の中で、か・た・は・ぱ行が消えるので、子音を強くした（2026-12-29）
+        CL = dict(hCons=1.9, zCons=2.0, sCons=1.3, consMain=1, burst=1.6, consonant=1.3) | (more or {}); g.DY = k.dyn(dyn or {n: (.2, .3) for n, _ in k.SC if n in SING})
         def run(only=()):
             W = lambda n: not only or n in only; V = {kd: vib for kd in set(g.KIND.values())}
             if W("voc"): VX.sing("voc", N, voice, tune, V, g.DY, more=dict(human=.2) | CL)
@@ -44,11 +45,11 @@ class HK:
         g.run = run; g.s.use("vch", 87); g.s.ev["vch"] = []; k.melodize(N); return N
     def mix(g, cfg, loud, target, KICKS, BASSES=("sub",), duo=-12, back=8, plate=-20, hall=-27, air=-15.5, KTGT=(-2.5, 0, -3, -4.4, -4.8, -5.2, -6.4, -8.4, -12), title="", **o):
         d = lambda **q: q
-        G = g.G; vk = dict(dyn=("voc", 2400, 1.5, 3))
+        G = g.G; vk = dict(dyn=("voc", 2600, 1.8, o.pop("yield_", 5)))
         def C(vocal=True):
             c = {n: {q: w for q, w in v.items() if not (q == "dyn" and not vocal)} for n, v in cfg(D_, H_, vk if vocal else {}).items()}; c["vch"] = c.get("vch") or d(lv=-16, eq=[H_(220), ("pk", 420, -2, 1), ("pk", 3000, 2, .9), ("hs", 8000, 2)], comp=(-2, 3, 4, 60), duck=1, pl=-20, hl=-25); c.setdefault("_verbduck", dict(pl=2.5, hl=2.5, rm=.5)); (not vocal) and c.update(mel=d(lv=-18)); return c
         sfx = lambda v: v if isinstance(v, dict) else {"*": v}
-        G.update(cfg=C, LOUD=loud, KTGT=list(KTGT), TOP=0.0, MONO=130, KICKS=tuple(KICKS), BASSES=tuple(BASSES), LEADS={"*": []}, SKIP=("mel", "vch") + tuple(o.pop("SKIP", ())), FADE=1.0, RAMP=.02, LUFS=-13.5, TITLE=title, DESC="仮（サビの見本）", VOX=dict(vx=g.VX, main="voc", duo=[("dbl1", duo, -.85, .2), ("dbl2", duo, .85, .2)], hold=2.0, bright=0, air=air, back=[("voc2", back, .75)], target=sfx(target), plate=sfx(plate), hall=sfx(hall)))
+        G.update(cfg=C, LOUD=loud, KTGT=list(KTGT), TOP=0.0, MONO=130, KICKS=tuple(KICKS), BASSES=tuple(BASSES), LEADS={"*": []}, SKIP=("mel", "vch") + tuple(o.pop("SKIP", ())), FADE=1.0, RAMP=.02, LUFS=-13.5, TITLE=title, DESC="仮（サビの見本）", VOX=dict(vx=g.VX, main="voc", duo=[("dbl1", duo, -.85, .2), ("dbl2", duo, .85, .2)], hold=2.0, bright=0, air=air, back=[("voc2", back, .75)], space=o.pop("space", 7), target=sfx(target), plate=sfx(plate), hall=sfx(hall)))
         G.update(o)
         g.go = lambda: g._go()
     def _go(g):
