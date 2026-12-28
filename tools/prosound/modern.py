@@ -13,3 +13,5 @@ if not any(p["id"] == "garage2" for p in patches.P):
     patches.add(B, "warp", "うねる低音", "口をあけるように明るくなって、すぐ閉じる。はじめに少し上から落ちる", "bass", src="計算の音")
     patches.add(B, "donk", "はじける低音", "木をたたいたように、短くはじける", "bass", src="計算の音")
     patches.add(F, "shutter", "カメラのシャッター", "カシャ、という音。リズムも刻める", "foley", src="計算の音")
+    patches.add(F, "firework", "花火", "ドーンと、パラパラ。上がっていく音は、ない", "foley", src="計算の音")
+    patches.add(F, "crowd", "人ごみ", "ざわざわ。歌声を、こまかく切って重ねた", "foley", src="計算の音")

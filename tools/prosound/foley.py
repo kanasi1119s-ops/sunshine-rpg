@@ -210,3 +210,34 @@ def shutter(ev, dur, seed=19):
         y += (np.exp(-u / .012) * np.sin(2 * np.pi * 190 * k * u) * .22)[:, None].astype(np.float32); y = np.tanh(y * 1.5) * q ** 1.15; a = R.uniform(-.25, .25); y *= np.array([np.cos((a + 1) * np.pi / 4), np.sin((a + 1) * np.pi / 4)], np.float32) * 1.4142
         s = int(t * SR); e = min(m, len(o) - s); (e > 0) and np.add(o[s:s + e], y[:e], out=o[s:s + e])
     x = o[:n]; return x * .5 / (np.abs(x).max() + 1e-9)
+def firework(ev, dur, seed=20):
+    """花火。すべて計算の音。高さ: 36＝大きな1発「ドーン」・41＝遠くの1発・60＝開いたあとの「パラパラ」。上がっていく「ヒュー」は、作らない（人間の好み）。見本帳には、まだ入れていない（曲「カウントダウン」で使う）"""
+    n = int(dur * SR); o = np.zeros((n + 6 * SR, 2), np.float32); R = np.random.default_rng(seed)
+    for t, d, p, v in ev:
+        q = (v / 127) ** 1.2; s = int(t * SR); pan = R.uniform(-.55, .55); P = np.array([np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)], np.float32) * 1.4142
+        if p < 50:
+            far = p >= 40; m = int((2.6 if not far else 2.2) * SR); u = np.arange(m) / SR; z = R.standard_normal((m, 2)).astype(np.float32)
+            y = eq(z, hpf(32), lpf(150 if not far else 110)) * np.exp(-u / .42)[:, None] * 2.6 + eq(z, hpf(150), lpf(1500 if not far else 520)) * np.exp(-u / .17)[:, None] * 2.3 + (0 if far else 1) * eq(z, hpf(1500), lpf(7500)) * np.exp(-u / .030)[:, None] * 1.2      # 腹にひびく低い音・空気の破れる音・はじめの「バッ」
+            f = 46 * (1 + 1.4 * np.exp(-u / .03)); y += (np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-u / .30) * 1.3)[:, None]; w = np.zeros((m, 2), np.float32)
+            for k, (a, g) in enumerate(((.19, .30), (.37, .20), (.61, .13), (.93, .08))): i = int((a + R.uniform(-.02, .02)) * SR); c = k % 2; w[i:, c] += eq(y[:m - i, c:c + 1], lpf(700))[:, 0] * g      # まわりの建物や水面からの、はね返り
+            y = np.tanh((y + w) * .8) * P
+        else:
+            m = int(1.9 * SR); y = np.zeros((m, 2), np.float32); N = 150
+            for _ in range(N):
+                a = R.exponential(.42) + .02; i = int(a * SR); L = int(R.uniform(.004, .02) * SR)
+                if i + L >= m: continue
+                c = R.standard_normal(L).astype(np.float32) * np.exp(-np.arange(L) / (L * .22)); g = R.uniform(.15, 1) * np.exp(-a / .9); x = R.uniform(0, 1); y[i:i + L] += c[:, None] * np.array([1 - x, x], np.float32) * g
+            y = eq(y, hpf(1600), pk(4200, 3, .7), lpf(10500)) * .8
+        e = min(len(y), len(o) - s); (e > 0) and np.add(o[s:s + e], y[:e].astype(np.float32) * q, out=o[s:s + e])
+    x = o[:n]; return x * .5 / (np.abs(x).max() + 1e-9)
+def crowd(ev, dur, seed=21, src=None):
+    """人ごみのざわめき。歌声のステム src（自分たちで作った歌の声）を、こまかく切って、高さと時間をばらばらにして、80人ぶん重ねる。だれの言葉も聞き取れない。ev＝[(秒, 長さ, 高さ（使わない）, 強さ)]"""
+    import soundfile as sf; n = int(dur * SR); o = np.zeros((n, 2), np.float32); R = np.random.default_rng(seed); x = sf.read(src, dtype="float32", always_2d=True)[0].mean(1); e = np.convolve(np.abs(x), np.ones(2205) / 2205, "same"); on = np.flatnonzero(e > e.max() * .15); on = on[on < len(x) - SR]
+    for t, d, p, v in ev:
+        m = int(d * SR); y = np.zeros((m, 2), np.float32)
+        for _ in range(int(80 * d / .3)):
+            L = int(R.uniform(.12, .34) * SR); k = 2 ** (R.uniform(-9, 2) / 12); i = int(R.choice(on)); g = np.interp(np.arange(L) * k, np.arange(int(L * k) + 2), x[i:i + int(L * k) + 2] if i + int(L * k) + 2 < len(x) else np.zeros(int(L * k) + 2)); g = g * np.hanning(L); a = int(R.uniform(0, max(1, m - L)))
+            if a + L > m: continue
+            q = R.uniform(0, 1); y[a:a + L] += (g[:, None] * np.array([np.cos(q * np.pi / 2), np.sin(q * np.pi / 2)]) * R.uniform(.3, 1)).astype(np.float32)
+        y = eq(y, hpf(220), lpf(3400), pk(700, 2, .8)); y /= np.sqrt((y ** 2).mean()) + 1e-9; f = int(min(1.2, d / 3) * SR); y[:f] *= np.linspace(0, 1, f)[:, None]; y[-f:] *= np.linspace(1, 0, f)[:, None]; s = int(t * SR); z = min(m, n - s); (z > 0) and np.add(o[s:s + z], y[:z] * (v / 127) ** 1.2, out=o[s:s + z])
+    return o * .3 / (np.abs(o).max() + 1e-9)
