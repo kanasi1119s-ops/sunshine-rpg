@@ -114,7 +114,8 @@ export function createTetsukusariTownData(): TileMapData {
         targetTileX: 8,
         targetTileY: 13,
         requires: {
-          anyFlag: ["chapter3_roster_solved", "chapter3_yugami_defeated"],
+          // 2つ目より後ろは、合図鐘の段階ができる前のセーブ向け（坑の中まで進んでいた人）。
+          anyFlag: ["chapter3_signal_solved", "chapter3_yugami_defeated", "chapter3_miners_found"],
           messages: ["坑道は閉ざされている。町で話を聞いて、町の騒ぎを片づけてから入ろう。"],
         },
       },

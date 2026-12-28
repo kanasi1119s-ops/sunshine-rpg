@@ -1,5 +1,6 @@
 import { investigateCommands, whenAllFound } from "./investigate";
 import { say } from "./side-story";
+import { JINGLE_START_COMMANDS } from "./chapter4-jingle";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 
@@ -82,7 +83,8 @@ function keeperCommands(): EventCommand[] {
     say("ガイド", "屋号を使ったのも同じ相手ね。疑いがうちの身内に向くように。……腹が立つわ。"),
     say("組合長", "印の型まで作る相手か。帳面の印も、確かめたほうがよさそうだな。"),
     { type: "setFlag", flag: "chapter4_water_solved", value: true },
-    narrate("水売りの疑いは晴れた。水を追って、南の野営地へ向かおう。"),
+    narrate("水売りの疑いは晴れた。"),
+    ...JINGLE_START_COMMANDS,
   ];
   const option = (label: string, line: EventCommand) => ({ label, commands: [line, ...truth] });
   const deduce: EventCommand[] = [

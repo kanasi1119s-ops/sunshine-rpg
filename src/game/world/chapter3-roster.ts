@@ -1,5 +1,6 @@
 import { investigateCommands, whenAllFound } from "./investigate";
 import { say } from "./side-story";
+import { SIGNAL_START_COMMANDS } from "./chapter3-signal";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 
@@ -77,7 +78,8 @@ export function rosterDeduceCommands(): EventCommand[] {
     say("オルカ", "紙がなくても、覚えている。……入れたのは私だ。忘れるわけにはいかない。"),
     say("ミナ", "オルカさん……一人で全部、背負わないでくださいね。"),
     { type: "setFlag", flag: "chapter3_roster_solved", value: true },
-    narrate("組合の若者たちは、事務所へ向かうのをやめた。北の坑道へ入れるようになった。"),
+    narrate("組合の若者たちは、事務所へ向かうのをやめた。"),
+    ...SIGNAL_START_COMMANDS,
   ];
   const option = (label: string, line: EventCommand) => ({ label, commands: [line, ...truth] });
   return [

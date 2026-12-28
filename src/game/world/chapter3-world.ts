@@ -1,3 +1,4 @@
+import { signalNpcs, signalReadyCommands, SIGNAL_START_COMMANDS } from "./chapter3-signal";
 import { createTetsukusariMineData, TETSUKUSARI_MINE_LANDMARKS } from "../map/chapter3/tetsukusari-mine";
 import { createTetsukusariTownData, TETSUKUSARI_TOWN_LANDMARKS } from "../map/chapter3/tetsukusari-town";
 import { createTetsukusariDeepData, TETSUKUSARI_DEEP_LANDMARKS } from "../map/chapter3/tetsukusari-deep";
@@ -79,6 +80,7 @@ export const CHAPTER3_NPCS: Record<string, Npc[]> = {
       }),
     },
     ...rosterNpcs(),
+    ...signalNpcs(),
   ],
   "tetsukusari-mine": [
     {
@@ -269,7 +271,7 @@ function narrowShaftCommands(): EventCommand[] {
           type: "if",
           flag: "chapter3_roster_solved",
           equals: true,
-          then: [remind],
+          then: signalStageCommands(remind),
           else: [{ type: "if", flag: "chapter3_roster_started", equals: true, then: rosterReadyCommands(), else: ROSTER_START_COMMANDS }],
         },
       ],
@@ -282,6 +284,27 @@ function narrowShaftCommands(): EventCommand[] {
         "オルカ",
         deduce,
       ),
+    },
+  ];
+}
+
+/** 当番表のあとの「鳴らない合図鐘」。この段階ができる前に、坑の中まで進んでいたセーブは飛ばす。 */
+function signalStageCommands(remind: EventCommand): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter3_signal_solved",
+      equals: true,
+      then: [remind],
+      else: [
+        {
+          type: "if",
+          flag: "chapter3_miners_found",
+          equals: true,
+          then: [remind],
+          else: [{ type: "if", flag: "chapter3_signal_started", equals: true, then: signalReadyCommands(), else: SIGNAL_START_COMMANDS }],
+        },
+      ],
     },
   ];
 }

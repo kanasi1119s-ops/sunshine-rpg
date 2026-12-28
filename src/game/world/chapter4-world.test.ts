@@ -207,12 +207,28 @@ describe("第4章・にせの水札", () => {
       talk("sanone-camel-keeper", flags);
       talk("sanone-water-keeper", flags, [answer]);
       expect(flags.chapter4_water_solved).toBe(true);
+      expect(flags.chapter4_jingle_started).toBe(true);
+      expect(exitProblems(exit, flags).length).toBeGreaterThan(0);
+      talk("sanone-jingle-post", flags);
+      talk("sanone-jingle-cloth", flags);
+      expect(talk("sanone-camel-keeper", flags, [answer]).join("")).toContain("足あと");
+      expect(flags.chapter4_jingle_solved).toBeUndefined();
+      talk("sanone-jingle-footprint", flags);
+      talk("sanone-camel-keeper", flags, [answer]);
+      expect(flags.chapter4_jingle_solved).toBe(true);
       expect(exitProblems(exit, flags)).toEqual([]);
     }
   });
 
   it("ボスを倒したあとの古いセーブは通れる", () => {
     expect(exitProblems(exit, { chapter4_yugami_defeated: true })).toEqual([]);
+  });
+
+  it("鈴の段階ができる前に野営地を調べていたセーブは、そのまま通れる", () => {
+    const flags: Flags = { chapter4_quest_accepted: true, chapter4_trail_narrowed: true, chapter4_water_solved: true, chapter4_wagon_found: true };
+    expect(exitProblems(exit, flags)).toEqual([]);
+    talk("sanone-guildmaster", flags);
+    expect(flags.chapter4_jingle_started).toBeUndefined();
   });
 });
 

@@ -120,7 +120,8 @@ export function createSanoneTownData(): TileMapData {
         targetTileX: 9,
         targetTileY: 2,
         requires: {
-          anyFlag: ["chapter4_water_solved", "chapter4_yugami_defeated"],
+          // 2つ目より後ろは、鈴の段階ができる前のセーブ向け（野営地を調べ始めていた人）。
+          anyFlag: ["chapter4_jingle_solved", "chapter4_yugami_defeated", "chapter4_wagon_found"],
           messages: ["南の野営地は広い。町で話を聞いて、町の騒ぎを片づけてから行こう。"],
         },
       },

@@ -207,12 +207,28 @@ describe("第3章・消えた当番表", () => {
       talk("tetsukusari-miner", flags);
       talk("tetsukusari-orca", flags, [answer]);
       expect(flags.chapter3_roster_solved).toBe(true);
+      expect(flags.chapter3_signal_started).toBe(true);
+      expect(exitProblems(exit, flags).length).toBeGreaterThan(0);
+      talk("tetsukusari-signal-bell", flags);
+      talk("tetsukusari-signal-rope", flags);
+      expect(talk("tetsukusari-orca", flags, [answer]).join("")).toContain("決まり札");
+      expect(flags.chapter3_signal_solved).toBeUndefined();
+      talk("tetsukusari-signal-rule", flags);
+      talk("tetsukusari-orca", flags, [answer]);
+      expect(flags.chapter3_signal_solved).toBe(true);
       expect(exitProblems(exit, flags)).toEqual([]);
     }
   });
 
   it("ボスを倒したあとの古いセーブは通れる", () => {
     expect(exitProblems(exit, { chapter3_yugami_defeated: true })).toEqual([]);
+  });
+
+  it("合図鐘の段階ができる前に坑の中まで進んでいたセーブは、そのまま通れる", () => {
+    const flags: Flags = { chapter3_quest_accepted: true, chapter3_shaft_narrowed: true, chapter3_roster_solved: true, chapter3_miners_found: true };
+    expect(exitProblems(exit, flags)).toEqual([]);
+    talk("tetsukusari-orca", flags);
+    expect(flags.chapter3_signal_started).toBeUndefined();
   });
 });
 

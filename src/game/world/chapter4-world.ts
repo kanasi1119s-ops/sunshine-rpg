@@ -1,3 +1,4 @@
+import { jingleNpcs, jingleReadyCommands, JINGLE_START_COMMANDS } from "./chapter4-jingle";
 import { createSanoneCampData, SANONE_CAMP_LANDMARKS } from "../map/chapter4/sanone-camp";
 import { createSanoneTownData, SANONE_TOWN_LANDMARKS } from "../map/chapter4/sanone-town";
 import { createSanoneChannelData, SANONE_CHANNEL_LANDMARKS } from "../map/chapter4/sanone-channel";
@@ -86,6 +87,7 @@ export const CHAPTER4_NPCS: Record<string, Npc[]> = {
       }),
     },
     ...waterNpcs(),
+    ...jingleNpcs(),
   ],
   "sanone-camp": [
     {
@@ -367,8 +369,58 @@ function camelKeeperCommands(): EventCommand[] {
       type: "if",
       flag: "chapter4_water_solved",
       equals: true,
-      then: usual,
+      then: jingleKeeperCommands(usual),
       else: [{ type: "if", flag: "chapter4_water_started", equals: true, then: CAMEL_WITNESS_COMMANDS, else: usual }],
+    },
+  ];
+}
+
+/** 水札のあとの「消えたラクダの鈴」で、ラクダ番が考える。段階の外では、いつもの話をする。 */
+function jingleKeeperCommands(usual: EventCommand[]): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter4_jingle_solved",
+      equals: true,
+      then: usual,
+      else: [
+        {
+          type: "if",
+          flag: "chapter4_yugami_defeated",
+          equals: true,
+          then: usual,
+          else: [{ type: "if", flag: "chapter4_jingle_started", equals: true, then: jingleReadyCommands(), else: usual }],
+        },
+      ],
+    },
+  ];
+}
+
+/** 水札のあとの組合長。この段階ができる前に、野営地を調べ終えていたセーブは飛ばす。 */
+function jingleGuildCommands(remind: EventCommand): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter4_jingle_solved",
+      equals: true,
+      then: [remind],
+      else: [
+        {
+          type: "if",
+          flag: "chapter4_wagon_found",
+          equals: true,
+          then: [remind],
+          else: [
+            {
+              type: "if",
+              flag: "chapter4_jingle_started",
+              equals: true,
+              then: [{ type: "message", text: "鈴の件は、ラクダ番が調べている。オアシスのそばにいるぞ。", speaker: "組合長" }],
+              else: JINGLE_START_COMMANDS,
+            },
+          ],
+        },
+      ],
     },
   ];
 }
@@ -427,7 +479,7 @@ function narrowTrailCommands(): EventCommand[] {
           type: "if",
           flag: "chapter4_water_solved",
           equals: true,
-          then: [remind],
+          then: jingleGuildCommands(remind),
           else: [
             {
               type: "if",
