@@ -864,3 +864,15 @@ debreath（音程のない所を一律に小さくする）は結果だけを押
   4. **Storm in a Bottle** — びんの中で飼っている小さな嵐。雷＝太鼓・雨＝細かい音・風＝低音。
   5. **Midnight Elevator** — 夜だけ開く、空まで続くデパート。階が上がるたびに調が上がり、戸が開くたびに音が入れかわる。
 - いちばん大事な言葉の、聞こえやすい歌わせ方（機械の聞き取りで、8通りをくらべた）: 「すき」は、す を短く（0.12秒）・0.1秒のすきま・き を長く・**響きを付けない**。「花だらけ」の「は」は、低い音（A4）から始めて、次の音で跳ぶ。
+
+### つりあいの大きなずれに気づいた（2026-12-29 7:15。`tools/neo/check.py score` で見る）
+
+- 旭さんがほめた歌6曲（深夜ラジオのペンネーム v8・透過率100% v2・愛してるゲーム v12・同ロック版 v3・夜明けの窓口・眠れない辞書）と、12-29 の朝に送った5曲の見本を、同じはかり方でくらべた。**見本のほうが、低い音（60〜250Hz）が 5dB 足りず、中の高い音（1〜8kHz）が 4〜5dB 多く、左右の幅が 3〜4dB せまかった。** 細くて、きつい音だった。
+- 理由: ① 低い音が 40〜50Hz に集まっていて、体の部分（70〜250Hz）がなかった ② 言葉を聞き取らせようとして、歌を大きく・明るくしすぎた ③ 音質の点（PQ）だけを見て、低い音を小さくしていった。
+- 直し方（`tools/neo/neo.py`）: `body()`＝低い音に体の部分を足す・`match()`＝ほめられた歌のつりあい `LIKED` に、ゆるやかに近づける・`widen()`＝上だけ左右を広げる。`master(…, bal=LIKED, wide=-8.0)`。歌は -12.2（前は -11.4）にして、2.7kHz と 5.5kHz から上を少し下げる。
+- Liar in Bloom で、点は PQ 8.25 のまま、CE 6.42 → 6.55。**これからの曲は、点だけでなく、このつりあいの表も見る。**
+
+### 作業場所が入れかわったときの直し方（2026-12-29 7:05 に、とつぜん新しくなった）
+
+- 消えたもの: `/home/claude/wt-mix`（作業用の写し）・`/home/claude/neo`・`/home/claude/pro`・`/home/claude/voicebanks`・`/tmp`。残ったもの: GitHub に送った物と、`/mnt/user-data/outputs`。**台本は、書いたらすぐ保存して送る。**
+- 直す順番（10分ほど）: `git worktree add /home/claude/wt-mix -b feat/composer-mixer github/feat/composer-mixer` → `pip install soundfile librosa pyworld pedalboard faster-whisper` と torch（CPU 版）・`audiobox_aesthetics` → テトの音源3つ（`https://kasaneteto.jp/assets/download/utau/` の `TETO-tougou-110401`・`TETO-jakuongen210725`・`TETO-namerakaongen211125`。zip の名前は cp932）を `/home/claude/voicebanks/teto` に広げる → `sh tools/neo/fetch.sh /home/claude/neo` → ピアノ `tools/prosound/fetch_notes.py <一覧> /home/claude/pro/notes knight`（一覧は VCSL の `git ls-tree -r --name-only HEAD` を `ls_VCSL.txt` に） → 採点は、1回だけ `HF_HOME=/tmp/hf HF_HUB_OFFLINE=0` で動かして取り寄せる → 聞き取りは `Systran/faster-whisper-small` を `/tmp/fw-small` に。
