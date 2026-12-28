@@ -230,6 +230,15 @@ describe("第2章・すり替えられた荷", () => {
       talk("garasuko-fisher", flags);
       talk("garasuko-inspector", flags, [answer]);
       expect(flags.chapter2_swap_solved).toBe(true);
+      expect(flags.chapter2_scale_started).toBe(true);
+      expect(exitProblems(exit, flags)).not.toEqual([]);
+      talk("garasuko-scale-beam", flags);
+      talk("garasuko-scale-weights", flags);
+      expect(talk("garasuko-inspector", flags, [answer]).join("")).toContain("帳面");
+      expect(flags.chapter2_scale_solved).toBeUndefined();
+      talk("garasuko-scale-ledger", flags);
+      talk("garasuko-inspector", flags, [answer]);
+      expect(flags.chapter2_scale_solved).toBe(true);
       expect(exitProblems(exit, flags)).toEqual([]);
     }
   });

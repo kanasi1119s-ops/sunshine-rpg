@@ -10,6 +10,7 @@ import { createGarasukoCellarData, GARASUKO_CELLAR_LANDMARKS } from "../map/chap
 import { createGarasukoLockyardData, GARASUKO_LOCKYARD_LANDMARKS } from "../map/chapter2/garasuko-lockyard";
 import { investigateCommands, whenAllFound } from "./investigate";
 import { FISHER_WITNESS_COMMANDS, SWAP_START_COMMANDS, swapNpcs } from "./chapter2-swap";
+import { scaleNpcs } from "./chapter2-scale";
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
@@ -57,6 +58,7 @@ export const CHAPTER2_NPCS: Record<string, Npc[]> = {
     },
     ...gatherNpcs(),
     ...swapNpcs(),
+    ...scaleNpcs(),
   ],
   "garasuko-warehouse": [
     {
@@ -284,7 +286,15 @@ function narrowRouteCommands(): EventCommand[] {
       type: "if",
       flag: "chapter2_swap_solved",
       equals: true,
-      then: [remind],
+      then: [
+        {
+          type: "if",
+          flag: "chapter2_scale_solved",
+          equals: true,
+          then: [remind],
+          else: [{ type: "message", text: "市場の大秤の騒ぎが先だね。荷改めの旦那を手伝ってあげて。", speaker: "ガイド" }],
+        },
+      ],
       else: [
         {
           type: "if",

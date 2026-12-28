@@ -7,7 +7,9 @@ import {
   KYOTOUKYU_SANCTUM_LANDMARKS,
 } from "../map/chapter9/kyotoukyu-maps";
 import { createKyotoukyuSleepData, KYOTOUKYU_SLEEP_LANDMARKS } from "../map/chapter9/kyotoukyu-sleep";
+import { createKyotoukyuUnderData } from "../map/chapter9/kyotoukyu-under";
 import type { TileMapData } from "../map/types";
+import { oilKeeperCommands, oilNpcs } from "./chapter9-oil";
 import { say } from "./side-story";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
@@ -23,6 +25,7 @@ export const CHAPTER9_MAPS: Record<string, TileMapData> = {
   "kyotoukyu-corridor": createKyotoukyuCorridorData(),
   "kyotoukyu-sanctum": createKyotoukyuSanctumData(),
   "kyotoukyu-sleep": createKyotoukyuSleepData(),
+  "kyotoukyu-under": createKyotoukyuUnderData(),
 };
 
 /** 虚灯宮へ着いたとき、一度だけ流す場面つなぎ（`chapter9_intro_seen` フラグで管理）。 */
@@ -44,16 +47,17 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
       tileX: KYOTOUKYU_COURT_LANDMARKS.keeper.tileX,
       tileY: KYOTOUKYU_COURT_LANDMARKS.keeper.tileY,
       color: "#c8d8e8",
-      commands: [
-        { type: "message", text: "……久しぶりに、人の足音を聞きました。わたしは、この宮の灯守り。", speaker: "灯守り" },
+      commands: oilKeeperCommands([
+        { type: "message", text: "呼び灯は、ともっています。北の扉は、もう開いていますよ。", speaker: "灯守り" },
         {
           type: "message",
           text: "奥の回廊の壁には、この宮のいわれが刻まれています。読んでから進んでも、遅くはありませんよ。",
           speaker: "灯守り",
         },
-      ],
+      ]),
     },
   ],
+  "kyotoukyu-under": oilNpcs(),
   "kyotoukyu-corridor": [
     {
       id: "kyotoukyu-mural-left",

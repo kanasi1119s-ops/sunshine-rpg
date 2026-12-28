@@ -1,4 +1,5 @@
 import { investigateCommands, whenAllFound } from "./investigate";
+import { SCALE_START_COMMANDS, scaleInspectorCommands } from "./chapter2-scale";
 import { say } from "./side-story";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
@@ -84,7 +85,8 @@ function inspectorCommands(): EventCommand[] {
     say("荷改め役", "わしの早合点だった。船頭には、頭を下げねばならんな。"),
     say("ガイド", "……にこにこした旦那、ね。"),
     { type: "setFlag", flag: "chapter2_swap_solved", value: true },
-    narrate("船頭の疑いは晴れた。桟橋の先の倉庫へ向かおう。"),
+    narrate("船頭の疑いは晴れた。"),
+    ...SCALE_START_COMMANDS,
   ];
   const option = (label: string, line: EventCommand) => ({ label, commands: [line, ...truth] });
   const deduce: EventCommand[] = [
@@ -102,16 +104,22 @@ function inspectorCommands(): EventCommand[] {
   return [
     {
       type: "if",
-      flag: "chapter2_swap_solved",
+      flag: "chapter2_yugami_defeated",
       equals: true,
-      then: [say("荷改め役", "次からは、結び目まで見てから物を言うことにするよ。")],
+      then: [say("荷改め役", "市場の荷改めも、ようやく落ち着いた。")],
       else: [
         {
           type: "if",
-          flag: "chapter2_yugami_defeated",
+          flag: "chapter2_scale_solved",
           equals: true,
-          then: [say("荷改め役", "市場の荷改めも、ようやく落ち着いた。")],
+          then: [say("荷改め役", "次からは、結び目も分銅も見てから物を言うことにするよ。")],
           else: [
+            {
+              type: "if",
+              flag: "chapter2_swap_solved",
+              equals: true,
+              then: scaleInspectorCommands(),
+              else: [
             {
               type: "if",
               flag: "chapter2_swap_started",
@@ -126,6 +134,8 @@ function inspectorCommands(): EventCommand[] {
                 deduce,
               ),
               else: [say("荷改め役", "市場の荷に間違いがないか、見て回るのが役目でね。")],
+            },
+              ],
             },
           ],
         },

@@ -129,6 +129,7 @@ import { TOUSHIN_UNDER_ENTRY } from "./game/map/chapter8/toushin-under";
 import { TOUSHIN_TOWN_ENTRY } from "./game/map/chapter8/toushin-town";
 import { TOUSHIN_HALL_ENTRY } from "./game/map/chapter8/toushin-hall";
 import { TOUSHIN_LANE_ENTRY } from "./game/map/chapter8/toushin-lane";
+import { KYOTOUKYU_UNDER_ENTRY } from "./game/map/chapter9/kyotoukyu-under";
 import { KYOTOUKYU_SLEEP_ENTRY } from "./game/map/chapter9/kyotoukyu-sleep";
 import { TETSUKUSARI_MINE_ENTRY } from "./game/map/chapter3/tetsukusari-mine";
 import { createRng } from "./game/random";
@@ -405,6 +406,7 @@ const MAP_BGM_ID: Record<string, string> = {
   "toushin-hall": "hall-gikai",
   "toushin-under": "hall-gikai",
   "kyotoukyu-court": "kyoto-road",
+  "kyotoukyu-under": "unease",
   "kyotoukyu-corridor": "kyoto-road",
   "kyotoukyu-sleep": "unease",
   "kyotoukyu-sanctum": "unease",
@@ -1280,6 +1282,10 @@ const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
   {
     label: () => "マップ: 虚灯宮・外庭 へワープ",
     action: () => switchMap("kyotoukyu-court", KYOTOUKYU_COURT_ENTRY.tileX, KYOTOUKYU_COURT_ENTRY.tileY),
+  },
+  {
+    label: () => "マップ: 虚灯宮・下道 へワープ",
+    action: () => switchMap("kyotoukyu-under", KYOTOUKYU_UNDER_ENTRY.tileX, KYOTOUKYU_UNDER_ENTRY.tileY),
   },
   {
     label: () => "マップ: 虚灯宮・環の回廊 へワープ",

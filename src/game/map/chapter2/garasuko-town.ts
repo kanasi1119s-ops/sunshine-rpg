@@ -117,7 +117,8 @@ export function createGarasukoTownData(): TileMapData {
         targetTileX: 5,
         targetTileY: 11,
         requires: {
-          anyFlag: ["chapter2_swap_solved", "chapter2_yugami_defeated"],
+          // 2つ目より後ろは、大秤の段階ができる前のセーブ向け（倉庫を調べ始めていた人）。
+          anyFlag: ["chapter2_scale_solved", "chapter2_yugami_defeated", "chapter2_crates_found"],
           messages: ["桟橋の先へ行く前に、町で話を聞いて、町の騒ぎを片づけておこう。"],
         },
       },

@@ -28,6 +28,7 @@ interface Exit {
   targetMapId: string;
   targetTileX: number;
   targetTileY: number;
+  requires?: { anyFlag: string[]; messages: string[] };
 }
 
 /** 外周を壁で囲んだ床に、飾りタイルと出入り口を置いて地図データにする。 */
@@ -63,7 +64,7 @@ function buildMap(
     layers: [{ name: "ground", data: ground }],
     tileColors: TILE_COLORS,
     collision,
-    exits: exits.map((e) => ({ tileX: e.x, tileY: e.y, targetMapId: e.targetMapId, targetTileX: e.targetTileX, targetTileY: e.targetTileY })),
+    exits: exits.map((e) => ({ tileX: e.x, tileY: e.y, targetMapId: e.targetMapId, targetTileX: e.targetTileX, targetTileY: e.targetTileY, requires: e.requires })),
   };
 }
 
@@ -71,6 +72,7 @@ const COURT_W = 24;
 const COURT_H = 16;
 const COURT_SOUTH = { x: 12, y: COURT_H - 1 };
 const COURT_NORTH = { x: 12, y: 0 };
+const COURT_UNDER = { x: 17, y: 8 };
 
 /**
  * 終章の舞台、虚灯宮の外庭。空に浮かぶ白い回廊が、光る床のまわりに続く。
@@ -98,7 +100,20 @@ export function createKyotoukyuCourtData(): TileMapData {
     },
     [
       { x: COURT_SOUTH.x, y: COURT_SOUTH.y, targetMapId: "toushin-town", targetTileX: 13, targetTileY: 15 },
-      { x: COURT_NORTH.x, y: COURT_NORTH.y, targetMapId: "kyotoukyu-corridor", targetTileX: 6, targetTileY: 19 },
+      {
+        x: COURT_NORTH.x,
+        y: COURT_NORTH.y,
+        targetMapId: "kyotoukyu-corridor",
+        targetTileX: 6,
+        targetTileY: 19,
+        requires: {
+          // 2つ目より後ろは、この下道ができる前のセーブ向け。
+          anyFlag: ["chapter9_oil_filled", "chapter9_mural_left", "chapter9_mural_right", "chapter9_names_called", "chapter9_yugami_defeated"],
+          messages: ["北の扉は閉じている。呼び灯がともっていないようだ。灯守りに話を聞こう。"],
+        },
+      },
+      // 東の石段の下の下道（7-12ae）。
+      { x: COURT_UNDER.x, y: COURT_UNDER.y, targetMapId: "kyotoukyu-under", targetTileX: 3, targetTileY: 3 },
     ],
   );
 }

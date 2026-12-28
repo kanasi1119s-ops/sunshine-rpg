@@ -40,7 +40,7 @@ const CHAPTER_MAPS: string[][] = [
   ["shimohara-town", "shimohara-field", "shimohara-facility", "shimohara-core", "road-tsuri"],
   ["fushima-town", "fushima-dock", "fushima-base", "fushima-engine"],
   ["toushin-town", "toushin-lane", "toushin-hall", "toushin-under"],
-  ["kyotoukyu-court", "kyotoukyu-corridor", "kyotoukyu-sleep", "kyotoukyu-sanctum"],
+  ["kyotoukyu-court", "kyotoukyu-under", "kyotoukyu-corridor", "kyotoukyu-sleep", "kyotoukyu-sanctum"],
   ["deep-1", "deep-2", "deep-3", "deep-4"],
   ["tower-1", "tower-2", "tower-3", "kanou-1", "kanou-2", "kanou-3", "kanou-4"],
   ...Array.from({ length: 8 }, (_, i) => [`god-shrine-${i + 1}`]),

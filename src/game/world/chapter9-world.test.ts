@@ -145,3 +145,29 @@ describe("終章・眠りの間", () => {
     expect(exitProblems(door(), { chapter9_yugami_defeated: true })).toEqual([]);
   });
 });
+
+describe("終章の手前・虚灯宮の下道", () => {
+  const talk = (mapId: string, id: string, flags: Flags, choices: number[] = []) =>
+    runScripted(npcById(mapId, id).commands, flags, choices).join("");
+  const north = () => CHAPTER9_MAPS["kyotoukyu-court"].exits!.find((e) => e.targetMapId === "kyotoukyu-corridor")!;
+
+  it("3つの手がかりを調べて油を汲み戻すまで、環の回廊へは進めない（どの答えでも解ける）", () => {
+    for (const answer of [0, 1, 2]) {
+      const flags: Flags = {};
+      talk("kyotoukyu-court", "kyotoukyu-keeper", flags);
+      expect(exitProblems(north(), flags)).not.toEqual([]);
+      talk("kyotoukyu-under", "kyotoukyu-oil-jar", flags);
+      talk("kyotoukyu-under", "kyotoukyu-oil-trail", flags);
+      expect(talk("kyotoukyu-under", "kyotoukyu-oil-basin", flags, [answer])).toContain("日誌");
+      expect(flags.chapter9_oil_filled).toBeUndefined();
+      talk("kyotoukyu-under", "kyotoukyu-oil-log", flags);
+      talk("kyotoukyu-under", "kyotoukyu-oil-basin", flags, [answer]);
+      expect(flags.chapter9_oil_filled).toBe(true);
+      expect(exitProblems(north(), flags)).toEqual([]);
+    }
+  });
+
+  it("下道ができる前のセーブ（回廊を調べた後）は、そのまま通れる", () => {
+    expect(exitProblems(north(), { chapter9_mural_left: true })).toEqual([]);
+  });
+});
