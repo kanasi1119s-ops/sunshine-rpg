@@ -184,7 +184,24 @@ class Song:
     def ramp(s, pts):
         """[(秒, dB)…] → サンプルごとの倍率"""
         return dB(np.interp(np.arange(s.n) / SR, [p[0] for p in pts], [p[1] for p in pts])).astype(F)[:, None]
-def master(x, target=-13.5, pre=None, ceil=-1.0, tone=None, log=print):
+# ---------------- つりあい（旭さんがほめた歌6曲の、帯ごとの大きさのまん中。2026-12-29 に測った。全体を0としたdB） ----------------
+BANDS = ((30, 60), (60, 120), (120, 250), (250, 500), (500, 1000), (1000, 2000), (2000, 4000), (4000, 8000), (8000, 16000))
+LIKED = (-8.9, -5.2, -7.6, -9.9, -9.5, -11.4, -14.1, -16.6, -18.9)      # ペンネーム v8・透過率100% v2・愛してるゲーム v12・同ロック版 v3・夜明けの窓口・眠れない辞書
+def bands(x):
+    f, P = signal.welch(mono(x), SR, nperseg=8192); T = P[(f >= 30) & (f < 16000)].sum() + 1e-20; return np.array([10 * np.log10(P[(f >= a) & (f < b)].sum() / T + 1e-9) for a, b in BANDS])
+def width(x): f, P = signal.welch(mono(x), SR, nperseg=8192); _, Q = signal.welch((x[:, 0] - x[:, 1]) / 2, SR, nperseg=8192); return float(10 * np.log10(Q[f > 150].sum() / P[f > 150].sum() + 1e-9))
+def match(x, tgt=LIKED, amt=.75, lim=4.0, log=print):
+    """全体の高さのつりあいを、目標に近づける、ゆるやかなふるい（帯ごとに lim dB まで・amt の割合だけ）"""
+    c = np.sqrt([a * b for a, b in BANDS]); d = np.asarray(tgt) - bands(x); d = d - np.average(d, weights=(.5, 1, 1, 1, 1, 1, 1, .7, .4)); g = np.clip(d * amt, -lim, lim); g = np.convolve(np.pad(g, 1, "edge"), (.15, .7, .15), "valid"); n = 4096; f = np.linspace(0, SR / 2, n + 1); H = dB(np.interp(np.log(np.maximum(f, 20)), np.log(c), g)); h = signal.minimum_phase(signal.firwin2(2 * n + 1, f / (SR / 2), np.r_[H[:-1], H[-2]] ** 2), half=True) if False else signal.firwin2(2 * n + 1, f / (SR / 2), H); y = signal.oaconvolve(st(x), h[:, None], axes=0)[n:n + len(x)].astype(F); log("  つりあい直し " + " ".join(f"{v:+.1f}" for v in g)); return y
+def widen(x, tgt=-8.0, lo=220, most=1.7):
+    """低い所はまん中のまま、上だけ、左右の差を広げる（目標の幅まで）"""
+    k = float(np.clip(10 ** ((tgt - width(x)) / 20), 1, most)); m = x.mean(1, keepdims=True); d = x - m; h = eq(d, hp(lo, 2)); return (m + d + h * (k - 1)).astype(F)
+def body(x, g=1.0, lo=70, hi=270, n0=130):
+    """低い音に、体の部分（70〜270Hz）を足す: 根の音から、倍の高さの音を作って重ねる（小さなスピーカーでも、低音の動きが聞こえる）"""
+    y = eq(x, lp(n0, 4)); r = np.sqrt((y ** 2).mean()) + 1e-9; e = envf(y, 3, 60)[:, None] + 1e-6; z = clip(y / (np.abs(y).max() + 1e-9), 14, .75, asym=.35); z = eq(z, bp(lo, hi, 3)); z = z * np.minimum(1, e / (np.percentile(e, 90) + 1e-9)); return (x + z * (r / (np.sqrt((z ** 2).mean()) + 1e-9)) * g).astype(F)
+def master(x, target=-13.5, pre=None, ceil=-1.0, tone=None, log=print, bal=None, wide=None):
+    if bal is not None: x = match(x, bal, log=log); x = match(x, bal, .5, 2.0, log=log)
+    if wide is not None: x = widen(x, wide)
     pre = float(os.environ.get("PRE", "-9")) if pre is None else pre      # つぶす前の大きさ。大きいほど、山が切れて、つまった音になる
     x = eq(x, hp(24)); x = comp(x, -14, 1.6, 28, 180, 0); x = x / np.abs(x).max()
     if tone is not None: x = eq(x, *tone)
