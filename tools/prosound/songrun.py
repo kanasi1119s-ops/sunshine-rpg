@@ -25,7 +25,7 @@ def treated(G, st, **k):
     return t
 def _cut(M, f): x = sf.read(f, start=M.off, frames=M.n, dtype="float32", always_2d=True)[0]; return np.pad(x, ((0, max(0, M.n - len(x))), (0, 0)))[:M.n]
 def voice(G, M, B, log=print):
-    """歌を、伴奏 B に合わせてのせる。VOX = dict(vx=Vox, main="voc", target={場面: 歌−伴奏 dB, "*": …}, eq={場面: [("pk", 高さ, dB, はば) …]}, back=[(ステム, 本線より何 dB 下, 左右の広がり)], duo=[(ステム, 本線との差 dB（または [(拍, dB)…] で動かす）, 左右, 広がり)]（かけ合いの相手）, plate={…}, hall={…}, bright=…, hold=伴奏が消えても歌をこれ以上小さくしない dB, lift=[(はじめの拍, 終わりの拍, dB) …]（大事な言葉だけ上げる）)"""
+    """歌を、伴奏 B に合わせてのせる。VOX = dict(vx=Vox, main="voc", target={場面: 歌−伴奏 dB, "*": …}, eq={場面: [("pk", 高さ, dB, はば) …]}, back=[(ステム, 本線より何 dB 下, 左右の広がり)], duo=[(ステム, 本線との差 dB（または [(拍, dB)…] で動かす）, 左右, 広がり)]（かけ合いの相手）, deq={ステム: [("hs", 3000, -5) …]}（duo の声の音色）, plate={…}, hall={…}, bright=…, hold=伴奏が消えても歌をこれ以上小さくしない dB, lift=[(はじめの拍, 終わりの拍, dB) …]（大事な言葉だけ上げる）)"""
     X = G["VOX"]; vx = X["vx"]; N = [e for e in vx.N[X.get("main", "voc")] if not M.seg or M.seg[0] <= e[0] < M.seg[1]]; T = X["target"]; tg = lambda b: T.get(scene(G, b), T["*"])
     V = _cut(M, treated(G, X.get("main", "voc"), bright=X.get("bright", 0.0), body=X.get("body", 0.0)))
     if not N: return np.zeros_like(B)
@@ -44,7 +44,7 @@ def voice(G, M, B, log=print):
     for st, off, pan, wide in X.get("duo", ()):      # もう1人の主役（かけ合いの相手など）: 本線と同じように、伴奏に合わせて大きさを動かして、左右のどこかに置く [(ステム, 本線との差 dB, 左右, 広がり)]
         Nd = [e for e in vx.N[st] if not M.seg or M.seg[0] <= e[0] < M.seg[1]]
         if not Nd or not os.path.exists(M.s.path(st)): continue
-        y = _cut(M, treated(G, st, bright=X.get("bright", 0.0), body=X.get("body", 0.0))); of_ = (lambda b, o=off: float(np.interp(b, [q for q, _ in o], [v for _, v in o]))) if isinstance(off, (list, tuple)) else (lambda b, o=off: o); y = y * SV.ride(M, y, B, Nd, lambda b: tg(b) + of_(b), hold=X.get("hold")); y = M.panmove(y, PM[st], 1.42) if st in PM else y * (np.array([np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)], np.float32) * 1.4142); y = y * (1 - wide) + SV.double(y, wide * 1.15); out += y; wet += y
+        y = _cut(M, treated(G, st, bright=X.get("bright", 0.0), body=X.get("body", 0.0))); y = eq(y, *[dict(pk=pk, hs=hs, ls=ls, hpf=hpf, lpf=lpf)[q[0]](*q[1:]) for q in X["deq"][st]]) if X.get("deq", {}).get(st) else y; of_ = (lambda b, o=off: float(np.interp(b, [q for q, _ in o], [v for _, v in o]))) if isinstance(off, (list, tuple)) else (lambda b, o=off: o); y = y * SV.ride(M, y, B, Nd, lambda b: tg(b) + of_(b), hold=X.get("hold")); y = M.panmove(y, PM[st], 1.42) if st in PM else y * (np.array([np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)], np.float32) * 1.4142); y = y * (1 - wide) + SV.double(y, wide * 1.15); out += y; wet += y
     kv = SV.kw(out)
     for st, down, wide in X.get("back", ()):
         if not os.path.exists(M.s.path(st)): continue
