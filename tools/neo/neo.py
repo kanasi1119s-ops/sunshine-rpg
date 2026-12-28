@@ -30,6 +30,11 @@ def fade(x, a=1.0, z=8.0):
     if i > 1: w[:i] = np.sin(np.linspace(0, np.pi / 2, i)) ** 2
     if j > 1: w[-j:] *= np.cos(np.linspace(0, np.pi / 2, j)) ** 2
     return x * (w[:, None] if x.ndim > 1 else w)
+def edges(x, a=1.2, z=5.0):
+    """切り口が、いきなり始まる・いきなり終わる音だけ、ほんの少し丸める（「プチッ」をなくす。2026-12-29 小さな声の粒 tiny が、鳴るたびにプチッといっていた）"""
+    if len(x) < 200: return x
+    m = np.abs(x).max() + 1e-9; h, e = np.abs(x[:2]).max() > .03 * m, np.abs(x[-2:]).max() > .01 * m
+    return fade(x, a if h else 0, z if e else 0) if h or e else x
 def cut(x, sec, z=12.0, a=.5, off=0.0): i = int(off * SR); return fade(x[i:i + int(sec * SR)], a, z)
 def dec(x, tau, hold=0.0): t = np.arange(len(x)) / SR; w = np.exp(-np.maximum(0, t - hold) / tau).astype(F); return x * (w[:, None] if x.ndim > 1 else w)
 def norm(x, p=.9): return (x / (np.abs(x).max() + 1e-9) * p).astype(F)
@@ -164,7 +169,7 @@ class Song:
     def __init__(s, bpm, bars, head=.12, tail=2.5, beats=4): s.bpm = bpm; s.b = 60 / bpm; s.beats = beats; s.head = head; s.n = int((head + bars * beats * s.b + tail) * SR); s.T = {}; s.K = []
     def t(s, bar, step=0.0): """小節と、16分の番号 → 秒""" ; return s.head + (bar * s.beats + step / 4) * s.b
     def put(s, tr, x, sec, g=0.0, p=None, w=1.0):
-        T = s.T.setdefault(tr, np.zeros((s.n, 2), F)); x = st(x) if p is None else pan(x, p, w); i = int(round(sec * SR)); j = 0
+        T = s.T.setdefault(tr, np.zeros((s.n, 2), F)); x = edges(x); x = st(x) if p is None else pan(x, p, w); i = int(round(sec * SR)); j = 0
         if i < 0: j, i = -i, 0
         m = min(len(x) - j, s.n - i)
         if m > 0: T[i:i + m] += x[j:j + m] * dB(g)
