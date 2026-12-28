@@ -446,6 +446,7 @@ def render_piece(oto, out_len, f0_target, vel, sr_out, opts=None):
     # 息の子音（か・さ・た・は行、「ち」「つ」など）のやわらかさ（2026-11-13）: "softCons": 0〜1。子音の部分だけを小さくする（0.5 で 約 −6dB）。
     #   速い曲で「ち」「し」が続くと、子音が母音と同じくらいの大きさで並んで、息のノイズに聞こえるため。母音は変えない
     sc_ = float(o.get("softCons", 0.0))
+    if o.get("softTsu") and o.get("_lyric", "")[:1] == "つ": sc_ = max(sc_, float(o["softTsu"]))      # 「つ」が何度も続く所（「ツーツートツーツー」など）だけ、子音をやわらかく（2026-12-28。書いた歌だけ）
     if sc_ > 0 and is_unvoiced_cons(o.get("_lyric", "")):
         cm2 = (tau < min(C_out, L)).astype(float); cm2 = np.convolve(cm2, np.ones(5) / 5, mode="same")
         sp2 = sp2 * (1 - (1 - (1 - sc_) ** 2) * cm2[:, None])
