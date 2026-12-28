@@ -192,3 +192,10 @@ def click(ev, dur, seed=17):
         k = 2 ** ((p - 60) / 12); m = int(.09 * SR); u = np.arange(m) / SR; y = sum(a * np.exp(-u / tau) * np.sin(2 * np.pi * f * k * u) for f, a, tau in ((1950, .7, .011), (3900, .22, .006), (5870, .10, .004))) + eq(R.standard_normal(m).astype(np.float32), hpf(3500), lpf(12000)) * np.exp(-u / .0016) * .25
         y = y * np.minimum(1, u / .0006) * (v / 127) ** 1.1; s = int(t * SR); e = min(m, len(o) - s); (e > 0) and np.add(o[s:s + e], y[:e].astype(np.float32), out=o[s:s + e])
     x = np.stack([o[:n], o[:n]], 1); return x * .5 / (np.abs(x).max() + 1e-9)
+def beep(ev, dur, seed=18):
+    """体温計の「ピピッ」。まるい、短い電子音。すべて計算の音。高さは、そのままの高さ（95〜100 くらい）。見本帳には、まだ入れていない（曲「平熱」で使う）"""
+    n = int(dur * SR); o = np.zeros(n + SR, np.float32)
+    for t, d, p, v in ev:
+        m = int((min(d, .3) + .03) * SR); u = np.arange(m) / SR; f = 440 * 2 ** ((p - 69) / 12); y = (np.sin(2 * np.pi * f * u) + .10 * np.sin(2 * np.pi * 2 * f * u) + .05 * np.sin(2 * np.pi * 3 * f * u)) * np.minimum(1, u / .002) * np.clip((min(d, .3) + .01 - u) / .012, 0, 1) * (v / 127) ** 1.1
+        s = int(t * SR); e = min(m, len(o) - s); (e > 0) and np.add(o[s:s + e], y[:e].astype(np.float32), out=o[s:s + e])
+    x = np.stack([o[:n], o[:n]], 1); return x * .5 / (np.abs(x).max() + 1e-9)

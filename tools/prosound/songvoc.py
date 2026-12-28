@@ -74,6 +74,17 @@ class Vox:
         import time; t = time.time(); w = f"{s.work}/{st}.wav"; r = subprocess.run([sys.executable, ROOT + "/tools/singer/sing.py", "render", path, w, "--sr", str(SR)], capture_output=True, text=True, env={**os.environ, "SUNSHINE_VOICEBANKS": os.environ.get("SUNSHINE_VOICEBANKS", "/home/claude/voicebanks"), "HF_HOME": "/tmp/hf"})
         assert r.returncode == 0 and os.path.exists(w), r.stdout[-800:] + r.stderr[-1500:]
         x = sf.read(w, dtype="float32", always_2d=True)[0]; os.remove(w); n = int(s.dur * SR); o = np.zeros((n, 2), np.float32); i = int(s.t0 * SR); m = min(len(x), n - i); o[i:i + m] = x[:m, :2] if x.shape[1] > 1 else x[:m].repeat(2, 1); pk_ = float(np.abs(o).max()) or 1; sf.write(f, o * (.9 / pk_), SR, subtype="PCM_24"); open(f + ".key", "w").write(key); log(f"  歌 {st}: {len(N)}音 {time.time() - t:.0f}秒"); return f
+    def resib(v, st, kana=("さ",), db=-8.0, span=(-.09, .058), seed=1):
+        """ささやく声の「さ」を、息の音から作りなおす（2026-12-28「平熱」）。もとの声は、息の音と母音のあいだに 0.1 秒のすき間があって、「あ」「か」に聞こえた。もとの子音を消して、母音まで切れ目なく続く息の音に取りかえる。歌わせたあとに1回だけかける（使う曲だけ）"""
+        s = v.s; f = s.path(st); k0 = open(f + ".key").read() + f"/{kana}/{db}/{span}"; g = f + ".resib"
+        if os.path.exists(g) and open(g).read() == k0: return
+        x = sf.read(f, dtype="float32", always_2d=True)[0]; R = np.random.default_rng(seed); ln = span[1] - span[0]; m = int(ln * SR); u = np.arange(m) / SR; c = 0
+        for b, d, p, w in v.N[st]:
+            if w not in kana: continue
+            t0 = s.sec(b); q = x[int((t0 + .1) * SR):int((t0 + .1 + min(.4, d * .3)) * SR)]; r = np.sqrt((q ** 2).mean() + 1e-12); i, j = int((t0 - .13) * SR), int((t0 + .05) * SR); e = j - i
+            x[i:j] *= np.clip(np.maximum(np.linspace(1, -8, e), np.linspace(-14, 1, e)), 0, 1)[:, None].astype(np.float32); n = R.standard_normal(m).astype(np.float32); y = eq(n, hpf(5000), hpf(5000), lpf(10500)) + .35 * eq(n, hpf(3000), lpf(5200))
+            y *= r * 10 ** (db / 20) / np.sqrt((y ** 2).mean()); y *= np.clip(u / .03, 0, 1) * np.clip((ln - u) / .03, 0, 1); i = int((t0 + span[0]) * SR); x[i:i + m] += y[:, None].astype(np.float32); c += 1
+        sf.write(f, x, SR, subtype="PCM_24"); open(g, "w").write(k0); [os.remove(q) for q in (f"{s.work}/{st}.treated.flac", f"{s.work}/{st}.treated.flac.key") if os.path.exists(q)]; print(f"  「さ」を作りなおした: {st} {c}音", flush=True)
 # ---- 音色 ----
 def _on(x, h=441): m = np.abs(x).max(1); k = len(m) // h; e = m[:k * h].reshape(k, h).max(1); return np.repeat(e > e.max() * .02, h)
 def deess(x, f=7200, amt=5.0, over=-9):
