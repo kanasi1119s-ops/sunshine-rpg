@@ -163,3 +163,25 @@ def clock(ev, dur, seed=14):
             z = eq(R.standard_normal((m, 2)).astype(np.float32), hpf(700), lpf(4500)) * np.exp(-u / .006)[:, None] * .22 * q; y = (y + z) * np.minimum(1, u / .0015)[:, None] * .55; y *= np.exp(-np.maximum(u - d - 1.2, 0) / .8)[:, None]
         e = min(len(y), len(o) - s); (e > 0) and np.add(o[s:s + e], y[:e].astype(np.float32), out=o[s:s + e])
     x = o[:n]; x = x + _plate(eq(x, hpf(250)), 1.1, 9, 260, 6500, 44) * 10 ** (-15 / 20); return x * .5 / (np.abs(x).max() + 1e-9)
+def boots(ev, dur, seed=15):
+    """かたい靴の足音（かかと → つま先）と、かかとの金具の、小さな「チリン」。すべて計算の音。高さ: 60 ふつう・高いほど軽い足音。見本帳には、まだ入れていない（曲「空砲」で使う）"""
+    n = int(dur * SR); o = np.zeros((n + 2 * SR, 2), np.float32); R = np.random.default_rng(seed)
+    for t, d, p, v in ev:
+        q = v / 127; k = 2 ** ((p - 60) / 24); m = int(.7 * SR); u = np.arange(m) / SR; y = np.zeros(m)
+        for at, g, lo in ((0, 1.0, 1.0), (.105 + R.uniform(-.01, .012), .42, 1.25)):      # かかと・つま先
+            w = np.maximum(u - at, 0); on = u >= at; f = (58 + 74 * np.exp(-w / .012)) * k * lo; y += on * g * (np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-w / .034) * .9 + sum(a * np.exp(-w / tau) * np.sin(2 * np.pi * fr * k * lo * R.uniform(.97, 1.03) * w) for fr, a, tau in ((310, .34, .011), (640, .20, .007), (1150, .10, .004))))
+            z = R.standard_normal(m).astype(np.float32); y += on * g * eq(z, hpf(180), lpf(2600)) * (np.exp(-w / .009) * .30 + np.exp(-w / .05) * .035)      # 砂の上の、ざらっとした音
+        j = np.zeros((m, 2))
+        for _ in range(int(R.integers(5, 8))):      # かかとの金具
+            at = .02 + R.beta(1.3, 3.2) * .22; f = R.uniform(3300, 7200); a = R.uniform(.25, 1) * .055; c = R.uniform(.35, .65); w = np.maximum(u - at, 0); z = (u >= at) * a * np.exp(-w / R.uniform(.035, .10)) * (np.sin(2 * np.pi * f * w) + .5 * np.sin(2 * np.pi * f * 1.51 * w)); j += z[:, None] * [1 - c, c]
+        y = (y[:, None] * [1, 1] + j) * q ** 1.15; s = int(t * SR); e = min(m, len(o) - s); (e > 0) and np.add(o[s:s + e], y[:e].astype(np.float32), out=o[s:s + e])
+    x = eq(o[:n], hpf(38), hs(6000, -2)); return x * .5 / (np.abs(x).max() + 1e-9)
+def hammer(ev, dur, seed=16):
+    """金属の部品が落ちる「カチッ」（弾の出ない、から撃ち）。すべて計算の音。高さ: 36＝カチッ・37＝もう1人の、少し高いカチッ・38＝起こす音「チャキ」。見本帳には、まだ入れていない（曲「空砲」で使う）"""
+    n = int(dur * SR); o = np.zeros((n + SR, 2), np.float32); R = np.random.default_rng(seed); M_ = ((1720, .60, .0085), (2680, .55, .0065), (4120, .42, .0048), (6350, .26, .0032), (8900, .13, .0022), (910, .26, .011), (238, .55, .017))
+    for t, d, p, v in ev:
+        q = v / 127; k = {36: 1.0, 37: 1.12, 38: 1.3}.get(p, 1.0); m = int(.22 * SR); u = np.arange(m) / SR; y = np.zeros(m)
+        for at, g in (((0, .20), (.021, 1.0), (.034, .22)) if p != 38 else ((0, .55), (.052, .30), (.094, .85))):
+            w = np.maximum(u - at, 0); on = u >= at; y += on * g * sum(a * np.exp(-w / tau) * np.sin(2 * np.pi * f * k * R.uniform(.99, 1.01) * w + R.uniform(0, .4)) for f, a, tau in M_[:7 if p != 38 else 6]); y += on * g * eq(R.standard_normal(m).astype(np.float32), hpf(1800), lpf(11000)) * np.exp(-w / .0013) * .7
+        y = np.tanh(y * 1.3) * q ** 1.1; s = int(t * SR); e = min(m, len(o) - s); (e > 0) and np.add(o[s:s + e], (y[:e, None] * [1, 1]).astype(np.float32), out=o[s:s + e])
+    x = o[:n]; return x * .5 / (np.abs(x).max() + 1e-9)

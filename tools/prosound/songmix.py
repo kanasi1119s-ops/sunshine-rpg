@@ -10,7 +10,7 @@
   rm / pl / hl  短い部屋・板・大きなホールの響きに送る量 dB（奥に置きたいパートほど大きく）
   eqs  {"場面": [("hs", 3000, 4)]}＝その場面だけ、音色を変える
   open [(拍, 長さ拍), …]＝その拍で、こもった音から、ゆっくり明るくひらく
-  au   {"場面": dB}   pt [(拍, dB), …]＝なめらかな上げ下げ"""
+  au   {"場面": dB}   pt [(拍, dB), …]＝なめらかな上げ下げ   pm [(拍, 左右), …]＝左右の場所が、なめらかに動く（書いたら pan は使わない）"""
 import sys, os, json, numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dsp import *; from dsp import plate as _plate; import master, synth as W
@@ -34,6 +34,9 @@ class Mixer:
         if any(d.values()): k = int(ramp * SR); c = np.cumsum(np.concatenate([np.full(k, g[0]), g, np.full(k, g[-1])]).astype(np.float64)); g = ((c[2 * k:] - c[:-2 * k])[:m.n] / (2 * k)).astype(np.float32)
         if pt: g = g + np.interp(np.arange(m.n), [m.smp(b) for b, _ in pt], [v for _, v in pt]).astype(np.float32)
         return 10 ** (g / 20)
+    def panmove(m, x, pts, top=1.25):
+        """左右の場所を、時間で動かす（2026-12-28「空砲」: 十歩、はなれていく2人）"""
+        p = np.interp(np.arange(m.n), [m.smp(b) for b, _ in pts], [v for _, v in pts]); g = np.stack([np.cos((p + 1) * np.pi / 4), np.sin((p + 1) * np.pi / 4)], 1) * 1.4142; return x * np.minimum(g, top).astype(np.float32)
     def duckenv(m):
         """キックのたびに 0→1（1＝いちばん下げる）"""
         if m.env is None:
@@ -60,6 +63,7 @@ class Mixer:
         if c.get("lo"): x = W.monolow(x, c["lo"])
         if c.get("w", 1) != 1: x = W.width(x, c["w"])
         p = c.get("pan", 0)
+        if c.get("pm"): x = m.panmove(x, c["pm"]); p = 0
         if p: g = np.array([np.cos((p + 1) * np.pi / 4), np.sin((p + 1) * np.pi / 4)], np.float32) * 1.4142; x = x * np.minimum(g, 1.25)
         L = kn.get("L") or active(x); m.lvl.setdefault(st, {})["L"] = L; x *= 10 ** ((c["lv"] - L) / 20)
         if c.get("peak"): x, _ = limit(x, c["lv"] + c["peak"], 1.5, 40)      # 短くて鋭い音（チョークなど）が、とび出ないように
