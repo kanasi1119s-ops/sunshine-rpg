@@ -449,3 +449,6 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
 - 曲「Bahamut」（U17-60・仮）で書かなければいけないクレジット: MuldjordKit、CrocellKit、Salamander Grand Piano、Marshall JVM のアンプの学習データ、Dark Days のアンプとスピーカー、EG-IPT（弦こすりの音と箱の響き）、Adventure Kid のスピーカー。曲のページ「12月27日からの曲」のいちばん下に、もう書いてある。
 - 曲「ポリグラフ」（U17-61・仮）: DRSKit、Greg Sullivan's E-Pianos、Marshall JVM のアンプの学習データ、Adventure Kid のスピーカー。曲「うろ覚え」（U17-62・仮）: Headroom Piano、Naked Drums、Adventure Kid のスピーカー。どちらも、曲のページ「12月27日からの曲」のいちばん下に、もう書いてある。
 - 動画「愛してるゲーム テト動画」（2026-12-27）: テトの映像は、人間が渡したもの。投稿用の文章に、曲の音のクレジット（DRSKit・MuldjordKit・Headroom Piano・Greg Sullivan's E-Pianos・Kristoffer Ekstrand / AKRT）を書いた。
+- 曲「マリオネット 編曲しなおし」（U17-67・仮）: DRSKit、Headroom Piano、Salamander Grand Piano、Marshall JVM のアンプの学習データ、Dark Days のアンプとスピーカー、Adventure Kid のスピーカー、Groove MIDI Dataset（太鼓の演奏の一部）。曲「日付変更線」（U17-73・仮）: MuldjordKit、Salamander Grand Piano、Marshall JVM のアンプの学習データ、Dark Days のアンプとスピーカー、Adventure Kid のスピーカー、Groove MIDI Dataset（太鼓の演奏の一部）。
+- 曲「補色残像」（U17-74・仮）: MuldjordKit、Salamander Grand Piano。シンセと効果音は、計算で作った音。曲「伏せ字」（U17-75・仮）: Naked Drums、CrocellKit、MuldjordKit、Marshall JVM のアンプの学習データ、Dark Days のアンプとスピーカー、EG-IPT（箱の響き）、Adventure Kid のスピーカー、Groove MIDI Dataset（太鼓の演奏の一部）。4曲とも、書き方は上の表のとおりで、曲のページ「12月27日からの曲」のいちばん下に、もう書いてある。歌は重音テト（規約は上の「歌声」の表のとおり）。
+- 動画「マリオネット テト動画」（2026-12-28）: テトの映像は、人間が渡したもの。投稿用の文章に、曲の音のクレジットを書いた。
