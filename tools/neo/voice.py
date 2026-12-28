@@ -41,7 +41,7 @@ def curve(ev, total, rng, vd):
         if dp: k = (t >= s0 - .03) & (t < s0 + L); u = np.clip((t[k] - s0 + .03) / (L + .03), 0, 1); out[k] += dp * (1 - u) ** 2
         dp, L = (-13, min(.2, .6 * d)) if "V" in fl else ((-3.2, min(.12, .5 * d)) if "\\" in fl else ((8, min(.06, .3 * d)) if "U" in fl else ((-.35, .08) if tail and not rb and d > .2 else (0, 0))))
         if dp: k = (t >= e0 - L) & (t < e0 + .1); u = np.clip((t[k] - e0 + L) / (L + .03), 0, 1); out[k] += dp * u ** 1.7
-        if ("v" in fl or (d > .5 and not rb and "0" not in fl)): z = s0 + max(.16, .4 * d); k = (t >= z) & (t < e0); u = t[k] - z; y = (.34 if "v" in fl else .16) * np.clip(u / .25, 0, 1) * np.sin(2 * np.pi * 5.9 * u); out[k] += y; vib[k] += y
+        if ("v" in fl or (d > .5 and not rb and "0" not in fl)): z = s0 + max(.16, .4 * d); k = (t >= z) & (t < e0); u = t[k] - z; y = (.24 if "v" in fl else .12) * np.clip(u / .35, 0, 1) * np.sin(2 * np.pi * 5.9 * u); out[k] += y; vib[k] += y
         if not rb and "0" not in fl: out[(t >= s0) & (t < e0)] += rng.normal(0, .045)
     if not rb: w = rng.standard_normal(n + 60); out += np.convolve(w, np.hanning(60) / np.sqrt((np.hanning(60) ** 2).sum()), "valid")[:n] * .035
     curve.vibpart = vib * .6; return t, out
@@ -51,8 +51,8 @@ class Teto:
     def sing(s, N, total, kind="clear", mode="", seed=1, glide=.045, **o):
         vd = {**copy.deepcopy(BASE), **copy.deepcopy(KIND[kind]), "_mode": mode, "_glide": glide, **o}
         if mode in ("robot", "beast"): vd["blend"] = None; vd["breathy"] = 0.0
-        N = sorted([(float(a), float(d), (n2m(p) if isinstance(p, str) else float(p)), w, (f[0] if f else "")) for a, d, p, w, *f in N]); key = s.c + "/" + hashlib.md5(pickle.dumps((N, total, sorted(vd.items(), key=lambda q: q[0]), seed, 5))).hexdigest() + ".npy"
-        if os.path.exists(key): return np.load(key)
+        N = sorted([(float(a), float(d), (n2m(p) if isinstance(p, str) else float(p)), w, (f[0] if f else "")) for a, d, p, w, *f in N]); key = s.c + "/" + hashlib.md5(pickle.dumps((N, total, sorted(vd.items(), key=lambda q: q[0]), seed, 5))).hexdigest() + ".flac"
+        if os.path.exists(key): return sf.read(key, dtype="float32")[0]
         L = []; t = 0.0
         for a, d, p, w, f in N:
             if a - t > .012: L.append(dict(beat=t, len=a - t, midi=None, lyric=None, vel=1, fl=""))
@@ -62,7 +62,7 @@ class Teto:
         if mode != "whisper": v = S.polish(v, SR, vd)
         a_ = np.abs(v) > 1e-4; v = v * (.1 / (np.sqrt(np.mean(v[a_] ** 2)) + 1e-12)); v = np.tanh(v / .9) * .9
         if mode == "": v = S.declick(S.declick(v, SR, 1.0), SR, 1.0); v = S.debreath(v, SR, float(vd["debreath"]))
-        v = pad(v.astype(F), int(total * SR)); np.save(key, v); return v
+        v = pad(v.astype(F), int(total * SR)); sf.write(key, np.clip(v, -1, 1), SR, subtype="PCM_24"); return v
 def glow(x, tgt=-19.0, lo=8000):
     """声の 3.8〜8kHz から倍音を作って、とても高い所の輝きを足す（雑音は足さない）"""
     m = np.abs(x).max() + 1e-9; b = eq(x, hp(3800, 4), lp(8000)); z = np.abs(b).max() + 1e-9; h = eq(clip(b / z, 9, 1.0, .15), hp(lo, 4), lp(16500)); w = 441; k = len(x) // w; P = lambda y: 10 * np.log10((mono(y)[:k * w].reshape(k, w) ** 2).mean(1) + 1e-12); e, eh, ea = P(x), P(eq(x, hp(lo, 4))), P(h); on = e > np.percentile(e, 95) - 26; want = 10 ** ((e + tgt) / 10) - 10 ** (eh / 10); g = np.where(on & (want > 0), np.sqrt(np.maximum(want, 0) / 10 ** (ea / 10)), 0); g = np.minimum(g, 6 * np.median(g[g > 0]) if (g > 0).any() else 0); g = np.convolve(g, np.hanning(9) / np.hanning(9).sum(), "same"); g = np.interp(np.arange(len(x)), np.arange(k) * w + w / 2, g).astype(F); return x + h * (g[:, None] if x.ndim > 1 else g)

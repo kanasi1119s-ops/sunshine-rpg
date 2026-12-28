@@ -38,6 +38,28 @@ def mixn(*L): n = max(len(x) for x in L); return sum(pad(st(x), n) for x in L)
 def f0of(x, lo=60, hi=2000):
     import librosa; m = mono(x)[int(.03 * SR):int(1.2 * SR)]; f = librosa.yin(m.astype(np.float64), fmin=lo, fmax=hi, sr=SR, frame_length=4096); return float(np.median(f))
 def to(x, note, f=None): """録音の高さを測って、note の高さにする""" ; f = f or f0of(x); return spd(x, hz(n2m(note) if isinstance(note, str) else note) / f)
+@functools.lru_cache(None)
+def _ld(p): x, sr = sf.read(p, dtype="float32", always_2d=True); x = x[:, :2] if x.shape[1] > 1 else x.repeat(2, 1); x = signal.resample_poly(x, SR, sr, axis=0).astype(F) if sr != SR else x; return norm(x)
+@functools.lru_cache(None)
+def _f0(p, lo=60, hi=2200): return f0of(_ld(p), lo, hi)
+@functools.lru_cache(None)
+def rec(key, m, lo=60, hi=2200):
+    """key のフォルダの録音から、いちばん近い高さを選んで、m の高さに合わせる""" ; q = min([p for p in _paths() if key in p], key=lambda p: abs(np.log2(_f0(p, lo, hi) / hz(m)))); return to(_ld(q), m, _f0(q, lo, hi))
+_PN = {}
+def keys(name, m, v=.6, sec=1.6):
+    """鍵盤の録音（/home/claude/pro/notes の knight など）を、1音だけ""" ; import json; D = os.environ.get("PROSOUND", "/home/claude/pro") + "/notes/" + name
+    if name not in _PN: _PN[name] = (json.load(open(D + ".json"))["reg"], sf.read(D + "-reg.flac", dtype="float32", always_2d=True)[0])
+    q, x = _PN[name]; k = len(q["layers"]); l = min(k - 1, int(v * k)); I = [i for i in q["items"] if i[1] == l] or q["items"]; i = min(I, key=lambda i: abs(i[0] - m)); y = x[i[3]:i[3] + i[4]]; return fade(norm(st(spd(y[:int(sec * 2 * SR)], 2 ** ((m - i[0] - i[7] / 100) / 12))))[:int(sec * SR)], .3, 260) * v
+def look(J):
+    """音ごとの、長さ・山・高さの帯のつりあいを、表にする"""
+    for n, x in J.items(): X = np.abs(np.fft.rfft(mono(x), 1 << 17)) ** 2; f = np.fft.rfftfreq(1 << 17, 1 / SR); e = [10 * np.log10(X[(f >= a) & (f < b)].sum() + 1e-9) for a, b in ((25, 60), (60, 120), (120, 300), (300, 900), (900, 3000), (3000, 8000), (8000, 18000))]; m = max(e); print(f"{n:8s} {len(x) / SR * 1000:5.0f}ms 山{np.abs(x).max():.2f} " + " ".join(f"{v - m:5.0f}" for v in e), f"{f[X.argmax()]:.1f}Hz")
+def ablate(M, vo, i, j, tone, name=""):
+    """1つずつ抜いて、点の変わり方を見る（サンプル i〜j）"""
+    sys.path.insert(0, ROOT + "/tools/prosound"); from score import score; S_ = sum(M[k][i:j] for k in M) + vo[i:j]; f = lambda y: score(master(y, log=lambda *k: None, tone=tone), SR); b = f(S_); print(f"{name} そのまま PQ {b['PQ']:.2f} CE {b['CE']:.2f}"); o = []
+    for k in M:
+        if lufs(M[k][i:j]) < -50: continue
+        d = f(S_ - M[k][i:j]); o.append((d["PQ"] - b["PQ"] + .5 * (d["CE"] - b["CE"]), k, d["PQ"] - b["PQ"], d["CE"] - b["CE"]))
+    for _, k, a, c in sorted(o, reverse=True): print(f"  {k:7s}なし PQ {a:+.2f} CE {c:+.2f}")
 # ---------------- ふるい（EQ） ----------------
 def _bq(b0, b1, b2, a0, a1, a2): return np.array([[b0 / a0, b1 / a0, b2 / a0, 1, a1 / a0, a2 / a0]])
 def pk(f, g, q=1.0): A = 10 ** (g / 40); w = 2 * np.pi * f / SR; a = np.sin(w) / (2 * q); c = np.cos(w); return _bq(1 + a * A, -2 * c, 1 - a * A, 1 + a / A, -2 * c, 1 - a / A)
@@ -162,9 +184,10 @@ class Song:
     def ramp(s, pts):
         """[(秒, dB)…] → サンプルごとの倍率"""
         return dB(np.interp(np.arange(s.n) / SR, [p[0] for p in pts], [p[1] for p in pts])).astype(F)[:, None]
-def master(x, target=-13.5, drive=3.0, ceil=-1.0, tone=None, log=print):
+def master(x, target=-13.5, pre=None, ceil=-1.0, tone=None, log=print):
+    pre = float(os.environ.get("PRE", "-9")) if pre is None else pre      # つぶす前の大きさ。大きいほど、山が切れて、つまった音になる
     x = eq(x, hp(24)); x = comp(x, -14, 1.6, 28, 180, 0); x = x / np.abs(x).max()
     if tone is not None: x = eq(x, *tone)
-    x = x * dB(-9 - lufs(x)); x = clip(x, 0, .35, os_=4)                # 山だけを、やわらかく切る
+    x = x * dB(pre - lufs(x)); x = clip(x, 0, .35, os_=4)                # 山だけを、やわらかく切る
     for _ in range(3): x = x * dB(target - lufs(x)); x, g = limit(x, ceil)
     log(f"大きさ {lufs(x):.1f}LUFS 山 {20 * np.log10(np.abs(x).max()):.2f}dB リミッター {g:.1f}dB"); return x
