@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """プロ音源（電子のドラム）: 計算で作った低い音・雑音に、本物の太鼓の「当たる音」を重ねた、今のドラム。クラップの音は使わない。
-使い方: ekits.play([(秒, 楽器, 強さ)], 長さ, "house|trap|future|hybrid|chill|industrial") → 左右の音"""
+使い方: ekits.play([(秒, 楽器, 強さ)], 長さ, "house|trap|future|hybrid|chill|industrial|garage2|club") → 左右の音"""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kits; from dsp import *; from dsp import plate as _plate
@@ -67,6 +67,22 @@ def hit(name, i, v, R):
         elif i[:3] == "Tom": f = dict(Tom1=196, Tom2=147, Tom3=110, Tom4=82)[i]; y = soft(mixin([clang(f, .9, .3, R, 7, .1) * .5, tone_drop(.5, f * .5, [(f, .02)], .8, .03, .14), real("cro", i, 0, .5, dv, R, .5, .3, .2, eqs=[hpf(200)], fade=.2)]), 2.0) * .8
         elif i in ("China", "Crash1", "Crash2", "Splash"): y = soft(mixin([real("cro", i, -1, 4, dv, R, 0, .6, .3, eqs=[hpf(300)], fade=1.0), clang(620 if i == "China" else 930, 1.0, .25, R, 11) * .12]), 1.6) * .6; g = 1
         else: y = real("cro", i if i in ("Ride", "RideBell") else "Ride", 0, 3, dv, R, .4, .5, .2, eqs=[hpf(400)], fade=1.0) * .6; g = 1
+    elif name == "garage2":      # 今のガラージ（2ステップ）: 短くて芯のあるキック、かわいたリムと細いスネア、細かい金属のハット。2026-12-29
+        if i == "Kick": y = mixin([soft(tone_drop(.26, 51, [(175, .0135), (760, .0028)], .95, .028, .072), 1.9), real("mul", "Kick", 2, .016, -2, R, .24 * b, .08, eqs=[hpf(2200)], fade=.01)])
+        elif i in ("Snare", "Rim"): y = mixin([tone_drop(.12, 212, [(150, .009)], .46, .008, .034), real("smd", "Snare", 5, .12, dv, R, 0, .6, fade=.06, eqs=[hpf(170), pk(900, -3, 1)]), real("smd", "SideStick", 3, .06, -4, R, 0, .5, fade=.03), N(.17, .042, [hpf(1900), pk(5200, 5, .8)], .36 * b)])
+        elif i == "SideStick": y = mixin([real("smd", "SideStick", 6, .07, -3, R, 0, .7, fade=.03), tone_drop(.04, 1850, [(600, .002)], .16, 0, .007)])
+        elif i in ("HatOpen", "HatHalf"): y = mixin([tin(.3, .075, 610, R, 7600) * .42, N(.26, .07, [hpf(8200), hpf(6000)], .22 * b)])
+        elif i == "HatPedal": y = N(.1, .026, [hpf(5200), hpf(4200), lpf(12500)], .34, att=.011)      # シェイカー
+        elif H: y = mixin([tin(.06, .013, 640, R, 8200) * .36, N(.05, .010, [hpf(9000), hpf(7000)], .24 * b), real("smd", "HatTight", 6, .04, dv, R, 0, .22, eqs=[hpf(6000)], fade=.02)])
+        else: y = None
+    elif name == "club":      # 今のクラブ（ジャージークラブ・速いダンス曲）: 歪ませた長めのキック、短く切ったひびきのスネア。2026-12-29
+        if i == "Kick": y = mixin([soft(tone_drop(.34, 49, [(210, .0125), (1100, .0022)], 1.0, .045, .085), 3.4) * .92, real("mul", "Kick", 1, .016, -2, R, .3 * b, .1, eqs=[hpf(2400)], fade=.01)])
+        elif i in ("Snare", "Rim"): s = mixin([tone_drop(.16, 226, [(190, .010)], .5, .012, .045), real("mul", "Snare", 3, .22, dv, R, .45, .3, .3, fade=.03, eqs=[hpf(150), pk(600, -3, 1)]), N(.21, .16, [hpf(1300), pk(4800, 5, .7), hs(9000, 2)], .4 * b, hold=.03)]); s = s[:int(.2 * SR)].copy(); s[-900:] *= np.linspace(1, 0, 900)[:, None]; y = soft(s, 1.8) * .8
+        elif i == "SideStick": y = mixin([real("drs", "SideStick" if "SideStick" in kits._J.get("drs", {}) else "Rim", 7, .06, -4, R, .5, .3, fade=.03), tone_drop(.035, 2100, [(800, .002)], .2, 0, .007)])
+        elif i in ("HatOpen", "HatHalf"): y = mixin([tin(.36, .11, 560, R, 7000) * .5, N(.3, .1, [hpf(7600), hpf(5600)], .2 * b)])
+        elif i == "HatPedal": y = N(.09, .022, [hpf(5600), hpf(4600), lpf(13000)], .34, att=.008)
+        elif H: y = mixin([tin(.05, .011, 590, R, 8000) * .4, N(.045, .009, [hpf(9000), hpf(7200)], .24 * b)])
+        else: y = None
     else:      # chill
         if i == "Kick": y = mixin([soft(tone_drop(.34, 50, [(95, .018), (180, .004)], .85, .03, .085), 1.2), real("gog", "Kick", -1, .12, -8, R, .28, .1, .1, eqs=[hpf(110), lpf(3200)], fade=.06)])
         elif i in ("Snare", "Rim"): y = mixin([tone_drop(.16, 176, [(70, .012)], .3, .01, .045), real("bru", "Snare", 1, .3, dv, R, .5, .4, fade=.15, eqs=[hpf(150), lpf(9000)]), N(.2, .05, [hpf(900), lpf(7000)], .16 * b)])
@@ -85,6 +101,8 @@ SET = {  # tgt＝明るさの手本、verb＝スネアの響き（秒, dB）、d
     "future": dict(tgt=[-2, 0, -8, -14, -18.5, -16.5, -16, -13, -13.5], lim=5, verb=(1.5, -12), clip=5, drive=1.3, bal=dict(Snare=1)),
     "hybrid": dict(tgt="bright", lim=5, verb=(1.2, -15), clip=5, drive=1.4, bal={}),
     "industrial": dict(tgt=[-2.5, 0, -6.5, -11.5, -15.5, -14, -13.5, -12, -14.5], lim=6, verb=(.8, -15), clip=6, drive=2.4, bal=dict(Snare=.5, Rim=.5, China=1.5, Tom1=1, Tom2=1, Tom3=1, Tom4=1)),
+    "garage2": dict(tgt=[-2.5, 0, -8.5, -16, -20.5, -18, -16.5, -12.5, -13], lim=5, verb=(.45, -19), clip=4, drive=1.0, bal=dict(Snare=.5, SideStick=2, HatPedal=2)),
+    "club": dict(tgt=[-1.5, 0, -7, -14, -18.5, -16.5, -15.5, -12.5, -13], lim=5, verb=(.6, -17), clip=6, drive=1.7, bal=dict(Snare=1, HatPedal=2)),
     "chill": dict(tgt=[-4, 0, -4.5, -11, -17, -18.5, -20, -20, -24], lim=5, verb=(1.1, -16), clip=2, drive=.8, bal=dict(Kick=-1.5)),
 }
 _C = {}

@@ -199,3 +199,14 @@ def beep(ev, dur, seed=18):
         m = int((min(d, .3) + .03) * SR); u = np.arange(m) / SR; f = 440 * 2 ** ((p - 69) / 12); y = (np.sin(2 * np.pi * f * u) + .10 * np.sin(2 * np.pi * 2 * f * u) + .05 * np.sin(2 * np.pi * 3 * f * u)) * np.minimum(1, u / .002) * np.clip((min(d, .3) + .01 - u) / .012, 0, 1) * (v / 127) ** 1.1
         s = int(t * SR); e = min(m, len(o) - s); (e > 0) and np.add(o[s:s + e], y[:e].astype(np.float32), out=o[s:s + e])
     x = np.stack([o[:n], o[:n]], 1); return x * .5 / (np.abs(x).max() + 1e-9)
+def shutter(ev, dur, seed=19):
+    """カメラのシャッター「カシャ」。鏡がはね上がる音・幕が走る音・もどる音の3つを、計算で作る。高さ: 60 ふつう・62 少し高い（べつのカメラ）・57 重い・72 連写のように短い。見本帳には、まだ入れていない（曲「スキャンダル」で使う）"""
+    n = int(dur * SR); o = np.zeros((n + SR, 2), np.float32); R = np.random.default_rng(seed)
+    for t, d, p, v in ev:
+        q = v / 127; k = 2 ** ((p - 60) / 12); short = p >= 70; k = 1.12 if short else k; m = int(.2 * SR); u = np.arange(m) / SR; y = np.zeros((m, 2), np.float32)
+        for at, g, f0, tau, bw in ((0, .85, 1450, .0045, 1.0), (.016 / k, .38, 3200, .010, 1.3), (.052 / k, 1.0, 1150, .0055, 1.0), (.060 / k, .42, 2500, .015, 1.2)) if not short else ((0, .8, 1700, .0035, 1.0), (.024, 1.0, 1350, .0045, 1.0), (.029, .34, 3000, .008, 1.2)):
+            w = np.maximum(u - at, 0); on = (u >= at); e = np.exp(-w / tau) * np.minimum(1, w / .0003 + .02) * on; z = R.standard_normal((m, 2)).astype(np.float32); z = eq(z, hpf(f0 * k * .6), pk(f0 * k, 9, .9), lpf(min(15000, f0 * k * 4.2 * bw))); z /= np.abs(z).max() + 1e-9; y += (z * e[:, None] * g).astype(np.float32)
+            y += (on * g * .28 * np.exp(-w / (tau * 1.6)) * np.sin(2 * np.pi * f0 * k * .74 * w))[:, None].astype(np.float32)
+        y += (np.exp(-u / .012) * np.sin(2 * np.pi * 190 * k * u) * .22)[:, None].astype(np.float32); y = np.tanh(y * 1.5) * q ** 1.15; a = R.uniform(-.25, .25); y *= np.array([np.cos((a + 1) * np.pi / 4), np.sin((a + 1) * np.pi / 4)], np.float32) * 1.4142
+        s = int(t * SR); e = min(m, len(o) - s); (e > 0) and np.add(o[s:s + e], y[:e], out=o[s:s + e])
+    x = o[:n]; return x * .5 / (np.abs(x).max() + 1e-9)

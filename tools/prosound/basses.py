@@ -61,8 +61,12 @@ def _syn(ev, dur, name):
         x = S(dict(o1=dict(wt="saw", lev=.55, uni=2, det=7, spr=.35), o2=dict(wt="pulse", pos=.25, lev=.35, cent=-6), o3=dict(wt="sine", lev=.5, semi=0, phr=0), filt=2, cut=240, res=.34, cEnv=3.3, cVel=1.6, fenv=(.002, .01, .13, .08, .08), drive=1.4, amp=(.002, .01, .4, .6, .05), velAmp=.45)); x = sat(x / .4, 1.6, .7) * .4; x = W.monolow(x, 200)
     elif name == "growl":
         x = S(dict(o1=dict(wt="growl", lev=.55, pos=.1, posLfo=.32, posEnv=.35, uni=3, det=9, spr=.6), o2=dict(wt="saw", lev=.16, uni=2, det=18, spr=.9, semi=12), o3=dict(wt="sine", lev=.6, phr=0), filt=1, cut=2600, res=.3, cLfo=1.1, lfoR=4.6, lfoS=0, lfoGlob=0, menv=(.03, 0, .35, .25, .1), drive=1.8, amp=(.004, .02, .8, .8, .06), glide=.06, velAmp=.3), mono=True); x = W.ott(sat(x / .4, 2.4, .8, os_=4) * .4, .4); x = W.monolow(x, 170)
-    y, d = match(W.norm(x, -20), {"sub": [-1, 0, -5, -14, -23, -31, -40, -52, -64], "b808": [0, -.5, -5, -12, -20, -28, -34, -40, -50], "reese": [-1, 0, -3, -7, -11, -15, -21, -30, -42], "fmbass": [-2, 0, -3, -8, -13, -18, -23, -31, -42], "analog": [-3, 0, -3, -7, -12, -16, -20, -27, -38], "growl": [-1, 0, -3, -6, -10, -13, -16, -21, -30]}[name], 4); return y
-SYN = ("sub", "b808", "reese", "fmbass", "analog", "growl")
+    elif name == "warp":      # 今のガラージの低音: 口をあけるように明るくなって、すぐ閉じる。はじめに、少し上から落ちて入る（2026-12-29）
+        x = S(dict(o1=dict(wt="growl", lev=.42, pos=.18, posEnv=.45, uni=2, det=7, spr=.45), o2=dict(wt="pulse", pos=.32, lev=.34, uni=2, det=9, spr=.5), o3=dict(wt="sine", lev=.62, phr=0), filt=2, cut=300, res=.42, cEnv=3.5, cVel=1.3, fenv=(.010, .02, .15, .12, .07), pEnv=5, menv=(.001, 0, .032, .22, .08), drive=1.7, amp=(.003, .02, .5, .7, .05), glide=.045, velAmp=.35, drift=0), mono=True); x = sat(x / .4, 2.1, .75, os_=4) * .4; x = W.monolow(x, 190)
+    elif name == "donk":      # 短くはじける、木をたたいたような低音（高い所は出さない）
+        x = S(dict(o1=dict(wt="sine", lev=.9, phr=0), o2=dict(wt="sine", lev=0, semi=19, phr=0), o3=dict(wt="sine", lev=.4, semi=0, phr=0), fm=.6, fmEnv=4.2, fmVel=.5, pEnv=12, menv=(.0008, 0, .035, 0, .05), filt=1, cut=3600, amp=(.0015, .015, .2, .25, .04), velAmp=.4, drift=0)); x = sat(x / .4, 2.0, .75, os_=4) * .4; x = W.monolow(x, 260)
+    y, d = match(W.norm(x, -20), {"warp": [-2, 0, -2.5, -6, -10, -12.5, -17, -26, -40], "donk": [-1.5, 0, -2.5, -8, -15, -20, -26, -34, -46], "sub": [-1, 0, -5, -14, -23, -31, -40, -52, -64], "b808": [0, -.5, -5, -12, -20, -28, -34, -40, -50], "reese": [-1, 0, -3, -7, -11, -15, -21, -30, -42], "fmbass": [-2, 0, -3, -8, -13, -18, -23, -31, -42], "analog": [-3, 0, -3, -7, -12, -16, -20, -27, -38], "growl": [-1, 0, -3, -6, -10, -13, -16, -21, -30]}[name], 4); return y
+SYN = ("sub", "b808", "reese", "fmbass", "analog", "growl", "warp", "donk")
 def slides(ev):
     """フレットレスの、音のつなぎ方: つながった音は、前の高さから すべって入る（遠いほど、近くまで先に動いてから）。間のあいた長い音は、ほんの少し下から"""
     ev = sorted(ev); o = {}

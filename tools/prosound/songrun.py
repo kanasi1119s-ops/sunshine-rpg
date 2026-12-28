@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """songkit で書いた曲（台本）の、書き出し・確かめをまとめて行う道具。台本の終わりに `import songrun; songrun.main(globals())` と書く
 台本が用意するもの: s（Song）・SC [(場面, 小節)]・AT {場面: はじめの小節}・cfg(vocal)（パートごとの混ぜ方）・LOUD {場面: 大きさ LUFS}・KTGT（明るさの手本）・KICKS（キックのあるドラムのパート）
-あれば使うもの: fx()（効果音のステムを作る）・VOX（歌: 下の voice）・POST(M, S)（混ぜたあとに足す音）・SHAPE [(拍, dB)…]（手で書く上げ下げ）・BLINK [(拍, 長さの拍)…]（まばたき: その間だけ、余韻もふくめて、ぜんぶの音を消す）・MIXHOOK(M)・TITLE・LEADS（似た曲さがしに渡す旋律のパート）・BASSES
+あれば使うもの: fx()（効果音のステムを作る）・VOX（歌: 下の voice）・POST(M, S)（混ぜたあとに足す音）・SHAPE [(拍, dB)…]（手で書く上げ下げ）・BLINK [(拍, 長さの拍)…]（まばたき: その間だけ、余韻もふくめて、ぜんぶの音を消す）・MIXHOOK(M)・EDIT（伴奏を切って編集する。下の edits）・TITLE・LEADS（似た曲さがしに渡す旋律のパート）・BASSES
   python3 台本.py render [パート…]      ステムを作る（変わった所だけ）
   python3 台本.py mix 出力.flac [bgm]    全部を混ぜる（bgm＝歌なし）
   python3 台本.py scenes 曲.flac         場面ごとの点・大きさ・明るさ
@@ -60,6 +60,29 @@ def blink(G, M, n):
     X_, Y_ = [0], [1]
     for b, d in sorted(G["BLINK"]): i, j = M.smp(b), M.smp(b + d); X_ += [i - int(.006 * SR), i, j - int(.004 * SR), j]; Y_ += [1, 0, 0, 1]
     return np.interp(np.arange(n), X_, Y_).astype(np.float32)[:, None]
+def edits(G, M, x):
+    """できあがった伴奏（歌はのぞく）を、今のダンス曲のように切って編集する（2026-12-29）。EDIT = [(拍, 長さ, "stut", 1つの長さ) その音のかけらを、くり返す / (拍, 長さ, "stop") 回転がおそくなって止まる / (拍, 長さ, "lpf", はじめHz, 終わりHz) こもる・ひらく / (拍, 長さ, "gate", 型) 16分の型で切る（x 鳴らす・. 消す） / (拍, 長さ, "rev") 逆から / (拍, 長さ, "half") 半分の速さ]"""
+    for b, d, k, *a in sorted(G.get("EDIT", ()), key=lambda q: q[0]):
+        i, j = M.smp(b), M.smp(b + d); n = j - i
+        if n < 200 or j <= i: continue
+        z = x[i:j].copy(); f = int(.004 * SR)
+        if k == "stut":
+            y = np.zeros_like(z); c = 0.0
+            while c < d - 1e-6: p, q = M.smp(b + c) - i, min(n, M.smp(b + c + a[0]) - i); w = z[:q - p].copy(); g = min(f, len(w) // 4); w[:g] *= np.linspace(0, 1, g)[:, None]; w[-g:] *= np.linspace(1, 0, g)[:, None]; y[p:p + len(w)] = w; c += a[0]
+        elif k == "stop": u = np.arange(n) / n; s_ = np.cumsum((1 - u) ** 1.35); s_ = np.minimum(s_, n - 1); y = np.stack([np.interp(s_, np.arange(n), z[:, c]) for c in (0, 1)], 1).astype(np.float32) * (np.minimum(1, (1 - u) * 4) ** .8)[:, None].astype(np.float32)
+        elif k == "rev": y = z[::-1].copy()
+        elif k == "half": y = np.stack([np.interp(np.arange(n) * .5, np.arange(n), z[:, c]) for c in (0, 1)], 1).astype(np.float32)
+        elif k == "gate":
+            P = a[0].replace(" ", ""); g = np.ones(n, np.float32)
+            for q, c in enumerate(P):
+                if c == ".": g[M.smp(b + q * d / len(P)) - i:M.smp(b + (q + 1) * d / len(P)) - i] = 0
+            h = np.hanning(int(.005 * SR)); y = z * np.convolve(g, h / h.sum(), "same")[:, None].astype(np.float32)
+        elif k == "lpf":      # いくつかの段に分けて、なめらかにつなぐ
+            N = 9; F = np.geomspace(a[0], a[1], N); u = np.linspace(0, N - 1, n); y = np.zeros_like(z); L = max(0, i - 4000); pre = x[L:j]
+            for q in range(N): w = np.clip(1 - np.abs(u - q), 0, 1).astype(np.float32); y += eq(pre, lpf(F[q]), lpf(F[q]))[i - L:] * w[:, None] if w.max() > 0 else 0
+        else: raise ValueError(k)
+        g = min(f, n // 4); w = np.ones(n, np.float32); w[:g] = np.linspace(0, 1, g); w[-g:] = np.linspace(1, 0, g); x[i:j] = z * (1 - w[:, None]) + y * w[:, None]
+    return x
 def mix(G, vocal=True, seg=None, only=None, C=None, log=print):
     """seg=(はじめの小節, 終わりの小節) なら、そこだけを速く混ぜる"""
     s, SC, AT = G["s"], G["SC"], G["AT"]; bars = sum(l for _, l in SC); V = "VOX" in G and vocal
@@ -68,6 +91,7 @@ def mix(G, vocal=True, seg=None, only=None, C=None, log=print):
     if "MIXHOOK" in G and not seg: G["MIXHOOK"](M)
     S = M.run(only)
     if "POST" in G: S = G["POST"](M, S)
+    if G.get("EDIT"): S = edits(G, M, S)
     if V: S = S + voice(G, M, S, log)
     x = glue(S); tf = s.work + f"/tone{'' if V else '-bgm'}.json"; c = [(p * q) ** .5 for p, q in BANDS]
     if seg:
