@@ -6,6 +6,7 @@ import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 import { behindGateCommands, dialSwitchCommands, investigateCommands, whenAllFound } from "./investigate";
+import { knifeNpcs, knifeReadyCommands, KNIFE_START_COMMANDS } from "./chapter5-knife";
 import { BELL_START_COMMANDS, bellNpcs, bellReadyCommands, RINGER_WITNESS_COMMANDS } from "./chapter5-bell";
 
 /**
@@ -68,6 +69,7 @@ export const CHAPTER5_NPCS: Record<string, Npc[]> = {
       commands: bellRingerCommands(),
     },
     ...bellNpcs(),
+    ...knifeNpcs(),
   ],
   "kiri-archive": [
     {
@@ -396,7 +398,7 @@ function narrowHistoryCommands(): EventCommand[] {
           type: "if",
           flag: "chapter5_bell_solved",
           equals: true,
-          then: [remind],
+          then: knifeStageCommands(remind),
           else: [{ type: "if", flag: "chapter5_bell_started", equals: true, then: bellReadyCommands(), else: BELL_START_COMMANDS }],
         },
       ],
@@ -409,6 +411,27 @@ function narrowHistoryCommands(): EventCommand[] {
         "司祭",
         deduce,
       ),
+    },
+  ];
+}
+
+/** 鐘のあとの「消えた削り刀」。この段階ができる前に、記録の間を調べていたセーブは飛ばす。 */
+function knifeStageCommands(remind: EventCommand): EventCommand[] {
+  return [
+    {
+      type: "if",
+      flag: "chapter5_knife_solved",
+      equals: true,
+      then: [remind],
+      else: [
+        {
+          type: "if",
+          flag: "chapter5_record_found",
+          equals: true,
+          then: [remind],
+          else: [{ type: "if", flag: "chapter5_knife_started", equals: true, then: knifeReadyCommands(), else: KNIFE_START_COMMANDS }],
+        },
+      ],
     },
   ];
 }

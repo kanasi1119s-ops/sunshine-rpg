@@ -194,12 +194,28 @@ describe("第5章・鳴らないはずの鐘", () => {
       talk("kiri-bell-ringer", flags);
       talk("kiri-priest", flags, [answer]);
       expect(flags.chapter5_bell_solved).toBe(true);
+      expect(flags.chapter5_knife_started).toBe(true);
+      expect(exitProblems(exit, flags).length).toBeGreaterThan(0);
+      talk("kiri-copy-shelf", flags);
+      talk("kiri-wash-trace", flags);
+      talk("kiri-priest", flags, [answer]);
+      expect(flags.chapter5_knife_solved).toBeUndefined();
+      talk("kiri-loan-tablet", flags);
+      talk("kiri-priest", flags, [answer]);
+      expect(flags.chapter5_knife_solved).toBe(true);
       expect(exitProblems(exit, flags)).toEqual([]);
     }
   });
 
   it("ボスを倒したあとの古いセーブは通れる", () => {
     expect(exitProblems(exit, { chapter5_yugami_defeated: true })).toEqual([]);
+  });
+
+  it("削り刀の段階ができる前に記録の間を調べていたセーブは、そのまま通れる", () => {
+    const flags: Flags = { chapter5_quest_accepted: true, chapter5_history_narrowed: true, chapter5_bell_solved: true, chapter5_record_found: true };
+    expect(exitProblems(exit, flags)).toEqual([]);
+    talk("kiri-priest", flags);
+    expect(flags.chapter5_knife_started).toBeUndefined();
   });
 });
 

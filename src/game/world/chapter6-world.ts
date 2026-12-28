@@ -7,6 +7,7 @@ import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 import { behindGateCommands, investigateCommands, lampSwitchCommands, whenAllFound } from "./investigate";
+import { guideLampNpcs, guideLampReadyCommands, GUIDE_LAMP_START_COMMANDS } from "./chapter6-lamps";
 import { FOOTPRINT_START_COMMANDS, footprintNpcs, footprintReadyCommands, INNKEEPER_WITNESS_COMMANDS } from "./chapter6-footprints";
 
 /**
@@ -64,6 +65,7 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
       commands: ayameCommands(),
     },
     ...footprintNpcs(),
+    ...guideLampNpcs(),
   ],
   "shimohara-field": [
     {
@@ -362,10 +364,26 @@ function stepsStageCommands(): EventCommand[] {
       type: "if",
       flag: "chapter6_steps_solved",
       equals: true,
-      then: remind,
+      then: guideLampStageCommands(remind),
       else: [{ type: "if", flag: "chapter6_steps_started", equals: true, then: footprintReadyCommands(), else: FOOTPRINT_START_COMMANDS }],
     },
   ];
+}
+
+/** 足あとのあとの「消えた道しるべの灯」。この段階ができる前に、戦跡を調べていたセーブは飛ばす。 */
+function guideLampStageCommands(remind: EventCommand[]): EventCommand[] {
+  const skip = [
+    "chapter6_guide_solved",
+    "chapter6_trace_pipe",
+    "chapter6_trace_post",
+    "chapter6_trace_steps",
+    "chapter6_mound_seen",
+    "chapter6_door_found",
+  ];
+  return skip.reduceRight<EventCommand[]>(
+    (rest, flag) => [{ type: "if", flag, equals: true, then: remind, else: rest }],
+    [{ type: "if", flag: "chapter6_guide_started", equals: true, then: guideLampReadyCommands(), else: GUIDE_LAMP_START_COMMANDS }],
+  );
 }
 
 /** 宿屋の主人。足あとの段階のあいだは、夜の裏口の話をする。 */

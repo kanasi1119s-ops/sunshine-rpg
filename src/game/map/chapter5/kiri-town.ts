@@ -115,7 +115,8 @@ export function createKiriTownData(): TileMapData {
         targetTileX: 9,
         targetTileY: 12,
         requires: {
-          anyFlag: ["chapter5_bell_solved", "chapter5_yugami_defeated"],
+          // 2つ目より後ろは、削り刀の段階ができる前のセーブ向け（記録の間を調べていた人）。
+          anyFlag: ["chapter5_knife_solved", "chapter5_yugami_defeated", "chapter5_record_found"],
           messages: ["記録の間へ行く前に、町で話を聞き、気がかりを片づけてから入ろう。"],
         },
       },

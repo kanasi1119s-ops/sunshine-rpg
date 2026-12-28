@@ -192,6 +192,15 @@ describe("第6章・片道の足あと", () => {
       talk("shimohara-innkeeper", flags);
       talk("shimohara-watchman", flags, [answer]);
       expect(flags.chapter6_steps_solved).toBe(true);
+      expect(flags.chapter6_guide_started).toBe(true);
+      expect(exitProblems(exit, flags).length).toBeGreaterThan(0);
+      talk("shimohara-guide-lamp", flags);
+      talk("shimohara-drag-trace", flags);
+      talk("shimohara-watchman", flags, [answer]);
+      expect(flags.chapter6_guide_solved).toBeUndefined();
+      talk("shimohara-stock-ledger", flags);
+      talk("shimohara-watchman", flags, [answer]);
+      expect(flags.chapter6_guide_solved).toBe(true);
       expect(exitProblems(exit, flags)).toEqual([]);
     }
   });
@@ -200,6 +209,13 @@ describe("第6章・片道の足あと", () => {
     const flags: Flags = { chapter6_quest_accepted: true };
     talk("shimohara-watchman", flags);
     expect(flags.chapter6_steps_started).toBe(true);
+  });
+
+  it("道しるべの灯の段階ができる前に戦跡を調べていたセーブは、そのまま通れる", () => {
+    const flags: Flags = { chapter6_quest_accepted: true, chapter6_steps_solved: true, chapter6_trace_post: true };
+    expect(exitProblems(exit, flags)).toEqual([]);
+    talk("shimohara-watchman", flags);
+    expect(flags.chapter6_guide_started).toBeUndefined();
   });
 
   it("扉を見つけた・ボスを倒した古いセーブは通れる", () => {

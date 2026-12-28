@@ -117,7 +117,16 @@ export function createShimoharaTownData(): TileMapData {
         targetTileX: 11,
         targetTileY: 18,
         requires: {
-          anyFlag: ["chapter6_steps_solved", "chapter6_door_found", "chapter6_yugami_defeated"],
+          // 3つ目より後ろは、道しるべの灯の段階ができる前のセーブ向け（戦跡を調べ始めていた人）。
+          anyFlag: [
+            "chapter6_guide_solved",
+            "chapter6_yugami_defeated",
+            "chapter6_door_found",
+            "chapter6_trace_pipe",
+            "chapter6_trace_post",
+            "chapter6_trace_steps",
+            "chapter6_mound_seen",
+          ],
           messages: ["戦跡へ出る前に、番所の守りの話を聞いて、気がかりを片づけよう。"],
         },
       },

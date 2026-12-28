@@ -1,5 +1,6 @@
 import { investigateCommands, whenAllFound } from "./investigate";
 import { say } from "./side-story";
+import { KNIFE_START_COMMANDS } from "./chapter5-knife";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 
@@ -75,7 +76,8 @@ export function bellDeduceCommands(): EventCommand[] {
     say("ミナ", "怖いときほど、外を見なくなりますから。……わたしも、覚えがあります。"),
     say("司祭", "今夜からは私が灯りを持って、大通りに立ちましょう。記録の間を、どうかお願いします。"),
     { type: "setFlag", flag: "chapter5_bell_solved", value: true },
-    narrate("鐘の正体が町に知らされた。北の岩壁の記録の間へ向かおう。"),
+    narrate("鐘の正体が町に知らされた。"),
+    ...KNIFE_START_COMMANDS,
   ];
   const option = (label: string, line: EventCommand) => ({ label, commands: [line, ...truth] });
   return [

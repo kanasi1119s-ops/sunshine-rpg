@@ -1,5 +1,6 @@
 import { investigateCommands, whenAllFound } from "./investigate";
 import { say } from "./side-story";
+import { GUIDE_LAMP_START_COMMANDS } from "./chapter6-lamps";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 
@@ -75,7 +76,8 @@ function deduceCommands(): EventCommand[] {
     say("アヤメ", "雪は、放っておいても跡を消します。……心配するほどのことでは、ありませんよ。"),
     say("レト", "（倒れた人はいない、と知っているような言い方だ）"),
     { type: "setFlag", flag: "chapter6_steps_solved", value: true },
-    narrate("捜索の心配はなくなった。町の北から、雪の戦跡へ出よう。"),
+    narrate("捜索の心配はなくなった。"),
+    ...GUIDE_LAMP_START_COMMANDS,
   ];
   const option = (label: string, line: EventCommand) => ({ label, commands: [line, ...truth] });
   return [
