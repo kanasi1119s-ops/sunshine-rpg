@@ -35,6 +35,7 @@ S = {  # 名前: (リポジトリ, {弾き方: 正規表現}, 長さ秒, チャ�
     "nylon": ("spanish-classical-guitar", {"reg": rf"^samples/{N}{W}"}, 6.0, 1),
     "caveman": ("karoryfer.caveman-cosmonaut", {f"{a}": rf"^Samples/{a}_{N}{W}" for a in ("all_all_all", "bass_all", "bass_16_1", "clarinet", "tremolo")}, 5.0, 1),
     "vibes": ("VCSL", {"reg": rf"Vibraphone/Soft Mallets/.*_{N}_v(?:l)?(?P<l>\d)(?:_rr(?P<r>\d))?.*{W}"}, 8.0, 2),
+    "tranh": ("VCSL", {"reg": rf"Dan Tranh/Normal/{N}_(?P<l>mf|ff|f)_(?P<r>\d){W}", "vib": rf"Dan Tranh/Vibrato/{N}_vib_(?P<l>mf|ff)_(?P<r>\d){W}", "trem": rf"Dan Tranh/Tremolo/{N}_Trem_(?P<r>\d){W}"}, 6.0, 2),      # ダン・チャイン（ベトナムの16弦の琴。日本の箏と同じ仲間）
     "tenorsax": ("VCSL", {"reg": rf"Tenor Saxophone/Vibrato/.*_{N}_.*{W}", "plain": rf"Tenor Saxophone/Non-Vibrato/.*_{N}_(?:.*vl?(?P<l>\d))?.*{W}"}, 6.0, 1),
 }
 def get(u):

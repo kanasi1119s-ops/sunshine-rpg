@@ -388,6 +388,10 @@ def render_piece(oto, out_len, f0_target, vel, sr_out, opts=None):
     vowelish = (voiced & (en > vref - np.log(10 ** (8 / 10)))) | force
     # ラ・ナ・マ・ヤ・ワ行などの有声の子音は、子音の所も「声」として整える（「り」の頭がザラつくため）
     if not is_unvoiced_cons((opts or {}).get("_lyric", "x")): vowelish = vowelish | voiced
+    # ざ・だ行のこすれる音・はじける音（2026-12-28）: 上の整理が、ざ・じ・ど の子音の「ザッ」「ドッ」（かすれの成分）まで、きれいに消していた。
+    #   そのため「ひざ」が「ひら」、「どさり」が「ロザリ」、「じぶん」が「いぶん」に聞こえていた。"zCons": 1〜3 を書いた歌だけ、この行の子音の所を、もとの録音のまま残す（1 より大きいと、1.5〜10kHz を強める）
+    zc = float((opts or {}).get("zCons", 0.0)); cz = np.zeros(k, bool)
+    if zc > 0 and (opts or {}).get("_lyric", "")[:1] in ZROW: cz = (tau < P_out + 15) & ~(tau < min(oto["ovl"] + 40, max(P_out - 110, 0))); vowelish = vowelish & ~cz
     # 母音の「かすれ」の整理: WORLD の分析では、テトの「い」などで高い音のかすれ（非周期性）が 1 コマごとにばらつき、
     #   作り直すと「サー」というザラついた雑音に聞こえる（2026-10-18、人間「空のあとに雑音」）。
     #   有声のところだけ、時間方向にならし（約 45ms）、周波数ごとの上限で抑える。clean=0 で止める
@@ -428,7 +432,7 @@ def render_piece(oto, out_len, f0_target, vel, sr_out, opts=None):
     #   4kHz より上の雑音の成分だけを減らす（倍音＝声の明るさはそのまま。子音の「サ」「シ」などは有声でないので変わらない）
     hc = float(o.get("hiClean", 0.0))
     if hc > 0:
-        vmask = (f0 > 0).astype(float)[:, None]
+        vmask = ((f0 > 0) & ~cz).astype(float)[:, None]
         wgt = np.clip((freqs - 3000) / 2500, 0, 1)[None, :] * hc
         ap2 = ap2 * np.clip(1 - vmask * wgt * 0.85, 0.02, 1)   # hiClean は 1 より大きくしてもよい（1.15 で、高い所のかすれをほぼ全部とる）
     # 子音の強さ: 子音（伸ばさない部分）だけ大きく。「ぶ」「ば」などが埋もれないように
@@ -436,6 +440,9 @@ def render_piece(oto, out_len, f0_target, vel, sr_out, opts=None):
     if is_unvoiced_cons(o.get("_lyric", "")): cg = 1.0   # カ・サ・タ・ハ・パ行は強めない（破裂の「プチッ」になる）
     # ら行だけの子音の強さ（2026-12-25）: "rCons" を書いた歌だけ。ら行ははじく音が短いので、強めると「ら」が「だ」に聞こえる。書いていない歌は、これまでと同じ
     if o.get("rCons") is not None and o.get("_lyric", "")[:1] in "らりるれろ": cg = float(o["rCons"])
+    # は行だけの子音の強さ（2026-12-28）: "hCons" を書いた歌だけ。「へたくそ」が「えたくそ」、「ほんもの」が「おんもの」に聞こえるため。
+    #   は行は息の音だけで、破裂の「プチッ」はないので、強めてよい（2.0 で 約 +6dB）。書いていない歌は、これまでと同じ
+    if o.get("hCons") is not None and o.get("_lyric", "")[:1] in "はひへほ": cg = float(o["hCons"])
     # 息の子音（か・さ・た・は行、「ち」「つ」など）のやわらかさ（2026-11-13）: "softCons": 0〜1。子音の部分だけを小さくする（0.5 で 約 −6dB）。
     #   速い曲で「ち」「し」が続くと、子音が母音と同じくらいの大きさで並んで、息のノイズに聞こえるため。母音は変えない
     sc_ = float(o.get("softCons", 0.0))
@@ -448,6 +455,8 @@ def render_piece(oto, out_len, f0_target, vel, sr_out, opts=None):
         # 高い帯域（サ行の「スー」）は強めない（強めると、かすれた雑音に聞こえる）
         fw = np.clip((6000 - freqs) / 3000, 0, 1)
         sp2 = sp2 * (1 + (cg ** 2 - 1) * cmask[:, None] * fw[None, :])
+    if zc > 1 and cz.any():
+        cm3 = np.convolve(cz.astype(float), np.ones(3) / 3, mode="same"); sp2 = sp2 * (1 + (zc ** 2 - 1) * cm3[:, None] * (np.clip((freqs - 1200) / 1200, 0, 1) * np.clip((11000 - freqs) / 2500, 0, 1))[None, :])
     # 強弱（フォルテ・ピアノ）: 強いほど明るく、弱いほどやわらかく息まじりに
     dyn = float(o.get("_dyn", 0.0))
     if abs(dyn) > 1e-3:
@@ -494,6 +503,7 @@ def render_piece(oto, out_len, f0_target, vel, sr_out, opts=None):
 
 VOWEL_REF = 1.0
 UNV = set("かきくけこさしすせそたちつてとはひふへほぱぴぷぺぽ")
+ZROW = set("ざじずぜぞだぢづでどがぎぐげごばびぶべぼ")
 def is_unvoiced_cons(ly):
     return bool(ly) and ly[0] in UNV
 

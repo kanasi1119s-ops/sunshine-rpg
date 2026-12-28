@@ -31,6 +31,7 @@ STYLE = {
     "softorgan": dict(eng="organ", soft=True, drive_=.8, plate=(2.0, -15)),
     "transistor": dict(eng="cave", eq=[("hpf", 90), ("pk", 1500, 1.5, .8), ("hs", 5000, 1.5)], comp=(-20, 2.5, 10, 120, 1), sat=(1.5, .6), plate=(.9, -17)),
     "dream": dict(eng="dream", plate=(4.5, -11)),
+    "koto": dict(lib="tranh", eq=[("hpf", 95), ("pk", 330, -1.5, .9), ("pk", 2600, 1.5, .8), ("hs", 7500, 1.5)], comp=(-20, 2.5, 8, 130, 2), plate=(1.7, -16), width=1.1, rel=.45, near=1),      # 弦は、つぎの音が鳴っても、しばらく鳴りつづける
 }
 def _rhodes(ev, dur):
     """金属の棒をたたいて、電気で拾うエレピ（計算）: まるい芯＋たたいた瞬間の鈴のような音。強く弾くと、少しゴリッとする"""

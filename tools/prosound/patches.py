@@ -162,6 +162,8 @@ add(Y, "glimmer", "壁のうしろの光", "歪んだギターのうしろで、
 add(Y, "wobble", "うなる低音", "拍に合わせて、口をあけしめするようにうなる。いちばん重い場面に", "synth", src="計算の音", grp=L)
 add(F, "onehit", "全員の一撃", "ギター・ベース・ドラム・落ちる低音を、1つの大きな音にまとめた", "fx", src="計算の音", also=("core", "dropriff", "dropgrit"), grp=L)
 add(F, "pickscrape", "ピック・スクレイプ", "ピックで弦をこすり下ろす「ギャーッ」という音。一撃の前に", "fx", src="EG-IPT Dataset", cr="darkdays-ss darkdays/", grp=L)
+# 2026-12-28 に足した、和風の音（「九十九夜」用）
+add(K, "koto", "箏（こと）", "16本の弦を、つめではじく琴。和風の曲の主役に。録音は、同じ仲間の楽器ダン・チャイン", "keys", src="VCSL")
 # ── クレジット: 曲に使ったら、書かなければいけないもの（くわしくは docs/assets-credits.md「プロ音源 見本帳」）。ここに無い録音（Karoryfer Samples・VCSL・Virtuosity Drums は CC0、SM Drums・Splendid Grand Piano はパブリックドメイン、FreePats のナイロン弦は CC0）は、書かなくてよい
 CREDIT = {
     "DRSKit": "Drum samples: DRSKit by the DrumGizmo team (Lars Muldjord, Bent Bisballe Nyeng) and Jes Eiler (DRSDrums), SFZ by kinwie (CC BY 4.0), edited",
