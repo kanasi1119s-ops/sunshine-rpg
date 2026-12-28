@@ -185,3 +185,10 @@ def hammer(ev, dur, seed=16):
             w = np.maximum(u - at, 0); on = u >= at; y += on * g * sum(a * np.exp(-w / tau) * np.sin(2 * np.pi * f * k * R.uniform(.99, 1.01) * w + R.uniform(0, .4)) for f, a, tau in M_[:7 if p != 38 else 6]); y += on * g * eq(R.standard_normal(m).astype(np.float32), hpf(1800), lpf(11000)) * np.exp(-w / .0013) * .7
         y = np.tanh(y * 1.3) * q ** 1.1; s = int(t * SR); e = min(m, len(o) - s); (e > 0) and np.add(o[s:s + e], (y[:e, None] * [1, 1]).astype(np.float32), out=o[s:s + e])
     x = o[:n]; return x * .5 / (np.abs(x).max() + 1e-9)
+def click(ev, dur, seed=17):
+    """拍を数える音「チッ」（舞台の人が、耳の中で聞いている合図）。すべて計算の音。高さ: 60 ふつう・高いほど高い音（小節の頭は 64）。見本帳には、まだ入れていない（曲「主旋律」で使う）"""
+    n = int(dur * SR); o = np.zeros(n + SR, np.float32); R = np.random.default_rng(seed)
+    for t, d, p, v in ev:
+        k = 2 ** ((p - 60) / 12); m = int(.09 * SR); u = np.arange(m) / SR; y = sum(a * np.exp(-u / tau) * np.sin(2 * np.pi * f * k * u) for f, a, tau in ((1950, .7, .011), (3900, .22, .006), (5870, .10, .004))) + eq(R.standard_normal(m).astype(np.float32), hpf(3500), lpf(12000)) * np.exp(-u / .0016) * .25
+        y = y * np.minimum(1, u / .0006) * (v / 127) ** 1.1; s = int(t * SR); e = min(m, len(o) - s); (e > 0) and np.add(o[s:s + e], y[:e].astype(np.float32), out=o[s:s + e])
+    x = np.stack([o[:n], o[:n]], 1); return x * .5 / (np.abs(x).max() + 1e-9)
