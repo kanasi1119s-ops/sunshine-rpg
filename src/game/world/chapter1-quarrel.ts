@@ -18,6 +18,7 @@ export const QUARREL_START_COMMANDS: EventCommand[] = [
   say("水車番", "なにを言う！　回す水が、どこにあるというんだ！"),
   say("村長", "……このままでは、村が割れてしまう。水源へ行く前に、この言い争いを収めてくれんか。"),
   say("レト", "疑いを晴らすには、言葉より物だな。せきのまわりと水車番を当たろう。"),
+  narrate("（調べる場所: 橋の南東のせきのそば、橋の南西の水路の杭。水車番の言い分も聞く。調べたら畑の主に話す）"),
   { type: "setFlag", flag: "chapter1_quarrel_started", value: true },
 ];
 

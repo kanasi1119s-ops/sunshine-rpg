@@ -34,6 +34,7 @@ export function oilKeeperCommands(usual: EventCommand[]): EventCommand[] {
             say(KEEPER, "その油が、蔵の壺から消えてしまったのです。この宮には、わたしのほかに誰もいないはずなのに。"),
             say("レト", "誰かが忍びこんだ、ってことか？"),
             say("ユーリ", "決めつける前に、調べましょう。下道を見せてもらえますか。"),
+            narrate("（調べる場所: 外庭の東の石段を下りた下道の、蔵の油壺、通路の床、西の小部屋の日誌。調べたら下の油受けへ）"),
             setFlag("chapter9_oil_asked"),
           ],
         },

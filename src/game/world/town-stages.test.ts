@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { EventCommand } from "../event/types";
+import { QUARREL_START_COMMANDS } from "./chapter1-quarrel";
+import { SWAP_START_COMMANDS } from "./chapter2-swap";
+import { SCALE_START_COMMANDS } from "./chapter2-scale";
+import { CARGO_START_COMMANDS } from "./chapter7-cargo";
+import { WITNESS_START_COMMANDS } from "./chapter8-witness";
+import { oilKeeperCommands } from "./chapter9-oil";
 import { SIGNAL_START_COMMANDS } from "./chapter3-signal";
 import { ROSTER_START_COMMANDS } from "./chapter3-roster";
 import { WATER_START_COMMANDS } from "./chapter4-water";
@@ -23,5 +29,32 @@ describe("第3〜6章の町の段階の案内（roadmap 7-20a・7-20b）", () =>
   it.each(stages)("%s: 始まるときに、調べる場所と話す相手を知らせる", (_name, commands) => {
     const texts = commands.flatMap((c) => (c.type === "message" ? [c.text] : []));
     expect(texts.some((t) => t.startsWith("（調べる場所: ") && t.includes("に話す"))).toBe(true);
+  });
+});
+
+/** 分かれ道の中も含めて、せりふと地の文を集める。 */
+function allTexts(commands: EventCommand[]): string[] {
+  return commands.flatMap((c) => {
+    if (c.type === "message") return [c.text];
+    if (c.type === "if") return [...allTexts(c.then), ...allTexts(c.else ?? [])];
+    return [];
+  });
+}
+
+describe("第1・2章と第7〜9章の町の段階の案内（roadmap 7-20c〜7-20e）", () => {
+  const stages: [string, EventCommand[]][] = [
+    ["夜の灯り", QUARREL_START_COMMANDS],
+    ["すり替えられた荷", SWAP_START_COMMANDS],
+    ["大秤", SCALE_START_COMMANDS],
+    ["数の合わない荷", CARGO_START_COMMANDS],
+    ["証人の取り下げ", WITNESS_START_COMMANDS],
+  ];
+  it.each(stages)("%s: 始まるときに、調べる場所と話す相手を知らせる", (_name, commands) => {
+    expect(allTexts(commands).some((t) => t.startsWith("（調べる場所: ") && t.includes("に話す"))).toBe(true);
+  });
+
+  it("灯り油: 頼まれるときに、調べる場所と次に向かう所を知らせる", () => {
+    const texts = allTexts(oilKeeperCommands([]));
+    expect(texts.some((t) => t.startsWith("（調べる場所: ") && t.includes("油受けへ"))).toBe(true);
   });
 });
