@@ -23,6 +23,8 @@ export const MAP_TILE_ART: Record<string, Record<number, string>> = {
   "road-touge": { 1: T("flagstone"), 3: T("flagstone") },
   "road-sunaji": { 1: T("sand"), 2: T("sand"), 3: T("sand") },
   "road-nobori": { 1: T("flagstone"), 3: T("brick") },
+  "road-yukimi": { 1: T("snow"), 2: T("snow"), 3: "mountain" },
+  "road-tsuri": { 1: T("flagstone"), 2: T("plank"), 3: T("cloud") },
   "tetsukusari-town": { 1: T("flagstone"), 3: T("flagstone"), 5: T("brick"), 6: T("brick") },
   "touri-branch": { 1: T("plank"), 2: T("brick"), 3: T("plank") },
   "garasuko-warehouse": { 1: T("plank"), 2: T("brick"), 3: T("crate"), 4: T("plank"), 5: T("void") },
@@ -61,7 +63,7 @@ export const MAP_TILE_ART: Record<string, Record<number, string>> = {
 };
 
 /** 雪の地方の地図（木のタイルに雪をのせる）。 */
-const SNOWY_MAPS = new Set(["shimohara-town", "shimohara-field"]);
+const SNOWY_MAPS = new Set(["shimohara-town", "shimohara-field", "road-yukimi"]);
 
 /** 床と壁の描き方（`render/dungeon-tiles.ts`）を使う地図。 */
 const MAP_THEME: Record<string, string> = {

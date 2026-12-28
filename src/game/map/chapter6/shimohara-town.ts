@@ -97,17 +97,17 @@ export function createShimoharaTownData(): TileMapData {
         // 霧断崖へ戻る街道。
         tileX: WEST_GATE.x,
         tileY: WEST_GATE.y,
-        targetMapId: "kiri-town",
+        targetMapId: "road-yukimi",
         targetTileX: 21,
-        targetTileY: 10,
+        targetTileY: 8,
       },
       {
         // 東の街道を渡って、第7章の浮嶼へ。
         tileX: EAST_GATE.x,
         tileY: EAST_GATE.y,
-        targetMapId: "fushima-town",
+        targetMapId: "road-tsuri",
         targetTileX: 2,
-        targetTileY: 10,
+        targetTileY: 9,
       },
       {
         // 北の柵の先の、雪の戦跡へ。

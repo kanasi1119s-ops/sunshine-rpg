@@ -1,14 +1,16 @@
 import { createRoadMugikanoData, ROAD_MUGIKANO_LANDMARKS } from "../map/road/road-mugikano";
 import { createRoadNoboriData, ROAD_NOBORI_LANDMARKS } from "../map/road/road-nobori";
+import { createRoadYukimiData, ROAD_YUKIMI_LANDMARKS } from "../map/road/road-yukimi";
+import { createRoadTsuriData, ROAD_TSURI_LANDMARKS } from "../map/road/road-tsuri";
 import { createRoadSunajiData, ROAD_SUNAJI_LANDMARKS } from "../map/road/road-sunaji";
 import { createRoadTougeData, ROAD_TOUGE_LANDMARKS } from "../map/road/road-touge";
-import { jarSwitchCommands, orderedSwitchCommands, whenAllFound } from "./investigate";
+import { comboSwitchCommands, dialSwitchCommands, jarSwitchCommands, orderedSwitchCommands, whenAllFound } from "./investigate";
 import type { EventCommand } from "../event/types";
 import type { TileMapData } from "../map/types";
 import type { Npc } from "../npc";
 
 /**
- * 章と章の間の街道（roadmap 7-12w〜7-12z）。本筋の伏線には触れない、道中の小さな事件。
+ * 章と章の間の街道（roadmap 7-12w〜7-12z、7-12ac・7-12ad）。本筋の伏線には触れない、道中の小さな事件。
  * 仲間がまだ少ない人もいるので、せりふはユーリとレトだけ。文と絵は仮。
  */
 export const ROAD_MAPS: Record<string, TileMapData> = {
@@ -16,6 +18,8 @@ export const ROAD_MAPS: Record<string, TileMapData> = {
   "road-touge": createRoadTougeData(),
   "road-sunaji": createRoadSunajiData(),
   "road-nobori": createRoadNoboriData(),
+  "road-tsuri": createRoadTsuriData(),
+  "road-yukimi": createRoadYukimiData(),
 };
 
 const say = (text: string, speaker?: string): EventCommand => ({ type: "message", text, speaker });
@@ -383,9 +387,162 @@ function climbNpcs(): Npc[] {
   ];
 }
 
+/** 7-12ac: 雪尾根で迷った橇引きの犬のために、3本の風見を帰り道の形にそろえる。 */
+function snowNpcs(): Npc[] {
+  const at = ROAD_YUKIMI_LANDMARKS;
+  const DRIVER = "橇引き";
+  const driver = when("road_snow_cleared", [say("風見のおかげで、荷を運ぶ者が迷わずにすむよ。気をつけて行きな。", DRIVER)], when(
+    "road_snow_solved",
+    [
+      say("帰ってきた！　鈴の音が、風見の指すほうから聞こえたんだ。", DRIVER),
+      say("うちの犬は賢い。風見の鳴る向きを覚えているのさ。これは礼だ。", DRIVER),
+      say("210灯貨を手に入れた。雪尾根の道が分かるようになった。"),
+      { type: "giveGold", amount: 210 },
+      setFlag("road_snow_cleared"),
+    ],
+    when(
+      "road_snow_asked",
+      [say("風見は3本だ。合わせる向きは、小屋の札に書いてある。", DRIVER)],
+      [
+        say("旅の人、待ちな。この先は吹きだまりで、道が消えてる。", DRIVER),
+        say("荷そりの犬が1頭、戻らないんだ。風見の向きがめちゃくちゃにされちまってな。", DRIVER),
+        say("風見は風を受けると笛みたいに鳴る。向きをそろえれば、犬は帰れるはずだ。", DRIVER),
+        say("分かりました。風見を直してきます。", "ユーリ"),
+        say("雪の中は冷えるぞ。さっさと回ろうぜ。", "レト"),
+        setFlag("road_snow_asked"),
+      ],
+    ),
+  ));
+  const vane = (name: string, symbols: [string, string, string]): EventCommand[] => {
+    const flag = `road_snow_vane_${name}`;
+    const places: Record<string, string> = { north: "北の見晴らし", middle: "風の原", south: "南の雪だまり" };
+    return when(
+      "road_snow_asked",
+      dialSwitchCommands({
+        flag,
+        symbols,
+        solvedFlag: "road_snow_solved",
+        solution: Object.fromEntries(
+          ["north", "middle", "south"].flatMap((id) => [
+            [`road_snow_vane_${id}_1`, false],
+            [`road_snow_vane_${id}_2`, true],
+          ]),
+        ),
+        done: "風見はそろって、低い笛の音を鳴らしている。",
+        success: [say("3本の風見がそろって鳴り出した。遠くで、犬の吠える声がする。")],
+      }),
+      [say(`${places[name]}に立つ風見だ。向きがばらばらになっている。`)],
+    );
+  };
+  const vaneNpc = (name: string, pos: { tileX: number; tileY: number }, symbols: [string, string, string]): Npc => ({
+    id: `road-snow-vane-${name}`,
+    ...pos,
+    color: "#8a9ab8",
+    objectKind: "post",
+    look: "object",
+    commands: vane(name, symbols),
+  });
+  return [
+    { id: "road-snow-driver", ...at.driver, color: "#8a6a5a", look: "person", commands: driver },
+    {
+      id: "road-snow-note",
+      ...at.note,
+      color: "#8a7a5a",
+      objectKind: "post",
+      look: "object",
+      commands: [say("小屋の札。「帰り道の風見。北は、山。原は、灯。南は、川」")],
+    },
+    vaneNpc("north", at.vaneNorth, ["灯", "川", "山"]),
+    vaneNpc("middle", at.vaneMiddle, ["山", "川", "灯"]),
+    vaneNpc("south", at.vaneSouth, ["山", "灯", "川"]),
+    {
+      id: "road-snow-sled",
+      ...at.sled,
+      color: "#8a6a3f",
+      objectKind: "wagon",
+      look: "object",
+      commands: when("road_snow_solved", [say("荷そりのそばに、新しい足あとが小屋のほうへ続いている。")], [say("雪をかぶった荷そりだ。引き綱が、途中で切れている。")]),
+    },
+    { id: "road-snow-chest", ...at.chest, color: "#c8a040", commands: chest("road_snow_chest", 150, "雪だまりから、箱の角がのぞいている。") },
+  ];
+}
+
+/** 7-12ad: 吊りかごの重りを13貫にそろえて、浮嶼へ渡る。 */
+function liftNpcs(): Npc[] {
+  const at = ROAD_TSURI_LANDMARKS;
+  const KEEPER = "渡し守";
+  const keeper = when("road_lift_cleared", [say("かごはいつでも動く。浮嶼は風が強いから、気をつけな。", KEEPER)], when(
+    "road_lift_solved",
+    [
+      say("おお、かごが水平になった！　これで綱を回せる。", KEEPER),
+      say("足止めされてた荷主たちから、礼を預かってる。取っておきな。", KEEPER),
+      say("230灯貨を手に入れた。吊りかごが動き、浮嶼への道が開いた。"),
+      { type: "giveGold", amount: 230 },
+      setFlag("road_lift_cleared"),
+    ],
+    when(
+      "road_lift_asked",
+      [say("重り石で、ちょうど13貫だ。石はもう一度調べれば、下ろせる。", KEEPER)],
+      [
+        say("渡りたいのかい。あいにく、吊りかごが傾いて動かないんだ。", KEEPER),
+        say("向こうの荷が13貫。こっちの重り石を、ちょうど同じだけ積まないといけない。", KEEPER),
+        say("石には重さが彫ってある。手伝ってくれるなら、積んでくれ。", KEEPER),
+        say("13貫ちょうどですね。やってみます。", "ユーリ"),
+        setFlag("road_lift_asked"),
+      ],
+    ),
+  ));
+  const stone = (id: string, weight: number, pos: { tileX: number; tileY: number }): Npc => ({
+    id: `road-lift-stone-${id}`,
+    ...pos,
+    color: "#9a9a9a",
+    objectKind: "crate",
+    look: "object",
+    commands: when(
+      "road_lift_asked",
+      comboSwitchCommands({
+        flag: `road_lift_stone_${id}`,
+        solvedFlag: "road_lift_solved",
+        solution: { road_lift_stone_two: false, road_lift_stone_three: true, road_lift_stone_four: true, road_lift_stone_six: true, road_lift_stone_twelve: false },
+        done: "吊りかごは水平だ。もう石を動かすことはない。",
+        turnOn: `${weight}貫の石を、吊りかごに積んだ。`,
+        turnOff: `${weight}貫の石を、吊りかごから下ろした。`,
+        success: [say("かごがゆっくり持ち上がって、水平になった。渡し守に知らせよう。", "ユーリ")],
+      }),
+      [say(`「${weight}貫」と彫られた重り石だ。`)],
+    ),
+  });
+  return [
+    { id: "road-lift-keeper", ...at.keeper, color: "#5a7a9a", look: "person", commands: keeper },
+    {
+      id: "road-lift-board",
+      ...at.board,
+      color: "#8a7a5a",
+      objectKind: "post",
+      look: "object",
+      commands: [say("渡し場の掟。「荷と重りは同じ重さに。重り石は、3つ積めば足りる」")],
+    },
+    stone("three", 3, at.stoneThree),
+    stone("four", 4, at.stoneFour),
+    stone("six", 6, at.stoneSix),
+    stone("two", 2, at.stoneTwo),
+    stone("twelve", 12, at.stoneTwelve),
+    {
+      id: "road-lift-trader",
+      ...at.basket,
+      color: "#a88a5a",
+      look: "person",
+      commands: when("road_lift_cleared", [say("やっと荷を運べます。空の町で商いをしてきますよ。", "荷主")], [say("かごが動くのを、もう3日も待っているんです。", "荷主")]),
+    },
+    { id: "road-lift-chest", ...at.chest, color: "#c8a040", commands: chest("road_lift_chest", 170, "張り出しの端に、ひもで結ばれた箱がある。") },
+  ];
+}
+
 export const ROAD_NPCS: Record<string, Npc[]> = {
   "road-mugikano": cartNpcs(),
   "road-touge": passNpcs(),
   "road-sunaji": jarNpcs(),
   "road-nobori": climbNpcs(),
+  "road-yukimi": snowNpcs(),
+  "road-tsuri": liftNpcs(),
 };

@@ -43,6 +43,14 @@ describe("第1章: ミナの幼なじみ捜し（本筋）", () => {
     expect(exitProblems(eastGate(), flags)).toEqual([]);
   });
 
+  it("一度断ってから仲間にした場合も、手がかりを追うまで進めない", () => {
+    const flags: Flags = { chapter1_reported_to_elder: true };
+    talk("mugikano-village", "mugikano-mina", flags, 1);
+    talk("mugikano-village", "mugikano-mina", flags, 0);
+    expect(flags["chapter1_mina_joined"]).toBe(true);
+    expect(exitProblems(eastGate(), flags)).not.toEqual([]);
+  });
+
   it("第2章に入った古いセーブは、そのまま通れる", () => {
     expect(exitProblems(eastGate(), { chapter2_intro_seen: true })).toEqual([]);
   });

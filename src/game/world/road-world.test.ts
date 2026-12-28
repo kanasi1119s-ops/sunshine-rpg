@@ -90,10 +90,42 @@ describe("章と章の間の街道", () => {
     expect(exitProblems(gate, flags)).toEqual([]);
   });
 
+  it("3本の風見を札の形にそろえると、雪尾根を越えられる", () => {
+    const flags: Flags = {};
+    const gate = eastGate("road-yukimi", "shimohara-town");
+    talk("road-yukimi", "road-snow-driver", flags);
+    for (let turn = 0; turn < 2; turn++) {
+      for (const name of ["north", "middle", "south"]) {
+        expect(flags["road_snow_solved"]).toBeFalsy();
+        talk("road-yukimi", `road-snow-vane-${name}`, flags);
+      }
+    }
+    expect(flags["road_snow_solved"]).toBe(true);
+    expect(exitProblems(gate, flags)).not.toEqual([]);
+    talk("road-yukimi", "road-snow-driver", flags);
+    expect(exitProblems(gate, flags)).toEqual([]);
+  });
+
+  it("重り石を13貫にすると、吊りかごが動く（余分な石は下ろせば解ける）", () => {
+    const flags: Flags = {};
+    const gate = eastGate("road-tsuri", "fushima-town");
+    talk("road-tsuri", "road-lift-keeper", flags);
+    for (const id of ["twelve", "three", "four", "six"]) {
+      talk("road-tsuri", `road-lift-stone-${id}`, flags);
+    }
+    expect(flags["road_lift_solved"]).toBeFalsy();
+    talk("road-tsuri", "road-lift-stone-twelve", flags);
+    expect(flags["road_lift_solved"]).toBe(true);
+    talk("road-tsuri", "road-lift-keeper", flags);
+    expect(exitProblems(gate, flags)).toEqual([]);
+  });
+
   it("街道ができる前のセーブ（次の章を始めた後）は、そのまま通れる", () => {
     expect(exitProblems(eastGate("road-mugikano", "garasuko-town"), { chapter2_yugami_defeated: true })).toEqual([]);
     expect(exitProblems(eastGate("road-touge", "tetsukusari-town"), { chapter3_yugami_defeated: true })).toEqual([]);
     expect(exitProblems(eastGate("road-sunaji", "sanone-town"), { chapter4_yugami_defeated: true })).toEqual([]);
     expect(exitProblems(eastGate("road-nobori", "kiri-town"), { chapter5_yugami_defeated: true })).toEqual([]);
+    expect(exitProblems(eastGate("road-yukimi", "shimohara-town"), { chapter6_yugami_defeated: true })).toEqual([]);
+    expect(exitProblems(eastGate("road-tsuri", "fushima-town"), { chapter7_yugami_defeated: true })).toEqual([]);
   });
 });

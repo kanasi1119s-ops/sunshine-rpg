@@ -524,6 +524,8 @@ function minaCommands(): EventCommand[] {
                   commands: [
                     { type: "message", text: "はい！　足を引っ張らないよう、頑張ります。", speaker: "ミナ" },
                     { type: "setFlag", flag: "chapter1_mina_joined", value: true },
+                    // 一度断ってから誘った場合も、仲間なら幼なじみ捜しを本筋にする。
+                    { type: "setFlag", flag: "chapter1_mina_declined", value: false },
                     { type: "message", text: "……それと、村を出る前に、ひとつだけいいですか。捜したい子がいるんです。", speaker: "ミナ" },
                     { type: "message", text: "洗濯おばさんが、最後に見かけた場所を知っているはずです。", speaker: "ミナ" },
                   ],

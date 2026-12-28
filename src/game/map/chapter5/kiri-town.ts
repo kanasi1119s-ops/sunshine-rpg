@@ -103,9 +103,9 @@ export function createKiriTownData(): TileMapData {
         // 東の街道を渡って、第6章の霜原へ。
         tileX: EAST_GATE.x,
         tileY: EAST_GATE.y,
-        targetMapId: "shimohara-town",
+        targetMapId: "road-yukimi",
         targetTileX: 2,
-        targetTileY: 10,
+        targetTileY: 6,
       },
       {
         // 北の岩壁の入口から、記録の間へ。

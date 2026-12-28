@@ -95,9 +95,9 @@ export function createFushimaTownData(): TileMapData {
         // 霜原へ戻る街道。
         tileX: WEST_GATE.x,
         tileY: WEST_GATE.y,
-        targetMapId: "shimohara-town",
+        targetMapId: "road-tsuri",
         targetTileX: 21,
-        targetTileY: 10,
+        targetTileY: 6,
       },
       {
         // 北の整備区画（係留庫）へ。
