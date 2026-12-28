@@ -352,6 +352,7 @@ def render_piece(oto, out_len, f0_target, vel, sr_out, opts=None):
             vm = (fo > 0) & (f2 > 0)
             if vm.any():
                 d = np.mean(l2[vm]) - np.mean(lsp2[vm]); l2 = l2 - d * 0.6
+            if (float((opts or {}).get("sCons", 0.0)) > 0 and (opts or {}).get("_lyric", "")[:1] in SROW | ZROW) or (float((opts or {}).get("consMain", 0.0)) > 0 and is_unvoiced_cons((opts or {}).get("_lyric", ""))): wgt = (wgt * np.clip((tau - (P_out - 25)) / 45, 0, 1))[:, None]      # さ行と、ざ・だ・が・ば行の子音の所だけは、もう1つの声を混ぜない（下の sCons）。"consMain": 1 なら、か・た・は・ぱ行も
             lsp2 = lsp2 * (1 - wgt) + l2 * wgt
             ap2 = ap2 * (1 - wgt) + a2 * wgt
             fo = np.where(fo > 0, fo, np.where(f2 > 0, 0, 0))
@@ -458,6 +459,10 @@ def render_piece(oto, out_len, f0_target, vel, sr_out, opts=None):
         sp2 = sp2 * (1 + (cg ** 2 - 1) * cmask[:, None] * fw[None, :])
     if zc > 1 and cz.any():
         cm3 = np.convolve(cz.astype(float), np.ones(3) / 3, mode="same"); sp2 = sp2 * (1 + (zc ** 2 - 1) * cm3[:, None] * (np.clip((freqs - 1200) / 1200, 0, 1) * np.clip((11000 - freqs) / 2500, 0, 1))[None, :])
+    # さ行の子音（2026-12-28）: ウィスパーの声で「さんじゅうびょう」が「はんじゅくよ」に聞こえた。調べると、混ぜている、やわらかい声のさ行が弱いうえに、
+    #   あとの整理（デクリック・息の音の整理）が、句のはじめの「サ」を息と見なして下げていた。"sCons": 1〜2 を書いた歌だけ、子音の所は元の声だけで作り、整理もかけない（1 より大きいと、2.5〜11kHz を強める）
+    if float(o.get("sCons", 0.0)) > 1 and o.get("_lyric", "")[:1] in SROW:
+        cm4 = np.convolve((tau < max(P_out - 5, 10)).astype(float), np.ones(3) / 3, mode="same"); sp2 = sp2 * (1 + (float(o["sCons"]) ** 2 - 1) * cm4[:, None] * (np.clip((freqs - 2500) / 1500, 0, 1) * np.clip((12000 - freqs) / 2500, 0, 1))[None, :])
     # 強弱（フォルテ・ピアノ）: 強いほど明るく、弱いほどやわらかく息まじりに
     dyn = float(o.get("_dyn", 0.0))
     if abs(dyn) > 1e-3:
@@ -505,6 +510,7 @@ def render_piece(oto, out_len, f0_target, vel, sr_out, opts=None):
 VOWEL_REF = 1.0
 UNV = set("かきくけこさしすせそたちつてとはひふへほぱぴぷぺぽ")
 ZROW = set("ざじずぜぞだぢづでどがぎぐげごばびぶべぼ")
+SROW = set("さしすせそ")
 def is_unvoiced_cons(ly):
     return bool(ly) and ly[0] in UNV
 
@@ -593,6 +599,7 @@ def build_vocal(vdef, bpm, bank, sr_out, total_sec=None, seed=1, tempo=None, bea
         p["pre"], p["ovl"] = pre, max(ovl, 0.004)
         if pre < p["oto"]["pre"] / 1000 - 1e-4:
             p["oto"] = {**p["oto"], "_pre_out": pre * 1000}
+    build_vocal.sibs = [(p["start"] - p["pre"], p["start"] + 0.01) for p in pieces if p["lyric"][:1] in SROW | ZROW]      # さ行の子音の時間（sCons を書いた歌だけで使う）
     last_end = max(p["end"] for p in pieces)
     total = max(total_sec or 0, last_end + 1.5)
     vib0 = float(vdef.get("vibrato", 16)); scoop0 = float(vdef.get("scoop", 0.0))
@@ -955,10 +962,15 @@ def render_song(song, sr_out, total_sec=None, dry=False):
         rms = np.sqrt(np.mean(v[act] ** 2)) + 1e-12 if act.any() else 1.0
         v = v * (10 ** (-20 / 20) / rms)
         v = np.tanh(v / 0.9) * 0.9                       # とがった所だけをやわらかく抑える
+        v0_ = v.copy() if float(vd.get("sCons", 0.0)) > 0 else None
         # デクリックは、大きさをそろえたあと（最後の音）にかける（EQ・大きさの調整で、とがりの大きさが変わるため）
         v = declick(v, sr_out, float(vd.get("declick", 0.0)))
         if float(vd.get("declick", 0.0)) > 0: v = declick(v, sr_out, float(vd.get("declick", 0.0)))   # 2回目（1回目で丸めたあとに残った、となり合うとがりを取る）
         v = debreath(v, sr_out, float(vd.get("debreath", 0.0)))
+        if v0_ is not None:      # さ行の子音の所は、整理の前の音にもどす（上の sCons）
+            mk_ = np.zeros(len(v)); f_ = int(0.008 * sr_out)
+            for a_, b_ in getattr(build_vocal, "sibs", []): i_, j_ = max(0, int(a_ * sr_out)), min(len(v), int(b_ * sr_out)); mk_[i_:j_] = 1.0
+            mk_ = np.convolve(mk_, np.ones(f_) / f_, mode="same"); v = v * (1 - mk_) + v0_ * mk_
         v = chop_fx(v, sr_out, vd, bpm, song.get("tempo"), int(song.get("beats", 4)))   # ボーカルチョップの加工（chopFx があるときだけ）
         # その場所だけ息の音を小さくする（2026-11-17）: "debreathAt": [[秒, 強さ], …]。全体の debreath は 0.5 までの決まり（声が変わるため）なので、
         #   息の点検（tools/vt3/breath_check.py）が言った所の前後 0.12 秒だけ、音程のない部分を追加で下げる。母音とほかの言葉は変えない

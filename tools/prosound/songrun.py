@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """songkit で書いた曲（台本）の、書き出し・確かめをまとめて行う道具。台本の終わりに `import songrun; songrun.main(globals())` と書く
 台本が用意するもの: s（Song）・SC [(場面, 小節)]・AT {場面: はじめの小節}・cfg(vocal)（パートごとの混ぜ方）・LOUD {場面: 大きさ LUFS}・KTGT（明るさの手本）・KICKS（キックのあるドラムのパート）
-あれば使うもの: fx()（効果音のステムを作る）・VOX（歌: 下の voice）・POST(M, S)（混ぜたあとに足す音）・SHAPE [(拍, dB)…]（手で書く上げ下げ）・MIXHOOK(M)・TITLE・LEADS（似た曲さがしに渡す旋律のパート）・BASSES
+あれば使うもの: fx()（効果音のステムを作る）・VOX（歌: 下の voice）・POST(M, S)（混ぜたあとに足す音）・SHAPE [(拍, dB)…]（手で書く上げ下げ）・BLINK [(拍, 長さの拍)…]（まばたき: その間だけ、余韻もふくめて、ぜんぶの音を消す）・MIXHOOK(M)・TITLE・LEADS（似た曲さがしに渡す旋律のパート）・BASSES
   python3 台本.py render [パート…]      ステムを作る（変わった所だけ）
   python3 台本.py mix 出力.flac [bgm]    全部を混ぜる（bgm＝歌なし）
   python3 台本.py scenes 曲.flac         場面ごとの点・大きさ・明るさ
@@ -52,6 +52,12 @@ def voice(G, M, B, log=print):
     pl = SV._plate(eq(wet, hpf(260)), 1.7, 32, 420, 8000, 91) * M.auto({n: X.get("plate", {}).get(n, X.get("plate", {}).get("*", -17)) for n, _ in G["SC"]}, ramp=.25)[:, None]; hl = SV._plate(eq(wet, hpf(320)), 3.8, 48, 480, 6800, 92) * M.auto({n: X.get("hall", {}).get(n, X.get("hall", {}).get("*", -24)) for n, _ in G["SC"]}, ramp=.25)[:, None]
     if not M.seg: log("歌 − 伴奏", SV.balance(M, out, B, G["SC"], G["AT"], N))
     return out + pl + hl
+def blink(G, M, n):
+    """まばたき（2026-12-28）: 余韻もふくめて、ぜんぶの音を一瞬だけ消す。はじめ 6ミリ秒で閉じて、終わり 4ミリ秒で開く"""
+    if not G.get("BLINK"): return 1.0
+    X_, Y_ = [0], [1]
+    for b, d in sorted(G["BLINK"]): i, j = M.smp(b), M.smp(b + d); X_ += [i - int(.006 * SR), i, j - int(.004 * SR), j]; Y_ += [1, 0, 0, 1]
+    return np.interp(np.arange(n), X_, Y_).astype(np.float32)[:, None]
 def mix(G, vocal=True, seg=None, only=None, C=None, log=print):
     """seg=(はじめの小節, 終わりの小節) なら、そこだけを速く混ぜる"""
     s, SC, AT = G["s"], G["SC"], G["AT"]; bars = sum(l for _, l in SC); V = "VOX" in G and vocal
@@ -63,13 +69,13 @@ def mix(G, vocal=True, seg=None, only=None, C=None, log=print):
     if V: S = S + voice(G, M, S, log)
     x = glue(S); tf = s.work + f"/tone{'' if V else '-bgm'}.json"; c = [(p * q) ** .5 for p, q in BANDS]
     if seg:
-        x = W.monobass(x, G["MONO"]) if G.get("MONO") else x; T = json.load(open(tf)) if os.path.exists(tf) else [0] * 9; x = eq(x, ls(c[0] * 1.35, T[0], .7), *[pk(c[i], T[i], .9) for i in range(1, 8)], hs(c[8] * .72, T[8], .7)); i, j = M.smp(seg[0] * 4), M.smp(seg[1] * 4); return x[i:j]
+        x = W.monobass(x, G["MONO"]) if G.get("MONO") else x; T = json.load(open(tf)) if os.path.exists(tf) else [0] * 9; x = eq(x, ls(c[0] * 1.35, T[0], .7), *[pk(c[i], T[i], .9) for i in range(1, 8)], hs(c[8] * .72, T[8], .7)); i, j = M.smp(seg[0] * 4), M.smp(seg[1] * 4); return (x * blink(G, M, len(x)))[i:j]
     LD = G["LOUD"]; W_ = [l for _, l in SC]
     for k in range(2):      # 場面の大きさ: 決めた強さに合わせる（なめらかに）
         L = [master.lufs(x[M.smp(AT[n] * 4):M.smp((AT[n] + l) * 4)]) for n, l in SC]; T_ = [LD[n] for n, _ in SC]; off = np.average([q - w for q, w in zip(L, T_)], weights=W_); g = {n: float(np.clip(w + off - q, -4.5, 4.5)) for (n, _), q, w in zip(SC, L, T_)}; log("場面の上げ下げ", {k_: round(v, 1) for k_, v in g.items() if abs(v) > .15}) if k == 0 else 0; x = x * M.auto(g, ramp=G.get("RAMP", .08))[:, None]
     if G.get("SHAPE"): x = x * (10 ** (np.interp(np.arange(len(x)), [M.smp(b) for b, _ in G["SHAPE"]], [v for _, v in G["SHAPE"]]) / 20)).astype(np.float32)[:, None]      # 拍ごとの、手で書いた上げ下げ [(拍, dB)…]（前奏の、はじめの1音が小さすぎないように など）
     x = W.monobass(x, G["MONO"]) if G.get("MONO") else x      # 低い所をまん中へ（見本と、ほめてもらった曲は、120Hz より下の左右の差が 0.01〜0.07）
-    x, dt = tone(x, G["KTGT"], 3.2, .8); x = eq(x, hs(9000, G.get("TOP", -2.0))); json.dump([float(q) for q in dt], open(tf, "w")); log("明るさの直し", np.round(dt, 1)); x, g = finish(x, G.get("LUFS", -13.3), -1.0); M.table(x) if log is print else 0; log("いちばん下げた量", round(g, 1)); f = int(G.get("FADE", 2.2) * SR); x[-f:] *= (np.cos(np.linspace(0, np.pi / 2, f)) ** 2)[:, None].astype(np.float32)
+    x, dt = tone(x, G["KTGT"], 3.2, .8); x = eq(x, hs(9000, G.get("TOP", -2.0))); json.dump([float(q) for q in dt], open(tf, "w")); log("明るさの直し", np.round(dt, 1)); x, g = finish(x, G.get("LUFS", -13.3), -1.0); x = x * blink(G, M, len(x)); M.table(x) if log is print else 0; log("いちばん下げた量", round(g, 1)); f = int(G.get("FADE", 2.2) * SR); x[-f:] *= (np.cos(np.linspace(0, np.pi / 2, f)) ** 2)[:, None].astype(np.float32)
     z = G.get("END"); x = x[int((s.t0 - .12) * SR):]; return x[:int(z * SR)] if z else x
 def span(G, n): s = G["s"]; a = G["AT"][n]; l = dict(G["SC"])[n]; return int((s.sec(a * 4) - s.t0 + .12) * SR), int((s.sec((a + l) * 4) - s.t0 + .12) * SR)
 def scenes(G, f):
