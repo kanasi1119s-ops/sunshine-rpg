@@ -13,9 +13,10 @@ const narrate = (text: string): EventCommand => ({ type: "message", text });
 
 /** 鈴がなくなったと知らされる場面（水札の考えごとの終わりに流す）。 */
 export const JINGLE_START_COMMANDS: EventCommand[] = [
-  narrate("出かけようとしたとき、ラクダ番の若い衆が駆けてきた。"),
+  narrate("ラクダをつなぐ場所のほうから、若い衆が首ひもだけをぶら下げて歩いてきた。"),
   say("若い衆", "組合長！　つないでおいたラクダの鈴が、ゆうべのうちに何個もなくなった！"),
   say("組合長", "水札の次は鈴か。小さなことに見えるが、気にかかる。ラクダ番を手伝ってやってくれ。"),
+  narrate("（調べる場所: 町の南西のつなぎ杭、市場の天幕の南東の布、南の門の近くの砂。調べたらラクダ番に話す）"),
   { type: "setFlag", flag: "chapter4_jingle_started", value: true },
 ];
 
@@ -74,7 +75,7 @@ export function jingleReadyCommands(): EventCommand[] {
   return whenAllFound(
     [
       { flag: "chapter4_jingle_post", hint: "まずは、町の南西のつなぎ杭を見てくれ。首ひもが残ってる。" },
-      { flag: "chapter4_jingle_cloth", hint: "市場の天幕の東に、裂かれた布があったと聞いたぞ。" },
+      { flag: "chapter4_jingle_cloth", hint: "市場の天幕の南東に、裂かれた布があったと聞いたぞ。" },
       { flag: "chapter4_jingle_tracks", hint: "南の門の近くの砂も見てくれ。ゆうべの足あとが残ってるはずだ。" },
     ],
     "ラクダ番",

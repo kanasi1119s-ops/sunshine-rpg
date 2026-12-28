@@ -13,10 +13,11 @@ const narrate = (text: string): EventCommand => ({ type: "message", text });
 
 /** 鐘が鳴らないと知らされる場面（当番表の考えごとの終わりに流す）。 */
 export const SIGNAL_START_COMMANDS: EventCommand[] = [
-  narrate("坑道へ向かおうとしたとき、坑口のほうから坑夫見習いが走ってきた。"),
+  narrate("詰め所を出ようとしたところで、坑夫見習いに呼び止められた。"),
   say("坑夫見習い", "合図の鐘が鳴らねえんだ！　中で綱を引けば、坑口の鐘が鳴るはずなのに。"),
   say("オルカ", "……中に残った者は、助けを呼べないということか。入る前に、わけを調べてほしい。"),
   say("ミナ", "鐘と、綱と、合図の決まり。順に確かめましょう。"),
+  narrate("（調べる場所: 坑口の西の合図鐘、坑口の東の岩のわき、詰め所の前の決まり札。調べたらオルカに話す）"),
   { type: "setFlag", flag: "chapter3_signal_started", value: true },
 ];
 

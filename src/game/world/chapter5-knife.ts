@@ -13,10 +13,11 @@ const narrate = (text: string): EventCommand => ({ type: "message", text });
 
 /** 道具がなくなったと知らされる場面（鐘の考えごとの終わりに流す）。 */
 export const KNIFE_START_COMMANDS: EventCommand[] = [
-  narrate("そこへ、書記が空の道具箱を抱えてやってきた。"),
+  narrate("鐘の話がまとまったころ、書記が困った顔で、空の道具箱を差し出した。"),
   say("書記", "司祭さま、書き写しの部屋の削り刀と軽石がありません。新しい墨も、ひと瓶減っています。"),
   say("司祭", "灯りや金ではなく、写しの道具だけを……。記録の間へ入る前に、行き先を確かめてください。"),
   say("ミナ", "何に使うつもりなのか分かれば、記録の間で何を見ればいいかも分かりそうです。"),
+  narrate("（調べる場所: 聖堂の西の道具棚、町の南東の石、町の南西の持ち出し札。調べたら司祭に話す）"),
   { type: "setFlag", flag: "chapter5_knife_started", value: true },
 ];
 
@@ -43,7 +44,7 @@ export function knifeNpcs(): Npc[] {
       color: "#9aa0a8",
       objectKind: "trace",
       look: "object",
-      commands: clue("chapter5_knife_wash", "大通りの東の石の上に、白い粉が落ちている。", "石の上の粉は、霧に流されている。", [
+      commands: clue("chapter5_knife_wash", "町の南東の石の上に、白い粉が落ちている。", "石の上の粉は、霧に流されている。", [
         narrate("軽石の粉にまじって、薄い紙の削りくずがある。くずには、古い字の端が残っていた。"),
         say("ユーリ", "古い紙の表を、削っています。ここで刃のぐあいを試したみたいです。"),
       ]),
@@ -75,7 +76,7 @@ export function knifeReadyCommands(): EventCommand[] {
   return whenAllFound(
     [
       { flag: "chapter5_knife_shelf", hint: "まずは、聖堂の西の道具棚を見てください。" },
-      { flag: "chapter5_knife_wash", hint: "大通りの東の石に、白い粉が落ちていたと聞きました。" },
+      { flag: "chapter5_knife_wash", hint: "町の南東の石に、白い粉が落ちていたと聞きました。" },
       { flag: "chapter5_knife_note", hint: "道具の持ち出し札も確かめてください。広場の南西の壁です。" },
     ],
     "司祭",

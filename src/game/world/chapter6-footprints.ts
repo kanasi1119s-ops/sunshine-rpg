@@ -18,6 +18,7 @@ export const FOOTPRINT_START_COMMANDS: EventCommand[] = [
   say("若い見張り", "守りさま！　北の柵へ向かう足あとがあります。行きだけで、帰りがありません！"),
   say("番所の守り", "誰かが雪の中で倒れているかもしれない。戦跡へ入る前に、誰の足あとで、どこへ行ったのか調べてください。"),
   say("オルカ", "迷った人がいるなら急ごう。だが、あわてて足あとを踏み荒らすなよ。"),
+  narrate("（調べる場所: 北の柵の手前、西の街道ぎわ、宿屋の主人。調べたら番所の守りに話す）"),
   { type: "setFlag", flag: "chapter6_steps_started", value: true },
 ];
 

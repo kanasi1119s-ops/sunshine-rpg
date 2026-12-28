@@ -19,6 +19,7 @@ export const ROSTER_START_COMMANDS: EventCommand[] = [
   say("組合の若者", "みんな、会社が破り捨てたって言って、事務所へ押しかける勢いだ。"),
   say("オルカ", "……待て。今ぶつかれば、坑道どころじゃなくなる。調べてほしい。掲示板と、その周りを。"),
   say("レト", "中に誰が残っているかは、助けに入る前に知っておきたいな。"),
+  narrate("（調べる場所: 詰め所の西の掲示板、会社の事務所の東、広場の西の坑夫。調べたらオルカに話す）"),
   { type: "setFlag", flag: "chapter3_roster_started", value: true },
 ];
 

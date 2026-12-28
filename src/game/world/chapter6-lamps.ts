@@ -17,6 +17,7 @@ export const GUIDE_LAMP_START_COMMANDS: EventCommand[] = [
   say("若い見張り", "守りさま、戦跡への道しるべの灯が、ひとつもつきません。吹雪いたら、帰れなくなります。"),
   say("番所の守り", "灯は冬の命綱です。戦跡へ出る前に、何が起きたのか調べてください。"),
   say("ガイド", "雪原で灯がないのは危ないわ。先に片づけましょう。"),
+  narrate("（調べる場所: 番所の東の道しるべの灯、広場の北東の雪、番所の西の札。調べたら番所の守りに話す）"),
   { type: "setFlag", flag: "chapter6_guide_started", value: true },
 ];
 
@@ -74,7 +75,7 @@ export function guideLampReadyCommands(): EventCommand[] {
   return whenAllFound(
     [
       { flag: "chapter6_guide_post", hint: "まず、番所の東の道しるべの灯を見てください。" },
-      { flag: "chapter6_guide_tracks", hint: "広場の東の雪に、引きずった跡があったそうです。" },
+      { flag: "chapter6_guide_tracks", hint: "広場の北東の雪に、引きずった跡があったそうです。" },
       { flag: "chapter6_guide_stock", hint: "番所の西の札で、予備の石の数を確かめてください。" },
     ],
     "番所の守り",

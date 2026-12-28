@@ -19,6 +19,7 @@ export const BELL_START_COMMANDS: EventCommand[] = [
   say("司祭", "それは、おかしい。聖堂の大鐘は、ひびが入ってから舌を外してあります。鳴るはずがないのです。"),
   say("司祭", "記録の間へ行く前に、この音の正体を確かめてもらえませんか。"),
   say("レト", "人が外に出なくなる音か。誰が得をするのか、考えながら調べよう。"),
+  narrate("（調べる場所: 聖堂の西の覚え書き、広場の南の石柱、南東の鐘つき。調べたら司祭に話す）"),
   { type: "setFlag", flag: "chapter5_bell_started", value: true },
 ];
 
