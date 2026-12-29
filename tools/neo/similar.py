@@ -22,6 +22,9 @@ def phrases(path):
         for ln in open(path, encoding="utf-8", errors="ignore"):      # (拍, 長さ, "C5", "つ") と書いた台本
             k = re.findall(r'\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*"([A-G][#b]?\d)"\s*,\s*"[ぁ-んー]+"', ln)
             if len(k) >= 5: o.append([midi(t) for t in k])
+        for q in re.findall(r'"([^"\n]{12,})"', open(path, encoding="utf-8", errors="ignore").read()):      # "う/D#5/3 み/A#4/3 …"（かな/音/長さ）と書いた台本
+            k = re.findall(r"[ぁ-んー]{1,2}/([A-G][#b]?\d)/[\d.]+", q)
+            if len(k) >= 5: o.append([midi(t) for t in k])
     return [x for x in o if len(x) >= 5]
 def grams(P, n):
     for i, x in enumerate(P):
