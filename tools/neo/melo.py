@@ -12,7 +12,7 @@ def TX(s, bar, txt, up=0):
     for w in txt.replace("|", " ").split():
         if w[0] == "R": p += float(w[1:]); continue
         k, n, d, *f = w.split("/"); d = float(d); o.append((s.t(bar, p), d * q * .97, num(n) + up, k, f[0] if f else "")); p += d
-    assert abs(p % 16) < 1e-6, (bar, p, txt); return o
+    assert min(p % 16, 16 - p % 16) < .02, (bar, p, txt); return o      # 3連符（2.667 など）も書ける
 def TXq(s, q0, txt, up=0):
     """曲の頭から数えて q0 番めの16分から書く（小節の線とずれていく句のため）"""
     q = s.b / 4; p = 0.0; o = []
