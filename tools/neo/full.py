@@ -43,7 +43,7 @@ class Full:
         for a, z in spans:
             i, j = int((q.t(a) - q.o) * SR), int((q.t(z) - q.o) * SR)
             if i >= 0 and j <= q.n: log(f"  歌−伴奏 {a}-{z}小節 {lufs(vo[i:j]) - lufs(mx[i:j]):.1f}dB")
-    def finish(s, y, out, tone, z=1500, log=print):
-        q = s.s; y = y[:q.n]; y = fade(y, 1 if q.o == 0 else 40, z if q.o + s.tot >= q.full - .01 else 60); y = master(y, -13.5, tone=tone, log=log, bal=LIKED, wide=-8.0); sf.write(out, y, SR, subtype="PCM_24")
+    def finish(s, y, out, tone, z=1500, log=print, bal=LIKED, wide=-8.0):
+        q = s.s; y = y[:q.n]; y = fade(y, 1 if q.o == 0 else 40, z if q.o + s.tot >= q.full - .01 else 60); y = master(y, -13.5, tone=tone, log=log, bal=bal, wide=wide); sf.write(out, y, SR, subtype="PCM_24")
         if s.win is None: json.dump(neo.MEM["d"], open(s.f, "w"))
         return y
