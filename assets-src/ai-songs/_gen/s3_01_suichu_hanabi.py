@@ -91,7 +91,7 @@ def band():
             if i >= 4: P("deep", deep(N_(ROOT[k]), 14.5 * q16), t(b, .5), -3 + .2 * i)
         elif b < CO:
             i = b - PR; drops(b, k, -4 + .4 * i, z=17 if i < 6 else (17 if i == 6 else 1)); left(b, k, -4 + .4 * i) if i < 7 else None; pads(b, k, .2 * i) if i < 7 else None; P("cho", choir(VO5[k], 16.6 * q16), t(b), -1 + .3 * i) if i < 7 else None
-            if i < 6: [P("bass", D.low(D.ROOT[k], 1.7 * q16), t(b, q), -2 + .3 * i) for q in ((2, 6, 10, 14) if i < 4 else (1, 3, 6, 9, 11, 14))]; [P("kick", D.kik(D.ROOT[k]), t(b, q), -7 + i) for q in ((0, 8) if i < 2 else (0, 4, 8, 12))]; KT.extend(t(b, q) for q in ((0, 8) if i < 2 else (0, 4, 8, 12))); [P("hat", D.HH[j % 3], t(b, j), -6 + i * .6 + (0, -9, -3, -7)[j % 4], (-1) ** j * .4) for j in range(16) if j % 4] if i >= 2 else None
+            if i < 6: [P("bass", D.low(D.ROOT[k], 1.7 * q16), t(b, q), -2 + .3 * i - (3 if N_(D.ROOT[k]) > 35 else 0)) for q in ((2, 6, 10, 14) if i < 4 else (1, 3, 6, 9, 11, 14))]; [P("kick", D.kik(D.ROOT[k]), t(b, q), -7 + i) for q in ((0, 8) if i < 2 else (0, 4, 8, 12))]; KT.extend(t(b, q) for q in ((0, 8) if i < 2 else (0, 4, 8, 12))); [P("hat", D.HH[j % 3], t(b, j), -6 + i * .6 + (0, -9, -3, -7)[j % 4], (-1) ** j * .4) for j in range(16) if j % 4] if i >= 2 else None
         else:
             i = b - (CO if b < IN else IN); sing = b < IN; hk = sing and i % 8 < 4; drops(b, k, (-5 if hk else -4) if sing else 1.0, thin=False, z=17); left(b, k, -3 if sing else -2); pads(b, k, 0); beat(b, k, i, last=k == 11 or b == IN - 1); P("cho", choir(VO5[k], 16.6 * q16, "あ", 60, 300), t(b), 0) if sing else None
     # 「空の床を たたく」: コン・コン → しん → 水面に出る
