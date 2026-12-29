@@ -87,7 +87,7 @@ def band(V):
         return fade(o, a, z) * .5
     BR = s.b * 4
     # ---- 0〜7小節: びんの中の、小さな楽団
-    gl = [glass(620, .3, 1.0, 1), glass(1900, .25, 0, 2), glass(2500, .2, 0, 3), glass(3300, .15, 0, 4)]
+    gl = [glass(659.3, .3, 1.0, 1), glass(1760, .25, 0, 2), glass(2637, .2, 0, 3), glass(3520, .15, 0, 4)]      # びんをたたく音を、曲の調（ホ と イ の音）に合わせる
     prog = ("Am", "Am", "Am", "E", "Am", "F", "F", "E"); rt = {"Am": "A2", "E": "E2", "F": "F2"}
     for b in range(8):
         for q in ((0, 6, 10) if b % 2 == 0 else (0, 8, 11)): P("b_kick", gl[0], t(b, q), 0 if q == 0 else -3)
@@ -134,7 +134,7 @@ def band(V):
     [P("piano", pno(n, .7, 3.0), t(38) + j * .012, -j * .6, (-.5, -.3, 0, .2, .4)[j]) for j, n in enumerate(("A1", "E3", "C#4", "A4", "E5"))]; [P("eyepno", pno(n, .4, 2.6), t(b, q), v, p) for b, q, n, v, p in ((39, 4, "B5", 0, .3), (39, 12, "E5", -2, -.2), (40, 4, "C#5", 0, .2), (40, 12, "A5", -1, .4), (41, 8, "E5", -2, 0))]; [P("eyetw", spark(n, .5), t(b, q), v, p) for b, q, n, v, p in ((39, 0, "C#7", 0, .6), (39, 8, "E7", -2, -.6), (40, 0, "A6", -1, .6), (40, 8, "B6", -3, -.6), (41, 4, "E7", -4, .4))]; P("purr", purr(2, 26, 160, 1000, .52, 3), t(41, 12), 3, -.3); P("purr", purr(2, 26, 160, 1000, .5, 4), t(42, 6), 1, -.3)
 def bassn_(n, d): u = t_(d); f = hz(N_(n) + .8 * np.exp(-u / .012)); x = osc(f) + .4 * osc(2 * f, .3) * np.exp(-u / .08) + .2 * osc(3 * f) * np.exp(-u / .05); return fade(clip(st(x.astype(F)) * .7, 4, .9) * np.exp(-u / .16)[:, None].astype(F), 2, 20)
 def bottle(x):      # びんの中: ガラスの響き・せまい・低い音がない
-    y = eq(x, hp(330, 3), pk(720, 6, 2.2), pk(1650, 4, 3), pk(2900, 3, 4), lp(6500)); y = tin(y, .55, 1.1, .13, 7)[:len(x)]; m = mono(y); return np.stack([m, m], 1) * .8 + y * .2
+    y = eq(x, hp(330, 3), pk(720, 6, 2.2), pk(1650, 4, 3), pk(2900, 3, 4), lp(6500)); y = tin(y, .55, .94, .13, 9)[:len(x)]; m = mono(y); return np.stack([m, m], 1) * .8 + y * .2
 def mixdown(V, out, log=print):
     t = s.t; X = {k: pad(st(v), s.n) for k, v in s.T.items() if np.abs(v).max() > 1e-6}
     def lv(x, L_): l = lufs(x); return x * dB(L_ - l) if l > -69 else x
