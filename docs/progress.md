@@ -5,6 +5,7 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
+2026-12-29 21:20 / claude/awesome-dirac-v9me0k（実行326: 地図の画面の知らせの表示点検 7-20l）
 
 ## 次回やること（2026-12-29 実行325の時点。下の古い項目より優先）
 1. roadmap 7-20l: 地図の画面の1行の知らせ（`main.ts` の `saveMessage`・`vehicleHint.text`・「決定ボタンで着陸」）を `src/render/` の関数に切り出し、すべての文が幅400に収まることを `recording-context.test-helper.ts` を使うテストで確かめる。`vehicleHint` の下地の幅は「文字数×9」の見積もりなので、`measureText` に直す。
