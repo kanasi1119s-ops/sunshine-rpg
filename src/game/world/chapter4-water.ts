@@ -121,7 +121,7 @@ function keeperCommands(): EventCommand[] {
                 [
                   { flag: "chapter4_water_tags", hint: "札の箱は、オアシスの東に置いてある。まず、にせ札を見てくれ。" },
                   { flag: "chapter4_water_chips", hint: "町の南西の砂に、木くずが散っていたぞ。何かを彫った跡かもしれん。" },
-                  { flag: "chapter4_water_witness", hint: "夜の水を見た者はおらんか。ラクダ番は、夜もラクダのそばにいる。" },
+                  { flag: "chapter4_water_witness", hint: "夜の水を見た者はおらんか。オアシスの西のラクダ番は、夜もラクダのそばにいる。" },
                 ],
                 "水番",
                 deduce,

@@ -152,9 +152,9 @@ function basinCommands(): EventCommand[] {
           equals: true,
           then: whenAllFound(
             [
-              { flag: "chapter9_oil_jar", hint: "先に、蔵の油壺を見ておこう。" },
-              { flag: "chapter9_oil_trail", hint: "通路の床に、何か光っていた。そこも見ておこう。" },
-              { flag: "chapter9_oil_log", hint: "西の小部屋の日誌を読めば、いつから消えたのか分かるかもしれない。" },
+              { flag: "chapter9_oil_jar", hint: "先に、北西の蔵の油壺を見ておこう。" },
+              { flag: "chapter9_oil_trail", hint: "まん中の通路の床に、何か光っていた。そこも見ておこう。" },
+              { flag: "chapter9_oil_log", hint: "南西の小部屋の日誌を読めば、いつから消えたのか分かるかもしれない。" },
             ],
             "ユーリ",
             deduce,

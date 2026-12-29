@@ -58,3 +58,17 @@ describe("第1・2章と第7〜9章の町の段階の案内（roadmap 7-20c〜7-
     expect(texts.some((t) => t.startsWith("（調べる場所: ") && t.includes("油受けへ"))).toBe(true);
   });
 });
+
+/** 町の段階の途中で出るヒントは、どこへ行けばよいかが分かること（roadmap 7-20f）。 */
+describe("町の段階の途中のヒントの場所（roadmap 7-20f）", () => {
+  const sources = import.meta.glob("./*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const hints = Object.entries(sources)
+    .filter(([file]) => /\/(chapter\d|road-world)/.test(file) && !file.endsWith(".test.ts"))
+    .flatMap(([file, source]) => [...source.matchAll(/hint: "([^"]+)"/g)].map((m) => [file, m[1]] as const));
+
+  it("すべてのヒントに、方角か目印がある", () => {
+    expect(hints.length).toBeGreaterThan(40);
+    const PLACE = /[東西南北]|まん中|真ん中|市場|桟橋|広場|オアシス|宿坊|詰め所|しげみ|橋の手前|合議会堂の扉/;
+    expect(hints.filter(([, hint]) => !PLACE.test(hint))).toEqual([]);
+  });
+});

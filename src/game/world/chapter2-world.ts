@@ -504,7 +504,7 @@ function dorunCommands(): EventCommand[] {
       flag: "chapter2_yugami_defeated",
       equals: true,
       then: [{ type: "message", text: "地下はすっかり静かになった。積まれた灯り石も、もう暴れ出す気配はない。" }],
-      else: whenAllFound([{ flag: "chapter2_lock_open", hint: "鉄の格子が下りていて、奥へは近づけない。水門の舵輪を調べよう。" }], "ユーリ", [
+      else: whenAllFound([{ flag: "chapter2_lock_open", hint: "鉄の格子が下りていて、奥へは近づけない。橋の手前の、水門の舵輪を調べよう。" }], "ユーリ", [
         { type: "message", text: "闇の中から、静かな声がした。「……客とは珍しい」" },
         { type: "message", text: "姿を見せたのは、人当たりのよさそうな、それでいてどこか底の読めない男だった。" },
         {

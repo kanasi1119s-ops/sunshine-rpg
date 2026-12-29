@@ -128,7 +128,7 @@ function inspectorCommands(): EventCommand[] {
               then: whenAllFound(
                 [
                   { flag: "chapter2_swap_tag", hint: "すり替わった箱の荷札は、市場の西に掛けてある。見てからにしてくれ。" },
-                  { flag: "chapter2_swap_boat", hint: "船頭の舟を調べもせずに、無実とは言えまい。" },
+                  { flag: "chapter2_swap_boat", hint: "桟橋の東の、船頭の舟を調べもせずに、無実とは言えまい。" },
                   { flag: "chapter2_swap_witness", hint: "夜の舟を見た者はおらんのか。桟橋の西の漁師は、夜も網を気にしておるぞ。" },
                 ],
                 "荷改め役",

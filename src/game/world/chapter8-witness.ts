@@ -97,7 +97,7 @@ export function witnessReadyCommands(): EventCommand[] {
     [
       { flag: "chapter8_witness_letter", hint: "取り下げ状は、合議会堂の扉の西の掲示板にはり出してあります。" },
       { flag: "chapter8_witness_seal", hint: "使いが通った南東の道に、何か落ちていないでしょうか。" },
-      { flag: "chapter8_witness_guard", hint: "扉の番をしている衛兵なら、ゆうべの出入りを知っているはずです。" },
+      { flag: "chapter8_witness_guard", hint: "合議会堂の扉の番をしている衛兵なら、ゆうべの出入りを知っているはずです。" },
     ],
     "議事官",
     deduceCommands(),

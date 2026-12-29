@@ -100,7 +100,7 @@ export function bellReadyCommands(): EventCommand[] {
     [
       { flag: "chapter5_bell_tower", hint: "まずは、聖堂の西の鐘楼の覚え書きを見てください。" },
       { flag: "chapter5_bell_plate", hint: "音は広場の南のほうから返ってきた、と言う人がいます。石柱のあたりをご覧ください。" },
-      { flag: "chapter5_bell_witness", hint: "鐘つきは、夜の町に起きています。何か聞いているはずです。" },
+      { flag: "chapter5_bell_witness", hint: "南東の鐘つきは、夜の町に起きています。何か聞いているはずです。" },
     ],
     "司祭",
     bellDeduceCommands(),

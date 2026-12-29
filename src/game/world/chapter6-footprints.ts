@@ -100,7 +100,7 @@ export function footprintReadyCommands(): EventCommand[] {
     [
       { flag: "chapter6_steps_north", hint: "北の柵の手前の足あとを、まず見てください。" },
       { flag: "chapter6_steps_swept", hint: "西の街道ぎわの雪が、妙に平らだと聞きました。" },
-      { flag: "chapter6_steps_witness", hint: "町の人が夜に出入りしたか、宿屋の主人なら分かるかもしれません。" },
+      { flag: "chapter6_steps_witness", hint: "町の人が夜に出入りしたか、北東の宿屋の主人なら分かるかもしれません。" },
     ],
     "番所の守り",
     deduceCommands(),

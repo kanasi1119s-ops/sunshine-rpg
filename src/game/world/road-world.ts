@@ -50,7 +50,7 @@ function cartNpcs(): Npc[] {
     "road_cart_asked",
     whenAllFound(
       [
-        { flag: "road_cart_donkey", hint: "ろばは北のやぶのほうへ走っていった。まず足あとを調べてみよう。" },
+        { flag: "road_cart_donkey", hint: "ろばは北のやぶのほうへ走っていった。まず西の道の足あとを調べてみよう。" },
         { flag: "road_cart_pin", hint: "車輪の留め具は、南のぬかるみのあたりで落としたはずだ。" },
       ],
       "レト",

@@ -120,9 +120,9 @@ function farmerCommands(): EventCommand[] {
               equals: true,
               then: whenAllFound(
                 [
-                  { flag: "chapter1_quarrel_trace", hint: "せきのそばを見もせんで、何が分かる！" },
-                  { flag: "chapter1_quarrel_gauge", hint: "水路の杭には、妙な傷がついとった。あれも、あいつの仕業じゃないのか？" },
-                  { flag: "chapter1_quarrel_mill", hint: "水車番の言い分も聞かずに、かばうのか。まず本人に聞いてこい。" },
+                  { flag: "chapter1_quarrel_trace", hint: "橋の南東のせきのそばを見もせんで、何が分かる！" },
+                  { flag: "chapter1_quarrel_gauge", hint: "橋の南西の水路の杭に、妙な傷がついとった。あれも、あいつの仕業じゃないのか？" },
+                  { flag: "chapter1_quarrel_mill", hint: "水車番の言い分も聞かずに、かばうのか。まず北西にいる本人に聞いてこい。" },
                 ],
                 "畑の主",
                 deduce,

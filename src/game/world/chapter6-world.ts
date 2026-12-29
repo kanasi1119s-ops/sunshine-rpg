@@ -264,7 +264,7 @@ function moundCommands(): EventCommand[] {
           [
             { flag: "chapter6_trace_pipe", hint: "扉を探す手がかりが足りない。西の、雪が筋のように溶けた所を調べよう。" },
             { flag: "chapter6_trace_post", hint: "東に、古い標柱が見えた。何か書いてあるかもしれない。" },
-            { flag: "chapter6_trace_steps", hint: "崩れた防壁の向こうに、足跡があった。どこへ続くか確かめよう。" },
+            { flag: "chapter6_trace_steps", hint: "まん中あたりの崩れた防壁の向こうに、足跡があった。どこへ続くか確かめよう。" },
           ],
           "レト",
           [
