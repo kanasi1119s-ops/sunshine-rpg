@@ -5,11 +5,10 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
-2026-12-29 21:20 / claude/awesome-dirac-v9me0k（実行326: 地図の画面の知らせの表示点検 7-20l）
 
-## 次回やること（2026-12-29 実行325の時点。下の古い項目より優先）
-1. roadmap 7-20l: 地図の画面の1行の知らせ（`main.ts` の `saveMessage`・`vehicleHint.text`・「決定ボタンで着陸」）を `src/render/` の関数に切り出し、すべての文が幅400に収まることを `recording-context.test-helper.ts` を使うテストで確かめる。`vehicleHint` の下地の幅は「文字数×9」の見積もりなので、`measureText` に直す。
-2. 7-20l の次の候補: 章の区切りの長い通しプレイで、町の調査の段階を最後まで通す（実行322は段階の始まりまでの確認）。
+## 次回やること（2026-12-29 実行326の時点。下の古い項目より優先）
+1. roadmap 7-20n: タイトル画面（`title-renderer.ts`）・スタッフロール（`staff-roll-renderer.ts`）・世界地図の全体図（`world-overview.ts`）の文字が画面に収まることを、`recording-context.test-helper.ts` を使うテストで確かめる。
+2. roadmap 7-20o: `docs/manual.md` を今の仕様と照らし合わせて直す。
 - 全地図の点検は、開発サーバーを起動して `npm run smoke -- http://localhost:5173/ <保存先>`。
 3. 本格テストは実行323で実施。次は実行335まで。
    - 持ち物・図鑑の画面は、まだゲームに無い。作るときは `list-screens.test.ts` にも足す。

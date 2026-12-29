@@ -26,6 +26,8 @@ import { PartyTrail } from "./game/party-trail";
 import { worldEntryProblems } from "./game/world/world-map-world";
 import { buildVehicleCollision, canLandOn, groundIdAt, OCEAN, closeVortexChannel, openVortexChannel, ridesSailcart, SAILCART_SPEED, VEHICLE_SPEED, type Vehicle } from "./game/vehicle";
 import { WORLD_AIRSHIP_START, WORLD_SHIP_START } from "./game/map/world/world-map.generated";
+import { renderSaveNotice, renderVehicleNotice, SAVE_NOTICES, VEHICLE_NOTICES } from "./render/field-notice";
+import { drawShadowedText } from "./render/hud-text";
 import { drawAirship, drawSailcartBack, drawSailcartFront, drawShip } from "./render/vehicle-renderer";
 import { renderStorm, renderVortex } from "./render/vortex-renderer";
 import { setLitBeacons, setLitLamps } from "./render/object-markers";
@@ -271,11 +273,11 @@ function updateVehicleAfterMove(tile: { x: number; y: number }, actionPressed: b
     if (entering && flags["has_ship"] && tile.x === shipPos.x && tile.y === shipPos.y) {
       vehicle = "ship";
       lastOceanTile = { x: tile.x, y: tile.y };
-      vehicleHint = { text: "船にのった。海を進める（海岸に近づくと、自動で降りる）。", ms: 3200 };
+      vehicleHint = { ...VEHICLE_NOTICES.boardShip };
       if (audioStarted) audio.playSe(seOf("door"));
     } else if (entering && flags["has_airship"] && tile.x === airshipPos.x && tile.y === airshipPos.y) {
       vehicle = "air";
-      vehicleHint = { text: "飛空艇にのった。決定ボタンで着陸できる。", ms: 3200 };
+      vehicleHint = { ...VEHICLE_NOTICES.boardAirship };
       if (audioStarted) audio.playSe(seOf("door"));
     }
   } else if (vehicle === "ship") {
@@ -284,16 +286,16 @@ function updateVehicleAfterMove(tile: { x: number; y: number }, actionPressed: b
     } else {
       vehicle = "foot";
       shipPos = { ...lastOceanTile };
-      vehicleHint = { text: "船を降りた。船は海岸にとめてある。", ms: 2800 };
+      vehicleHint = { ...VEHICLE_NOTICES.leaveShip };
     }
   } else if (vehicle === "air" && actionPressed) {
     usedAction = true;
     if (canLandOn(ground) && !findExitAt(map, tile.x, tile.y)) {
       vehicle = "foot";
       airshipPos = { x: tile.x, y: tile.y };
-      vehicleHint = { text: "着陸した。", ms: 2000 };
+      vehicleHint = { ...VEHICLE_NOTICES.landed };
     } else {
-      vehicleHint = { text: "ここには着陸できない。", ms: 1800 };
+      vehicleHint = { ...VEHICLE_NOTICES.cannotLand };
     }
   }
   prevWorldTile = { x: tile.x, y: tile.y };
@@ -1010,11 +1012,11 @@ fileInput.addEventListener("change", () => {
   readSaveFile(file)
     .then((data) => {
       applySaveData(data);
-      saveMessage = "セーブデータを読み込みました";
+      saveMessage = SAVE_NOTICES.loaded;
       saveMessageTimer = 2000;
     })
     .catch(() => {
-      saveMessage = "セーブデータを読み込めませんでした";
+      saveMessage = SAVE_NOTICES.loadFailed;
       saveMessageTimer = 2000;
     })
     .finally(() => {
@@ -1049,15 +1051,15 @@ if (import.meta.env.DEV) {
       audio.playBgm(currentBgmTrack);
     } else if (event.key === "k" && !battle) {
       saveToSlot(window.localStorage, "slot1", buildSaveData());
-      saveMessage = "スロット1にセーブしました";
+      saveMessage = SAVE_NOTICES.slotSaved;
       saveMessageTimer = 2000;
     } else if (event.key === "l" && !battle) {
       const data = loadFromSlot(window.localStorage, "slot1");
       if (data) {
         applySaveData(data);
-        saveMessage = "スロット1から読み込みました";
+        saveMessage = SAVE_NOTICES.slotLoaded;
       } else {
-        saveMessage = "スロット1にセーブデータがありません";
+        saveMessage = SAVE_NOTICES.slotEmpty;
       }
       saveMessageTimer = 2000;
     } else if (event.key === "j" && !battle) {
@@ -1090,7 +1092,7 @@ window.addEventListener("keydown", (event) => {
     if (isJobSystemUnlocked(flags)) {
       jobMenu = openJobMenu();
     } else {
-      saveMessage = "ジョブチェンジは、まだ使えない";
+      saveMessage = SAVE_NOTICES.jobLocked;
       saveMessageTimer = 2000;
     }
   } else if ((event.key === "x" || event.key === "Escape") && jobMenu.open) {
@@ -1892,24 +1894,7 @@ const loop = createGameLoop({
       if (!flags["vortex_route_open"]) {
         renderStorm(ctx, map, renderCamera, nowMs);
       }
-      if (vehicleHint) {
-        ctx.font = "9px monospace";
-        ctx.textBaseline = "top";
-        ctx.textAlign = "left";
-        const w = Math.min(LOGICAL_WIDTH - 8, vehicleHint.text.length * 9 + 10);
-        ctx.fillStyle = "rgba(10,14,34,0.8)";
-        ctx.fillRect(4, LOGICAL_HEIGHT - 22, w, 14);
-        ctx.fillStyle = "#f2c14e";
-        ctx.fillText(vehicleHint.text, 8, LOGICAL_HEIGHT - 19);
-      } else if (vehicle === "air") {
-        ctx.font = "9px monospace";
-        ctx.textBaseline = "top";
-        ctx.textAlign = "left";
-        ctx.fillStyle = "rgba(10,14,34,0.6)";
-        ctx.fillRect(4, LOGICAL_HEIGHT - 20, 120, 12);
-        ctx.fillStyle = "#dfe8f4";
-        ctx.fillText("決定ボタンで着陸", 8, LOGICAL_HEIGHT - 18);
-      }
+      renderVehicleNotice(ctx, vehicleHint?.text ?? null, vehicle === "air", LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
 
     const dialogueState = dialogue.getRenderState();
@@ -1919,22 +1904,13 @@ const loop = createGameLoop({
 
     ctx.font = "10px monospace";
     ctx.textBaseline = "top";
-    // 雪や砂の明るい地図でも読めるように、暗い影を付けて描く。
-    const hudText = (text: string, x: number, y: number, color: string): void => {
-      ctx.fillStyle = "rgba(10, 8, 24, 0.85)";
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) {
-        ctx.fillText(text, x + dx, y + dy);
-      }
-      ctx.fillStyle = color;
-      ctx.fillText(text, x, y);
-    };
-    hudText(GAME_TITLE, 4, 2, "#f0f0f0");
+    drawShadowedText(ctx, GAME_TITLE, 4, 2, "#f0f0f0");
     ctx.textAlign = "right";
-    hudText(`灯貨 ${gold}`, LOGICAL_WIDTH - 4, 2, "#f0f0f0");
+    drawShadowedText(ctx, `灯貨 ${gold}`, LOGICAL_WIDTH - 4, 2, "#f0f0f0");
     ctx.textAlign = "left";
 
     if (saveMessage) {
-      hudText(saveMessage, 4, 14, "#f2c14e");
+      renderSaveNotice(ctx, saveMessage);
     }
     renderJobMenu(ctx, jobMenu, jobMenuMembers(), jobStates, selectableJobIds(), LOGICAL_WIDTH, LOGICAL_HEIGHT);
     renderShop(ctx, shopMenu, gold, heroEquipment, LOGICAL_WIDTH, LOGICAL_HEIGHT);
