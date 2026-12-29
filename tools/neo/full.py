@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""長い曲（3〜4分）を、少ない記憶（メモリー）で仕上げる道具。一部だけを、全体と同じ大きさで作り直すこともできる
+  台本の書き方:  from full import *
+    F_ = Full(s, "/tmp/nd2f"); g = F_.sing(T)          … 歌（g(音の並び, seed=1, kind="clear", …)）
+    F_.mix(V, out, LV=…, FX=…, RP=…, …)               … 仕上げ
+  一部だけ:  WIN=69-83 python3 台本 mix out.flac      … 69〜83小節だけ（先に、全体を1回作っておく。歌も、その所だけ歌う）"""
+import os, json, time
+from voice import *
+import neo
+class Full:
+    def __init__(s, song, work):
+        s.s, s.w = song, work; os.makedirs(work, exist_ok=True); s.f = work + "/mem.json"; w = os.environ.get("WIN"); song.full = song.n / SR; s.win = None
+        if w: a, z = [float(v) for v in w.split("-")]; s.win = (a, z); song.o = max(0.0, song.t(a) - .6); song.n = int((min(song.full, song.t(z) + .4) - song.o) * SR); neo.MEM.update(mode="read", d=json.load(open(s.f)))
+        else: neo.MEM.update(mode="write", d={})
+        s.tot = song.n / SR
+    def sing(s, T, **base):
+        def g(N, seed=1, kind="clear", **o):
+            q = s.s; N2 = [(a - q.o, d, p, w, *f) for a, d, p, w, *f in N if a + d > q.o + .02 and a < q.o + s.tot - .02]; N2 = [(max(a, .0), d, p, w, *f) for a, d, p, w, *f in N2]
+            return st(T.sing(N2, s.tot, kind, seed=seed, **{**base, **o})) if N2 else np.zeros((q.n, 2), F)
+        return g
+    def lv(s, key, x, L): return x * neo.mem("lv_" + key, lambda: (lambda l: dB(L - l) if l > -69 else 1.0)(lufs(x)))
+    def tracks(s, LV, FX, RP, bus, DLV={}, log=None):
+        """音を1つずつ仕上げて、束ねる（束ねたら、もとの音は捨てる）。bus: 名前 → 束の名前。RP: 名前 → [(小節, dB)…]"""
+        G = {}; q = s.s; n = q.n
+        for k in sorted(q.T):
+            x = q.T.pop(k)
+            if np.abs(x).max() < 1e-6: continue
+            x = s.lv(k, pad(FX.get(k, lambda y: y)(st(x)), n), LV.get(k, -26) + DLV.get(k, 0)); x = x * s.steps(RP[k]) if k in RP else x; b = bus(k); G[b] = G[b] + x if b in G else x.astype(F)
+        return G
+    def steps(s, P):
+        """[(小節, dB)…] を、階段のような音量の線に"""
+        q = s.s; t = lambda b: q.t(*b) if isinstance(b, tuple) else q.t(b); return q.ramp([(0, P[0][1])] + [e for (a, v), z in zip(P, [b for b, _ in P[1:]] + [None]) for e in ((t(a) + (.002 if a else 0), v), ((t(z) if z is not None else q.full) - .002, v))])
+    def loud(s, vo, mx, spans, log=print):
+        q = s.s
+        for a, z in spans:
+            i, j = int((q.t(a) - q.o) * SR), int((q.t(z) - q.o) * SR)
+            if i >= 0 and j <= q.n: log(f"  歌−伴奏 {a}-{z}小節 {lufs(vo[i:j]) - lufs(mx[i:j]):.1f}dB")
+    def finish(s, y, out, tone, z=1500, log=print):
+        q = s.s; y = y[:q.n]; y = fade(y, 1 if q.o == 0 else 40, z if q.o + s.tot >= q.full - .01 else 60); y = master(y, -13.5, tone=tone, log=log, bal=LIKED, wide=-8.0); sf.write(out, y, SR, subtype="PCM_24")
+        if s.win is None: json.dump(neo.MEM["d"], open(s.f, "w"))
+        return y

@@ -9,12 +9,13 @@
 #   朝    … 海の上が、赤くなっていく（朝やけ）。きみも、止まって、見ているかな → 遠くの足音が、止まる
 # 決まり（曲のしくみ）: 見本（nd_02）と同じ。太鼓＝きみのくつ音／和音は3つだけ（青・黄・赤。ト と ニ はいつも同じ）／「とまれ」で、ほんとうに止まる／走る所では、もう止まらない
 import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools/neo")); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from voice import *
-import neo, nd_02_stay_red as Z      # 音の作り方は、見本と同じものを使う
+from full import *
+import nd_02_stay_red as Z      # 音の作り方は、見本と同じものを使う
 W = "/tmp/nd2f"; os.makedirs(W, exist_ok=True); RUN, SEA, END = 55, 83, 92      # 走りはじめ・朝の海・おわり
 class Street(Song):
-    def t(s, bar, step=0.0): p = bar * 4 + step / 4; r, e = RUN * 4, SEA * 4; return s.head + min(p, r) * 60 / 108 + min(max(0, p - r), e - r) * 60 / 162 + max(0, p - e) * 60 / 108
-s = Street(108, 0); s.n = int((s.t(END) + 1.2) * SR); T = Teto(); R = np.random.default_rng(12); TOT = s.n / SR; q16 = 60 / 108 / 4; qr = 60 / 162 / 4
+    def t(s, bar, step=0.0): p = bar * 4 + step / 4; r, e = RUN * 4, SEA * 4; return s.head + (min(p, r) + (8 if p > 7.999 else 0)) * 60 / 108 + min(max(0, p - r), e - r) * 60 / 162 + max(0, p - e) * 60 / 108
+    def ti(s, bar, step=0.0): return s.head + (8 + bar * 4 + step / 4) * 60 / 108      # はさんだ2小節（bar は 0 か 1）
+s = Street(108, 0); s.n = int((s.t(END) + 1.2) * SR); FM = Full(s, W); T = Teto(); R = np.random.default_rng(12); TOT = s.n / SR; q16 = 60 / 108 / 4; qr = 60 / 162 / 4
 N_, t_, osc, nz, TUNE = Z.N_, Z.t_, Z.osc, Z.nz, Z.TUNE
 # ==================== 歌 ====================
 def L(bar, items): return [(s.t(bar, a), (s.t(bar, a + d) - s.t(bar, a)) * .97, N_(p), w, (f[0] if f else "")) for a, d, p, w, *f in items]
@@ -58,18 +59,20 @@ SEA_ = L(84, [(0, 1, "G4", "ほ"), (1, 2, "D5", "ら"), (4, 1, "D5", "う"), (5,
      + L(86, [(0, 1, "G4", "き"), (1, 1, "G4", "み"), (2, 2, "G4", "も"), (4, 1.6, "G4", "と"), (5.6, 2.4, "D5", "まっ", "!"), (8, 3, "D5", "て")]) + L(87, [(0, 2, "B4", "み"), (2, 2, "B4", "て"), (4, 2, "A4", "る"), (6, 2, "B4", "か"), (8, 9, "D5", "な", "~")])
 Y1, Y2 = yel(10, "き み の く つ の お と"), yel(32, "い そ ぐ く つ の お と"); CHO = C1 + C2 + RA + RB_ + RC; SOFT = V1A + V1B + Y1 + V2 + Y2; ALL = V1A + V1B + Y1 + C1 + H1 + V2 + Y2 + C2 + BRK + H2 + RA + RB_ + RC + BYE + SEA_
 def voices(show=False):
-    V = {}; g = lambda N, seed=1, kind="clear", **o: st(T.sing(N, TOT, kind, seed=seed, **{**dict(sCons=2.2, hCons=2.8), **o})); ONE = C1 + C2; BIG = ONE + RA + RB_ + RC
+    V = {}; g = FM.sing(T, sCons=2.2, hCons=2.8); ONE = C1 + C2; BIG = ONE + RA + RB_ + RC
     V["lead"] = g(ALL, 2); V["dl"] = g(BIG, 3, glide=.06); V["dr"] = g(BIG, 4, glide=.035); V["wh"] = g(V1A + V1B + Y1 + V2 + Y2, 5, "soft", mode="whisper"); V["ann"] = g(ANNS, 6, "cute", mode="robot"); V["ann2"] = g([(a, d, p + 7, w, f) for a, d, p, w, f in ANNS], 7, "cute", mode="robot")
     V["hs"] = g(under(BIG), 8); V["hi"] = g(over(RC + stay(38)), 9, "soft")
     V["mir"] = g(L(27, [(0, 2, "G4", "ら"), (2, 2, "Eb4", "ら"), (4, 3, "Eb4", "ら"), (8, 2, "Eb4", "ら"), (10, 2, "F4", "ら"), (12, 5, "G4", "ら", "~")]), 10, "soft")      # 水たまりの中の、もうひとり: 上と下が、さかさまの旋律
     return V
-COL = Z.COL
+COL = {**Z.COL, "橙": ("D2", ("A3", "D4", "F#4", "C5"))}      # 橙＝黄が、落ち着いたところ（歌の 嬰ヘ の音と合わせる）
+def C_(b, q=0): return CH2[b] if q >= 8 and b in CH2 else CH.get(b, "青")      # 小節と16分の番号 → 和音の色
 def chord_at(sec):      # その時刻の和音の色
     b = 0
     while s.t(b + 1) <= sec + 1e-3: b += 1
-    return CH.get(b, "青")
-CH = {**{b: "青" for b in range(END + 1)}, 8: "黄", 10: "黄", 11: "黄", 16: "赤", 18: "黄", 19: "黄", 20: "赤", 21: "赤", 22: "赤", 23: "黄", 24: "赤", 25: "黄", 26: "赤", 27: "黄", 28: "赤", 29: "黄", 31: "黄", 32: "黄", 33: "黄", 38: "赤", 40: "黄", 41: "黄", 42: "赤", 43: "赤", 44: "黄", 45: "黄", 46: "赤", 47: "赤", 48: "黄", 49: "黄", 50: "赤", 51: "赤", 52: "黄", 53: "黄", 54: "黄", 57: "黄", 59: "赤", 60: "黄", 62: "黄", 64: "赤", 65: "赤", 66: "黄", 68: "黄", 69: "赤", 70: "黄", 73: "赤", 74: "黄", 75: "赤", 77: "黄", 78: "黄", 84: "赤", 85: "赤"}
-TON = {"青": (7, 11, 2, 9), "赤": (3, 7, 10, 2, 5), "黄": (2, 7, 9, 0, 6)}      # 和音の音（重ねる声のため）
+    return C_(b, (sec - s.t(b)) / (s.t(b, 1) - s.t(b)) + .05)
+CH2 = {11: "橙", 19: "橙", 29: "橙", 31: "橙", 33: "橙", 41: "橙", 52: "黄", 64: "黄", 66: "橙", 70: "橙", 71: "赤", 73: "赤", 78: "橙"}      # 小節のうしろ半分だけ、ちがう色
+CH = {**{b: "青" for b in range(END + 1)}, 8: "黄", 10: "黄", 11: "黄", 16: "赤", 18: "黄", 19: "黄", 20: "赤", 21: "赤", 22: "赤", 23: "黄", 24: "赤", 25: "黄", 26: "赤", 27: "黄", 28: "赤", 29: "黄", 31: "黄", 32: "黄", 33: "黄", 38: "赤", 40: "黄", 41: "黄", 42: "赤", 43: "赤", 44: "黄", 45: "黄", 46: "赤", 47: "赤", 48: "黄", 49: "黄", 50: "赤", 51: "赤", 52: "赤", 53: "橙", 54: "黄", 57: "黄", 59: "黄", 60: "黄", 62: "黄", 64: "赤", 65: "赤", 66: "黄", 68: "黄", 69: "赤", 70: "黄", 74: "黄", 75: "赤", 77: "黄", 78: "黄", 84: "赤", 85: "赤"}
+TON = {"青": (7, 11, 2, 9), "赤": (3, 7, 10, 2, 5), "黄": (2, 7, 9, 0), "橙": (2, 6, 9, 0)}      # 和音の音（重ねる声のため）
 def near_(p, c, lo, hi):      # p から lo〜hi 半音はなれた、いちばん近い和音の音
     q = p - TUNE; k = [d for d in range(lo, hi + 1) if round(q + d) % 12 in TON[c]]; return p + (min(k, key=lambda d: abs(abs(d) - 4)) if k else (-5 if hi <= 0 else 5))
 under = lambda N: [(a, d, near_(p, chord_at(a), -9, -3), w, "") for a, d, p, w, f in N]
@@ -86,7 +89,7 @@ def splash(seed=1): u = t_(.2); return fade(sweep(eq(nz(.2, seed), hp(900)), 150
 TAP = [fade(eq(cut(smp(n), .05, 30), hp(1100), lp(6500)), .6, 18) for n in ("Mid_Shaker_Slap_rr1", "sn_dub", "Mid_ShakerHighFaster_Down_rr2")]; K["tap"] = TAP[0]      # 傘に当たる雨
 def lamp(p=1.0, sec=.5):      # 走る目のはしを、街灯が、すぎていく
     u = t_(sec); x = (u / sec - .5) * 2; e = 1 / (1 + (x * 5) ** 2); f = 200 * (1 - .05 * np.tanh(x * 6)); y = sum(a * osc(f * k, k) for k, a in ((1, .5), (2, .7), (3, .3), (5, .25), (7, .12))) * e; n = sweep(nz(sec, 5), 600 + 5000 * e, "lp", .7) * e[:, None].astype(F); q = np.tanh(x * 3) * p; g = np.stack([np.cos((q + 1) * np.pi / 4), np.sin((q + 1) * np.pi / 4)], 1).astype(F); return fade((st(y.astype(F)) * .3 + eq(n, hp(500)) * .5) * g, 60, 60)
-def heart(v=1.0): u = t_(.3); return fade(st((osc(48 + 34 * np.exp(-u / .03)) * np.exp(-u / .09)).astype(F)) + eq(cut(smp("Cajon_hit1_fff_rr1"), .2, 120), lp(300)) * .3, 3, 80) * v
+def heart(v=1.0): u = t_(.3); return fade(mixn(st((osc(48 + 34 * np.exp(-u / .03)) * np.exp(-u / .09)).astype(F)), eq(cut(smp("Cajon_hit1_fff_rr1"), .2, 120), lp(300)) * .3), 3, 80) * v
 def wave(sec=5.0, seed=1):      # 朝の海の、よせる波
     u = t_(sec); x = u / sec; e = np.where(x < .42, (x / .42) ** 1.7, np.exp(-(x - .42) / .22)); n = np.stack([nz(sec, seed)[:, 0], nz(sec, seed + 9)[:, 1]], 1); return fade(sweep(n, 260 + 4200 * e ** 1.4, "lp", .7) * e[:, None].astype(F), 300, 600) * .5
 def cym(sec=3.4): x = pad(st(smp("drum_cymbal_soft")), int(sec * SR)); return fade(eq(x, hp(1500), hs(9000, 1.5)), .5, 900)
@@ -118,8 +121,12 @@ def band(V):
     RG = ((2, 1, "G1", None, 0), (3, 1.2, "G2", None, -2), (6, 1, "D2", None, -1), (7, 1.6, "F2", "G2", -2), (10, 1, "G1", None, 0), (11, 1.2, "G2", None, -2), (13, 1, "Bb1", None, -1), (14, 1.8, "B1", None, 0))
     RD = ((2, 1, "D2", None, 0), (3, 1.2, "D3", None, -3), (6, 1, "A1", None, -1), (7, 1.6, "C2", "D2", -2), (10, 1, "D2", None, 0), (11, 1.2, "A2", None, -2), (13, 1, "F2", None, -1), (14, 1.8, "F#2", None, 0))
     kak = lambda b, q, c, v=0.0, p=.0: (P("chirp", chirp("B5" if c != "赤" else "Bb5"), t(b, q), v, p), P("chirp", chirp("G5", sec=.45), t(b, q + 2), v - 1, p))      # 横断歩道の、ふたつの音（青では長3度、赤では短3度）
-    wr = lambda b, W_, g=0.0, sec=.32: [P("wire", wire(n, sec), t(b, q), v + g, p) for q, n, v, p in W_]; st_ = lambda b, c, H, g=0.0, up=0: [P("stab", stabs(c, d * step(b), up), t(b, q), v + g) for q, d, v in H]
-    glow = lambda b, c, g=0.0, src=None, bars=1.0, a=60, z=300: P("glow", choir(COL[c][1], t(b + bars) - t(b) if bars >= 1 else bars * 16 * step(b), src, a, z), t(b), g)
+    SW = {"橙": {"G3": "F#3", "G4": "F#4", "G5": "F#5"}, "赤": {"A4": "Bb4", "B4": "Bb4", "A5": "Bb5", "B5": "Bb5", "E5": "F5"}, "黄": {"Bb4": "C5", "F5": "A5", "Bb5": "A5"}}
+    fit = lambda b, q, n: SW.get(C_(b, q), {}).get(n, n) if q >= 8 and b in CH2 else n      # 後ろ半分の色に、音を合わせる
+    wr = lambda b, W_, g=0.0, sec=.32: [P("wire", wire(fit(b, q, n), sec), t(b, q), v + g, p) for q, n, v, p in W_]; st_ = lambda b, c, H, g=0.0, up=0: [P("stab", stabs(C_(b, q) if c == CH.get(b, "青") else c, d * step(b), up), t(b, q), v + g) for q, d, v in H]
+    def glow(b, c, g=0.0, src=None, bars=1.0, a=60, z=300):
+        if b in CH2 and c == CH.get(b): P("glow", choir(COL[c][1], 8.6 * step(b), src, a, 120), t(b), g); P("glow", choir(COL[CH2[b]][1], (bars * 16 - 8) * step(b), src, 60, z), t(b, 8), g)
+        else: P("glow", choir(COL[c][1], bars * 16 * step(b), src, a, z), t(b), g)
     sub = lambda sec, a, z, n="Eb3": st((np.sin(2 * np.pi * hz(N_(n)) * t_(sec))).astype(F)) * fade(np.ones(int(sec * SR), F), a, z)[:, None]
     piano = lambda b, q, ns, v=0.0, vel=.42, sec=2.6, roll=.012: [P("piano", pno(n, vel, sec), t(b, q) + j * roll, v - .8 * abs(j - 1), (-.35, -.15, .1, .3, .42)[j % 5]) for j, n in enumerate(ns.split())]
     WA = ((1, "G4", -4, -.5), (5, "D4", -5, .5), (9, "B4", -4, -.5), (13, "G4", -6, .5)); WB = ((5, "D5", -3, .5), (7, "G4", -5, -.5), (13, "A4", -4, .5), (15, "G5", -5, -.5))
@@ -127,6 +134,21 @@ def band(V):
     P("hum", hum(t(6) - .1), 0, 0); P("relay", K["relay"], t(0, 0), 0, -.2); P("car", car(2.6, 1, 1), t(0, 2), 0); P("car", car(2.0, -1, 2), t(1, 10), -3)
     for i in range(8): d = 1 - i / 8; x = K["heel"] if i % 2 == 0 else K["sole"]; P("steps", far(eq(x, hp(60 + 120 * d)), .75 * d + .02, 1.6), t(0, i * 4), -13 * d ** .8 - 1, -.8 * d); (KT.append(t(0, i * 4)) if i % 2 == 0 and i > 3 else None)
     [P("keys", KY[i % 4], t(1, 2 + 4 * i), -9 + 2 * i, .4) for i in range(4)]; kak(0, 6, "青", 0, .35); kak(1, 6, "青", 0, .35); P("chirp", chirp("D6", True), t(1, 12), -2, -.4); P("chirp", chirp("D6", True), t(1, 13), -2, -.4); P("wire", wire("G3"), t(1, 14), 0, -.4); P("wire", wire("G4"), t(1, 15), 0, .4)
+    # ---- はさんだ2小節: 「とまれ」のかけらと、信号の音のフレーズ。さいごに、ほんとうに止まる
+    ti = s.ti; SY = {}
+    for w, n in (("と", "D5"), ("ま", "D5"), ("れ", "D5")): x = st(T.sing([(.1, .34, n, w, "0")], .8, "cute", seed=31, sCons=2.0)); SY[w] = fade(ott(norm(x[int(.045 * SR):int(.43 * SR)]), .4), 2, 40)
+    def say(w, b, q, n, d, v=0.0, p=0.0): P("chop", fade(semi(SY[w], N_(n) - n2m("D5"))[:int(d * q16 * SR)], 2, 25), ti(b, q), v, p); P("chop", fade(eq(semi(SY[w], N_(n) - n2m("D5") - 12)[:int(d * q16 * SR)], hp(180)), 2, 25), ti(b, q), v - 7, -p)
+    for w, b, q, n, d, v, p in (("と", 0, 0, "D5", 1.6, 0, -.2), ("と", 0, 3, "D5", 1.6, -2, .3), ("ま", 0, 6, "G5", 1.8, 0, -.3), ("れ", 0, 8, "D5", 2.2, 0, .2), ("と", 0, 11, "B4", 1, -3, -.4), ("ま", 0, 12, "D5", 1.6, -1, .4), ("れ", 0, 14, "A4", 1.6, -1, -.2), ("と", 1, 0, "D5", .9, 0, -.5), ("と", 1, 1, "D5", .9, -5, .5), ("と", 1, 2, "D5", 1, -1, -.3), ("ま", 1, 3, "G5", 2.6, 0, .3), ("れ", 1, 6, "Bb5", 2.2, 1, 0)): say(w, b, q, n, d, v, p)
+    for b in (0, 1):
+        n16 = 16 if b == 0 else 8; on = lambda L_: [e for e in L_ if e[0] < n16]
+        for q, v in on(((0, 1), (6, -2), (8, 0), (11, -3))): P("heel", K["heel"], ti(b, q), v); KT.append(ti(b, q))
+        for q, v in on(((4, 0), (12, 0), (15, -8), (14, -10))): P("sole", K["sole"], ti(b, q), v)
+        [P("keys", KY[int(R.integers(4))], ti(b, q), v, .5) for q, v in on(((2, 0), (6, -2), (10, 0), (14, -1), (7, -8), (15, -7)))]; [P("grit", GR[int(R.integers(3))], ti(b, q), v, -.45) for q, v in on(((1, -7), (3, -4), (5, -8), (9, -7), (11, -3), (13, -8), (15, -5)))]; [P("jing", fade(eq(cut(smp("Tamb1_Hit_v1"), .12, 80), hp(4500, 3)), .3, 40), ti(b, q), v, -.3) for q, v in on(((4, 0), (12, 0), (2, -8), (6, -6), (10, -8), (14, -6)))]
+        [P("bass", bassn(n, d * q16 * .98, n1), ti(b, q), v) for q, d, n, n1, v in on(((1.2, 1.6, "G1", None, 0), (3, 1.2, "G2", None, -2), (6, 1, "D2", None, -1), (7, 1.0, "F2", "G2", -2), (10, 1, "G1", None, 0), (11, 1.2, "G2", None, -2), (13, 1, "Bb1", None, -1), (14, 1.8, "B1", None, 0)))]
+        [P("stab", stabs("青" if b == 0 else "赤", d * q16), ti(b, q), v) for q, d, v in on(((0, 1.6, 0), (3, 1.6, -1), (6, 1.8, 0), (8, 1.2, -2), (11, 1.6, -1), (14, 1.6, -2)))]
+        [P("wire", wire(n), ti(b, q), v, p) for q, n, v, p in on(((1, "D5", -3, -.7), (3, "G5", -2, .7), (5, "B5", -3, -.7), (7, "D5", -4, .7), (9, "A5", -3, -.7), (10, "G5", -4, .7), (13, "D5", -3, -.7), (15, "G5", -3, .7)) if b == 0 else ((1, "D5", -3, -.7), (3, "G5", -2, .7), (5, "Bb5", -2, -.7)))]
+    P("glow", choir(COL["青"][1], 4 * s.b, A), ti(0), 1); P("glow", choir(COL["赤"][1], 2 * s.b, A, 40, 60), ti(1), 2); P("boom", K["boom"], ti(0), 0); P("flash", eq(smp("windchimes_fastAsc1"), hp(2400))[:int(2.0 * SR)], ti(0) - .1, -4, 0); [P("chirp", chirp(n, sec=.35), ti(b, q), v, p) for b, q, n, v, p in ((0, 2, "B5", -1, .4), (0, 4, "G5", -2, .4), (0, 10, "D6", -1, -.4), (0, 12, "B5", -2, -.4), (0, 14, "G5", -2, -.4))]
+    P("relay", K["relay"], ti(1, 8), 5, 0); P("blush", choir(COL["赤"][1], 7.6 * q16, None, 60, 250), ti(1, 8), -2); [P("steps", far(K["heel"] if i % 2 == 0 else K["sole"], .1, 1.2), ti(1, 12 + 2 * i), -3 - i, .1) for i in range(2)]
     # ---- 1番a（2〜5・青）: 歩く速さ。きみのくつ音が、そのまま太鼓
     for b in range(2, 6):
         heel_(b, 0); heel_(b, 8, -1); sole_(b, 4); sole_(b, 12); small(b); (heel_(b, 7, -5) if b % 2 else None); bs(b, RG if b != 5 else RG[:5]); st_(b, "青", ((3, 1.2, -4), (11, 1, -5)) if b > 2 else ((11, 1, -6),)); kak(b, 14 if b % 2 == 0 else 9, "青", -3, .4); wr(b, WA if b % 2 == 0 else WB); glow(b, "青", -3)
@@ -199,7 +221,9 @@ def band(V):
     for b, g in ((46, -4), (47, 0)): [P("heart", heart(), t(b, q), v + g) for q, v in ((0, 0), (1.7, -4), (8, 0), (9.7, -4))]; KT.extend([t(b, 0), t(b, 8)]); bs(b, [(q, 1.4, "Eb2", None, v) for q, v in ((0, 0), (2, -3), (4, -2), (6, -3), (8, 0), (10, -3), (12, -2), (14, -2))], g - 1); P("blush", choir(COL["赤"][1], t(b + 1) - t(b), None if b == 46 else A, 120, 200), t(b), 1 + (b == 47) * 3); P("blush", sub(t(b + 1) - t(b), 200, 200) * .22, t(b), 0); [P("tick", K["tick"], t(b, i), (-6, -11, -8, -10)[i % 4] + g / 2, (-1) ** i * .5) for i in range(16)]
     [P("relay", K["relay"], t(47, q), v, p) for q, v, p in ((2, 0, -.6), (5, 0, .6), (7.5, 1, -.4), (9.5, 1, .4), (11, 2, -.3), (12.3, 2, .3), (13.4, 3, -.2), (14.3, 3, .2), (15.1, 4, 0))]; P("blush", choir(("D4", "G4", "A4"), t(49, 13) - t(48), None, 200, 700), t(48), -4)
     # ---- しずか2（50〜53）: 好きになったから、青になれる
-    for b, ns in ((50, "Eb3 Bb3 D4 G4 F4 D4 Bb3 G3"), (51, "Eb3 Bb3 F4 G4 Bb4 G4 F4 D4"), (52, "D3 A3 D4 G4 C5 G4 D4 A3"), (53, "D3 A3 D4 F#4 A4 D5 A4 F#4")): [P("piano", pno(n, .38 + .03 * (b - 50), 1.6), t(b, 2 * i), -1 - (i % 2) * 2 + (b - 50) * .6, (-.35, 0, .2, .35)[i % 4]) for i, n in enumerate(ns.split())]; P("blush" if b < 52 else "glow", choir(COL["赤" if b < 52 else "黄"][1], t(b + 1) - t(b) + .05, None if b < 53 else A, 250, 400), t(b), -3 + (b - 50) * 1.2)
+    for b, ns in ((50, "Eb3 Bb3 D4 G4 F4 D4 Bb3 G3"), (51, "Eb3 Bb3 F4 G4 Bb4 G4 F4 D4"), (52, "Eb3 Bb3 F4 G4 D3 A3 C4 G4"), (53, "D3 A3 D4 F#4 A4 D5 A4 F#4")):
+        [P("piano", pno(n, .38 + .03 * (b - 50), 1.6), t(b, 2 * i), -1 - (i % 2) * 2 + (b - 50) * .6, (-.35, 0, .2, .35)[i % 4]) for i, n in enumerate(ns.split())]
+        for q in (0, 8): c = C_(b, q); P("blush" if c == "赤" else "glow", choir(COL[c][1], 8 * step(b) + .06, None if b < 53 else A, 250 if q == 0 else 80, 300), t(b, q), -3 + (b - 50) * 1.2)
     [P("wire", wire(n, 1.1), t(b, q), v, p) for b, q, n, v, p in ((50, 8, "Bb4", -4, .5), (51, 14, "D5", -4, -.5), (52, 14, "G5", -4, .5), (53, 8, "A5", -4, -.5), (53, 14, "D5", -3, .5))]; [P("keys", KY[i % 4], t(53, 8 + 2 * i), -8 + i, .5) for i in range(4)]
     # ---- 54小節: 「信号が、青になりました」。走ってくる足音（3つで2拍 → そのまま、次の速さの1拍になる）
     tq = 4 * qr
@@ -207,29 +231,34 @@ def band(V):
     glow(54, "黄", -1); P("relay", K["relay"], t(54, 15.2), 5, 0)
     # ---- 走る（55〜80・1分に162歩）
     P("boom", K["boom"], t(55), 2); P("flash", eq(smp("windchimes_fastAsc1"), hp(2200))[:int(2.4 * SR)], t(55) - .25, 0, 0); P("cym", cym(), t(55), 0, 0)
-    WR = {"青": ("G4", "D5", "G5", "B4", "D5", "A5", "B4", "G5"), "赤": ("G4", "D5", "F5", "Bb4", "D5", "G5", "Bb4", "F5"), "黄": ("A4", "D5", "G5", "C5", "D5", "A5", "C5", "G5")}; W2 = {"青": ("B5", "G5", "D5", "A5", "G5", "D5", "B4", "D5"), "赤": ("Bb5", "G5", "D5", "F5", "G5", "D5", "Bb4", "D5"), "黄": ("A5", "G5", "D5", "C5", "A5", "G5", "D5", "F#5")}
+    WR = {"青": ("G4", "D5", "G5", "B4", "D5", "A5", "B4", "G5"), "赤": ("G4", "D5", "F5", "Bb4", "D5", "G5", "Bb4", "F5"), "黄": ("A4", "D5", "G5", "C5", "D5", "A5", "C5", "G5"), "橙": ("A4", "D5", "F#5", "C5", "D5", "A5", "C5", "F#5")}; W2 = {"橙": ("A5", "F#5", "D5", "C5", "A5", "F#5", "D5", "C5"), "青": ("B5", "G5", "D5", "A5", "G5", "D5", "B4", "D5"), "赤": ("Bb5", "G5", "D5", "F5", "G5", "D5", "Bb4", "D5"), "黄": ("A5", "G5", "D5", "C5", "A5", "G5", "D5", "C5")}
     def run(b, lv_=1, stab=((0, 3, 0), (6, 2.4, -1), (12, 2.6, -1)), wires=True, fill=None, pads=True, bassline=None):
         c = CH[b]; rt = COL[c][0]; n16 = 16 if fill is None else fill
         [heel_(b, q, 0) for q in (0, 4, 8, 12) if q < n16]; [sole_(b, q, v) for q, v in ((4, 0), (12, 0), (7, -9), (15, -8)) if q < n16]; [P("keys", KY[int(R.integers(4))], t(b, q), v + R.normal(0, .7), .5) for q, v in ((2, 0), (6, 0), (10, 0), (14, 0), (0, -6), (4, -6), (8, -6), (12, -6)) if q < n16]; [P("grit", GR[int(R.integers(3))], t(b, q), v + R.normal(0, .7), -.5) for q, v in ((1, -7), (3, -5), (5, -7), (7, -5), (9, -7), (11, -5), (13, -7), (15, -5)) if q < n16]; [P("jing", JG, t(b, q), v, -.3) for q, v in ((4, 0), (12, 0), (2, -8), (6, -6), (10, -8), (14, -5)) if q < n16]
-        bs(b, [e for e in (bassline or [(q, 1.7, k, None, 0) for q, k in ((2, rt), (6, rt), (10, rt), (14, {"青": "D2", "赤": "F2", "黄": "A1"}[c]))]) if e[0] < n16], 0); st_(b, c, [e for e in stab if e[0] < n16]); glow(b, c, 2, A, n16 / 16 if n16 < 16 else 1) if pads else None
-        if wires: wr(b, [(q, (WR if lv_ < 3 or b % 2 else W2)[c][q // 2], -3 - 2 * (q % 4 == 0), (-1) ** (q // 2) * .75) for q in range(0, n16, 2)], 0, .24)
-        if lv_ >= 3: [P("tick", K["tick"], t(b, i), (-4, -9, -6, -8)[i % 4], (-1) ** i * .6) for i in range(n16)]
+        bs(b, [e for e in (bassline or [(q, 1.7, k, None, 0) for q, k in ((2, rt), (6, rt), (10, COL[C_(b, 10)][0]), (14, {"青": "D2", "赤": "F2", "黄": "A1", "橙": "A1"}[C_(b, 14)]))]) if e[0] < n16], 0); st_(b, c, [e for e in stab if e[0] < n16]); glow(b, c, 2, A, n16 / 16 if n16 < 16 else 1) if pads else None
+        if wires: wr(b, [(q, (WR if lv_ < 3 or b % 2 else W2)[C_(b, q)][q // 2], -3 - 2 * (q % 4 == 0) - (5 if b in (71, 73) and q % 8 < 5 else 0), (-1) ** (q // 2) * .75) for q in range(0, n16, 2)], 0, .24)
+        if lv_ >= 3: [P("tick", K["tick"], t(b, i), (-4, -9, -6, -8)[i % 4] - (6 if b in (71, 73) and i % 8 < 5 else 0), (-1) ** i * .6) for i in range(n16)]
     LEAD = lambda b, L_, g=1.0: [P("chirp", chirp(n, sec=.35), t(b, q), g, .3) for q, n in L_]
     for b in range(55, 62): run(b)
     run(62, 1, ((0, 2, 0), (3, 2, -1), (6, 2, 0)), True, 8); [heel_(62, q, v) for q, v in ((8, 0), (11, -1), (14, 0))]; [sole_(62, q, v) for q, v in ((8, -4), (10, -3), (12, -1), (13, -6), (14, 0), (15, -3))]; bs(62, ((8.6, 2, "D2", None, 0), (11.2, 1.6, "C2", None, 0), (14, 1.8, "F#2", None, 0))); st_(62, "黄", ((8, 1.6, -1), (11, 1.6, 0), (14, 1.6, 1)))
-    for b, L_ in ((55, ((11, "D6"), (14, "B5"))), (56, ((12, "E6"), (14, "D6"))), (58, ((4, "D6"), (6, "B5"), (8, "G5"), (10, "A5"), (12, "B5"), (14, "D6"))), (59, ((14, "Bb5"),)), (60, ((8, "D6"), (12, "E6"))), (61, ((0, "D6"), (4, "B5"), (6, "D6"), (12, "B5"), (14, "G5"))), (62, ((0, "A5"), (3, "D6"), (6, "A5")))): LEAD(b, L_)
+    for b, L_ in ((55, ((11, "D6"), (14, "B5"))), (56, ((12, "E6"), (14, "D6"))), (58, ((4, "D6"), (6, "B5"), (8, "G5"), (10, "A5"), (12, "B5"), (14, "D6"))), (59, ((14, "A5"),)), (60, ((8, "D6"), (12, "E6"))), (61, ((0, "D6"), (4, "B5"), (6, "D6"), (12, "B5"), (14, "G5"))), (62, ((0, "A5"), (3, "D6"), (6, "A5")))): LEAD(b, L_)
     # 走るB: 町も坂も道も空も。言葉の頭だけに、ぶつける。街灯が、左右をすぎていく
     for b in (63, 64):
-        c = CH[b]; [heel_(b, q, v) for q, v in ((0, 1), (6, -4), (8, 1), (14, -4))]; [sole_(b, q, v) for q, v in ((4, 0), (12, 0), (15, -7))]; st_(b, c, ((0, 5, 1), (8, 5, 1))); bs(b, [(o + q, d, n, None, v) for o in (0, 8) for q, d, n, v in ((1.3, 2.6, COL[c][0], 0), (4.6, 1.2, COL[c][0], -2), (6.4, 1.4, {"青": "D2", "赤": "Bb1"}[c], -1))]); [P("jing", JG, t(b, q), v, -.3) for q, v in ((4, 0), (12, 0), (2, -8), (6, -7), (10, -8), (14, -6))]; small(b); glow(b, c, 1, A)
+        c = CH[b]; [heel_(b, q, v) for q, v in ((0, 1), (6, -4), (8, 1), (14, -4))]; [sole_(b, q, v) for q, v in ((4, 0), (12, 0), (15, -7))]; st_(b, c, ((0, 5, 1), (8, 5, 1))); bs(b, [(o + q, d, n, None, v) for o in (0, 8) for q, d, n, v in ((1.3, 2.6, COL[C_(b, o)][0], 0), (4.6, 1.2, COL[C_(b, o)][0], -2), (6.4, 1.4, {"青": "D2", "赤": "Bb1", "黄": "A1"}[C_(b, o)], -1))]); [P("grit", GR[int(R.integers(3))], t(b, q), v, -.5) for q, v in ((2, -4), (3, -8), (6, -4), (7, -8), (10, -4), (11, -8), (14, -4), (15, -7))]; glow(b, c, 1, A)
         [P("lamp", lamp((-1) ** i * 1.0, .62), t(b, q) - .2, 0) for i, q in enumerate((2, 6, 10, 14))]
     for b in (65, 66): run(b, 2, ((0, 2.4, 0), (3, 2, -2), (6, 2.4, -1), (10, 1.6, -2), (12, 2.6, 0))); P("lamp", lamp(1 if b % 2 else -1, .62), t(b, 8) - .3, -2)
     LEAD(65, ((12, "F5"), (14, "G5"))); LEAD(66, ((8, "A5"), (10, "D6"), (12, "A5"), (14, "F#5")))
-    for b in (67, 68):      # 「ふりむかないで」: 太鼓と低音と、声だけ
-        c = CH[b]; [heel_(b, q, 1) for q in (0, 4, 8, 12)]; [sole_(b, q, v) for q, v in ((4, 0), (12, 0), (10, -8), (15, -6))]; [P("grit", GR[int(R.integers(3))], t(b, q), v + 2, -.5) for q, v in ((2, -2), (6, -2), (10, -2), (14, -2), (1, -8), (5, -8), (9, -8), (13, -8))]; bs(b, [(q, 1.6, n, None, 0) for q, n in (((2, "G1"), (6, "G1"), (10, "B1"), (14, "D2")) if b == 67 else ((2, "D2"), (6, "D2"), (10, "C2"), (14, "A1")))]); [P("lamp", lamp((-1) ** i, .62), t(b, q) - .3, -4) for i, q in enumerate((4, 12))]
+    # 「ふりむかないで」: 低い音が、ぜんぶ消える。声と、すぎていく街灯と、細かい音だけ → 「走って 走って」で、くつ音だけがもどる
+    [P("tick", K["tick"], t(67, i), (-1, -7, -4, -6)[i % 4], (-1) ** i * .5) for i in range(16)]; wr(67, [(q, WR["青"][(q // 2) % 8], -1 - 2 * (q % 4 == 0), (-1) ** (q // 2) * .75) for q in range(0, 16, 2)], 0, .3); glow(67, "青", 1); [P("lamp", lamp((-1) ** i, .62), t(67, q) - .3, 1) for i, q in enumerate((0, 4, 8, 12))]; [P("keys", KY[int(R.integers(4))], t(67, q), 1, .5) for q in (2, 6, 10, 14)]; sole_(67, 15, -4)
+    [heel_(68, q, 0) for q in (0, 4, 8, 12)]; [sole_(68, q, v) for q, v in ((4, -2), (12, -1), (14, -6), (15, -4))]; [P("tick", K["tick"], t(68, i), (-1, -7, -4, -6)[i % 4], (-1) ** i * .5) for i in range(16)]; [P("lamp", lamp((-1) ** i, .62), t(68, q) - .3, 0) for i, q in enumerate((0, 8))]; glow(68, "黄", 1); bs(68, ((10, 1.6, "D2", None, -1), (12, 1.6, "F2", None, 0), (14, 1.8, "F#2", None, 0)))
     run(69, 2, ((0, 2, -1), (4, 2, 0), (8, 2, 1), (12, 2.6, 2))); b = 70; glow(70, "黄", 3, A, 14 / 16); [heel_(b, q, -.5) for q in (0, 2, 4, 6, 8, 9, 10, 11, 12, 13)]; [sole_(b, q, v) for q, v in ((4, -2), (6, -5), (8, -2), (10, -3), (11, -5), (12, 0), (13, -1))]; bs(b, [(q + .9, .9, "D2", None, 0) for q in (0, 2, 4, 6, 8, 10)]); st_(b, "黄", ((0, 3, 0), (4, 3, 0), (8, 1.6, 1), (10, 1.6, 1), (12, 1.4, 2))); LEAD(70, ((0, "A5"), (2, "D6"), (4, "A5"), (6, "D6"), (8, "E6"), (10, "D6"), (12, "F#6")), 0); [P("tick", K["tick"], t(b, i), -8 + i * .5, (-1) ** i * .5) for i in range(14)]
     # 走るC: 「とまれ」が「はしれ」に変わる。止まっていた所を、音がうめる
     P("boom", K["boom"], t(71), 2); P("cym", cym(), t(71), 1, 0); P("flash", eq(smp("windchimes_fastAsc1"), hp(2200))[:int(2.4 * SR)], t(71), -2, 0); P("boom", K["boom"], t(75), 0); P("cym", cym(), t(75), 0, .3); P("cym", cym(), t(79), 0, -.3); P("boom", K["boom"], t(79), 1)
-    for b in range(71, 81): run(b, 3, {71: ((0, 1.6, 0), (2, 1.6, -1), (4, 1.6, 0), (6, 1.2, -2), (8, 1.6, 0), (10, 1.6, -1), (12, 1.6, 0), (14, 1.2, -2)), 73: ((0, 1.6, 0), (2, 1.6, -1), (4, 1.6, 0), (6, 1.2, -2), (8, 1.6, 0), (10, 1.6, -1), (12, 1.6, 0), (14, 1.2, -2)), 75: ((0, 6, 1), (8, 3, 0), (12, 3, 0)), 76: ((0, 3, 0), (4, 3, -1), (8, 6, 0))}.get(b, ((0, 3, 0), (6, 2.4, -1), (12, 2.6, -1))))
+    def wide(b):      # 「青の ままで いさせて」: 太鼓は半分の速さ。1番の「赤の ままで」と同じ形
+        c = CH[b]; rt = COL[c][0]; P("relay", K["relay"], t(b), -2, (-.3, .3)[b % 2]); [heel_(b, q, v) for q, v in ((0, 0), (7, -3), (10, -1))]; sole_(b, 8, 2); sole_(b, 15, -7); bs(b, ((1.2, 5.5, rt, None, 0), (8.2, 1.6, rt, None, -1), (11.2, 2, rt, None, 0), (13.6, 2.2, "D2", None, 0))); st_(b, c, ((0, 7, 1), (8, 3, 0), (11, 4.6, 0))); glow(b, c, 3, A); [P("jing", JG, t(b, q), v, -.3) for q, v in ((0, -3), (4, -6), (8, 0), (12, -6), (14, -8))]
+        wr(b, [(q, W2[c][(q // 2) % 8], -2 - 2 * (q % 4 == 0), (-1) ** (q // 2) * .8) for q in range(0, 16, 2)], 0, .5); P("glow", choir([N_(x) + 12 for x in COL[c][1][:3]], t(b + 1) - t(b), A, 60, 200), t(b), -2)
+    wide(75); wide(76)
+    for b in (71, 72, 73, 74, 77, 78, 79, 80): run(b, 3, {71: ((0, 1.2, -4), (6, .9, 1), (7, .9, 1), (8, 1.2, -4), (14, .9, 1), (15, .9, 1)), 73: ((0, 1.2, -4), (6, .9, 1), (7, .9, 1), (8, 1.2, -4), (14, .9, 1), (15, .9, 1))}.get(b, ((0, 3, 0), (6, 2.4, -1), (12, 2.6, -1))))
     for b, L_ in ((71, ((5, "D6"), (6, "B5"), (7, "G5"), (13, "D6"), (14, "E6"), (15, "G6"))), (72, ((14, "B5"),)), (73, ((5, "D6"), (6, "Bb5"), (7, "G5"), (13, "F6"), (14, "D6"), (15, "Bb5"))), (74, ((14, "A5"), (15, "D6"))), (76, ((8, "D6"), (10, "B5"), (12, "D6"), (14, "G6"))), (78, ((14, "F#6"),)), (79, ((8, "G6"), (11, "D6"), (14, "B5"))), (80, ((0, "G6"), (3, "D6"), (6, "B5"), (8, "D6"), (10, "B5"), (12, "A5"), (14, "G5")))): LEAD(b, L_, 0)
     x = t(79, 8); g_ = .46      # 街じゅうの信号が、手前から遠くへ、海まで、じゅんばんに青になる
     for i in range(17): d = i / 16; P("line", far(mixn(K["relay"] * 1.0, np.concatenate([np.zeros((int(.03 * SR), 2), F), chirp(("G5", "B5", "D6")[i % 3], sec=.4) * .8])), .05 + .9 * d, 2.4), x, -1 - 7 * d, (-1) ** i * (.9 - .75 * d)); x += g_; g_ *= .885
@@ -245,31 +274,25 @@ def band(V):
     [P("steps", far(eq(K["heel"] if i % 2 == 0 else K["sole"], hp(230)), .85, 2.4), t(b, q), v, .75) for i, (b, q, v) in enumerate(((83, 0, -11), (83, 8, -12), (84, 0, -11), (84, 8, -12), (85, 0, -11), (85, 8, -12), (86, 0, -10), (86, 5.6, -9)))]      # 「とまって」で、ほんとうに止まる
     P("chirp", far(chirp("B5", sec=.5), .7, 2.6), t(88, 14), -3, -.4); P("chirp", far(chirp("G5", sec=.6), .7, 2.6), t(89, 0), -4, -.4); P("relay", K["relay"], t(90, 8), 0, -.2)
 def mixdown(V, out, log=print):
-    t = s.t
-    def lv(x, L_): l = lufs(x); return x * dB(L_ - l) if l > -69 else x
+    t = s.t; lv = lambda x, L_, k: FM.lv(k, x, L_)
     kt = sorted(set(KT)); D_ = lambda x, a=.5, h=.02, r=.12: s.duck(x, kt, a, h, r); rv = lambda x, a, sec, **k: x + hall(x, sec, **k)[:s.n] * a
-    LV = dict(heel=-17.5, sole=-19.5, grit=-35, keys=-31, relay=-29, hum=-37, bass=-18.5, chirp=-27.5, wire=-25.5, car=-34, glow=-28, blush=-23.5, stab=-24, tick=-33, boom=-24, steps=-22, flash=-32, jing=-33, line=-27, rain=-33, tap=-31, splash=-32, mirror=-27, glint=-33, lamp=-29, piano=-20, heart=-22, wave=-27, cym=-29)
-    FX = {"bass": lambda x: D_(body(x, BODY), .9, .015, .05), "heel": lambda x: eq(x, pk(95, 4.5, .8)), "sole": lambda x: rv(x, .07, .8, lo=600), "keys": lambda x: rv(x, .16, 1.4), "relay": lambda x: rv(x, .25, 1.6, lo=500), "chirp": lambda x: rv(x, .3, 2.2, lo=600, hi=9000), "wire": lambda x: D_(rv(x, .16, 1.8, lo=500), .3), "mirror": lambda x: rv(x, .35, 2.6, lo=300, hi=5000), "car": lambda x: rv(x, .2, 1.8, lo=200), "glow": lambda x: D_(far(eq(x, hp(200)), .5, 3.4)[:s.n], .55, .02, .16), "blush": lambda x: rv(eq(x, hp(120)), .3, 2.6, lo=250), "stab": lambda x: D_(rv(ott(x, .3), .1, 1.1, lo=500), .4), "tick": lambda x: rv(x, .08, .8), "flash": lambda x: rv(x, .5, 3.2, hi=13000), "jing": lambda x: rv(x, .12, 1.0), "tap": lambda x: rv(x, .15, 1.2, lo=600), "splash": lambda x: rv(x, .15, 1.4, lo=500), "lamp": lambda x: rv(x, .15, 1.6, lo=400), "piano": lambda x: rv(ott(x, .2), .2, 3.0, lo=300, hi=8000), "wave": lambda x: rv(x, .2, 3.0), "cym": lambda x: rv(x, .1, 2.0, lo=900)}
-    mp = lambda P_: s.ramp([(0, P_[0][1])] + [q for (a, v), (z, _) in zip(P_, P_[1:] + [(END, 0)]) for q in ((t(a) + (.002 if a else 0), v), (t(z) - .002, v))])
-    RP = {"blush": [(0, 0), (12, -7), (20, 4), (24, -3), (34, -7), (42, 2), (50, 2), (81, 3), (83, 4)], "bass": [(0, 0), (55, -3)], "stab": [(0, 0), (24, -2), (32, 0), (55, -1.5)], "wire": [(0, 0), (20, 4), (24, 0), (50, 2), (54, 0), (81, 3)], "keys": [(0, 0), (20, 4), (24, 0), (42, 4), (54, 0)], "hum": [(0, 7), (2, 0), (6, 3), (8, 0), (20, 3), (24, 0), (42, 4), (54, 0), (81, 3)], "steps": [(0, 8), (2, 0), (42, 4), (54, 2), (81, 6), (83, 11)], "car": [(0, 11), (2, 0)], "chirp": [(0, 8), (2, 0), (83, 5)], "relay": [(0, 3), (2, 0), (47, 5), (48, 0)], "heel": [(0, 0), (24, -1), (32, 0), (55, -1)], "sole": [(0, 0), (24, -2), (32, 0), (55, -1)], "glow": [(0, 0), (55, 1), (81, 3)], "rain": [(0, 0), (34, -4)], "piano": [(0, 0), (50, -1), (83, 0)]}
-    keep = ("heel", "bass", "sole", "boom", "steps", "line", "relay", "blush", "hum", "heart", "glint"); G = {}; tot = {}
-    for k in sorted(s.T):
-        x = s.T.pop(k)
-        if np.abs(x).max() < 1e-6: continue
-        x = lv(pad(FX.get(k, lambda y: y)(st(x)), s.n), LV.get(k, -26) + DLV.get(k, 0)); x = x * mp(RP[k]) if k in RP else x; k2 = k if k in ("heel", "sole", "bass", "boom") else ("free" if k in keep else "mus"); G[k2] = G[k2] + x if k2 in G else x.astype(F)
-    ld = lv(eq(st(vox(V["lead"])), *VEQ), VLV); sd = {k: lv(eq(st(vox(V[k], 4, .4)), hp(230), hs(5000, 1.5)), -18) for k in ("dl", "dr")}; dbl = pan(sd["dl"], -.92) + pan(sd["dr"], .92); hs_ = lv(eq(st(vox(V["hs"], 2, .3)), hp(230)), -18); hi_ = lv(eq(st(vox(V["hi"], 2, .3)), hp(300)), -18); wh = lv(eq(st(V["wh"]), hp(1300)), -18)
-    mir = lv(eq(warp(st(V["mir"]), 14, .8, 3, 4), hp(200), lp(3200)), -20); mir = pan(mir, .5) + hall(mir, 3.0, 40, 300, 5000)[:s.n] * .35
-    an = st(V["ann"]) + st(V["ann2"]) * .5; an = lv(eq(clip(eq(an / np.abs(an).max(), hp(480, 3), lp(3800, 3)), 9, .6), hp(400), lp(4600)), -13.5); an = an + hall(an, 1.7, 90, 400, 4000)[:s.n] * .16      # 街の、小さなスピーカー
-    near = s.ramp([(0, 0), (t(20) - .05, 0), (t(20, 1), 3), (t(24), 3), (t(24, 2), 1), (t(32), 0), (t(42) - .05, 0), (t(42, 1), 3), (t(54), 4), (t(55), 0), (t(80), 0), (t(81), 5), (s.n / SR, 5)]); vr = s.ramp([(0, 0), (t(42) - .1, 0), (t(42), -1), (t(46), -1), (t(47), .5), (t(48), 0), (t(48.5) if False else t(49), -1), (t(54), -.5), (t(55) - .1, 0), (t(71) - .05, 0), (t(71), .6), (t(81) - .1, .6), (t(81), 0), (t(84) - .1, -.5), (s.n / SR, -.5)]); ld = ld * vr
+    LV = dict(heel=-17.5, sole=-19.5, grit=-35, keys=-31, relay=-29, hum=-37, bass=-18.5, chirp=-27.5, wire=-25.5, car=-34, glow=-28, blush=-23.5, stab=-24, tick=-33, boom=-24, steps=-22, flash=-32, jing=-33, line=-27, rain=-33, tap=-31, splash=-32, mirror=-27, glint=-33, lamp=-29, piano=-20, heart=-22, wave=-27, cym=-29, chop=-17.5)
+    FX = {"bass": lambda x: D_(body(x, BODY), .9, .015, .05), "heel": lambda x: eq(x, pk(95, 4.5, .8)), "sole": lambda x: rv(x, .07, .8, lo=600), "keys": lambda x: rv(x, .16, 1.4), "relay": lambda x: rv(x, .25, 1.6, lo=500), "chirp": lambda x: rv(x, .3, 2.2, lo=600, hi=9000), "wire": lambda x: D_(rv(x, .16, 1.8, lo=500), .3), "mirror": lambda x: rv(x, .35, 2.6, lo=300, hi=5000), "car": lambda x: rv(x, .2, 1.8, lo=200), "glow": lambda x: D_(far(eq(x, hp(200)), .5, 3.4)[:s.n], .55, .02, .16), "blush": lambda x: rv(eq(x, hp(120)), .3, 2.6, lo=250), "stab": lambda x: D_(rv(ott(x, .3), .1, 1.1, lo=500), .4), "tick": lambda x: rv(x, .08, .8), "flash": lambda x: rv(x, .5, 3.2, hi=13000), "jing": lambda x: rv(x, .12, 1.0), "tap": lambda x: rv(x, .15, 1.2, lo=600), "splash": lambda x: rv(x, .15, 1.4, lo=500), "lamp": lambda x: rv(x, .15, 1.6, lo=400), "piano": lambda x: rv(ott(x, .2), .2, 3.0, lo=300, hi=8000), "wave": lambda x: rv(x, .2, 3.0), "cym": lambda x: rv(x, .1, 2.0, lo=900), "chop": lambda x: rv(tin(eq(x, hp(200), pk(2800, 2, .8), hs(7000, 2)), .12, 1.6, .1)[:s.n], .14, 1.8, lo=600)}
+    RP = {"blush": [(0, 0), (12, -7), (20, 4), (24, -3), (34, -7), (42, 2), (50, 2), (81, 3), (83, 4)], "bass": [(0, 0), (24, -2), (32, 0), (55, -3)], "stab": [(0, 0), (24, -2), (32, 0), (55, -1.5)], "wire": [(0, 0), (20, 4), (24, 0), (50, 2), (54, 0), (81, 3)], "keys": [(0, 0), (20, 4), (24, 0), (42, 4), (54, 0)], "hum": [(0, 7), (2, -1), (6, 2), (8, 0), (20, 0), (24, 0), (42, -4), (54, 0), (81, -3), (83, -7)], "steps": [(0, 8), (2, 0), (42, 4), (54, 2), (81, 6), (83, 11)], "car": [(0, 11), (2, 0)], "chirp": [(0, 8), (2, 0), (83, 5)], "relay": [(0, 3), (2, 0), (47, 5), (48, 0)], "heel": [(0, 0), (24, -1), (32, 0), (55, -1)], "sole": [(0, 0), (24, -2), (32, 0), (55, -1)], "glow": [(0, 0), (55, 1), (81, 3)], "rain": [(0, 0), (34, -4)], "piano": [(0, 0), (50, -1), (83, 0)]}
+    keep = ("heel", "bass", "sole", "boom", "steps", "line", "relay", "blush", "hum", "heart", "glint", "chop"); G = FM.tracks(LV, FX, RP, lambda k: k if k in ("heel", "sole", "bass", "boom") else ("free" if k in keep else "mus"), DLV)
+    ld = lv(eq(st(vox(V["lead"])), *VEQ), VLV, "lead"); sd = {k: lv(eq(st(vox(V[k], 4, .4)), hp(230), hs(5000, 1.5)), -18, k) for k in ("dl", "dr")}; dbl = pan(sd["dl"], -.92) + pan(sd["dr"], .92); hs_ = lv(eq(st(vox(V["hs"], 2, .3)), hp(230)), -18, "hs"); hi_ = lv(eq(st(vox(V["hi"], 2, .3)), hp(300)), -18, "hi"); wh = lv(eq(st(V["wh"]), hp(1300)), -18, "wh")
+    mir = lv(pad(eq(warp(st(V["mir"]), 14, .8, 3, 4), hp(200), lp(3200)), s.n), -20, "mir"); mir = pan(mir, .5) + hall(mir, 3.0, 40, 300, 5000)[:s.n] * .35
+    an = st(V["ann"]) + st(V["ann2"]) * .5; an = lv(eq(clip(eq(an * neo.mem("an_pk", lambda: 1 / (np.abs(an).max() + 1e-9)), hp(480, 3), lp(3800, 3)), 9, .6), hp(400), lp(4600)), -13.5, "an"); an = an + hall(an, 1.7, 90, 400, 4000)[:s.n] * .16      # 街の、小さなスピーカー
+    near = s.ramp([(0, 0), (t(20) - .05, 0), (t(20, 1), 3), (t(24), 3), (t(24, 2), 1), (t(32), 0), (t(42) - .05, 0), (t(42, 1), 3), (t(54), 4), (t(55), 0), (t(80), 0), (t(81), 5), (s.full, 5)]); vr = s.ramp([(0, 0), (t(42) - .1, 0), (t(42), -1), (t(46), -1), (t(47), .5), (t(48), 0), (t(48.5) if False else t(49), -1), (t(54), -.5), (t(55) - .1, 0), (t(71) - .05, 0), (t(71), .6), (t(81) - .1, .6), (t(81), 0), (t(84) - .1, -.5), (s.full, -.5)]); ld = ld * vr
     vo = ld + dbl * dB(-6) + hs_ * dB(-6.5) + hi_ * dB(-10) + wh * dB(-13); vo += hall(ld + hs_ * .4, 2.0, 30, 420, 7500)[:s.n] * .07 * near + tin(ld, 1.0, 2.0, .12)[:s.n] * .03
     e = envf(vo, 5, 140); e = np.clip((20 * np.log10(e + 1e-6) + 34) / 14, 0, 1); mus = G.pop("mus"); mid = eq(mus, bp(750, 5200, 1)); mus = mus - mid * (1 - dB(-4.5 * e))[:, None].astype(F); del mid; wd = pan(pad(warp(eq(mus, hp(500)), 5, .31, .6, 11), s.n), 0, 1.5) * np.array([1, -1], F); mus = mus + wd * .22; del wd
-    mx = clip(G.pop("heel") + G.pop("sole"), 1.5, .5) + G.pop("bass") + G.pop("boom") + mus; pts = [(0, 0)]      # 「とまれ」＝ほんとうに止まる
+    mx = clip(G.pop("heel", 0) + G.pop("sole", 0), 1.5, .5) + G.pop("bass", 0) + G.pop("boom", 0) + mus; pts = [(0, 0)]      # 「とまれ」＝ほんとうに止まる
     for b in (12, 14, 34, 36):
         for a, z in ((4, 8), (12, 16)): pts += [(t(b, a) - .004, 0), (t(b, a) + .012, -70), (t(b, z) - .004, -70), (t(b, z), 0)]
         if b in (14, 36): pts += {14: [(t(19, 15) - .004, 0), (t(19, 15) + .012, -60), (t(20) - .05, -60), (t(20), 0)], 36: [(t(41, 8) - .004, 0), (t(41, 8) + .015, -60), (t(42) - .05, -60), (t(42), 0)]}[b]
-    pts += [(t(54, 15.3), 0), (t(54, 15.6), -40), (t(55) - .003, -40), (t(55), 0), (t(70, 14) - .004, 0), (t(70, 14.2), -50), (t(71) - .003, -50), (t(71), 0), (s.n / SR, 0)]; mx = mx * s.ramp(pts) + G.pop("free") + an + mir
-    [log(f"  歌−伴奏 {a_}-{z_}小節 {lufs(vo[int(t(a_) * SR):int(t(z_) * SR)]) - lufs(mx[int(t(a_) * SR):int(t(z_) * SR)]):.1f}dB") for a_, z_ in ((2, 6), (6, 10), (10, 12), (12, 16), (16, 20), (20, 24), (24, 32), (32, 34), (34, 38), (38, 41), (42, 46), (46, 48), (48, 50), (50, 54), (55, 61), (63, 67), (67, 71), (71, 75), (75, 79), (79, 81), (84, 88))]
-    y = mx + vo; del mx; y = fade(y[:s.n], 1, 1500); y = master(y, -13.5, tone=TONE, log=log, bal=LIKED, wide=-8.0); sf.write(out, y, SR, subtype="PCM_24"); return y, vo
+    pts += [(t(54, 15.3), 0), (t(54, 15.6), -40), (t(55) - .003, -40), (t(55), 0), (t(70, 14) - .004, 0), (t(70, 14.2), -50), (t(71) - .003, -50), (t(71), 0), (s.full, 0)]; mx = mx * s.ramp(pts) + G.pop("free", 0) + an + mir
+    FM.loud(vo, mx, ((2, 6), (6, 10), (10, 12), (12, 16), (16, 20), (20, 24), (24, 32), (32, 34), (34, 38), (38, 41), (42, 46), (46, 48), (48, 50), (50, 54), (55, 61), (63, 67), (67, 69), (69, 71), (71, 75), (75, 77), (77, 79), (79, 81), (84, 88)), log)
+    return FM.finish(mx + vo, out, TONE), vo
 BODY = 1.2; VLV = -12.2; VEQ = [pk(2700, -2.0, .7), hs(5500, -1.5)]; DLV = {}; TONE = [ls(95, -.5), pk(260, -1.0, .8), hs(9500, 1.0)]
 if __name__ == "__main__" and "mix" in sys.argv:
     import time; t0 = time.time(); V = voices(); print("歌", round(time.time() - t0), "秒", flush=True); band(V); print("音の種類", len(s.T) + 6, "作るのに", round(time.time() - t0), "秒", flush=True); y, vo = mixdown(V, sys.argv[sys.argv.index("mix") + 1]); print("長さ", round(len(y) / SR, 1), "秒", round(time.time() - t0), "秒")
