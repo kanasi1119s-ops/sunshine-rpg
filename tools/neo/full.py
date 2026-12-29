@@ -26,7 +26,9 @@ class Full:
                 x = st(T.sing([(round(a - t0, 5), round(d, 5), p, w, *f) for a, d, p, w, *f in c], round(tot, 5), kind, seed=seed, **{**base, **o})); a, b = max(0, -i), min(len(x), q.n - i); out[i + a:i + b] += x[a:b]
             return out
         return g
-    def lv(s, key, x, L): return x * neo.mem("lv_" + key, lambda: (lambda l: dB(L - l) if l > -69 else 1.0)(lufs(x)))
+    def lv(s, key, x, L):
+        """大きさを L にそろえる。おぼえるのは「もとの大きさ」（2026-12-29: 前は倍率をおぼえていて、WIN で一部だけ作る時に、LV を変えても効かなかった）"""
+        l = neo.mem("lu_" + key, lambda: float(lufs(x))); return x * (dB(L - l) if l > -69 else 1.0)
     def tracks(s, LV, FX, RP, bus, DLV={}, log=None):
         """音を1つずつ仕上げて、束ねる（束ねたら、もとの音は捨てる）。bus: 名前 → 束の名前。RP: 名前 → [(小節, dB)…]"""
         G = {}; q = s.s; n = q.n

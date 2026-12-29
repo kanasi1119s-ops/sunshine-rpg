@@ -8,10 +8,14 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from voice import *
 N_ = lambda n: float(n2m(n) if isinstance(n, str) else n)
-t_ = lambda sec: np.arange(int(sec * SR)) / SR
-osc = lambda f, ph=0.0: np.sin(2 * np.pi * np.cumsum(np.broadcast_to(f, np.shape(f))) / SR + ph)
+_L = [0]      # 最後に t_() で作った時間の、長さ
+def t_(sec): _L[0] = int(sec * SR); return np.arange(_L[0]) / SR
+def _fr(f):
+    """高さが1つの数だけのときは、直前の t_() の長さに のばす（2026-12-29: のばさずに使うと、音にならずに ずっと無音になっていた。水中花火の低音と、花火の光の鈴が鳴っていなかった）"""
+    f = np.asarray(f, dtype=float); return np.full(_L[0], float(f)) if f.ndim == 0 else f
+osc = lambda f, ph=0.0: np.sin(2 * np.pi * np.cumsum(_fr(f)) / SR + ph)
 nz = lambda sec, seed=1: np.random.default_rng(seed).standard_normal((int(sec * SR), 2)).astype(F)
-saw = lambda f, ph=0.0: 2 * ((np.cumsum(np.broadcast_to(f, np.shape(f))) / SR + ph) % 1) - 1
+saw = lambda f, ph=0.0: 2 * ((np.cumsum(_fr(f)) / SR + ph) % 1) - 1
 S2 = lambda y: st(np.asarray(y).astype(F))
 def LP(s, bar, ws, ps, st_, fl={}, end=3, gap=3.4):
     W_, P_ = ws.split(), ps.split(); assert len(W_) == len(P_) == len(st_), (ws, len(W_), len(P_), len(st_)); q = s.b / 4
