@@ -1110,7 +1110,7 @@ function jobMenuMembers(): { id: string; name: string }[] {
   ];
 }
 window.addEventListener("keydown", (event) => {
-  if (event.key === "c" && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open && !shopMenu.open && !worldOverviewOpen) {
+  if (event.key === "c" && !title.open && !staffRoll.open && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open && !shopMenu.open && !worldOverviewOpen) {
     if (isJobSystemUnlocked(flags)) {
       jobMenu = openJobMenu();
     } else {
