@@ -40,9 +40,9 @@ def boom(near=1.0):      # 花火の音: 遠いほど、低い所だけになる
 def spark(seed, near=1.0, n=26, ns="F#6 G#6 B6 C#7 D#7 F#7"):      # ひらいた光: 小さな鈴が、ぱらぱらと、こぼれ落ちる
     r = np.random.default_rng(seed); K = [N_(x) for x in ns.split()]; o = np.zeros((int(1.7 * SR), 2), F)
     for i in range(n):
-        a = .7 * r.random() ** 1.7; m = K[int(np.clip((1 - a / .75) * len(K) + r.normal(0, 1.2), 0, len(K) - 1))]; u = t_(.5); y = (osc(hz(m) * (1 + r.normal(0, .0006))) * np.exp(-u / (.05 + .11 * r.random())) + .25 * osc(hz(m) * 2.76) * np.exp(-u / .02)) * np.minimum(1, u / .0015); q = r.uniform(-1, 1) * (.35 + .65 * a / .7); i0 = int(a * SR); g = (.35 + .65 * r.random()) * (1 - .55 * a)
+        a = .7 * r.random() ** 1.7; m = K[int(np.clip((1 - a / .75) * len(K) + r.normal(0, 1.2), 0, len(K) - 1))]; u = t_(.5); y = (osc(hz(m) * (1 + r.normal(0, .0006))) * np.exp(-u / (.05 + .11 * r.random())) + .25 * osc(hz(m) * 2.76) * np.exp(-u / .02)) * np.minimum(1, u / .003); q = r.uniform(-1, 1) * (.35 + .65 * a / .7); i0 = int(a * SR); g = (.35 + .65 * r.random()) * (1 - .55 * a)
         o[i0:i0 + len(u)] += (y[:, None] * np.array([np.cos((q + 1) * np.pi / 4), np.sin((q + 1) * np.pi / 4)]) * g).astype(F)[:len(o) - i0]
-    c = nz(1.7, seed + 7); u = t_(1.7); g = (r.random(len(u) // 60 + 2) ** 9).repeat(60)[:len(u)] * np.exp(-u / .32); return fade(mixn(o * .5, eq(c * g[:len(c), None].astype(F), bp(3500, 11000)) * .5 * near), 1, 400)
+    c = nz(1.7, seed + 7); u = t_(1.7); g = np.convolve((r.random(len(u) // 60 + 2) ** 9).repeat(60)[:len(u)], np.hanning(90) / np.hanning(90).sum(), "same") * np.exp(-u / .32) * np.minimum(1, u / .01); return fade(mixn(o * .5, eq(c * g[:len(c), None].astype(F), bp(3000, 9000)) * .3 * max(0, near - .6) / .4), 2, 400)      # ぱちぱち は、近い花火だけ（遠い時に入れると、雑音に聞こえる）
 @functools.lru_cache(None)
 def _uu(k): return st(T.sing([(.05, 3.6, "G4", k, "0")], 3.9, "soft", seed=37))[int(.4 * SR):int(3.4 * SR)]
 def choir(ns, sec, k="う", a=300, z=500):
