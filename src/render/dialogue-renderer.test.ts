@@ -9,6 +9,7 @@ class FakeContext {
   textBaseline = "";
   texts: string[] = [];
   textPositions: number[] = [];
+  textBottoms: number[] = [];
   rectCalls: { x: number; y: number; w: number; h: number }[] = [];
 
   fillRect(x: number, y: number, w: number, h: number): void {
@@ -18,7 +19,8 @@ class FakeContext {
   createLinearGradient(): { addColorStop: () => void } {
     return { addColorStop: () => undefined };
   }
-  fillText(text: string, x: number): void {
+  fillText(text: string, x: number, y: number): void {
+    this.textBottoms.push(y + 10);
     this.texts.push(text);
     this.textPositions.push(x);
   }
@@ -76,5 +78,18 @@ describe("renderDialogue", () => {
     expect(withPortrait.textPositions[nameIndexWithPortrait]).toBe(
       withoutPortrait.textPositions[nameIndexWithoutPortrait] + PORTRAIT_PIXEL_WIDTH + 4,
     );
+  });
+
+  it("選択肢が多くても、すべての項目が画面の中におさまる", () => {
+    const ctx = new FakeContext();
+    const labels = ["一", "二", "三", "四", "五", "やめる"];
+    renderDialogue(
+      ctx as unknown as CanvasRenderingContext2D,
+      { kind: "choice", text: "どちらへ？", labels, selectedIndex: 5 },
+      400,
+      225,
+    );
+    expect(ctx.texts).toContain("▶ やめる");
+    expect(Math.max(...ctx.textBottoms)).toBeLessThanOrEqual(225 - 8);
   });
 });

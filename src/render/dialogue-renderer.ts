@@ -6,6 +6,7 @@ import { drawWindow } from "./ui-frame";
 const LINE_HEIGHT = 12;
 const PADDING = 6;
 const PORTRAIT_GAP = 4;
+const BOX_HEIGHT = 56;
 
 export function renderDialogue(
   ctx: CanvasRenderingContext2D,
@@ -14,7 +15,9 @@ export function renderDialogue(
   screenHeight: number,
 ): void {
   const boxX = 8;
-  const boxHeight = 56;
+  // 選択肢が多いとき（浮き舟の行き先など）は、下の項目が切れないように枠を上へ広げる。
+  const boxHeight =
+    state.kind === "choice" ? Math.max(BOX_HEIGHT, PADDING * 2 + LINE_HEIGHT * (state.labels.length + 1) + 4) : BOX_HEIGHT;
   const boxY = screenHeight - boxHeight - 8;
   const boxWidth = screenWidth - 16;
 
