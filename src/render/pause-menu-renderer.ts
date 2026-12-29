@@ -59,6 +59,7 @@ export function renderPauseMenu(
     ctx.fillStyle = "#f0f0f0";
     ctx.fillText(`${row.name}　Lv${row.level}　HP ${row.hp}/${row.maxHp}　MP ${row.mp}/${row.maxMp}`, listX, y);
     ctx.fillStyle = "#c8c8e0";
-    ctx.fillText(`　こうげき${row.attack}　ぼうぎょ${row.defense}　すばやさ${row.speed}　つぎのLvまで${row.expToNext}`, listX, y + 11);
+    // 数値が大きくなっても右の枠からはみ出さないように、区切りは半角の空白にする。
+    ctx.fillText(`こうげき${row.attack} ぼうぎょ${row.defense} すばやさ${row.speed} 次のLvまで${row.expToNext}`, listX + 8, y + 11);
   });
 }
