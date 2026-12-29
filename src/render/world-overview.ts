@@ -49,6 +49,16 @@ function overviewCanvas(map: TileMap): HTMLCanvasElement | null {
   return canvas;
 }
 
+/** 全体図を置く位置と大きさ。上の見出し（14）と下のすき間（3）を残して、全体が入るようにする。 */
+export function overviewLayout(mapWidth: number, mapHeight: number, screenWidth: number, screenHeight: number) {
+  const top = 14;
+  const room = screenHeight - top - 3;
+  const scale = Math.min(1, (screenWidth - 8) / mapWidth, room / mapHeight);
+  const width = Math.round(mapWidth * scale);
+  const height = Math.round(mapHeight * scale);
+  return { x: Math.floor((screenWidth - width) / 2), y: top + Math.floor((room - height) / 2), width, height, scale };
+}
+
 /** 世界地図の全体図を、画面いっぱいに出す。町・環灯台（ともっていれば神の色）・いまの位置を重ねる。 */
 export function renderWorldOverview(
   ctx: CanvasRenderingContext2D,
@@ -65,32 +75,38 @@ export function renderWorldOverview(
   if (!canvas) {
     return;
   }
-  const ox = Math.floor((screenWidth - map.data.width) / 2);
-  const oy = Math.floor((screenHeight - map.data.height) / 2) + 6;
+  // 見出しの下に、地図の全体が入る大きさにする（地図が画面より大きいときは縮める）。
+  const { x: ox, y: oy, scale, width, height } = overviewLayout(map.data.width, map.data.height, screenWidth, screenHeight);
+  const px = (x: number) => ox + Math.round(x * scale);
+  const py = (y: number) => oy + Math.round(y * scale);
+  // 縮めるときは、ドットが間引かれないように、なめらかに描く。
+  ctx.imageSmoothingEnabled = scale < 1;
+  ctx.drawImage(canvas, ox, oy, width, height);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(canvas, ox, oy);
   ctx.strokeStyle = "#f2c14e";
-  ctx.strokeRect(ox - 1.5, oy - 1.5, map.data.width + 3, map.data.height + 3);
+  ctx.strokeRect(ox - 1.5, oy - 1.5, width + 3, height + 3);
   ctx.font = "8px monospace";
   ctx.textBaseline = "top";
   ctx.textAlign = "center";
   for (const [, t] of Object.entries(WORLD_TOWNS)) {
+    const x = px(t.x);
+    const y = py(t.y);
     ctx.fillStyle = "#e8483c";
-    ctx.fillRect(ox + t.x - 1, oy + t.y - 1, 3, 3);
+    ctx.fillRect(x - 1, y - 1, 3, 3);
     ctx.fillStyle = "#000";
-    ctx.fillText(t.name, ox + t.x + 1, oy + t.y + 3);
+    ctx.fillText(t.name, x + 1, y + 3);
     ctx.fillStyle = "#fff";
-    ctx.fillText(t.name, ox + t.x, oy + t.y + 2);
+    ctx.fillText(t.name, x, y + 2);
   }
   WORLD_BEACONS.forEach((b, i) => {
     ctx.fillStyle = lit.has(i + 1) ? BEACON_COLORS[i] : "#50566a";
-    ctx.fillRect(ox + b.x - 1, oy + b.y - 1, 2, 2);
+    ctx.fillRect(px(b.x) - 1, py(b.y) - 1, 2, 2);
   });
   if (Math.floor(nowMs / 350) % 2 === 0) {
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(ox + playerTile.x - 2, oy + playerTile.y - 2, 5, 5);
+    ctx.fillRect(px(playerTile.x) - 2, py(playerTile.y) - 2, 5, 5);
     ctx.fillStyle = "#e8483c";
-    ctx.fillRect(ox + playerTile.x - 1, oy + playerTile.y - 1, 3, 3);
+    ctx.fillRect(px(playerTile.x) - 1, py(playerTile.y) - 1, 3, 3);
   }
   ctx.textAlign = "left";
   ctx.fillStyle = "#f2c14e";

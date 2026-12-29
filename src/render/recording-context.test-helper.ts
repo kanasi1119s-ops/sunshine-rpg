@@ -1,5 +1,9 @@
 import { expect } from "vitest";
 
+function fontSize(font: string): number {
+  return Number(/(\d+)px/.exec(font)?.[1] ?? 10);
+}
+
 /** 文字と窓の位置を記録する代わりの描画先。全角は文字の大きさ、半角はその6割の幅で数える。 */
 export class RecordingContext {
   fillStyle = "";
@@ -24,14 +28,17 @@ export class RecordingContext {
     return { addColorStop: () => undefined };
   }
   measureText(text: string): { width: number } {
-    const size = Number.parseInt(this.font, 10);
+    const size = fontSize(this.font);
     let width = 0;
     for (const char of text) width += char.charCodeAt(0) < 128 || char === "▶" ? size * 0.6 : size;
     return { width };
   }
   fillText(text: string, x: number, y: number): void {
-    const size = Number.parseInt(this.font, 10);
-    this.texts.push({ text, left: x, right: x + this.measureText(text).width, bottom: y + size });
+    // "bold 22px monospace" のように太字の指定が先に来ても、文字の大きさを読む。
+    const size = fontSize(this.font);
+    const { width } = this.measureText(text);
+    const left = this.textAlign === "center" ? x - width / 2 : x;
+    this.texts.push({ text, left, right: left + width, bottom: y + size });
   }
 }
 
