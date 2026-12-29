@@ -5,6 +5,7 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
+- 2026-12-30 01:20 / claude/awesome-dirac-0lhfhj（実行327）
 
 ## 次回やること（2026-12-29 実行326の時点。下の古い項目より優先）
 1. roadmap 7-20n: タイトル画面（`title-renderer.ts`）・スタッフロール（`staff-roll-renderer.ts`）・世界地図の全体図（`world-overview.ts`）の文字が画面に収まることを、`recording-context.test-helper.ts` を使うテストで確かめる。
