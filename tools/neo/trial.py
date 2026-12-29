@@ -34,10 +34,10 @@ def picture(s, x, png):
 def clicks(x):
     """とても短い、高い音だけの突起（プチッ）をさがす"""
     h = np.abs(eq(mono(x), hp(9000, 4))); w = 44; k = len(h) // w; e = h[:k * w].reshape(k, w).max(1); m = signal.medfilt(e, 41) + 1e-4; i = np.where((e > .02) & (e > 14 * m))[0]; return [(round(j * w / SR, 2), round(float(e[j]), 3)) for j in i]
-def tryw(s, mxf, T, V, kind="clear", lvl=-12.5, **o):
+def tryw(s, mxf, T, V, kind="clear", lvl=-12.5, mix=True, **o):
     """言葉のためし: V＝[(名前, LP の並び), …]。声だけ・伴奏と混ぜた時の、両方を機械に聞き取らせる"""
     mx = sf.read(mxf, dtype="float32")[0]
-    for nm, N in V: x = lv(eq(st(vox(st(T.sing(N, s.n / SR, kind, **o)), 4)), pk(2700, -2, .7), hs(5500, -1.5)), lvl); a, z = max(0, N[0][0] - .15), N[-1][0] + N[-1][1] + .25; print(f"{nm:28s} 声だけ {words(x, a, z)}  | まぜて {words(x + mx[:len(x)], a, z)}", flush=True)
+    for nm, N in V: x = lv(eq(st(vox(st(T.sing(N, s.n / SR, kind, **o)), 4)), pk(2700, -2, .7), hs(5500, -1.5)), lvl); a, z = max(0, N[0][0] - .15), N[-1][0] + N[-1][1] + .25; print(f"{nm:28s} 声だけ {words(x, a, z)}" + (f"  | まぜて {words(x + mx[:len(x)], a, z)}" if mix else ""), flush=True)
 if __name__ == "__main__":
     A = sys.argv[1:]; sys.argv = ["x"]; sys.path.insert(0, ROOT + "/assets-src/ai-songs/_gen"); import importlib; s = importlib.import_module(A[0]).s; x = sf.read(A[1], dtype="float32", always_2d=True)[0]
     for r in A[2].split(): a, z = [float(v) for v in r.split("-")]; print(r, words(x, max(0, s.t(0) + (s.t(a) - s.t(0)) - .15), s.t(z)))
