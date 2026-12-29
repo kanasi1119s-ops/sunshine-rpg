@@ -46,6 +46,7 @@ import { InputState } from "./input/input-state";
 import { ActionButton } from "./input/action-button";
 import { attachKeyboard } from "./input/keyboard";
 import { createTouchControls } from "./input/touch-controls";
+import { canOpenWorldOverview, showsMapButton, type MapButtonScene } from "./input/map-button";
 import type { Direction } from "./input/direction";
 import { CHAPTER0_OPENING_COMMANDS, CHAPTER0_START } from "./game/world/chapter0-world";
 import { CHAPTER1_OPENING_COMMANDS } from "./game/world/chapter1-world";
@@ -718,6 +719,16 @@ menuButton.addEventListener("pointerdown", (event) => {
   window.dispatchEvent(new KeyboardEvent("keydown", { key: pauseMenu.open || shopMenu.open ? "x" : "Tab" }));
 });
 app.appendChild(menuButton);
+/** スマホ用: 世界地図の全体図を開く／閉じるボタン（キーボードの V と同じ動き）。 */
+const mapButton = document.createElement("button");
+mapButton.type = "button";
+mapButton.className = "touch-map-button";
+mapButton.textContent = "地図";
+mapButton.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "v" }));
+});
+app.appendChild(mapButton);
 
 /**
  * 画面上の「ジョブ」「メニュー」ボタンは、使える場面だけ出す。
@@ -725,9 +736,11 @@ app.appendChild(menuButton);
  */
 function updateTouchMenuButtons(): void {
   const blocked = title.open || staffRoll.open || dialogue.isActive();
-  jobButton.hidden = blocked || pauseMenu.open || shopMenu.open;
+  jobButton.hidden = blocked || pauseMenu.open || shopMenu.open || worldOverviewOpen;
   // つよさ画面は「決定」でもどれるので、文字に重ならないようにボタンを出さない。
-  menuButton.hidden = blocked || jobMenu.open || (pauseMenu.open && pauseMenu.screen === "status");
+  menuButton.hidden = blocked || jobMenu.open || worldOverviewOpen || (pauseMenu.open && pauseMenu.screen === "status");
+  mapButton.hidden = !showsMapButton(mapButtonScene());
+  setText(mapButton, worldOverviewOpen ? "とじる" : "地図");
   setText(jobButton, jobMenu.open ? "もどる" : "ジョブ");
   setText(menuButton, shopMenu.open ? "出る" : pauseMenu.open ? "もどる" : "メニュー");
 }
@@ -779,7 +792,7 @@ window.addEventListener("keydown", (event) => {
   }
   if ((event.key === "Tab" || event.key === "Escape") && !jobMenuWasOpen) {
     event.preventDefault();
-    if (!title.open && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open && !shopMenu.open) {
+    if (!title.open && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open && !shopMenu.open && !worldOverviewOpen) {
       pauseMenu = openPauseMenu();
       pauseMessage = null;
       if (audioStarted) {
@@ -820,13 +833,22 @@ window.addEventListener("keydown", (event) => {
 });
 /** 世界地図の全体図（Vキー）。世界地図にいて、会話・戦闘・メニューなどを開いていないときだけ。 */
 let worldOverviewOpen = false;
+function mapButtonScene(): MapButtonScene {
+  return {
+    onWorldMap: currentMapId === "world-map",
+    busy: title.open || staffRoll.open || battle !== null || dialogue.isActive() || pauseMenu.open || shopMenu.open || jobMenu.open || debugMenu.open,
+    overviewOpen: worldOverviewOpen,
+  };
+}
 window.addEventListener("keydown", (event) => {
   if (worldOverviewOpen && (event.key === "v" || event.key === "x" || event.key === "Escape" || event.key === "Enter" || event.key === " " || event.key === "z")) {
     worldOverviewOpen = false;
     event.preventDefault();
+    // 閉じるのに使ったキーが、下の地図（着陸・話しかけ・メニュー）にも伝わらないようにする。
+    event.stopImmediatePropagation();
     return;
   }
-  if (event.key === "v" && currentMapId === "world-map" && !title.open && !battle && !dialogue.isActive() && !pauseMenu.open && !jobMenu.open && !debugMenu.open) {
+  if (event.key === "v" && canOpenWorldOverview(mapButtonScene())) {
     worldOverviewOpen = true;
   }
 }, true);
@@ -1088,7 +1110,7 @@ function jobMenuMembers(): { id: string; name: string }[] {
   ];
 }
 window.addEventListener("keydown", (event) => {
-  if (event.key === "c" && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open && !shopMenu.open) {
+  if (event.key === "c" && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open && !shopMenu.open && !worldOverviewOpen) {
     if (isJobSystemUnlocked(flags)) {
       jobMenu = openJobMenu();
     } else {
@@ -1695,6 +1717,10 @@ const loop = createGameLoop({
     lastDialogueDirection = null;
 
     if (worldOverviewOpen) {
+      // スマホの「決定」でも閉じる。
+      if (actionPressed) {
+        worldOverviewOpen = false;
+      }
       return;
     }
     const onWorld = currentMapId === "world-map";
@@ -1784,6 +1810,7 @@ const loop = createGameLoop({
     // 画面の下に戦闘のコマンドや会話の枠が出ているあいだは、画面上のボタンを枠の上へよける（style.css）。
     app.classList.toggle("has-bottom-window", Boolean(battle) || Boolean(dialogue.getRenderState()));
     app.classList.toggle("in-battle", Boolean(battle));
+    app.classList.toggle("in-overview", worldOverviewOpen);
     updateTouchMenuButtons();
     ctx.fillStyle = "#101018";
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);

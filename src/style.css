@@ -118,6 +118,23 @@ body {
   user-select: none;
 }
 
+.touch-map-button {
+  position: absolute;
+  right: 84px;
+  bottom: 108px;
+  width: 56px;
+  height: 40px;
+  padding: 0;
+  white-space: nowrap;
+  border-radius: 8px;
+  border: none;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 0.75rem;
+  touch-action: none;
+  user-select: none;
+}
+
 /* 「横向きがおすすめ」の一言。指で触れる端末を縦向きで持っているときだけ、ゲーム画面の上の空いた所に出す。 */
 .rotate-hint {
   display: none;
@@ -143,7 +160,8 @@ body {
   .touch-dpad,
   .touch-action-button,
   .touch-job-button,
-  .touch-menu-button {
+  .touch-menu-button,
+  .touch-map-button {
     display: none;
   }
 }
@@ -158,12 +176,19 @@ body {
 
 /* 戦闘中は、ジョブとメニューのボタンは使わないので隠す。 */
 #app.in-battle .touch-job-button,
-#app.in-battle .touch-menu-button {
+#app.in-battle .touch-menu-button,
+#app.in-battle .touch-map-button {
+  display: none;
+}
+
+/* 全体図を見ているあいだは、十字ボタンを隠して、地図が見えるようにする。 */
+#app.in-overview .touch-dpad {
   display: none;
 }
 
 /* 使えない場面のボタンは出さない（display の指定より、hidden を優先する）。 */
 #app .touch-job-button[hidden],
-#app .touch-menu-button[hidden] {
+#app .touch-menu-button[hidden],
+#app .touch-map-button[hidden] {
   display: none;
 }
