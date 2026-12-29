@@ -14,9 +14,17 @@ class Full:
         else: neo.MEM.update(mode="write", d={})
         s.tot = song.n / SR
     def sing(s, T, **base):
+        """句（0.8秒より長いすきまで分ける）ごとに歌わせて、並べる。1つの句を直しても、ほかの句は、前に歌ったものを使う"""
         def g(N, seed=1, kind="clear", **o):
-            q = s.s; N2 = [(a - q.o, d, p, w, *f) for a, d, p, w, *f in N if a + d > q.o + .02 and a < q.o + s.tot - .02]; N2 = [(max(a, .0), d, p, w, *f) for a, d, p, w, *f in N2]
-            return st(T.sing(N2, s.tot, kind, seed=seed, **{**base, **o})) if N2 else np.zeros((q.n, 2), F)
+            q = s.s; N = sorted(N, key=lambda n: n[0]); C = []; out = np.zeros((q.n, 2), F)
+            for n in N:
+                if C and n[0] - max(m[0] + m[1] for m in C[-1][-3:]) < .8: C[-1].append(n)
+                else: C.append([n])
+            for c in C:
+                t0 = c[0][0] - .35; tot = max(m[0] + m[1] for m in c) + .7 - t0; i = int(round((t0 - q.o) * SR))
+                if i >= q.n or i + int(tot * SR) <= 0: continue
+                x = st(T.sing([(round(a - t0, 5), round(d, 5), p, w, *f) for a, d, p, w, *f in c], round(tot, 5), kind, seed=seed, **{**base, **o})); a, b = max(0, -i), min(len(x), q.n - i); out[i + a:i + b] += x[a:b]
+            return out
         return g
     def lv(s, key, x, L): return x * neo.mem("lv_" + key, lambda: (lambda l: dB(L - l) if l > -69 else 1.0)(lufs(x)))
     def tracks(s, LV, FX, RP, bus, DLV={}, log=None):
