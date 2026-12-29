@@ -337,6 +337,23 @@ function renderBattleBody(
   }
 }
 
+/**
+ * 勝ったあとの「経験値と灯貨」の文を、下の窓の「勝利した！」の下に描く。
+ * 全員がレベルアップすると長くなるので、窓の幅で折り返す（最大3行）。
+ */
+export function renderVictoryMessage(
+  ctx: CanvasRenderingContext2D,
+  message: string,
+  screenWidth: number,
+  screenHeight: number,
+): void {
+  ctx.fillStyle = "#f2c14e";
+  ctx.font = "10px monospace";
+  ctx.textBaseline = "top";
+  const lines = wrapText(message, screenWidth - 16, (segment) => ctx.measureText(segment).width);
+  lines.slice(0, 3).forEach((line, i) => ctx.fillText(line, 8, screenHeight - 56 + 6 + (i + 1) * LINE_HEIGHT));
+}
+
 /** 全滅したときのヒント。 */
 export const DEFEAT_HINT = "町の武具屋で装備をそろえるか、レベルを上げよう。";
 

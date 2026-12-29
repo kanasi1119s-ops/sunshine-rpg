@@ -8,53 +8,9 @@ import { openPauseMenu } from "../game/menu/pause-menu";
 import { renderJobMenu } from "./job-menu-renderer";
 import { renderPauseMenu, type StatusRow } from "./pause-menu-renderer";
 import { renderShop } from "./shop-renderer";
+import { expectInside, RecordingContext, SCREEN_HEIGHT as H, SCREEN_WIDTH as W } from "./recording-context.test-helper";
 
 const ALL_JOBS = [...INITIAL_JOBS, ...ADVANCED_JOBS, ...DIVINE_JOBS, ...LEGEND_JOBS];
-
-/** 文字と窓の位置を記録する代わりの描画先。全角は文字の大きさ、半角はその6割の幅で数える。 */
-class RecordingContext {
-  fillStyle = "";
-  strokeStyle = "";
-  font = "10px monospace";
-  textBaseline = "";
-  textAlign = "";
-  imageSmoothingEnabled = false;
-  texts: { text: string; left: number; right: number; bottom: number }[] = [];
-  windows: { right: number; bottom: number }[] = [];
-  fillRect(): void {}
-  drawImage(): void {}
-  strokeRect(x: number, y: number, w: number, h: number): void {
-    this.windows.push({ right: x + w, bottom: y + h });
-  }
-  createLinearGradient(): { addColorStop: () => void } {
-    return { addColorStop: () => undefined };
-  }
-  measureText(text: string): { width: number } {
-    const size = Number.parseInt(this.font, 10);
-    let width = 0;
-    for (const char of text) width += char.charCodeAt(0) < 128 || char === "▶" ? size * 0.6 : size;
-    return { width };
-  }
-  fillText(text: string, x: number, y: number): void {
-    const size = Number.parseInt(this.font, 10);
-    this.texts.push({ text, left: x, right: x + this.measureText(text).width, bottom: y + size });
-  }
-}
-
-const W = 400;
-const H = 225;
-
-/** すべての文字が、画面の中の窓におさまっている。 */
-function expectInside(ctx: RecordingContext): void {
-  expect(ctx.texts.length).toBeGreaterThan(0);
-  const right = Math.min(W, ...ctx.windows.map((w) => w.right));
-  const bottom = Math.min(H, ...ctx.windows.map((w) => w.bottom));
-  for (const t of ctx.texts) {
-    expect(t.left, t.text).toBeGreaterThanOrEqual(0);
-    expect(t.right, t.text).toBeLessThanOrEqual(right - 3);
-    expect(t.bottom, t.text).toBeLessThanOrEqual(bottom - 2);
-  }
-}
 
 const context = (ctx: RecordingContext) => ctx as unknown as CanvasRenderingContext2D;
 

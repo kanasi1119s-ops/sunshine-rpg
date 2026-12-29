@@ -24,3 +24,4 @@ dist-composer/
 dist-songs/
 __pycache__/
 .claude/worktrees/
+smoke-maps/

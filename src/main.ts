@@ -55,7 +55,7 @@ import { WORLD_MAPS, WORLD_NPCS } from "./game/world/world";
 import { BattleController } from "./game/battle/battle-controller";
 import { masteryExpForStar } from "./game/job/mastery";
 import { awardVictoryMastery, changeJob, isJobSystemUnlocked, battleSkillsOf, withJobBonus } from "./game/job/party-job";
-import { renderBattle, setBattleBiome } from "./render/battle-renderer";
+import { renderBattle, renderVictoryMessage, setBattleBiome } from "./render/battle-renderer";
 import { biomeForMap, type Biome } from "./render/battle-backdrop";
 import {
   createInitialEquipment,
@@ -1810,10 +1810,7 @@ const loop = createGameLoop({
       }
       drawBattleIntro(ctx, performance.now() - introStartedAt, LOGICAL_WIDTH, LOGICAL_HEIGHT);
       if (victoryMessage && battle.getUiState().kind === "finished") {
-        ctx.fillStyle = "#f2c14e";
-        ctx.font = "10px monospace";
-        ctx.textBaseline = "top";
-        ctx.fillText(victoryMessage, 8, LOGICAL_HEIGHT - 56 + 18);
+        renderVictoryMessage(ctx, victoryMessage, LOGICAL_WIDTH, LOGICAL_HEIGHT);
       }
       if (import.meta.env.DEV) {
         ctx.fillStyle = "#88ff88";
