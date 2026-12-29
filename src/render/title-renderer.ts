@@ -1,4 +1,4 @@
-import { CREDIT_LINES, HELP_LINES } from "../game/title/title-text";
+import { CREDIT_LINES, HELP_PAGES } from "../game/title/title-text";
 import { titleItemsFor, type TitleState } from "../game/title/title-menu";
 import { getTitleArt } from "./title-art";
 
@@ -52,7 +52,7 @@ export function renderTitle(ctx: CanvasRenderingContext2D, state: TitleState, ga
     return;
   }
 
-  const lines = state.screen === "help" ? HELP_LINES : CREDIT_LINES;
+  const lines = state.screen === "help" ? HELP_PAGES[state.helpPage] : CREDIT_LINES;
   ctx.textAlign = "left";
   ctx.font = "10px monospace";
   const startY = 8;
@@ -61,5 +61,7 @@ export function renderTitle(ctx: CanvasRenderingContext2D, state: TitleState, ga
     ctx.fillText(line, 14, startY + i * 11);
   });
   ctx.fillStyle = "#9a9ab8";
-  ctx.fillText("決定（またはX）でもどる", 14, screenHeight - 14);
+  const hasNext = state.screen === "help" && state.helpPage < HELP_PAGES.length - 1;
+  const page = state.screen === "help" ? `（${state.helpPage + 1}/${HELP_PAGES.length}）　` : "";
+  ctx.fillText(`${page}${hasNext ? "決定でつぎのページ（Xでもどる）" : "決定（またはX）でもどる"}`, 14, screenHeight - 14);
 }

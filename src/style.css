@@ -181,8 +181,9 @@ body {
   display: none;
 }
 
-/* 全体図を見ているあいだは、十字ボタンを隠して、地図が見えるようにする。 */
-#app.in-overview .touch-dpad {
+/* 全体図・あそびかた・クレジットを見ているあいだは、十字ボタンを隠して、地図や文字が見えるようにする。 */
+#app.in-overview .touch-dpad,
+#app.in-reading .touch-dpad {
   display: none;
 }
 

@@ -1811,6 +1811,7 @@ const loop = createGameLoop({
     app.classList.toggle("has-bottom-window", Boolean(battle) || Boolean(dialogue.getRenderState()));
     app.classList.toggle("in-battle", Boolean(battle));
     app.classList.toggle("in-overview", worldOverviewOpen);
+    app.classList.toggle("in-reading", title.open && title.screen !== "menu");
     updateTouchMenuButtons();
     ctx.fillStyle = "#101018";
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GAME_TITLE } from "../core/status";
 import { STAFF_LINE_HEIGHT, STAFF_ROLL_LINES } from "../game/title/staff-roll";
 import { titleItemsFor, type TitleState } from "../game/title/title-menu";
+import { HELP_PAGES } from "../game/title/title-text";
 import type { TileMap } from "../game/map/tile-map";
 import { WORLD_TOWNS } from "../game/map/world/world-map.generated";
 import { WORLD_OVERVIEW } from "../game/map/world/world-overview.generated";
@@ -27,7 +28,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("タイトル画面の文字が画面に収まる", () => {
   const render = (state: Partial<TitleState>) => {
     const ctx = new RecordingContext();
-    renderTitle(context(ctx), { open: true, screen: "menu", cursor: 0, hasSave: true, ...state } as TitleState, GAME_TITLE, W, H);
+    renderTitle(context(ctx), { open: true, screen: "menu", cursor: 0, hasSave: true, helpPage: 0, ...state } as TitleState, GAME_TITLE, W, H);
     return ctx.texts;
   };
 
@@ -38,8 +39,9 @@ describe("タイトル画面の文字が画面に収まる", () => {
   });
 
   it("あそびかた・クレジットは、下の「もどる」の案内に重ならない", () => {
-    for (const screen of ["help", "credits"] as const) {
-      const texts = render({ screen });
+    const pages = [...HELP_PAGES.map((_, helpPage) => ({ screen: "help" as const, helpPage })), { screen: "credits" as const }];
+    for (const state of pages) {
+      const texts = render(state);
       expectOnScreen(texts);
       const footer = texts[texts.length - 1];
       const footerTop = H - 14;

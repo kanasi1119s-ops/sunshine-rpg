@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { backTitle, confirmTitle, createTitleState, moveTitleCursor, titleItemsFor } from "./title-menu";
-import { CREDIT_LINES, HELP_LINES } from "./title-text";
+import { CREDIT_LINES, HELP_PAGES } from "./title-text";
 
 describe("タイトル画面", () => {
   it("セーブがないときは「つづきから」が出ない。あるときは先頭に出る", () => {
@@ -31,14 +31,21 @@ describe("タイトル画面", () => {
     const help = confirmTitle(moveTitleCursor(start, 1)).state;
     expect(help.screen).toBe("help");
     expect(help.open).toBe(true);
-    expect(confirmTitle(help).state.screen).toBe("menu");
+    // 「あそびかた」は2ページ。決定で次へ進み、最後のページの決定でメニューへ戻る。
+    const second = confirmTitle(help).state;
+    expect(second.screen).toBe("help");
+    expect(second.helpPage).toBe(1);
+    expect(confirmTitle(second).state.screen).toBe("menu");
+    expect(backTitle(second).screen).toBe("menu");
+    // 開き直すと、1ページ目から。
+    expect(confirmTitle(confirmTitle(second).state).state.helpPage).toBe(0);
     const credits = confirmTitle(moveTitleCursor(start, 2)).state;
     expect(credits.screen).toBe("credits");
     expect(backTitle(credits).screen).toBe("menu");
   });
 
   it("文は、画面（400×？）に収まる行数と長さ", () => {
-    for (const lines of [HELP_LINES, CREDIT_LINES]) {
+    for (const lines of [...HELP_PAGES, CREDIT_LINES]) {
       expect(lines.length).toBeLessThanOrEqual(17);
       for (const line of lines) {
         expect(line.length, line).toBeLessThanOrEqual(40);

@@ -1,3 +1,5 @@
+import { HELP_PAGES } from "./title-text";
+
 /**
  * タイトル画面（はじめから／つづきから／あそびかた／クレジット）の状態。
  * 「つづきから」は、自動セーブ（`autosave`）があるときだけ選べる。
@@ -11,6 +13,8 @@ export interface TitleState {
   screen: TitleScreen;
   cursor: number;
   hasSave: boolean;
+  /** 「あそびかた」で開いているページ（0から）。 */
+  helpPage: number;
 }
 
 export const TITLE_ITEMS: { id: TitleItemId; label: string }[] = [
@@ -26,7 +30,7 @@ export function titleItemsFor(hasSave: boolean): { id: TitleItemId; label: strin
 }
 
 export function createTitleState(hasSave: boolean): TitleState {
-  return { open: true, screen: "menu", cursor: 0, hasSave };
+  return { open: true, screen: "menu", cursor: 0, hasSave, helpPage: 0 };
 }
 
 export function moveTitleCursor(state: TitleState, delta: number): TitleState {
@@ -37,10 +41,13 @@ export function moveTitleCursor(state: TitleState, delta: number): TitleState {
   return { ...state, cursor: (state.cursor + delta + count) % count };
 }
 
-/** 決定。ゲームを始める項目なら action を返し、タイトルを閉じる。説明・クレジットなら、その画面へ移る（画面の中では、決定で戻る）。 */
+/** 決定。ゲームを始める項目なら action を返し、タイトルを閉じる。説明・クレジットなら、その画面へ移る（画面の中では、決定で次のページへ進み、最後のページで戻る）。 */
 export function confirmTitle(state: TitleState): { state: TitleState; action: TitleAction } {
   if (!state.open) {
     return { state, action: null };
+  }
+  if (state.screen === "help" && state.helpPage < HELP_PAGES.length - 1) {
+    return { state: { ...state, helpPage: state.helpPage + 1 }, action: null };
   }
   if (state.screen !== "menu") {
     return { state: { ...state, screen: "menu" }, action: null };
@@ -52,7 +59,7 @@ export function confirmTitle(state: TitleState): { state: TitleState; action: Ti
     case "new":
       return { state: { ...state, open: false }, action: "new" };
     case "help":
-      return { state: { ...state, screen: "help" }, action: null };
+      return { state: { ...state, screen: "help", helpPage: 0 }, action: null };
     case "credits":
       return { state: { ...state, screen: "credits" }, action: null };
     default:
