@@ -60,7 +60,9 @@ AC = (1.0, .74, .86, .76, .94, .72, .88, .8, .98, .74, .86, .76, .92, .74, .9, .
 class Part:
     def __init__(s, song, seed=5): s.s, s.R, s.KT = song, np.random.default_rng(seed), []
     def P(s, *a, **k): s.s.put(*a, **k)
+    def see(s, b, n=1): q = s.s; return q.t(b + n + 1) > q.o and q.t(b) < q.o + q.n / SR      # 一部だけを作る時: その小節が、見える所か
     def rh(s, tr, bar, src, c, snd=key, g=0.0, tp=-2, lo=0, hi=200, a=0, z=16, w=.5, thin=0, dmin=1.0):      # 曲1の右手の src 小節めを、bar に。a〜z の16分だけ・thin＝重なる音を上から何個まで
+        if not s.see(bar): return
         q16 = s.s.b / 4; E = {}
         for q, d, p in bar1(src, "R"):
             if a - .3 <= q < z - .3 and lo <= p + tp <= hi: E.setdefault(round(q), []).append((q, d, fit(p + tp, CH[c][0])))
@@ -69,11 +71,13 @@ class Part:
             v = sorted(v, key=lambda e: -e[2]); v = v[:thin] if thin else v
             for j, (q, d, n) in enumerate(v): vel = AC[k % 16] * (.8 + .2 * (n - h0) / max(1, h1 - h0)) * (1 if j == 0 else .72); s.P(tr, snd(n, max(d, dmin) * q16, vel), s.s.t(bar, q) + s.R.normal(0, .0025) + j * .003, g + 20 * np.log10(vel) * .5 + s.R.normal(0, .4), w * ((n - 76) / 20) + (.12 if j % 2 else -.12))
     def lh(s, tr, bar, src, c, snd=key, g=0.0, tp=-2, a=0, z=16):      # 曲1の左手（和音の下の音）: 新しい和音の音へ
+        if not s.see(bar): return
         q16 = s.s.b / 4
         for q, d, p in bar1(src, "L"):
             if a - .3 <= q < z - .3: n = fit(p + tp, CH[c][1]); vel = AC[round(q) % 16] * .8; s.P(tr, snd(n, max(d, 1.2) * q16, vel), s.s.t(bar, q) + s.R.normal(0, .003), g + s.R.normal(0, .4), -.3 + .015 * (n - 48))
-    def pad(s, tr, bar, c, bars=1.0, g=0.0, fn="dark_wide", v=1.0): s.P(tr, wide(CH[c][2], bars * 16 * s.s.b / 4, v, fn), s.s.t(bar), g)
+    def pad(s, tr, bar, c, bars=1.0, g=0.0, fn="dark_wide", v=1.0): s.see(bar, bars) and s.P(tr, wide(CH[c][2], bars * 16 * s.s.b / 4, v, fn), s.s.t(bar), g)
     def bass(s, tr, bar, c, ev, g=0.0, snd=low):      # "番号:何度か（根音からの半音）:長さ"
+        if not s.see(bar): return
         r = N_(CH[c][3]); q16 = s.s.b / 4
         for e in ev.split(): q, o, d, *to = e.split(":"); s.P(tr, snd(r + int(o), float(d) * q16, *([r + int(to[0])] if to else [])), s.s.t(bar, float(q)) + s.R.normal(0, .002), g + (0 if float(q) % 4 == 0 else -1.2))
     def dr(s, bar, c, k="", sn="", rm="", h="", op="", g=0.0, kt=True):      # 太鼓: 16文字の型。大文字＝強く
