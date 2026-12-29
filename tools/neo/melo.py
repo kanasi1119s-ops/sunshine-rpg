@@ -13,6 +13,13 @@ def TX(s, bar, txt, up=0):
         if w[0] == "R": p += float(w[1:]); continue
         k, n, d, *f = w.split("/"); d = float(d); o.append((s.t(bar, p), d * q * .97, num(n) + up, k, f[0] if f else "")); p += d
     assert abs(p % 16) < 1e-6, (bar, p, txt); return o
+def TXq(s, q0, txt, up=0):
+    """曲の頭から数えて q0 番めの16分から書く（小節の線とずれていく句のため）"""
+    q = s.b / 4; p = 0.0; o = []
+    for w in txt.replace("|", " ").split():
+        if w[0] == "R": p += float(w[1:]); continue
+        k, n, d, *f = w.split("/"); d = float(d); o.append((s.t(0, q0 + p), d * q * .97, num(n) + up, k, f[0] if f else "")); p += d
+    return o
 def count(name, N, log=print):
     N = sorted(set(N)); g = [round((b[0] - a[0]) * 4) for a, b in zip(N, N[1:])]; iv = [b[1] - a[1] for a, b, w in zip(N, N[1:], g) if w <= 8]; g = [w for w in g if w <= 16]; c = collections.Counter(min(w, 9) for w in g); n = len(g)
     B = collections.defaultdict(list); [B[int(t // 4)].append(round((t % 4) * 4)) for t, _ in N]; pat = {tuple(v) for v in B.values()}; pc = lambda k: 100 * c[k] / n
