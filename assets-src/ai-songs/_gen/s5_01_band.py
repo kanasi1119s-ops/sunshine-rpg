@@ -3,10 +3,10 @@
 # 使い方: python3 s5_01_band.py [パート…]        → /tmp/s5b/stems/*.flac
 import sys, os; _H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(_H, "../../.."); sys.path[:0] = [ROOT + "/tools/prosound", ROOT + "/tools/composer"]
 from songkit import *
-RF, VA, PR, C1, PO, END = 8, 24, 44, 56, 88, 96
+RF, VA, PR, C1, PO, V2, P2, C2, BR, ST, C3, CO, END = 8, 24, 44, 56, 88, 96, 112, 122, 154, 168, 172, 204, 216
 s = Song(180, END, "/tmp/s5b", pre=1, tail=3.0, seed=501)
 s.use("kit", int(os.environ.get("KIT", 20))); s.use("bass", 23); s.use("bst", 24); s.use("sub", 36); s.use("pno", 62); s.use("fc", 80); s.use("oj", 91); s.use("pop", 115); s.use("spk", 110); s.use("wc", 118)
-V = dict(Bm="B3,D4,F#4,A4,D5", G="B3,D4,F#4,B4,D5", A="A3,C#4,E4,B4,E5", D="A3,D4,F#4,A4,E5", DF="A3,D4,F#4,A4,D5", Em="B3,E4,G4,B4,D5", FSm="A3,C#4,E4,F#4,C#5", ED="B3,E4,G#4,B4,E5", GmD="Bb3,D4,G4,Bb4,D5", FS7="A#3,E4,F#4,A#4,C#5", E7="B3,D4,G#4,B4,E5", GSd="B3,D4,F4,G#4,D5")
+V = dict(Bm="B3,D4,F#4,A4,D5", G="B3,D4,F#4,B4,D5", A="A3,C#4,E4,B4,E5", D="A3,D4,F#4,A4,E5", DF="A3,D4,F#4,A4,D5", Em="B3,E4,G4,B4,D5", FSm="A3,C#4,E4,F#4,C#5", ED="B3,E4,G#4,B4,E5", GmD="Bb3,D4,G4,Bb4,D5", FS7="A#3,E4,F#4,A#4,C#5", E7="B3,D4,G#4,B4,E5", GSd="B3,D4,F4,G#4,D5", Bb="A3,D4,F4,A4,D5", Gm="Bb3,D4,F4,A4,D5", Eb="Bb3,D4,G4,Bb4,D5", F="A3,C4,G4,A4,C5")
 # ==================== この曲の合図: 2つの音（ファ♯ と シ）を、ひっくり返す。下がれば「雨」、上がれば「飴」 ====================
 FL = dict(D=("F#5 B4 . F#6 B5 . B4 F#5", ". B5 F#6 . F#5 B4 A5 ."), ED=("G#5 B4 . G#6 B5 . B4 G#5", ". B5 G#6 . E5 B4 B5 ."), GmD=("G5 Bb4 . G6 Bb5 . Bb4 G5", ". Bb5 G6 . D5 Bb4 A5 ."), D2=("F#5 A4 . F#6 A5 . A4 F#5", ". A5 F#6 . E5 . D5 ."), Bm=("F#5 B4 . D6 F#5 . B4 F#5", ". B5 F#6 . D6 B5 F#5 ."), G=("F#5 B4 . D6 B5 . B4 D5", ". B5 F#6 . D6 B5 D5 ."), Em=("G5 B4 . E6 B5 . B4 G5", ". B5 G6 . E6 B5 G5 ."), A=("E5 A4 . E6 C#6 . A4 E5", ". C#6 E6 . C#5 E5 A5 C#6"))
 def flips(b, c, v=92, tr=0): [s.six("oj", b + i, x, v, tr, d=.42, step=.5, acc=(0, 3, 6)) for i, x in enumerate(FL[c])]
@@ -36,7 +36,7 @@ for i, (c, x) in enumerate(zip(PC_, PB_)):
 s.comp("pno", PR + 8, V["A"], "O_______________", 92); s.dr("kit", PR + 8, C1="O...............", K="O..............."); s.dr("kit", PR + 11, S="........O.......") if False else None
 # ==================== サビ: 「雨って言ったのに」は、暗い空と かみなりだけ。「飴がふる」で、ひっくり返って、ぜんぶ鳴る ====================
 CC = "Bm G A D D A G Bm Bm G A DF Em FSm G A".split()      # 後ろの半分は、前の半分の 逆さまから始まる（ロ短・ト・イ・ニ → ニ・イ・ト・ロ短）
-CB = ["B1:4", "B1:2+ r:2", "G1:1.5+ G2:.5 D2:1 G1:.5 A1:.5", "G1:.5+ D2:.5 G2:.5 D2:.5 B1:.5+ A1:.5 G1:.5 G#1:.5", "A1:1.5+ A2:.5 E2:1 A1:.5 B1:.5", "A1:.5+ E2:.5 A2:.5 G2:.5 E2:.5+ C#2:.5 A1:.5 C#2:.5", "D2:1.5+ D3:.5 A2:1 D2:.5 E2:.5", "D2:.5+ A2:.5 D3:.5 A2:.5 F#2:.5+ A2:.5 D2:.5 C#2:.5",
+CB = ["B1:4", "B1:1.5+ r:2.5", "G1:1.5+ G2:.5 D2:1 G1:.5 A1:.5", "G1:.5+ D2:.5 G2:.5 D2:.5 B1:.5+ A1:.5 G1:.5 G#1:.5", "A1:1.5+ A2:.5 E2:1 A1:.5 B1:.5", "A1:.5+ E2:.5 A2:.5 G2:.5 E2:.5+ C#2:.5 A1:.5 C#2:.5", "D2:1.5+ D3:.5 A2:1 D2:.5 E2:.5", "D2:.5+ A2:.5 D3:.5 A2:.5 F#2:.5+ A2:.5 D2:.5 C#2:.5",
       "D2:1.5+ D3:.5 A2:1 D2:.5 C#2:.5", "D2:.5+ A1:.5 D2:.5 F#2:.5 A2:.5+ F#2:.5 D2:.5 B1:.5", "A1:1.5+ A2:.5 E2:1 A1:.5 B1:.5", "A1:.5+ E2:.5 A2:.5 E2:.5 C#2:.5+ A1:.5 G1:.5 F#1:.5", "G1:1.5+ G2:.5 D2:1 G1:.5 A1:.5", "G1:.5+ D2:.5 G2:.5 F#2:.5 D2:.5+ B1:.5 A1:.5 A#1:.5", "B1:1.5+ B2:.5 F#2:1 B1:.5 C#2:.5", "B1:.5+ F#2:.5 B2:.5 A2:.5 F#2:.5+ E2:.5 D2:.5 C#2:.5",
       "B1:.5+ B1:.5 B1:.5 B2:.5 B1:.5+ B1:.5 F#2:.5 B1:.5", "B1:.5+ B1:.5 B1:.5 B2:.5 A2:.5+ F#2:.5 D2:.5 B1:.5", "G1:1. r:1 G1:1. r:1", "G1:.5. r:1.5 D2:.5+ G2:.5 A2:.5 G#2:.5", "A1:.5+ A1:.5 A1:.5 A2:.5 A1:.5+ A1:.5 E2:.5 A1:.5", "A1:.5+ A1:.5 A1:.5 A2:.5 G2:.5+ E2:.5 C#2:.5 A1:.5", "F#2:.5+ F#2:.5 F#2:.5 F#3:.5 F#2:.5+ F#2:.5 D2:.5 F#2:.5", "F#2:.5+ F#2:.5 F#2:.5 A2:.5 D3:.5+ A2:.5 F#2:.5 F2:.5",
       "E2:.5+ E2:.5 E2:.5 E3:.5 E2:.5+ E2:.5 B2:.5 E2:.5", "E2:.5+ E2:.5 E2:.5 G2:.5 B2:.5+ G2:.5 E2:.5 F2:.5", "F#2:.5+ F#2:.5 F#2:.5 F#3:.5 F#2:.5+ F#2:.5 C#3:.5 F#2:.5", "F#2:.5+ F#2:.5 F#2:.5 A2:.5 C#3:.5+ A2:.5 F#2:.5 F2:.5", "G2:1.5+ G1:.5 D2:1 G1:1", "G1:.5+ G1:.5 G1:.5 D2:.5 G2:.5+ D2:.5 B1:.5 G#1:.5", "A1:1+ A1:1+ A1:1+ A1:1+", "A1:1. r:3"]
@@ -53,10 +53,59 @@ for i in range(32):
     p = {18: "O...O...O.......", 19: "O...............", 30: "O___O___O___O___", 31: "O..............."}.get(i, (W1, W2)[i % 2] if i < 16 or i > 27 else ("O_..o_..O_..o_..", "O_..o_..O_o_o_..")[i % 2])
     s.comp("fc", C1 + i, V[c], p, 98); s.comp("pno", C1 + i, V[c], {W1: "O.....o.....o...", W2: "O.....o.....o.o."}.get(p, p.replace("_", ".")), 88)
 for b, c in ((C1 + 7, "D"), (C1 + 11, "A"), (C1 + 15, "Bm"), (C1 + 23, "D"), (C1 + 27, "D2")): s.six("oj", b, FL[c][1], 96, 0, d=.42, step=.5, acc=(1, 4))
-s.mel("oj", C1 + 2, "B4:.5 F#5:.5 B5:.5 F#6:.5 r:2 | r:4", 90)
+s.six("oj", C1 + 3, "F#5 B5 F#6 . B5 F#6 B6 .", 100, 0, d=.42, step=.5, acc=(0, 4))      # 「ふる」のあと、上がる2つの音で 答える
 # ==================== サビのあと: 「あめ？ あめ！」 ====================
 for i, c in enumerate("D ED GmD A".split()):
     b = PO + 2 * i; flips(b, c, 98); s.comp("fc", b, V[c], W1, 96); s.comp("fc", b + 1, V[c], W2 if i < 3 else "O_o_o_O_........", 94); s.comp("pno", b, V[c], "..o...o.....o...", 86); s.comp("pno", b + 1, V[c], "..o...o.....o..." if i < 3 else "O.o.o.O.........", 86)
 for i in range(8): s.mel("bass", PO + i, (RB_[:6] + RB_[14:])[i], 100); s.dr("kit", PO + i, **(RD_[8:14] + RD_[14:])[i])
-if os.environ.get("ONE"): s.hit("kit", END * 4, "K", 120); s.hit("kit", END * 4, "C1", 112); s.add("bass", END * 4, 5.0, n2m("D2"), 108); s.add("pno", END * 4, 5.0, n2m("D3"), 90); [s.add("pno", END * 4 + .01 * i, 5.0, n2m(x), 92) for i, x in enumerate("A3 D4 F#4 A4 E5".split())]; [s.add("fc", END * 4, 5.0, n2m(x), 92) for x in V["D"].split(",")]
-if __name__ == "__main__": s.render(sys.argv[1:] or None) if sys.argv[1:] else s.render()
+# ==================== 2番: 夜の川。ピアノの粒と、のびる低音。後ろの半分から、ドラムが入る ====================
+AR = dict(D="D3 A3 D4 F#4 E4 D4 A3 F#3", Bm="B2 F#3 B3 D4 C#4 B3 F#3 D3", G="G2 D3 B3 D4 F#4 D4 B3 G3", GmD="D3 G3 Bb3 D4 G4 D4 Bb3 G3", ED="D3 B3 E4 G#4 B4 G#4 E4 B3", FS7="F#2 C#3 A#3 C#4 E4 C#4 A#3 F#3")
+VC = "D D Bm Bm G G GmD GmD D D ED ED GmD GmD FS7 FS7".split()
+for i, c in enumerate(VC):
+    b = V2 + i; N = AR[c].split(); N = N if i % 2 == 0 else [N[0], N[2], N[1], N[3], N[5], N[4], N[2], N[1]]; s.six("pno", b, " ".join(N), 70 + i * 1.2, 12, d=.62, step=.5, acc=(0, 3, 6))
+VB2 = ["D2:3 A1:1", "D2:2 A2:1 F#2:1", "B1:3 F#1:1", "B1:2 F#2:1 A2:1", "G1:3 D2:1", "G1:2 G2:1 D2:1", "G2:3 D2:1", "G2:1.5 F2:.5 E2:.5 D2:.5 C2:.5 A1:.5", "D2:1.5+ D2:.5 A2:1 D2:1", "D2:.5+ D2:.5 F#2:.5 A2:.5 D3:.5 A2:.5 F#2:.5 D2:.5", "D2:1.5+ D2:.5 B2:1 E2:1", "E2:.5+ G#2:.5 B2:.5 E3:.5 B2:.5 G#2:.5 E2:.5 F#2:.5", "G2:1.5+ G2:.5 D3:1 G2:1", "G2:.5+ G2:.5 F2:.5 E2:.5 D2:.5+ C2:.5 Bb1:.5 A1:.5", "F#1:2+ C#2:1 F#2:1", "F#2:.5. r:.5 E2:.5. r:.5 D2:.5. C#2:.5. A#1:.5. F#1:.5."]
+for i, x in enumerate(VB2): s.mel("bass", V2 + i, x, 84 + i)
+for i in range(8, 16): s.dr("kit", V2 + i, **[dict(K="O.....x...O.....", SS="....o.......o...", RD="x...x...x...x..."), dict(K="..O...O...O.....", SS="....o.......o..-", RD="x...x...x...x."  + ".")][i % 2] if i < 14 else [dict(K="O...............", C1="O..............."), dict(K="O...O...O...O...", S="........o.o.oooo", T4="..x...x.........")][i - 14])
+# ==================== 2番のBメロ: 太い太鼓で、1歩ずつ ====================
+for i, (c, x) in enumerate(zip(PC_, PB_)):
+    b = P2 + i; s.mel("bass", b, x, 94 + 1.5 * i)
+    if i < 8: s.comp("pno", b, V[c], "O..o..O..o..O.o." if i % 2 == 0 else "O..o..O..o..o.o.", 82 + i * 2.2); s.comp("fc", b, V[c], "O_______________" if i < 4 else "O_______O_______", 82 + 2 * i); s.dr("kit", b, K="O.....x.O.....x.", S="....O.......O..." if i < 7 else "....O...O.O.OOOO", T3="..x...x...x...x." if i % 2 == 0 else "..x...x.........", T4="................" if i % 2 == 0 else "........x.x.x.x." if i < 7 else "................", C1="O..............." if i in (0, 4) else "................")
+s.comp("pno", P2 + 8, V["A"], "O_______________", 94); s.dr("kit", P2 + 8, C1="O...............", K="O...............")
+# ==================== 2回めのサビ: 1回めと、走る所・ゆったりの所を 入れかえる ====================
+DRV = dict(Bm=("B1:.5+ B1:.5 B1:.5 B2:.5 B1:.5+ B1:.5 F#2:.5 B1:.5", "B1:.5+ B1:.5 B2:.5 A2:.5 F#2:.5+ D2:.5 B1:.5 A1:.5"), G=("G1:.5+ G1:.5 G1:.5 G2:.5 G1:.5+ G1:.5 D2:.5 G1:.5", "G1:.5+ G1:.5 G2:.5 D2:.5 B1:.5+ A1:.5 G1:.5 G#1:.5"), A=("A1:.5+ A1:.5 A1:.5 A2:.5 A1:.5+ A1:.5 E2:.5 A1:.5", "A1:.5+ A1:.5 A2:.5 G2:.5 E2:.5+ C#2:.5 A1:.5 C#2:.5"), D=("D2:.5+ D2:.5 D2:.5 D3:.5 D2:.5+ D2:.5 A2:.5 D2:.5", "D2:.5+ D2:.5 D3:.5 A2:.5 F#2:.5+ E2:.5 D2:.5 C#2:.5"), DF=("F#2:.5+ F#2:.5 F#2:.5 F#3:.5 F#2:.5+ F#2:.5 D2:.5 F#2:.5", "F#2:.5+ F#2:.5 A2:.5 D3:.5 A2:.5+ F#2:.5 F2:.5 E2:.5"), Em=("E2:.5+ E2:.5 E2:.5 E3:.5 E2:.5+ E2:.5 B2:.5 E2:.5", "E2:.5+ E2:.5 G2:.5 B2:.5 G2:.5+ E2:.5 D2:.5 F2:.5"), FSm=("F#2:.5+ F#2:.5 F#2:.5 F#3:.5 F#2:.5+ F#2:.5 C#3:.5 F#2:.5", "F#2:.5+ F#2:.5 A2:.5 C#3:.5 A2:.5+ F#2:.5 E2:.5 F2:.5"))
+RN6 = [RUN[0], RUN[1], RUN[4], RUN[5], RUN[6], RUN[7]]
+def chorus(at, D, bs, pf, stops=(), skip=()):      # D: ドラム（at+2 から30小節）・bs: ベースの書き方・pf: 和音の刻み方（4つのかたまりごと）
+    for i in range(32):
+        b = at + i; c = CC[i // 2]
+        if i in skip: continue
+        if i >= 2: s.dr("kit", b, **D[i - 2]); s.mel("bass", b, bs[i], 100)
+        if i < 2: continue
+        k = pf[(i - 0) // 8]; p = "O..............." if i in stops else {"w": (W1, W2), "r": ("O_..o_..O_..o_..", "O_..o_..O_o_o_.."), "l": ("O_______________", "O_______O_______")}[k][i % 2]; p = {30: "O___O___O___O___", 31: "O..............."}.get(i, p)
+        s.comp("fc", b, V[c], p, 98 if k != "l" else 84); s.comp("pno", b, V[c], {W1: "O.....o.....o...", W2: "O.....o.....o.o."}.get(p, p.replace("_", ".") if k != "l" else p), 88)
+bs2 = [None, None] + [DRV[CC[i // 2]][i % 2] for i in range(2, 8)] + CB[8:14] + ["B1:1. r:3", "r:2 B1:.5 D2:.5 E2:.5 F#2:.5"] + CB[16:]
+D2_ = RN6 + HB_[:6] + [dict(K="O...............", S="O...............", C1="O..............."), dict(S="........o.o.oooo", T2="................")] + RUN + FU
+chorus(C2, D2_, bs2, "rwrw", stops=(14, 18, 19)); s.comp("pno", C2, "D3,A3,D4,F#4", "O_______O_______", 70); s.comp("pno", C2 + 1, "D3,A3,D4,F#4", "O_____..........", 78); s.mel("sub", C2, "D1:4" if False else "D2:4", 92); s.mel("sub", C2 + 1, "D2:1.5 r:2.5", 92)
+for b, k in ((C2 + 3, "G"), (C2 + 7, "D"), (C2 + 11, "A"), (C2 + 23, "D"), (C2 + 27, "D2")): s.six("oj", b, FL[k][1] if b != C2 + 3 else "F#6 B5 F#5 . F#6 B5 B4 .", 98, 0, d=.42, step=.5, acc=(1, 4))
+# ==================== 時よ止まれ: 変ロ長調へ。時計の音は、混ぜる方で ====================
+BC = "Bb Bb Gm Gm Eb Eb F F Bm Bm A A G A".split()
+BA_ = dict(Bb="Bb2 F3 D4 F4 A4 F4 D4 F3", Gm="G2 D3 Bb3 D4 F4 D4 Bb3 D3", Eb="Eb2 Bb2 G3 Bb3 D4 Bb3 G3 Bb2", F="F2 C3 A3 C4 G4 C4 A3 C3", Bm="B2 F#3 D4 F#4 A4 F#4 D4 F#3", A="A2 E3 C#4 E4 B4 E4 C#4 E3", G="G2 D3 B3 D4 F#4 D4 B3 D3")
+for i, c in enumerate(BC):
+    b = BR + i; s.six("pno", b, BA_[c], 74 + i * 2, 0, d=1.0, step=.5, acc=(0, 4)); (s.comp("pno", b, V[c], "O_______________" if i % 2 == 0 else "........O_______", 76 + 2 * i) if i < 8 else s.comp("pno", b, V[c], "O_______O_______" if i < 12 else "O___O___O___O___", 84 + 1.5 * i))
+for i, x in enumerate(("Bb1:4", "Bb1:3 F2:1", "G1:4", "G1:3 D2:1", "Eb2:4", "Eb2:3 Bb1:1", "F2:4", "F2:2 F1:1 A1:1", "B1:2+ B1:2", "B1:2+ B1:1 C2:1", "C#2:2+ C#2:2", "C#2:2+ E2:1 A2:1", "G2:1+ G2:1 G2:1+ G2:1", "A2:.5+ A2:.5 A2:.5+ A2:.5 A2:.5+ A2:.5 C#3:.5 E3:.5")): s.mel("bass", BR + i, x, 82 + 1.8 * i)
+for i, d in enumerate((dict(T4="O.......x.......", C2="O..............."), dict(T4="O.......x.....x."), dict(K="O.......O.......", T4="O...x...O...x..."), dict(K="O.......O.......", T4="O...x...O.x.x.x."), dict(K="O...O...O...O...", T3="x.x.x.x.x.x.x.x.", S="....o.......o..."), dict(K="O...O...O...O...", S="O.o.O.o.O.oOOOOO"))): s.dr("kit", BR + 8 + i, **d)
+s.hit("kit", ST * 4, "K", 110); s.hit("kit", ST * 4, "S", 104); s.add("bass", ST * 4, .4, n2m("D2"), 104); [s.add("pno", ST * 4, .4, n2m(x), 96) for x in "D3 F#4 A4 D5 F#5".split()]
+# ==================== 最後のサビ ====================
+SOFT = [dict(K="O.......O.......", RD="x...x...x...x...") if i % 2 == 0 else dict(K="O.......O.....x.", SS="........o.......", RD="x...x...x...x...") for i in range(6)] + [dict(K="O...O...O...O...", T4="x.x.x.x.x.x.x.x.", RD="x...x...x...x..."), dict(K="O...O...O...O...", S="O.o.O.o.O.OOOOOO")]
+BL = ["B1:4", "B1:2 D2:1 F#2:1", "G1:4", "G1:2 D2:1 G2:1", "A1:4", "A1:2 C#2:1 E2:1", "F#2:2+ F#2:2", "F#2:.5+ F#2:.5 F#2:.5 F#2:.5 F#2:.5+ F#2:.5 D2:.5 D#2:.5"]
+bs3 = [None, None] + CB[2:8] + [DRV[CC[i // 2]][i % 2] for i in range(8, 16)] + BL + [DRV[CC[i // 2]][i % 2] for i in range(24, 30)] + CB[30:]
+D3_ = HT + RN6 + [RUN[4], RUN[7]] + SOFT + [FU[0], FU[1], FU[2], FU[3], RUN[4], RUN[5], FU[6], FU[7]]
+chorus(C3, D3_, bs3, "wrlr"); s.comp("pno", C3, "B2,F#3,B3,D4", "O_______________", 70)      # 「好きって言ったら」は、ピアノ1つだけ。「好きだった」の「た」で、ぜんぶ鳴る
+s.six("oj", C3 + 3, "F#5 B5 F#6 . B5 F#6 B6 .", 104, 0, d=.42, step=.5, acc=(0, 4))
+for b, k in ( (C3 + 7, "D"), (C3 + 11, "A"), (C3 + 15, "Bm"), (C3 + 27, "D2")): s.six("oj", b, FL[k][1], 98, 0, d=.42, step=.5, acc=(1, 4))
+for i, k in ((24, "Em"), (28, "G")): flips(C3 + i, k, 84)
+# ==================== おわり: 「すき？ すき！」 ====================
+for i, c in enumerate("D ED GmD A".split()):
+    b = CO + 2 * i; flips(b, c, 98); s.comp("fc", b, V[c], W1, 96); s.comp("fc", b + 1, V[c], W2 if i < 3 else "O_o_o_O_........", 94); s.comp("pno", b, V[c], "..o...o.....o...", 86); s.comp("pno", b + 1, V[c], "..o...o.....o..." if i < 3 else "O.o.o.O.........", 86)
+for i in range(8): s.mel("bass", CO + i, (RB_[:6] + RB_[14:])[i], 100); s.dr("kit", CO + i, **(RD_[:6] + RD_[14:])[i])
+e = CO + 8; s.hit("kit", e * 4, "K", 120); s.hit("kit", e * 4, "C1", 112); s.add("bass", e * 4, 3.0, n2m("D2"), 108); s.add("pno", e * 4, 3.5, n2m("D3"), 90); [s.add("pno", e * 4 + .01 * i, 3.5, n2m(x), 92) for i, x in enumerate("A3 D4 F#4 A4 E5".split())]; [s.add("fc", e * 4, 2.5, n2m(x), 92) for x in V["D"].split(",")]
+if __name__ == "__main__": s.render(sys.argv[1:] or None) if sys.argv[1:] else s.render(); print("長さ", round(s.dur, 2))
