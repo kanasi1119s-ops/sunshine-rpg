@@ -766,7 +766,7 @@ menuButton.className = "touch-menu-button";
 menuButton.textContent = "メニュー";
 menuButton.addEventListener("pointerdown", (event) => {
   event.preventDefault();
-  window.dispatchEvent(new KeyboardEvent("keydown", { key: pauseMenu.open || shopMenu.open ? "x" : "Tab" }));
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: pauseMenu.open || shopMenu.open || battle ? "x" : "Tab" }));
 });
 app.appendChild(menuButton);
 /** スマホ用: 世界地図の全体図を開く／閉じるボタン（キーボードの V と同じ動き）。 */
@@ -791,7 +791,7 @@ function updateTouchMenuButtons(): void {
   mapButton.hidden = !showsMapButton(scene);
   setText(mapButton, worldOverviewOpen ? "とじる" : "地図");
   setText(jobButton, jobMenu.open ? "もどる" : "ジョブ");
-  setText(menuButton, shopMenu.open ? "出る" : pauseMenu.open ? "もどる" : "メニュー");
+  setText(menuButton, shopMenu.open ? "出る" : pauseMenu.open || battle ? "もどる" : "メニュー");
 }
 
 function setText(element: HTMLElement, text: string): void {
@@ -890,6 +890,7 @@ function screenScene(): ScreenScene {
     title: title.open,
     staffRoll: staffRoll.open,
     battle: battle !== null,
+    battleCanGoBack: battle?.canCancel() ?? false,
     dialogue: dialogue.isActive(),
     pauseMenu: !pauseMenu.open ? "closed" : pauseMenu.screen === "status" ? "status" : "open",
     shopMenu: shopMenu.open,
@@ -1174,6 +1175,12 @@ window.addEventListener("keydown", (event) => {
     }
   } else if ((event.key === "x" || event.key === "Escape") && jobMenu.open) {
     jobMenu = cancelJobMenu(jobMenu);
+  }
+});
+// 戦闘の選び直し（X・Escape、画面上の「もどる」）。
+window.addEventListener("keydown", (event) => {
+  if ((event.key === "x" || event.key === "Escape") && !event.repeat && battle?.cancel()) {
+    audio.playSe(seOf("cursor"));
   }
 });
 let debugInvincible = false;

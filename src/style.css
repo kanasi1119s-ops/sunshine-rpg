@@ -176,14 +176,14 @@ body {
 /* 横長の画面では、下の枠（戦闘のコマンドや会話）の文字にボタンが重ならないように、上へよける。 */
 @media (min-aspect-ratio: 5/4) {
   #app.has-bottom-window .touch-dpad,
-  #app.has-bottom-window .touch-action-button {
+  #app.has-bottom-window .touch-action-button,
+  #app.in-battle .touch-menu-button {
     bottom: 36%;
   }
 }
 
-/* 戦闘中は、ジョブとメニューのボタンは使わないので隠す。 */
+/* 戦闘中は、ジョブと地図のボタンは使わないので隠す。メニューのボタンは、選び直せるときだけ「もどる」になる。 */
 #app.in-battle .touch-job-button,
-#app.in-battle .touch-menu-button,
 #app.in-battle .touch-map-button {
   display: none;
 }
@@ -192,6 +192,12 @@ body {
 #app.in-overview .touch-dpad,
 #app.in-reading .touch-dpad {
   display: none;
+}
+
+/* 戦闘の「もどる」は、味方の姿の上に重なるので、濃い下地にして読めるようにする。 */
+#app.in-battle .touch-menu-button {
+  background: rgba(20, 16, 40, 0.85);
+  border: 1px solid rgba(242, 193, 78, 0.85);
 }
 
 /* 使えない場面のボタンは出さない（display の指定より、hidden を優先する）。 */

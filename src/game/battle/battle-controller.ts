@@ -124,6 +124,47 @@ export class BattleController {
     return this.phase;
   }
 
+  /** いまの画面から、1つ前にもどれるか。 */
+  canCancel(): boolean {
+    if (this.phase.kind === "skillList" || this.phase.kind === "target") {
+      return true;
+    }
+    return this.phase.kind === "command" && this.pendingActions.length > 0;
+  }
+
+  /**
+   * 選び直し。対象選びは、とくぎの一覧かコマンドへ。とくぎの一覧はコマンドへ。
+   * コマンドでは、ひとつ前の仲間の行動を取り消して、その人の番にもどす。
+   * もどれないときは false。
+   */
+  cancel(): boolean {
+    if (!this.canCancel()) {
+      return false;
+    }
+    const phase = this.phase;
+    if (phase.kind === "skillList") {
+      this.phase = this.commandPhaseAt(phase.actorId, "skill");
+      return true;
+    }
+    if (phase.kind === "target") {
+      const list = phase.commandKind === "skill" ? this.skillListFor(phase.actorId) : null;
+      this.phase = list
+        ? { kind: "skillList", actorId: phase.actorId, skills: list, cursor: Math.max(0, list.findIndex((s) => s.id === phase.skill?.id)) }
+        : this.commandPhaseAt(phase.actorId, phase.commandKind);
+      return true;
+    }
+    const last = this.pendingActions.pop();
+    if (!last) {
+      return false;
+    }
+    if (last.type === "item" && this.itemStock !== undefined) {
+      this.itemStock += 1;
+    }
+    this.turnQueue.unshift(last.actorId);
+    this.phase = this.commandPhaseAt(last.actorId, last.type);
+    return true;
+  }
+
   moveCursor(delta: number): void {
     if (this.phase.kind === "command") {
       const count = COMMANDS.length;
@@ -185,10 +226,9 @@ export class BattleController {
     }
 
     if (commandKind === "skill") {
-      const extras = this.extraSkills[actorId] ?? [];
-      if (extras.length > 0) {
-        const base = this.skills[actorId] ?? FALLBACK_SKILL;
-        this.phase = { kind: "skillList", actorId, skills: [base, ...extras], cursor: 0 };
+      const skills = this.skillListFor(actorId);
+      if (skills) {
+        this.phase = { kind: "skillList", actorId, skills, cursor: 0 };
         return;
       }
     }
@@ -197,6 +237,19 @@ export class BattleController {
       return;
     }
     this.phase = this.targetPhase(actorId, commandKind);
+  }
+
+  /** とくぎを2つ以上持つ人の一覧。1つだけなら null（一覧を出さない）。 */
+  private skillListFor(actorId: string): Skill[] | null {
+    const extras = this.extraSkills[actorId] ?? [];
+    return extras.length > 0 ? [this.skills[actorId] ?? FALLBACK_SKILL, ...extras] : null;
+  }
+
+  /** 指定したコマンドにカーソルを合わせた、コマンド選びの画面。 */
+  private commandPhaseAt(actorId: string, commandKind: CommandKind): BattleUiState {
+    const cursor = Math.max(0, COMMANDS.findIndex((c) => c.kind === commandKind));
+    const stock = this.itemStock === undefined ? {} : { itemStock: this.itemStock };
+    return { kind: "command", actorId, cursor, ...stock };
   }
 
   private targetPhase(actorId: string, commandKind: "attack" | "skill" | "item", skill?: Skill): BattleUiState {

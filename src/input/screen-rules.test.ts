@@ -13,6 +13,7 @@ const walking: ScreenScene = {
   title: false,
   staffRoll: false,
   battle: false,
+  battleCanGoBack: false,
   dialogue: false,
   pauseMenu: "closed",
   shopMenu: false,
@@ -68,5 +69,12 @@ describe("キーと画面上のボタンが使える場面", () => {
     for (const change of [{ title: true }, { staffRoll: true }, { dialogue: true }, { battle: true }, { pauseMenu: "status" as const }]) {
       expect(shown(change)).toEqual([false, false, false]);
     }
+  });
+});
+
+describe("戦闘の「もどる」ボタン", () => {
+  it("選び直せるときだけ出す", () => {
+    expect(showsMenuButton({ ...walking, battle: true, battleCanGoBack: true })).toBe(true);
+    expect(showsMenuButton({ ...walking, battle: true })).toBe(false);
   });
 });

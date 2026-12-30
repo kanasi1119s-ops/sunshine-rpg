@@ -132,12 +132,15 @@ describe("戦闘の画面が、いちばん多い状態でも切れない", () =
   });
 
   it("勝利の文は、全員がレベルアップしても折り返して収まる", () => {
-    const message = `999999の経験値と999999灯貨を得た！ ${NAMES.join("、")}がレベルアップ！`;
+    // 本番の文（main.ts）と同じく、名前にレベルを添える。
+    const message = `999999の経験値と999999灯貨を得た！ ${NAMES.map((n) => `${n}（Lv99）`).join("、")}がレベルアップ！`;
     const enemies = [{ ...STORY_ENEMIES[0], hp: 0 }];
     const ctx = draw(state(enemies), { kind: "finished", outcome: "won" });
     renderVictoryMessage(ctx as unknown as CanvasRenderingContext2D, message, W, H);
     expectOnScreen(ctx);
     expect(ctx.texts.map((t) => t.text).join("")).toContain(message);
+    // 名前は行の途中で切れない。
+    for (const n of NAMES) expect(ctx.texts.some((t) => t.text.includes(`${n}（Lv99）`)), n).toBe(true);
     // 「勝利した！」と重ならない。
     const tops = ctx.texts.filter((t) => t.bottom > H - 56).map((t) => t.bottom);
     expect(tops.length).toBeGreaterThan(2);

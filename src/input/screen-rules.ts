@@ -6,6 +6,8 @@ export interface ScreenScene {
   title: boolean;
   staffRoll: boolean;
   battle: boolean;
+  /** 戦闘で、選び直し（もどる）ができる画面か。 */
+  battleCanGoBack: boolean;
   dialogue: boolean;
   /** ゲーム中のメニュー。"status" は、つよさ画面を見ているとき。 */
   pauseMenu: "closed" | "open" | "status";
@@ -56,9 +58,10 @@ export function showsJobButton(scene: ScreenScene): boolean {
 /**
  * 画面上の「メニュー」ボタンを出すか。メニューとお店では「もどる」「出る」として残す。
  * つよさ画面は「決定」でもどれるので、文字に重ならないように出さない。
+ * 戦闘では、選び直しができるときだけ「もどる」として出す。
  */
 export function showsMenuButton(scene: ScreenScene): boolean {
-  return scene.pauseMenu === "open" || scene.shopMenu || canOpenPauseMenu(scene);
+  return scene.pauseMenu === "open" || scene.shopMenu || (scene.battle && scene.battleCanGoBack) || canOpenPauseMenu(scene);
 }
 
 /** 画面上の「地図」ボタンを出すか。開いているあいだは、閉じるために出したままにする。 */

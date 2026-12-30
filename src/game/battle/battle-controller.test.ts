@@ -253,3 +253,46 @@ describe("BattleController のどうぐの数", () => {
     expect(controller.getUiState()).toMatchObject({ actorId: "b", itemStock: 2 });
   });
 });
+
+describe("BattleController の選び直し（もどる）", () => {
+  const itemIndex = COMMANDS.findIndex((c) => c.kind === "item");
+  const skillIndex = COMMANDS.findIndex((c) => c.kind === "skill");
+  const enemy = () => makeCombatant({ id: "slime", isEnemy: true, hp: 1000, speed: 1 });
+  const extra = { id: "extra", name: "追加", mpCost: 1, powerMultiplier: 1 };
+  const make = () =>
+    new BattleController([makeCombatant({ id: "a" }), makeCombatant({ id: "b" })], [enemy()], () => 0.5, {
+      skills,
+      item,
+      itemStock: 1,
+      extraSkills: { a: [extra] },
+    });
+
+  it("最初の人のコマンドでは、もどれない", () => {
+    const controller = make();
+    expect(controller.canCancel()).toBe(false);
+    expect(controller.cancel()).toBe(false);
+  });
+
+  it("対象選びから、とくぎの一覧、コマンドへと1つずつもどる", () => {
+    const controller = make();
+    controller.moveCursor(skillIndex);
+    controller.confirm();
+    controller.moveCursor(1);
+    controller.confirm();
+    expect(controller.getUiState().kind).toBe("target");
+    controller.cancel();
+    expect(controller.getUiState()).toMatchObject({ kind: "skillList", cursor: 1 });
+    controller.cancel();
+    expect(controller.getUiState()).toMatchObject({ kind: "command", actorId: "a", cursor: skillIndex });
+  });
+
+  it("2人目のコマンドからもどると、1人目の行動を取り消し、どうぐの数も戻る", () => {
+    const controller = make();
+    controller.moveCursor(itemIndex);
+    controller.confirm();
+    controller.confirm();
+    expect(controller.getUiState()).toMatchObject({ actorId: "b", itemStock: 0 });
+    expect(controller.cancel()).toBe(true);
+    expect(controller.getUiState()).toMatchObject({ kind: "command", actorId: "a", cursor: itemIndex, itemStock: 1 });
+  });
+});

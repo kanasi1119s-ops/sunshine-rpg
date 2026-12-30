@@ -296,6 +296,15 @@ function renderBattleBody(
   drawWindow(ctx, 2, boxY, screenWidth - 4, 54);
   ctx.fillStyle = "#f0f0f0";
 
+  // 選び直せる画面では、もどるキーを右上に小さく出す（コマンド画面は、2人目から）。
+  const firstAlive = battleState.party.find((m) => m.hp > 0)?.id;
+  if (uiState.kind === "skillList" || uiState.kind === "target" || (uiState.kind === "command" && uiState.actorId !== firstAlive)) {
+    ctx.fillStyle = "#a8a8c0";
+    const hint = "X：もどる";
+    ctx.fillText(hint, screenWidth - 10 - ctx.measureText(hint).width, boxY + 6);
+    ctx.fillStyle = "#f0f0f0";
+  }
+
   if (uiState.kind === "command") {
     const actor = findCombatant(battleState, uiState.actorId);
     ctx.fillText(`${actor?.name ?? ""} の コマンド`, 8, boxY + 6);
@@ -364,8 +373,22 @@ export function renderVictoryMessage(
   ctx.fillStyle = "#f2c14e";
   ctx.font = "10px monospace";
   ctx.textBaseline = "top";
-  const lines = wrapText(message, screenWidth - 16, (segment) => ctx.measureText(segment).width);
+  const lines = wrapByPhrase(message, screenWidth - 16, (segment) => ctx.measureText(segment).width);
   lines.slice(0, 3).forEach((line, i) => ctx.fillText(line, 8, screenHeight - 56 + 6 + (i + 1) * LINE_HEIGHT));
+}
+
+/** 「、」と空白のあとで折り返し、仲間の名前が行の途中で切れないようにする。 */
+function wrapByPhrase(text: string, maxWidth: number, measure: (segment: string) => number): string[] {
+  const lines: string[] = [""];
+  for (const phrase of text.split(/(?<=[、 ])/)) {
+    const last = lines[lines.length - 1];
+    if (last && measure(last + phrase) > maxWidth) {
+      lines.push(phrase);
+    } else {
+      lines[lines.length - 1] = last + phrase;
+    }
+  }
+  return lines;
 }
 
 /** 全滅したときのヒント。 */
