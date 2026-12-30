@@ -5,14 +5,15 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
-2026-12-31 01:20 / claude/awesome-dirac-2412e9（実行333: 歪みの大きな絵と戦闘まわりの画面確認）
 
-## 次回やること（2026-12-30 実行332の時点。下の古い項目より優先）
-1. roadmap 7-20ab: 「初源の歪み」と「灯里の歪み」の戦闘の絵は仮の小さな絵のまま。`/make-art` とドット絵エディタで大きな絵（`boss:deep-yugami`・`boss:chapter0-yugami`）を作る。画像生成AIに接続できないときは、エディタで手描きする。
-2. roadmap 7-20ac: とくぎの一覧・対象選び・勝利（レベルアップ）・全滅の画面をブラウザで撮り、読みにくい所を直す。
+## 次回やること（2026-12-31 実行333の時点。下の古い項目より優先）
+1. roadmap 7-20ad: とくぎの一覧で、MPが足りない特技を暗く出し、決定しても進まないようにする（`battle-controller.ts` の `confirm` と `battle-renderer.ts` の一覧。今は選べて、使う時に失敗する）。
+2. roadmap 7-20ae: とくぎが5つ以上ある人の一覧の3行目が下の枠のふちに近いので、行の位置を整える（`battle-screen.test.ts` で確かめる）。
+- 戦闘の「もどる」は `BattleController.cancel()`。画面上のボタンは `screen-rules.ts` の `battleCanGoBack`。
+- 「灯里の歪み」「初源の歪み」の絵は `tools/pixel-art/draw-yugami.py`（手描き。画像生成AIは使っていない）。直すときは、このスクリプト → editor-draw.mjs → `monster_batch.py done`・`export` → `export-game-data.mjs` の順。
 - カーソルの押しっぱなしは `src/input/cursor-repeat.ts`。一覧の画面を増やすときは `main.ts` の `cursorScreenName` にも足す。
 - 画面や操作を変えたら、開発サーバーを起動して `npm run smoke -- <URL> <保存先>`（全地図）と `npm run smoke:play -- <URL> <保存先>`（操作の通し。スマホの画面上ボタンと、PC幅のキーボードの両方）。
-3. 本格テストは実行323で実施。次は実行335まで。（実行330では行っていない）
+3. 本格テストは実行323で実施。次は実行335まで（次回か、その次で必ず行う）。
    - 持ち物・図鑑の画面は、まだゲームに無い。作るときは `list-screens.test.ts` にも足す。
 4. 町の調査の段階は、これ以上増やさない。本編の長さの目標（まっすぐ約6.8時間・じっくり約20.0時間）は、人間の返事を待つ。
 5. E-1: 敵の絵の次の4体は保留（huggingface.co への接続が許可されたら `/make-art`）。
