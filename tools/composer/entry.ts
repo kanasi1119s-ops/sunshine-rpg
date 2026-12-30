@@ -423,6 +423,7 @@ import { addNotes, copyNotes, moveNotes, quantizeNotes, notesInRange, notesToEve
 import { composeFinale, FINALES } from "../../src/audio/finale";
 import { GM_PROGRAM } from "../../src/audio/gm-map";
 import { scoreToMidi, scoreToMidiInfo, setHihatHalfKey, volumeCeiling } from "../../src/audio/midi-export";
+import { storeZip } from "./zip";
 import { PRO_CATS, PRO_SOUNDS, PRO_URL, applyPro, proCredits, proDemo, proOfProgram, type ProSound } from "./pro-sounds";
 import { groupGainDb, mixGroupsOf, mixRulesChange, setGroupGainDb, trackNumbersLabel, type MixGroup } from "../../src/audio/mix-groups";
 import { analyzeChannels, type Analysis } from "../../src/audio/auto-mix";
@@ -674,7 +675,7 @@ async function applyOverlay(slot: OverlaySlot, id: string): Promise<void> {
   // 半開きのハイハット（グリッドの h）: 鍵盤 95 に半開きの録音がある音源（CrocellKit・Naked Drums）は 95、ほかはオープン（46）
   if (slot === "drums") setHihatHalfKey(/^(crocell|naked|pro-)/.test(id) ? 95 : 46);
   const url = table[id]?.url;
-  await engine.setOverlaySoundfont(slot, url ? (bytesOf(url).buffer as ArrayBuffer) : null);
+  await engine.setOverlaySoundfont(slot, url ? tryBytes(url) : null);
   try { window.localStorage.setItem(`sunshine-composer-${slot}`, id); } catch { /* 保存できなくてもよい */ }
 }
 /**
@@ -747,6 +748,10 @@ function extrasFor(score: Score): string[] {
   return Object.keys(EXTRA_FONTS).filter((id) => (score.diGuitar && id.startsWith(`di-${score.diGuitar}`)) || score.tracks.some((t) => t.instrument === id || (typeof t.program === "number" && EXTRA_FONTS[id].programs.includes(t.program))));
 }
 let extraIds = "";
+/** 音源を読む。読めないとき（ページ版に入っていない・通信が切れた）は、止まらずに標準の音で鳴らして、画面に知らせる */
+function tryBytes(url: string): ArrayBuffer | null {
+  try { return bytesOf(url).buffer as ArrayBuffer; } catch (e) { console.warn(e); ui.status.textContent = "一部の音源を読めなかったので、その音だけ標準の音で鳴らします。通信を確かめて、もう一度ためしてください"; return null; }
+}
 async function applyExtras(score: Score): Promise<void> {
   const want = extrasFor(score);
   if (want.join() === extraIds) return;
@@ -755,7 +760,7 @@ async function applyExtras(score: Score): Promise<void> {
   extraIds = want.join();
   await engine.setOverlaySoundfonts([
     ...had.filter((id) => !want.includes(id)).map((id): [string, null] => [`extra-${id}`, null]),
-    ...want.filter((id) => !had.includes(id)).map((id): [string, ArrayBuffer] => [`extra-${id}`, bytesOf(EXTRA_FONTS[id].url).buffer as ArrayBuffer]),
+    ...want.filter((id) => !had.includes(id)).flatMap((id): [string, ArrayBuffer][] => { const b = tryBytes(EXTRA_FONTS[id].url); return b ? [[`extra-${id}`, b]] : []; }),
   ]);
 }
 /** 書き出し（WAV）に使う、追加の音源。 */
@@ -855,6 +860,21 @@ function download(name: string, data: BlobPart, type: string): void {
 async function saveFile(name: string, blob: Blob): Promise<string | null> {
   const desktopSave = (window as unknown as { sunshineDesktop?: { saveFile?(name: string, data: Uint8Array): Promise<string | null> } }).sunshineDesktop?.saveFile;
   if (desktopSave) return desktopSave(name, new Uint8Array(await blob.arrayBuffer()));
+  // Claude の画面の中（Artifact）: 画面が出す「保存しますか」を通して保存する。WAV・MIDI・FLAC などは、そのままでは保存できない決まりなので、zip に入れる
+  const claude = (window as unknown as { claude?: { use?(n: string): Promise<{ save(r: { filename: string; data: Blob }): Promise<unknown> } | null> } }).claude;
+  const d = claude?.use ? await claude.use("downloads") : null;
+  if (d) {
+    const plain = /\.(json|txt|csv|zip|mp3|m4a|webm|png|jpe?g|svg|html|md)$/i.test(name);
+    const file = plain ? { filename: name, data: blob } : { filename: `${name}.zip`, data: new Blob([storeZip(name, new Uint8Array(await blob.arrayBuffer())) as BlobPart], { type: "application/zip" }) };
+    try {
+      await d.save(file);
+      return plain ? file.filename : `${file.filename}（開くと ${name} が入っています）`;
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code === "declined") return null;
+      throw new Error(code === "rate_limited" ? "保存の確かめが開いたままです。少し待って、もう一度ためしてください" : code === "host_unavailable" ? "このアプリからは保存できません。ブラウザかパソコンで開いてください" : (e as Error).message ?? "保存できませんでした");
+    }
+  }
   const picker = (window as unknown as { showSaveFilePicker?: (o: unknown) => Promise<{ name: string; createWritable(): Promise<{ write(b: Blob): Promise<void>; close(): Promise<void> }> }> }).showSaveFilePicker;
   if (picker) {
     try {
@@ -1356,7 +1376,7 @@ async function playProDemo(p: ProSound): Promise<void> {
   state.playing = false;
   const score = proDemo(p);
   const back = drumsId;
-  if (p.program === null) await engine.setOverlaySoundfont("drums", bytesOf(PRO_URL[p.no]).buffer as ArrayBuffer);
+  if (p.program === null) await engine.setOverlaySoundfont("drums", tryBytes(PRO_URL[p.no]));
   await applyExtras(score);
   engine.playBgm(realEdition(score), 0);
   const ms = getScoreDurationSec(score) * 1000 + 1500;

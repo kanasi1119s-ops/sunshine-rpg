@@ -81,8 +81,10 @@ if (web) {
   let n = 0; const app = js.replace(/data:(?:text|application)\/javascript;base64,([A-Za-z0-9+/=]{20000,})/g, (_, b) => { const nm = `worklet-${n++}.js`; fs.writeFileSync(`${web}/${nm}`, Buffer.from(b, "base64")); return nm; });
   fs.writeFileSync(web + "/app.js", app);
   const at = html.indexOf("/*BUNDLE*/"), sAt = html.lastIndexOf("<script", at), eAt = html.indexOf("</script>", at) + 9;
+  const proCount = JSON.parse(fs.readFileSync(root + "src/audio/pro-sounds.json", "utf8")).length;
   const page = html.slice(0, sAt) + `<script>globalThis.__assetFiles=${JSON.stringify(files)};</script>\n<script src="app.js"></script>` + html.slice(eAt);
-  fs.writeFileSync(web + "/index.html", page);
+  const about = `<meta name="claude:search" content="サンシャイン作曲ソフト。ブラウザで曲を作る道具。自動作曲・ピアノロールでの手直し・実楽器の音での再生と、番号つきのプロ音源${proCount}種類（ドラム・ベース・ギター・鍵盤・シンセ・効果音）の試し聞きと差しかえができる。暗い画面に、シアンとマゼンタの光る機材のような見た目。DAW・音楽制作ソフト。">`;
+  fs.writeFileSync(web + "/index.html", page.replace("</title>", () => "</title>\n" + about));
   console.log("ページ版:", web, "音源", assets.size, "app.js", (fs.statSync(web + "/app.js").size / 1e6).toFixed(1) + "MB", "index.html", (page.length / 1e3).toFixed(0) + "KB", "部品", n); process.exit(0);
 }
 fs.mkdirSync(path.dirname(out), { recursive: true });
