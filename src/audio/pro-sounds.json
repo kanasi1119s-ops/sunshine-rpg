@@ -1,0 +1,10 @@
+[
+ {"no": 22, "id": "jbass", "cat": "ベース", "name": "ジャズベース・クリア", "desc": "指で弾いた、明るくてはっきりした音。迷ったらこれ", "program": 422, "credits": []},
+ {"no": 23, "id": "jbassamp", "cat": "ベース", "name": "ジャズベース・アンプ", "desc": "少しだけ歪ませた、前に出る音。ロックに", "program": 423, "credits": []},
+ {"no": 24, "id": "funkstac", "cat": "ベース", "name": "ファンク・ショート", "desc": "短く切って弾く、歯切れのいい音", "program": 424, "credits": []},
+ {"no": 36, "id": "sub", "cat": "ベース", "name": "シンセ・サブ", "desc": "いちばん低い所をささえる、まっすぐな低音", "program": 436, "credits": []},
+ {"no": 37, "id": "b808", "cat": "ベース", "name": "808ロング", "desc": "長くのびて、音から音へすべる低音。トラップに", "program": 437, "credits": []},
+ {"no": 38, "id": "reese", "cat": "ベース", "name": "うねるベース", "desc": "太くて、ゆっくり動く音。速いドラムと", "program": 438, "credits": []},
+ {"no": 81, "id": "glasspluck", "cat": "シンセ", "name": "ガラスのプラック", "desc": "ガラスを軽くたたいたような、すきとおった音", "program": 481, "credits": []},
+ {"no": 145, "id": "gospel", "cat": "ドラム", "name": "ゴスペル・チョップス", "desc": "高くて乾いたスネアと、音のはっきりした5つのタム。細かい連打やフィルに", "program": null, "credits": ["Drum samples: Naked Drums by Wilkinson Audio, SFZ by kinwie (CC BY 4.0), edited"]}
+]

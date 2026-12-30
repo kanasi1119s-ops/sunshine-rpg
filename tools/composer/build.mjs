@@ -1,3 +1,4 @@
+// 使い方: node tools/composer/build.mjs --web 出力フォルダー … ページ版（index.html・app.js・sf/音源）。音源は使う時に1つずつ読むので、スマホでも開ける（2026-12-30）
 // 使い方: node tools/composer/build.mjs [出力先.html] — 実楽器の音で鳴らして作曲・編集できる作曲ソフト（1ファイルのHTML）を作る。
 // 再生エンジンと曲データはゲーム本体のものをそのまま束ねる。出力: 既定は dist-composer/index.html（gitには入れない）。
 import { build } from "vite";
@@ -8,7 +9,8 @@ import { fileURLToPath } from "url";
 const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\\/g, "/"); // Windows でも C:/... の形にする（URL の pathname だと /C:/... になり組み立てに失敗した）
 const argv = process.argv.slice(2);
 const desktop = argv.includes("--desktop");
-const out = path.resolve(argv.find((a) => !a.startsWith("--")) || root + "dist-composer/index.html");
+const web = argv.includes("--web") ? path.resolve(argv[argv.indexOf("--web") + 1]) : null;
+const out = path.resolve(argv.find((a, i) => !a.startsWith("--") && argv[i - 1] !== "--web") || root + "dist-composer/index.html");
 // 無料のアンプシミュレーター（NAM）のワークレットとWASMを、データURLにして埋め込む
 const nam = await build({
   root, configFile: false, logLevel: "silent",
@@ -72,6 +74,17 @@ if (desktop) {
   html = html.replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/, () => `<style>${fonts}</style>`);
   html = html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
 }
+if (web) {
+  // ページ版: 本体は app.js、音源は sf/名前.wasm（ページに置ける拡張子にしてある）、音を鳴らす部品（ワークレット）は worklet-番号.js に分ける
+  fs.mkdirSync(web + "/sf", { recursive: true }); const files = {};
+  for (const [f, key] of assets) { const nm = `sf/${path.basename(f).replace(/\.sf[23]$/, "")}.wasm`; files[key] = nm; if (!fs.existsSync(`${web}/${nm}`) || fs.statSync(`${web}/${nm}`).size !== fs.statSync(f).size) fs.copyFileSync(f, `${web}/${nm}`); }
+  let n = 0; const app = js.replace(/data:(?:text|application)\/javascript;base64,([A-Za-z0-9+/=]{20000,})/g, (_, b) => { const nm = `worklet-${n++}.js`; fs.writeFileSync(`${web}/${nm}`, Buffer.from(b, "base64")); return nm; });
+  fs.writeFileSync(web + "/app.js", app);
+  const at = html.indexOf("/*BUNDLE*/"), sAt = html.lastIndexOf("<script", at), eAt = html.indexOf("</script>", at) + 9;
+  const page = html.slice(0, sAt) + `<script>globalThis.__assetFiles=${JSON.stringify(files)};</script>\n<script src="app.js"></script>` + html.slice(eAt);
+  fs.writeFileSync(web + "/index.html", page);
+  console.log("ページ版:", web, "音源", assets.size, "app.js", (fs.statSync(web + "/app.js").size / 1e6).toFixed(1) + "MB", "index.html", (page.length / 1e3).toFixed(0) + "KB", "部品", n); process.exit(0);
+}
 fs.mkdirSync(path.dirname(out), { recursive: true });
 {
   const at = html.indexOf("/*BUNDLE*/");
@@ -79,7 +92,7 @@ fs.mkdirSync(path.dirname(out), { recursive: true });
   const sAt = html.lastIndexOf("<script", at);
   fs.writeSync(fd, html.slice(0, sAt));
   for (const [f, key] of assets) {
-    fs.writeSync(fd, `<script type="text/plain" id="asset-${key}">`);
+    fs.writeSync(fd, `<script type="text/plain" id="asset-${key}" data-file="${path.basename(f)}">`);
     fs.writeSync(fd, fs.readFileSync(f).toString("base64"));
     fs.writeSync(fd, "</script>\n");
   }

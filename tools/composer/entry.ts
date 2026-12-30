@@ -423,6 +423,7 @@ import { addNotes, copyNotes, moveNotes, quantizeNotes, notesInRange, notesToEve
 import { composeFinale, FINALES } from "../../src/audio/finale";
 import { GM_PROGRAM } from "../../src/audio/gm-map";
 import { scoreToMidi, scoreToMidiInfo, setHihatHalfKey, volumeCeiling } from "../../src/audio/midi-export";
+import { PRO_CATS, PRO_SOUNDS, PRO_URL, applyPro, proDemo, proOfProgram, type ProSound } from "./pro-sounds";
 import { groupGainDb, mixGroupsOf, mixRulesChange, setGroupGainDb, trackNumbersLabel, type MixGroup } from "../../src/audio/mix-groups";
 import { analyzeChannels, type Analysis } from "../../src/audio/auto-mix";
 import { AMP_PRESETS, AMP_PRESET_NAMES, type AmpPresetName } from "../../src/audio/amp";
@@ -445,12 +446,31 @@ import { normalizePeak, renderScoreOffline } from "../../src/audio/offline-rende
 import { normalizeLoudness } from "../../src/audio/loudness";
 
 // 1ファイルのHTMLでは外部ファイルを読み込めないので、埋め込んだ素材（データURL）を録音音源の再生に渡す
+/** ページ版（build.mjs --web）: 音源は別のファイル。使う時に、その場で読む（番号 → ファイル名は index.html の __assetFiles） */
+declare global {
+  // eslint-disable-next-line no-var
+  var __assetFiles: Record<string, string> | undefined;
+}
+function fetchAsset(key: string): Uint8Array {
+  const file = globalThis.__assetFiles?.[key];
+  if (!file) throw new Error(`この版には、その音源が入っていません（${key}）`);
+  const x = new XMLHttpRequest();
+  x.open("GET", file, false);
+  x.overrideMimeType("text/plain; charset=x-user-defined");
+  x.send(null);
+  if (x.status !== 200 && x.status !== 0) throw new Error(`音源を読めませんでした: ${file}（${x.status}）`);
+  const s = x.responseText;
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 255;
+  return out;
+}
 function bytesOf(dataUrl: string): Uint8Array {
   // 「…#p30」のように後ろに番号がついていたら、音源の楽器の番号を書きかえて返す（同じ録音を別の番号で使うとき、埋め込みを1つで済ませる）
   const hash = dataUrl.lastIndexOf("#p");
   const remap = hash > 0 ? Number(dataUrl.slice(hash + 2)) : null;
   const body = hash > 0 ? dataUrl.slice(0, hash) : dataUrl;
-  // "asset:キー" は HTML の <script type="text/plain" id="asset-キー"> に置いた base64（build.mjs）
+  // "asset:キー" は HTML の <script type="text/plain" id="asset-キー"> に置いた base64（build.mjs）。ページ版では、別のファイル
+  if (body.startsWith("asset:") && !document.getElementById("asset-" + body.slice(6))) { const f = fetchAsset(body.slice(6)); return remap === null ? f : reprogram(f, remap); }
   const b64 = body.startsWith("asset:") ? (document.getElementById("asset-" + body.slice(6))?.textContent ?? "") : body.slice(body.indexOf(",") + 1);
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
@@ -532,6 +552,8 @@ const DRUM_FONTS: Record<string, { label: string; url: string | null }> = {
   "naked-punch-fs": { label: "Naked Drums（乾いてパンチ）＋スネアを Frankensnare の 14x8 アルミに（強さ 118 以上でリムショット）", url: drumsNakedPunchFsUrl },
   "naked-punch-stack": { label: "Naked Drums（乾いてパンチ）＋スネアに Frankensnare の 14x8 アルミを重ねる", url: drumsNakedPunchStackUrl },
 };
+// 2026-12-30 プロ音源（見本帳の番号つき）のドラム: 「ドラム音源」の中からも選べる
+for (const p of PRO_SOUNDS) if (p.program === null && PRO_URL[p.no]) DRUM_FONTS[`pro-${p.no}`] = { label: `プロ音源 ${p.no}　${p.name}`, url: PRO_URL[p.no] };
 // ギター（ジャズギター26・クリーンギター27）の音源。Karoryfer Samples「Black And Green Guitars」（CC0）の録音
 const GUITAR_FONTS: Record<string, { label: string; url: string | null }> = {
   std: { label: "標準（上の音源）", url: null },
@@ -650,7 +672,7 @@ async function applyOverlay(slot: OverlaySlot, id: string): Promise<void> {
   const table = slot === "bass" ? BASS_FONTS : slot === "guitar" ? GUITAR_FONTS : slot === "orchestra" ? ORCH_FONTS : slot === "piano" ? PIANO_FONTS : DRUM_FONTS;
   if (slot === "bass") bassId = id; else if (slot === "guitar") guitarId = id; else if (slot === "orchestra") orchId = id; else if (slot === "piano") pianoId = id; else drumsId = id;
   // 半開きのハイハット（グリッドの h）: 鍵盤 95 に半開きの録音がある音源（CrocellKit・Naked Drums）は 95、ほかはオープン（46）
-  if (slot === "drums") setHihatHalfKey(/^(crocell|naked)/.test(id) ? 95 : 46);
+  if (slot === "drums") setHihatHalfKey(/^(crocell|naked|pro-)/.test(id) ? 95 : 46);
   const url = table[id]?.url;
   await engine.setOverlaySoundfont(slot, url ? (bytesOf(url).buffer as ArrayBuffer) : null);
   try { window.localStorage.setItem(`sunshine-composer-${slot}`, id); } catch { /* 保存できなくてもよい */ }
@@ -719,6 +741,8 @@ const EXTRA_FONTS: Record<string, { programs: number[]; url: string }> = {
   surgePopcorn: { programs: [128], url: surgePopcornUrl }, surgeBell1: { programs: [129], url: surgeBell1Url }, surgeGuzheng: { programs: [130], url: surgeGuzhengUrl }, surgeRetroWave: { programs: [131], url: surgeRetroWaveUrl }, surgeConvex: { programs: [132], url: surgeConvexUrl }, surgeWoody: { programs: [133], url: surgeWoodyUrl }, surgeFantasyBell: { programs: [134], url: surgeFantasyBellUrl }, surgeNicePluck: { programs: [135], url: surgeNicePluckUrl }, surgeWaveguide: { programs: [136], url: surgeWaveguideUrl }, surgeFriendly: { programs: [137], url: surgeFriendlyUrl }, surgeMixedFeelings: { programs: [138], url: surgeMixedFeelingsUrl },
   pluckSynth: { programs: [85], url: pluckEdmUrl }, chipPulse25: { programs: [124], url: chip25Url }, chipPulse12: { programs: [125], url: chip12Url }, reeseBass: { programs: [34], url: reeseUrl }, fxElectro: { programs: [126], url: fxElectroUrl },
 };
+// 2026-12-30 プロ音源（見本帳の番号つき）: トラックの音色番号（400＋見本帳の番号）で鳴らす
+for (const p of PRO_SOUNDS) if (p.program !== null && PRO_URL[p.no]) EXTRA_FONTS[`pro-${p.no}`] = { programs: [p.program], url: PRO_URL[p.no] };
 function extrasFor(score: Score): string[] {
   return Object.keys(EXTRA_FONTS).filter((id) => (score.diGuitar && id.startsWith(`di-${score.diGuitar}`)) || score.tracks.some((t) => t.instrument === id || (typeof t.program === "number" && EXTRA_FONTS[id].programs.includes(t.program))));
 }
@@ -774,6 +798,8 @@ const INSTRUMENTS: [Instrument, string][] = [
   ["xylophone", "木琴（シロフォン）"], ["glockenspiel", "鉄琴（グロッケン）"], ["accordion", "アコーディオン"],
 ];
 const DRUMS = new Set<string>(["kick", "snare", "hihat", "crash", "tom"]);
+/** トラックの名前（プロ音源を選んでいるときは、その名前） */
+const trackLabel = (t: Track): string => { const p = proOfProgram(t.program); return p ? `${p.name}` : instLabel(t.instrument); };
 const instLabel = (i?: Instrument): string => INSTRUMENTS.find(([k]) => k === i)?.[1] ?? "音色なし";
 const TONICS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 
@@ -1252,19 +1278,21 @@ function renderTracks(): void {
   const groups = mixGroups();
   state.score.tracks.forEach((t, i) => {
     const row = h("div", { class: `trk${i === state.selected ? " sel" : ""}` });
-    const nm = h("div", { class: "nm", title: "クリックでピアノロールに表示" }, `${i + 1}. ${instLabel(t.instrument)}`);
+    const nm = h("div", { class: "nm", title: "クリックでピアノロールに表示" }, `${i + 1}. ${trackLabel(t)}`);
     nm.onclick = () => {
       state.selected = i;
       state.picked = [];
       renderTracks();
       renderAmp();
       drawRoll();
+      renderPro();
     };
     const inst = select(INSTRUMENTS.map(([k, l]) => [k, l] as [string, string]), t.instrument ?? "lead");
     inst.onchange = () => {
       t.instrument = inst.value as Instrument;
       delete t.program;
       renderTracks();
+      renderPro();
       renderAmp(); // ミキサーの名前・まとまり・「弾く強さ」の頭打ちの値は、楽器で変わる
       restartSoon();
       save();
@@ -1311,6 +1339,62 @@ function renderTracks(): void {
     row.append(nm, inst, vol.el, pan.el, h("div", { class: "bt" }, mute, solo, del));
     ui.trackBox.append(row);
   });
+}
+// ── プロ音源（見本帳の番号つき。2026-12-30 人間「最新の音源、作曲ソフトで使える用にして」） ──
+const proBox = h("div", { class: "pro" });
+let proCat = "シンセ";
+let proDemoTimer = 0;
+/** 試し聞き: 曲を止めて、短いフレーズを鳴らす。ドラムは、聞き終わったら元のドラム音源に戻す */
+async function playProDemo(p: ProSound): Promise<void> {
+  window.clearTimeout(proDemoTimer);
+  engine.stopBgm();
+  state.playing = false;
+  const score = proDemo(p);
+  const back = drumsId;
+  if (p.program === null) await engine.setOverlaySoundfont("drums", bytesOf(PRO_URL[p.no]).buffer as ArrayBuffer);
+  await applyExtras(score);
+  engine.playBgm(realEdition(score), 0);
+  const ms = getScoreDurationSec(score) * 1000 + 1500;
+  proDemoTimer = window.setTimeout(() => { engine.stopBgm(); if (p.program === null) void applyOverlay("drums", back); }, ms);
+}
+/** 選んだ音を使う: ドラムは曲ぜんたい、ほかは、いま選んでいるトラック */
+async function usePro(p: ProSound): Promise<void> {
+  const was = state.playing;
+  if (p.program === null) {
+    window.clearTimeout(proDemoTimer);
+    await applyOverlay("drums", `pro-${p.no}`);
+    drumsSel.value = drumsId;
+  } else {
+    const t = state.score.tracks[state.selected];
+    if (!t || (t.instrument && DRUMS.has(t.instrument))) { ui.status.textContent = "ドラムのトラックには使えません。上のトラック一覧で、ほかのトラックを選んでください"; renderPro("ドラムのトラックには使えません。上のトラック一覧で、ほかのトラックを選んでください"); return; }
+    applyPro(t, p);
+    renderAll();
+    save();
+  }
+  if (was) play(p.program === null ? 0 : engine.getBgmPositionSec());
+  renderPro();
+}
+function renderPro(warn = ""): void {
+  const t = state.score.tracks[state.selected];
+  const cur = proOfProgram(t?.program);
+  const drumNow = /^pro-(\d+)$/.exec(drumsId)?.[1];
+  const tabs = h("div", { class: "pro-tabs" });
+  for (const c of PRO_CATS) {
+    const b = h("button", { type: "button", class: c === proCat ? "on" : "" }, c);
+    b.onclick = () => { proCat = c; renderPro(); };
+    tabs.append(b);
+  }
+  const target = proCat === "ドラム" ? `曲ぜんたいのドラムが変わります。いま: ${DRUM_FONTS[drumsId]?.label ?? "標準"}` : `いま選んでいるトラック（${state.selected + 1}. ${t ? trackLabel(t) : "なし"}）の音が変わります`;
+  const listBox = h("div", { class: "pro-list" });
+  for (const p of PRO_SOUNDS.filter((q) => q.cat === proCat)) {
+    const on = p.program === null ? drumNow === String(p.no) : cur?.no === p.no;
+    const demo = h("button", { type: "button", "aria-label": `${p.name}を試し聞き` }, "▶ 試し聞き");
+    demo.onclick = () => { void playProDemo(p); };
+    const use = h("button", { type: "button", class: on ? "on" : "primary", "aria-label": `${p.name}を使う` }, on ? "使っています" : "使う");
+    use.onclick = () => { void usePro(p); };
+    listBox.append(h("div", { class: `pro-item${on ? " sel" : ""}` }, h("div", { class: "pro-txt" }, h("div", { class: "pro-name" }, h("span", { class: "pro-no" }, String(p.no)), p.name), h("div", { class: "muted" }, p.desc)), h("div", { class: "pro-bt" }, demo, use)));
+  }
+  proBox.replaceChildren(tabs, h("div", { class: warn ? "pro-warn" : "muted", style: "margin:8px 0" }, warn || target), listBox);
 }
 const addTrackBtn = h("button", { type: "button" }, "＋ トラックを足す");
 addTrackBtn.onclick = () => {
@@ -2851,6 +2935,7 @@ function renderAll(): void {
   renderRecTargets();
   renderAmp();
   drawRoll();
+  renderPro();
   ui.status.textContent = `${state.name}｜${state.score.tracks.length}トラック｜${mmss(getScoreDurationSec(state.score))}｜テンポ ${state.score.tempoBpm}`;
   lcdTempo.textContent = String(state.score.tempoBpm);
   lcdTracks.textContent = String(state.score.tracks.length).padStart(2, "0");
@@ -2904,6 +2989,7 @@ app.append(
       h("div", { class: "muted", style: "margin-top:4px" }, "和音: 根音をいま選んでいるトラックに、ほかの音をすぐ下の同じ楽器のトラック（うすく表示。足りなければ自動で作る）に入れます。")),
   ),
   h("div", { class: "grid" },
+    wide(panel("PRO", `プロ音源（${PRO_SOUNDS.length}種類）`, proBox)),
     panel("AI", "AIに作曲してもらう（Claude）", aiBox),
     panel("PRJ", "曲を開く・1から作る",
       h("div", { class: "row" }, field("ゲームの曲（全曲）", openSongSel), field("サウンド", openEditionSel), openSongBtn),
@@ -2942,6 +3028,7 @@ app.append(
 );
 ui.rollBox.append(ui.canvas);
 restore();
+renderPro();
 // はじめて開いたときの曲（自動で作った曲）にも、ミキサーの新しい決まりを入れておく（音は変わらない）
 adoptMixRules(state.score);
 renderAll();

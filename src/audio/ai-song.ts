@@ -1,3 +1,4 @@
+import proSounds from "./pro-sounds.json";
 import { FX_TYPES, FX_INFO, type FxSpec } from "./fx-chain";
 import { applyGuitarTone, GUITAR_TONES } from "./guitar-tones";
 import { noteNameToMidi } from "./note";
@@ -255,6 +256,9 @@ export const SYNTH_PATCHES: Record<string, number> = {
   surgePopcorn: 128, surgeBell1: 129, surgeGuzheng: 130, surgeRetroWave: 131, surgeConvex: 132, surgeWoody: 133, surgeFantasyBell: 134, surgeNicePluck: 135, surgeWaveguide: 136, surgeFriendly: 137, surgeMixedFeelings: 138,
   iceRain: 96, soundtrack: 97, crystal: 98, atmosphere: 99, brightness: 100, goblin: 101, echoDrops: 102, starTheme: 103,
 };
+
+// 2026-12-30 プロ音源（見本帳の番号つき）: "pro79" のように「pro＋見本帳の番号」で書く（番号と名前は src/audio/pro-sounds.json。ドラムは patch ではなく、書き出しの --drums pro-1 で選ぶ）
+for (const p of proSounds as { no: number; program: number | null }[]) if (p.program !== null) SYNTH_PATCHES[`pro${p.no}`] = p.program;
 
 /** 録音のオーケストラ音源（orchestra.sf3）が鳴らす patch。使うと、書き出しで自動的にオーケストラ音源が選ばれる。 */
 export const ORCHESTRA_PATCHES: string[] = ["violin", "viola", "cello", "contrabass", "pizzicato", "timpani", "stringEnsemble", "slowStrings", "trumpet", "trombone", "tuba", "horn", "brassSection", "oboe", "bassoon", "clarinet", "piccolo", "flute", "glockenspiel", "marimba", "churchOrgan", "reedOrgan", "rotoTom", "cannonTom", "inchTom", "kickTrigger", "impactHit"];
