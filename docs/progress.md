@@ -5,16 +5,17 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
-2026-12-31 05:21 / claude/awesome-dirac-utuf32（実行334）
 
-## 次回やること（2026-12-31 実行333の時点。下の古い項目より優先）
-1. roadmap 7-20ad: とくぎの一覧で、MPが足りない特技を暗く出し、決定しても進まないようにする（`battle-controller.ts` の `confirm` と `battle-renderer.ts` の一覧。今は選べて、使う時に失敗する）。
-2. roadmap 7-20ae: とくぎが5つ以上ある人の一覧の3行目が下の枠のふちに近いので、行の位置を整える（`battle-screen.test.ts` で確かめる）。
+## 次回やること（2026-12-31 実行334の時点。下の古い項目より優先）
+1. roadmap 7-20af: スマホ横向き（740×360）の戦闘で、画面の十字ボタンが左の敵の絵と名前の板に少しかかる。戦闘中だけ十字ボタンを下げる・小さくする（`src/input/` の画面上ボタンと `style.css`。下の窓の文字を隠さないこと）。
+2. roadmap 7-20ag: 町や道の地図を、まだ撮って見ていない画面幅（740×360）で10枚ほど見て、画面上のボタンが会話の枠やお店の文字にかからないか確かめる。
+- MPが足りない特技は `BattleController.confirm()` が false を返し、`main.ts` が使えない音を鳴らす。暗い文字の色は `battle-renderer.ts` の `DISABLED_COLOR`。
+- ブラウザの画面を撮るとき、撮るのが早いと黒い四角が写ることがある（撮影の乱れ。800ミリ秒ほど待つと写らない）。
 - 戦闘の「もどる」は `BattleController.cancel()`。画面上のボタンは `screen-rules.ts` の `battleCanGoBack`。
 - 「灯里の歪み」「初源の歪み」の絵は `tools/pixel-art/draw-yugami.py`（手描き。画像生成AIは使っていない）。直すときは、このスクリプト → editor-draw.mjs → `monster_batch.py done`・`export` → `export-game-data.mjs` の順。
 - カーソルの押しっぱなしは `src/input/cursor-repeat.ts`。一覧の画面を増やすときは `main.ts` の `cursorScreenName` にも足す。
 - 画面や操作を変えたら、開発サーバーを起動して `npm run smoke -- <URL> <保存先>`（全地図）と `npm run smoke:play -- <URL> <保存先>`（操作の通し。スマホの画面上ボタンと、PC幅のキーボードの両方）。
-3. 本格テストは実行323で実施。次は実行335まで（次回か、その次で必ず行う）。
+3. 本格テストは実行334で実施。次は実行346まで。
    - 持ち物・図鑑の画面は、まだゲームに無い。作るときは `list-screens.test.ts` にも足す。
 4. 町の調査の段階は、これ以上増やさない。本編の長さの目標（まっすぐ約6.8時間・じっくり約20.0時間）は、人間の返事を待つ。
 5. E-1: 敵の絵の次の4体は保留（huggingface.co への接続が許可されたら `/make-art`）。
