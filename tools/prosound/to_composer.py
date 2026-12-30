@@ -3,7 +3,7 @@
 使い方: python3 tools/prosound/to_composer.py build [番号 …]     … 鳴らす → 1音ずつ切る → SF3（assets-src/soundfont/pro/pro-番号.sf3）
         python3 tools/prosound/to_composer.py table              … 作曲ソフトが読む一覧（src/audio/pro-sounds.json）を書く
         python3 tools/prosound/to_composer.py list               … できているもの・まだのもの
-番号は見本帳と同じ（1〜144）。145＝ゴスペルのドラム（gospel.py）。
+番号は見本帳と同じ（1〜144）。145＝ゴスペルのドラム（gospel.py）・146 と 147＝スネアがスチールのドラム。
 作り方: 見本帳の音を、高さと強さを変えて1音ずつ鳴らし、頭をそろえて切る。電子音のやまびこ・拍に合わせたへこみは、はずしておく（曲のテンポと合わなくなるため）。
 録音そのものは git に入れない（取り寄せる道具だけ）。できあがった SF3 は、もとの録音の規約（docs/assets-credits.md）に合わせて、クレジットを一覧に書く。"""
 import sys, os, json, re, time, subprocess, shutil, numpy as np, soundfile as sf
@@ -11,8 +11,10 @@ H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.d
 import patches, play; from dsp import *
 OUT = ROOT + "/assets-src/soundfont/pro"; WORK = os.environ.get("PRO_WORK", "/tmp/pro-sf3"); BASE = 400      # 作曲ソフトの中の番号＝400＋見本帳の番号
 GOSPEL = dict(no=145, cat="ドラム", id="gospel", name="ゴスペル・チョップス", desc="高くて乾いたスネアと、音のはっきりした5つのタム。細かい連打やフィルに", engine="gospel", src="Naked Drums")
+STEEL = [dict(no=146, cat="ドラム", id="steelpop", name="スチール・スネア", desc="鉄の胴のスネアが、明るく「カンッ」と抜ける。ポップやロックの速い曲に", engine="band", band="nakedsteel", src="Naked Drums・Frankensnare"),
+         dict(no=147, cat="ドラム", id="gospelsteel", name="ゴスペル・チョップス（スチール）", desc="145番の、スネアだけを鉄の胴にしたもの。連打がもっと明るく聞こえる", engine="gospel", band="gospelsteel", src="Naked Drums・Frankensnare")]      # 2026-12-30 18:40 人間「スネアはスチール製の音のが良いかも」
 CREDIT_X = {"Naked Drums": "Drum samples: Naked Drums by Wilkinson Audio, SFZ by kinwie (CC BY 4.0), edited"}
-def allp(): return patches.P + [GOSPEL]
+def allp(): return patches.P + [GOSPEL] + STEEL
 def get(n): return next(p for p in allp() if p["no"] == n)
 # ---- 太鼓: 鍵盤の番号（GM ＋ この作曲ソフトの決まり）・楽器の名前・鳴らす秒 ----
 DRUM = [(36, "Kick", 1.0), (37, "SideStick", .8), (38, "Snare", 1.3), (40, "Rim", 1.3), (42, "HatTight", .6), (44, "HatPedal", .6), (46, "HatOpen", 1.6), (95, "HatHalf", 1.2), (50, "Tom1", 1.5), (48, "Tom1", 1.5), (47, "Tom2", 1.6), (45, "Tom3", 1.8), (43, "Tom4", 2.0), (41, "Tom4", 2.0), (49, "Crash1", 3.6), (57, "Crash2", 3.6), (51, "Ride", 2.8), (53, "RideBell", 2.8), (52, "China", 2.8), (55, "Splash", 2.0)]
@@ -33,19 +35,19 @@ def sf3(d, no, lines, sec, rel, q, va, fade=.02):
     f = f"{d}/pro-{no}.sfz"; open(f, "w").write("\n".join(lines) + "\n")
     r = subprocess.run(["node", "tools/soundfont/sfz-to-sf3.mjs", f, f"pro-{no}", "--program", str(BASE + no), "--seconds", f"{sec + .1:.2f}", "--rr", "1", "--q", str(q), "--release", str(rel), "--fade", str(fade), "--stereo", "--vel-atten", str(va), "--outdir", OUT], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0 and os.path.exists(f"{OUT}/pro-{no}.sf3"), r.stdout[-500:] + r.stderr[-1500:]; return os.path.getsize(f"{OUT}/pro-{no}.sf3")
-DRUMNO = {p["no"] for p in patches.P if p["cat"] == "ドラム"} | {145}
+DRUMNO = {p["no"] for p in allp() if p["cat"] == "ドラム"}
 def drums(p, d):
     ev = []; J = []; t = .3
     for key, inst, L in DRUM:
         if any(j[1] == inst for j in J): J += [(key, *j[1:]) for j in list(J) if j[1] == inst and j[0] != key and not any(z[0] == key and z[3] == j[3] for z in J)]; continue
         for v, lo, hi in LAY.get(inst, DEFLAY): ev.append((t, inst, v)); J.append((key, inst, t, v, lo, hi, L)); t += L + .35
     extra = []
-    if p["id"] == "gospel":
+    if p["engine"] == "gospel":
         for key, inst, L in ((41, "Tom5", 2.2), (39, "SideSn", 1.2), (91, "Stack", 1.2)):
             J = [j for j in J if j[0] != key]
             for v, lo, hi in DEFLAY: ev.append((t, inst, v)); J.append((key, inst, t, v, lo, hi, L)); t += L + .35
-    if p["engine"] == "gospel":
-        import songkit; x = songkit.band("gospel", sorted(ev), t + 1, 1)
+    if p["engine"] in ("gospel", "band"):
+        import songkit, drums as Dr; miss = {"Rim"} if p["engine"] == "band" else set(); ALT = {"Splash": "Splash1", "China": "China1"} if p["engine"] == "band" else {}; ev = [(a, ALT.get(i, i), v) for a, i, v in ev if i not in miss]; J = [(k, ALT.get(i, i), *z) for k, i, *z in J if i not in miss]; J += [(40, *j[1:]) for j in list(J) if j[1] == "Snare"] if miss else []; x = songkit.band(p.get("band", "gospel"), sorted(ev), t + 1, 1)
     else:
         x = None
         for _ in range(8):      # その音源にない太鼓は、はずす
@@ -116,7 +118,7 @@ def table():
     for p in allp():
         f = f"{OUT}/pro-{p['no']}.sf3"
         if not os.path.exists(f): continue
-        cr = [CREDIT_X["Naked Drums"]] if p["id"] == "gospel" else patches.credits([p["no"]]); T.append(dict(no=p["no"], id=p["id"], cat=p["cat"], name=p["name"], desc=p["desc"], program=None if p["no"] in DRUMNO else BASE + p["no"], credits=cr))
+        cr = [CREDIT_X["Naked Drums"]] if p["no"] >= 145 else patches.credits([p["no"]]); T.append(dict(no=p["no"], id=p["id"], cat=p["cat"], name=p["name"], desc=p["desc"], program=None if p["no"] in DRUMNO else BASE + p["no"], credits=cr))
     o = ROOT + "/src/audio/pro-sounds.json"; open(o, "w").write("[\n" + ",\n".join(" " + json.dumps(t, ensure_ascii=False) for t in T) + "\n]\n"); print(o, len(T), "種類")
 if __name__ == "__main__":
     A = sys.argv[1:]

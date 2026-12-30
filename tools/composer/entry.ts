@@ -423,7 +423,7 @@ import { addNotes, copyNotes, moveNotes, quantizeNotes, notesInRange, notesToEve
 import { composeFinale, FINALES } from "../../src/audio/finale";
 import { GM_PROGRAM } from "../../src/audio/gm-map";
 import { scoreToMidi, scoreToMidiInfo, setHihatHalfKey, volumeCeiling } from "../../src/audio/midi-export";
-import { PRO_CATS, PRO_SOUNDS, PRO_URL, applyPro, proDemo, proOfProgram, type ProSound } from "./pro-sounds";
+import { PRO_CATS, PRO_SOUNDS, PRO_URL, applyPro, proCredits, proDemo, proOfProgram, type ProSound } from "./pro-sounds";
 import { groupGainDb, mixGroupsOf, mixRulesChange, setGroupGainDb, trackNumbersLabel, type MixGroup } from "../../src/audio/mix-groups";
 import { analyzeChannels, type Analysis } from "../../src/audio/auto-mix";
 import { AMP_PRESETS, AMP_PRESET_NAMES, type AmpPresetName } from "../../src/audio/amp";
@@ -1399,7 +1399,15 @@ function renderPro(warn = ""): void {
     use.onclick = () => { void usePro(p); };
     listBox.append(h("div", { class: `pro-item${on ? " sel" : ""}` }, h("div", { class: "pro-txt" }, h("div", { class: "pro-name" }, h("span", { class: "pro-no" }, String(p.no)), p.name), h("div", { class: "muted" }, p.desc)), h("div", { class: "pro-bt" }, demo, use)));
   }
-  proBox.replaceChildren(tabs, h("div", { class: warn ? "pro-warn" : "muted", style: "margin:8px 0" }, warn || target), listBox);
+  // 使っている音のクレジット（CC BY の録音は、曲を公開するときに名前を書く決まり）
+  const cr = proCredits(state.score, drumsId);
+  const credit = h("div", { class: "pro-credit" });
+  if (cr.length) {
+    const copy = h("button", { type: "button" }, "コピー");
+    copy.onclick = () => { navigator.clipboard?.writeText(cr.join("\n")).then(() => (copy.textContent = "コピーしました"), () => (copy.textContent = "文字を長押しで選んでください")); };
+    credit.append(h("div", { class: "pro-credit-h" }, h("span", {}, "この曲を公開するときに書くクレジット"), copy), h("div", { class: "pro-credit-t" }, cr.join("\n")));
+  }
+  proBox.replaceChildren(tabs, h("div", { class: warn ? "pro-warn" : "muted", style: "margin:8px 0" }, warn || target), listBox, credit);
 }
 const addTrackBtn = h("button", { type: "button" }, "＋ トラックを足す");
 addTrackBtn.onclick = () => {

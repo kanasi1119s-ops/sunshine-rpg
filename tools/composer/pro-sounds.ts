@@ -1,4 +1,4 @@
-// プロ音源（見本帳の番号つき・145種類）を、作曲ソフトで選んで鳴らす（2026-12-30 人間「最新の音源、作曲ソフトで使える用にして」）
+// プロ音源（見本帳の番号つき・147種類）を、作曲ソフトで選んで鳴らす（2026-12-30 人間「最新の音源、作曲ソフトで使える用にして」）
 //   音源: assets-src/soundfont/pro/pro-番号.sf3 ／ 一覧: src/audio/pro-sounds.json（どちらも tools/prosound/to_composer.py が作る）
 //   ドラムは「ドラム音源」（曲ぜんたい）として、ほかはトラックごとの音（program＝400＋番号）として鳴らす
 import list from "../../src/audio/pro-sounds.json";
@@ -22,6 +22,13 @@ export function applyPro(t: Track, p: ProSound): void {
   t.instrument = p.cat === "シンセ" && PAD.has(p.id) ? "pad" : INST[p.cat] ?? "lead";
   t.noRestrike = true;      // 自動のやまびこは付けない（音源のほうで、できあがった音にしてあるため）
   delete t.amp;
+}
+
+/** いま曲で使っているプロ音源のクレジット（曲を公開するときに書くもの。同じ行は1つにまとめる） */
+export function proCredits(score: Score, drumsId: string): string[] {
+  const no = Number(/^pro-(\d+)$/.exec(drumsId)?.[1] ?? -1);
+  const used = [...score.tracks.map((t) => proOfProgram(t.program)), PRO_SOUNDS.find((p) => p.no === no)];
+  return [...new Set(used.flatMap((p) => p?.credits ?? []))];
 }
 
 const NM = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];

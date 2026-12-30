@@ -32,8 +32,13 @@ for (let i = 0, k; (k = js.indexOf(":{programs:[", i)) >= 0;) {
   const id = /["']?([\w$-]+)["']?$/.exec(js.slice(Math.max(0, k - 40), k))[1]; const z = js.indexOf("]", k); const pr = js.slice(k + 12, z).split(",").filter(Boolean).map(Number); const u = /^,url:([\w$]+)/.exec(js.slice(z + 1, z + 40)); i = z;
   if (u && asset.has(u[1]) && (names.has(id) || [...names].some((n) => n.startsWith("di-") && id.startsWith(n)) || pr.some((p) => programs.has(p)))) { keep.add(asset.get(u[1])); used.push(id); }
 }
+// プロ音源（見本帳の番号つき。音色番号 400＋番号・ドラムは「pro-番号」）は、埋め込みに付けたファイルの名前で見つける（2026-12-30）
+const fileId = new Map(); for (let i = 0, k; (k = buf.indexOf('<script type="text/plain" id="asset-', i)) >= 0;) { const g = buf.indexOf(">", k); const m = /asset-(a\d+)" data-file="([^"]+)"/.exec(buf.subarray(k, g).toString()); if (m) fileId.set(m[2], m[1]); i = g; }
+const keepPro = (no) => { const id = fileId.get(`pro-${no}.sf3`); if (id) { keep.add(id); used.push(`pro-${no}`); } return !!id; };
+for (const p of programs) if (p >= 400 && p < 600) keepPro(p - 400);
 for (const slot of ["drums", "bass", "guitar", "orchestra", "piano"]) for (const nm of (val[slot] ?? "").split(",").filter(Boolean)) {
   let hit = 0;
+  if (/^pro-\d+$/.test(nm) && keepPro(nm.slice(4))) continue;
   for (const q of [`"${nm}":{`, `${nm}:{`, `'${nm}':{`, `\`${nm}\`:{`]) for (let i = 0, k; (k = js.indexOf(q, i)) >= 0;) { i = k + 3; if (/[\w$-]/.test(js[k - 1] ?? "")) continue; const t = js.slice(k, k + 260), u = /url:([\w$]+)/.exec(t); if (u && asset.has(u[1]) && t.indexOf("}") > t.indexOf("url:")) { keep.add(asset.get(u[1])); hit++; } }
   if (!hit) { console.error(`× ${slot} の「${nm}」の音源が見つかりません`); process.exit(1); }
   used.push(`${slot}:${nm}`);
