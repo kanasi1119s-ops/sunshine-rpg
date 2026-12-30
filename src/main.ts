@@ -1716,7 +1716,9 @@ const loop = createGameLoop({
           battle = null;
           playMapBgm(currentMapId);
         } else {
-          battle.confirm();
+          if (!battle.confirm()) {
+            audio.playSe(seOf("error"));
+          }
           lastBattleMessage = null;
         }
       }

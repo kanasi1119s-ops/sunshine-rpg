@@ -28,6 +28,8 @@ export interface BattleEffectView {
 import { buildMonsterCells, MONSTER_GRID_SIZE, MONSTERS } from "../game/monster/monsters";
 
 const LINE_HEIGHT = 12;
+/** 選べない項目の文字の色。 */
+export const DISABLED_COLOR = "#808080";
 /** 味方の状態表示の、1人ぶんの行の高さ（名前と体力の棒、そのすきま）。 */
 const PARTY_ROW_HEIGHT = 16;
 
@@ -313,7 +315,8 @@ function renderBattleBody(
       // どうぐは、残りの数を添える（使い切ったら暗くする）。
       const stock = command.kind === "item" ? uiState.itemStock : undefined;
       const label = stock === undefined ? command.label : `${command.label}（${stock}）`;
-      ctx.fillStyle = stock === 0 ? "#808080" : "#f0f0f0";
+      const disabled = stock === 0 || (command.kind === "skill" && uiState.skillDisabled);
+      ctx.fillStyle = disabled ? DISABLED_COLOR : "#f0f0f0";
       ctx.fillText(`${cursor} ${label}`, 16 + (index % 3) * 90, boxY + 20 + Math.floor(index / 3) * LINE_HEIGHT);
     });
     return;
@@ -325,10 +328,13 @@ function renderBattleBody(
     const page = Math.floor(uiState.cursor / perPage);
     const pages = Math.ceil(uiState.skills.length / perPage);
     ctx.fillText(pages > 1 ? `どのとくぎ？（${page + 1}/${pages}）` : "どのとくぎ？", 8, boxY + 6);
+    const actorMp = findCombatant(battleState, uiState.actorId)?.mp ?? Infinity;
     uiState.skills.slice(page * perPage, (page + 1) * perPage).forEach((skill, i) => {
       const index = page * perPage + i;
       const cursor = index === uiState.cursor ? "▶" : " ";
-      ctx.fillText(`${cursor} ${skill.name} MP${skill.mpCost}`, 16 + (i % 2) * 140, boxY + 18 + Math.floor(i / 2) * 11);
+      // MPが足りない特技は、暗く出す。3行目が下の枠に寄らないよう、題のすぐ下から並べる。
+      ctx.fillStyle = skill.mpCost > actorMp ? DISABLED_COLOR : "#f0f0f0";
+      ctx.fillText(`${cursor} ${skill.name} MP${skill.mpCost}`, 16 + (i % 2) * 140, boxY + 17 + Math.floor(i / 2) * 11);
     });
     return;
   }

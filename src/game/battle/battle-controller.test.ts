@@ -296,3 +296,36 @@ describe("BattleController の選び直し（もどる）", () => {
     expect(controller.getUiState()).toMatchObject({ kind: "command", actorId: "a", cursor: itemIndex, itemStock: 1 });
   });
 });
+
+describe("MPが足りない特技", () => {
+  const heavy = { id: "heavy", name: "重い技", mpCost: 99, powerMultiplier: 3 };
+  const foe = () => [makeCombatant({ id: "slime", isEnemy: true, hp: 1000 })];
+  const skillIndex = COMMANDS.findIndex((c) => c.kind === "skill");
+
+  it("一覧で決定しても進まず、使える特技は決まる", () => {
+    const controller = new BattleController([makeCombatant({ id: "hero" })], foe(), () => 0.5, {
+      skills,
+      item,
+      extraSkills: { hero: [heavy] },
+    });
+    controller.moveCursor(skillIndex);
+    expect(controller.confirm()).toBe(true);
+    controller.moveCursor(1);
+    expect(controller.confirm()).toBe(false);
+    expect(controller.getUiState()).toMatchObject({ kind: "skillList", cursor: 1 });
+    controller.moveCursor(-1);
+    expect(controller.confirm()).toBe(true);
+    expect(controller.getUiState().kind).toBe("target");
+  });
+
+  it("特技が1つだけの人は、「とくぎ」で決定しても進まない", () => {
+    const controller = new BattleController([makeCombatant({ id: "hero" })], foe(), () => 0.5, {
+      skills: { hero: heavy },
+      item,
+    });
+    expect(controller.getUiState()).toMatchObject({ skillDisabled: true });
+    controller.moveCursor(skillIndex);
+    expect(controller.confirm()).toBe(false);
+    expect(controller.getUiState()).toMatchObject({ kind: "command", cursor: skillIndex });
+  });
+});

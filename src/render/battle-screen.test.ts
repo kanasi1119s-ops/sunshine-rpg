@@ -17,7 +17,7 @@ import type { BattleState, Combatant, Skill } from "../game/battle/types";
 import { ENCOUNTER_ZONES, WORLD_ENCOUNTER_ZONES } from "../game/encounter/encounter";
 import { battleSkillsOf } from "../game/job/party-job";
 import { ADVANCED_JOBS, DIVINE_JOBS, INITIAL_JOBS, LEGEND_JOBS } from "../game/job/jobs";
-import { renderBattle, renderVictoryMessage } from "./battle-renderer";
+import { DISABLED_COLOR, renderBattle, renderVictoryMessage } from "./battle-renderer";
 import { RecordingContext, SCREEN_HEIGHT as H, SCREEN_WIDTH as W } from "./recording-context.test-helper";
 
 const NAMES = ["ユーリ", "レト", "ミナ", "ガイド", "オルカ", "アヤメ"];
@@ -110,6 +110,36 @@ describe("戦闘の画面が、いちばん多い状態でも切れない", () =
       expectNoOverlap(ctx);
       expect(ctx.texts.some((t) => t.text.includes(`▶ ${ALL_SKILLS[cursor].name}`))).toBe(true);
     }
+  });
+
+  it("とくぎの一覧の3行目は、下の枠の線にかからない", () => {
+    const ctx = draw(state(mobs("歪み")), { kind: "skillList", actorId: "ユーリ", skills: ALL_SKILLS, cursor: 0 });
+    // 窓の内側の線は、画面の下から5px（下の窓の y+51）。そこより2px以上あける。
+    const bottoms = ctx.texts.filter((t) => t.text.includes(" MP") && t.bottom > H - 56).map((t) => t.bottom);
+    expect(bottoms.length).toBe(6);
+    expect(Math.max(...bottoms)).toBeLessThanOrEqual(H - 56 + 49);
+  });
+
+  it("MPが足りない特技と、1つだけの特技の「とくぎ」は暗く出る", () => {
+    const colors = new Map<string, string>();
+    const ctx = new RecordingContext();
+    const fillText = ctx.fillText.bind(ctx);
+    ctx.fillText = (text: string, x: number, y: number) => {
+      colors.set(text, ctx.fillStyle);
+      fillText(text, x, y);
+    };
+    const low: BattleState = { ...state(mobs("歪み")), party: PARTY.map((c) => ({ ...c, mp: 3 })) };
+    const skills: Skill[] = [
+      { id: "a", name: "軽い技", mpCost: 3, powerMultiplier: 1 },
+      { id: "b", name: "重い技", mpCost: 4, powerMultiplier: 2 },
+    ];
+    const paint = (ui: BattleUiState) => renderBattle(ctx as unknown as CanvasRenderingContext2D, low, ui, W, H);
+    paint({ kind: "skillList", actorId: "ユーリ", skills, cursor: 0 });
+    expect(colors.get("▶ 軽い技 MP3")).not.toBe(DISABLED_COLOR);
+    expect(colors.get("  重い技 MP4")).toBe(DISABLED_COLOR);
+    paint({ kind: "command", actorId: "ユーリ", cursor: 0, skillDisabled: true });
+    expect(colors.get("  とくぎ")).toBe(DISABLED_COLOR);
+    expect(colors.get("▶ たたかう")).not.toBe(DISABLED_COLOR);
   });
 
   it("対象選び（味方6人・雑魚3体）", () => {
