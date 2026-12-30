@@ -44,6 +44,26 @@ function drawHpBar(
   ctx.fillRect(x, y, width * Math.max(0, ratio), height);
 }
 
+/** 状態表示の下に敷く、うすい暗い板の色。明るい空や雲の上でも文字が読めるようにする。 */
+const PLATE_COLOR = "rgba(16, 16, 40, 0.62)";
+
+/** 敵の名前と体力の棒（板つき）。 */
+function drawEnemyLabel(
+  ctx: CanvasRenderingContext2D,
+  enemy: Combatant,
+  x: number,
+  nameY: number,
+  barY: number,
+  barWidth: number,
+): void {
+  const width = Math.max(ctx.measureText(enemy.name).width, barWidth);
+  ctx.fillStyle = PLATE_COLOR;
+  ctx.fillRect(x - 3, nameY - 2, width + 6, barY - nameY + 8);
+  ctx.fillStyle = "#f0f0f0";
+  shadowText(ctx, enemy.name, x, nameY);
+  drawHpBar(ctx, enemy, x, barY, barWidth);
+}
+
 /**
  * `MONSTERS`に登録がある敵は、手続き的なドット絵で描く。未登録の敵
  * （動作確認用の仮データなど）や、倒された敵は、これまで通り色付き
@@ -124,9 +144,7 @@ function drawBossSprite(ctx: CanvasRenderingContext2D, enemy: Combatant, screenW
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(canvas, x, 2, size, size);
-  ctx.fillStyle = "#f0f0f0";
-  shadowText(ctx, enemy.name, x, 136);
-  drawHpBar(ctx, enemy, x, 150, size);
+  drawEnemyLabel(ctx, enemy, x, 136, 150, size);
   return true;
 }
 
@@ -168,15 +186,11 @@ function renderBattleBody(
       const bx = enemySideX(screenWidth, 128);
       // 手描きの絵がある形は、2倍（128）で大きく描く（きれいに拡大できる整数倍）
       if (drawMobSprite(ctx, enemy, bx, 2, 128)) {
-        ctx.fillStyle = "#f0f0f0";
-        shadowText(ctx, enemy.name, bx, 134);
-        drawHpBar(ctx, enemy, bx, 148, 110);
+        drawEnemyLabel(ctx, enemy, bx, 134, 148, 110);
         return;
       }
       drawEnemySprite(ctx, enemy, bx + 24, 10, size);
-      ctx.fillStyle = "#f0f0f0";
-      shadowText(ctx, enemy.name, bx, 134);
-      drawHpBar(ctx, enemy, bx, 148, 110);
+      drawEnemyLabel(ctx, enemy, bx, 134, 148, 110);
       return;
     }
     // ふつうの敵は、敵の側に、少しずらして縦に並べる（名前とHPは絵の内側＝画面の中央がわ）
@@ -185,15 +199,11 @@ function renderBattleBody(
     const sy = 4 + index * 48;
     const labelX = ENEMIES_ON_RIGHT ? sx - 70 : sx + 68;
     if (drawMobSprite(ctx, enemy, sx, sy)) {
-      ctx.fillStyle = "#f0f0f0";
-      shadowText(ctx, enemy.name, labelX, sy + 20);
-      drawHpBar(ctx, enemy, labelX, sy + 34, 64);
+      drawEnemyLabel(ctx, enemy, labelX, sy + 20, sy + 34, 64);
       return;
     }
     drawEnemySprite(ctx, enemy, sx + 12, sy + 10, 40);
-    ctx.fillStyle = "#f0f0f0";
-    shadowText(ctx, enemy.name, labelX, sy + 20);
-    drawHpBar(ctx, enemy, labelX, sy + 34, 40);
+    drawEnemyLabel(ctx, enemy, labelX, sy + 20, sy + 34, 40);
   };
   battleState.enemies.forEach((enemy, index) => {
     const big = getSpriteCanvas(`boss:${baseEnemyId(enemy.id)}`, SPRITE_DATA) !== null;
@@ -243,6 +253,9 @@ function renderBattleBody(
   const SPR = 1; // 歩く絵（16×32）を等倍で描く（5人でも重ならない大きさ）
   const groundY = screenHeight - 56 - 4; // 手前の列の足元
   const textX = ENEMIES_ON_RIGHT ? 8 : screenWidth - 128;
+  // 明るい空の上でも読めるように、状態表示の下に、うすい暗い板を敷く。
+  ctx.fillStyle = PLATE_COLOR;
+  ctx.fillRect(textX - 4, 0, 128, count * 14 + 3);
   battleState.party.forEach((member, index) => {
     const isActing = uiState.kind === "command" && uiState.actorId === member.id;
     // 状態表示（1人1行）。6人でも、体力の棒が次の人の名前に触れない間隔にする。
@@ -270,7 +283,6 @@ function renderBattleBody(
     drawSprite(ctx, spec, ENEMIES_ON_RIGHT ? "right" : "left", step, 0, 0);
     ctx.restore();
   });
-  void count;
 
   const target = effectView?.effect.target;
   const anchor = target === undefined ? undefined : anchors.get(target);
