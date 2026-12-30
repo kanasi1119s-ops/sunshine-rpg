@@ -832,6 +832,10 @@ let pauseMessageTimer = 0;
 let jobMenuWasOpen = false;
 window.addEventListener("keydown", () => { jobMenuWasOpen = jobMenu.open; }, true);
 window.addEventListener("keydown", (event) => {
+  // Tab はいつもメニュー用のキー。止めないと、PCでは操作がアドレス欄などへ移り、キーが効かなくなる。
+  if (event.key === "Tab") {
+    event.preventDefault();
+  }
   if (pauseMenu.open) {
     if (event.key === "x" || event.key === "Escape") {
       pauseMenu = backPauseMenu(pauseMenu);
