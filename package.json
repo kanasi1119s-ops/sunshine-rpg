@@ -8,7 +8,8 @@
     "build": "tsc && vite build && node scripts/check-build-size.mjs",
     "preview": "vite preview",
     "test": "vitest run",
-    "smoke": "node scripts/smoke-maps.mjs"
+    "smoke": "node scripts/smoke-maps.mjs",
+    "smoke:play": "node scripts/smoke-controls.mjs"
   },
   "devDependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",

@@ -7,23 +7,7 @@
 // 開発ビルドだけにある入口（`window.__sunshine`、`src/main.ts`）から、すべての地図へ移動して画面を保存し、
 // ブラウザのエラーを数える。エラーがあれば、終了コード1で終わる。
 import { mkdirSync } from "node:fs";
-import { createRequire } from "node:module";
-
-/** `playwright-core` か `playwright` の、入っているほうを使う。 */
-function loadChromium() {
-  const require = createRequire(import.meta.url);
-  for (const name of ["playwright-core", "playwright"]) {
-    try {
-      return require(name).chromium;
-    } catch (error) {
-      if (error?.code !== "MODULE_NOT_FOUND") {
-        throw error;
-      }
-    }
-  }
-  console.error("playwright-core も playwright も見つかりません。`npm install --no-save playwright-core` で入れるか、NODE_PATH を指定してください。");
-  process.exit(2);
-}
+import { loadChromium } from "./load-chromium.mjs";
 
 const chromium = loadChromium();
 

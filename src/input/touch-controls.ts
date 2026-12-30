@@ -43,6 +43,8 @@ export function createTouchControls(
     pad.appendChild(button);
   });
 
+  // 長押ししても、端末の「コピー」などのメニューが出ないようにする（押しっぱなしで操作するため）。
+  pad.addEventListener("contextmenu", (event) => event.preventDefault());
   container.appendChild(pad);
 
   const actionButton = document.createElement("button");

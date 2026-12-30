@@ -651,6 +651,26 @@ if (import.meta.env.DEV) {
     getFlags: () => ({ ...flags }),
     currentMapId: () => currentMapId,
     isTalking: () => dialogue.isActive(),
+    /** 開発用: いまの画面とカーソルの位置（操作の通し点検用）。 */
+    screenState: () => ({
+      screen: cursorScreenName(),
+      title: title.open,
+      pause: pauseMenu.open,
+      shop: shopMenu.open,
+      job: jobMenu.open,
+      battle: !!battle,
+      battlePhase: battle?.getUiState().kind ?? null,
+      talking: dialogue.isActive(),
+      cursor: title.open
+        ? title.cursor
+        : pauseMenu.open
+          ? pauseMenu.cursor
+          : shopMenu.open
+            ? shopMenu.cursor
+            : jobMenu.open
+              ? (jobMenu.stage === "member" ? jobMenu.memberCursor : jobMenu.jobCursor)
+              : null,
+    }),
     inBattle: () => !!battle,
     /** 開発用: いまの状態を保存データにして、すぐ読み込み直す（乗り物の保存の確認用）。保存した乗り物の情報を返す。 */
     saveLoadRoundtrip: () => {

@@ -135,6 +135,13 @@ body {
   user-select: none;
 }
 
+/* 十字ボタンの長押しで、文字の選択やメニューが出ないようにする（iPhone の Safari 向け）。 */
+.touch-dpad,
+.touch-dpad__button {
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* 「横向きがおすすめ」の一言。指で触れる端末を縦向きで持っているときだけ、ゲーム画面の上の空いた所に出す。 */
 .rotate-hint {
   display: none;
