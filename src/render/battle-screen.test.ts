@@ -95,6 +95,13 @@ describe("戦闘の画面が、いちばん多い状態でも切れない", () =
     }
   });
 
+  it("味方の状態表示は、体力の棒と次の人の名前のあいだが空いている", () => {
+    const ctx = draw(state(mobs("歪み")), { kind: "command", actorId: "ユーリ", cursor: 0, itemStock: 1 });
+    const rows = NAMES.map((name) => ctx.texts.find((t) => t.text.startsWith(`${name} `))!.bottom);
+    // 文字（10px）の下に体力の棒（3px）があるので、行の間隔は15px以上ないと棒が次の名前に触れる。
+    for (let i = 1; i < rows.length; i++) expect(rows[i] - rows[i - 1]).toBeGreaterThanOrEqual(15);
+  });
+
   it("とくぎの一覧（全ジョブの特技、6件ずつのすべてのページ）", () => {
     expect(ALL_SKILLS.length).toBeGreaterThan(6);
     for (let cursor = 0; cursor < ALL_SKILLS.length; cursor++) {

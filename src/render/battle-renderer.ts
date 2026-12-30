@@ -28,6 +28,8 @@ export interface BattleEffectView {
 import { buildMonsterCells, MONSTER_GRID_SIZE, MONSTERS } from "../game/monster/monsters";
 
 const LINE_HEIGHT = 12;
+/** 味方の状態表示の、1人ぶんの行の高さ（名前と体力の棒、そのすきま）。 */
+const PARTY_ROW_HEIGHT = 16;
 
 function drawHpBar(
   ctx: CanvasRenderingContext2D,
@@ -45,7 +47,7 @@ function drawHpBar(
 }
 
 /** 状態表示の下に敷く、うすい暗い板の色。明るい空や雲の上でも文字が読めるようにする。 */
-const PLATE_COLOR = "rgba(16, 16, 40, 0.62)";
+const PLATE_COLOR = "rgba(16, 16, 40, 0.76)";
 
 /** 敵の名前と体力の棒（板つき）。 */
 function drawEnemyLabel(
@@ -255,11 +257,11 @@ function renderBattleBody(
   const textX = ENEMIES_ON_RIGHT ? 8 : screenWidth - 128;
   // 明るい空の上でも読めるように、状態表示の下に、うすい暗い板を敷く。
   ctx.fillStyle = PLATE_COLOR;
-  ctx.fillRect(textX - 4, 0, 128, count * 14 + 3);
+  ctx.fillRect(textX - 4, 0, 128, count * PARTY_ROW_HEIGHT + 2);
   battleState.party.forEach((member, index) => {
     const isActing = uiState.kind === "command" && uiState.actorId === member.id;
-    // 状態表示（1人1行）。6人でも、体力の棒が次の人の名前に触れない間隔にする。
-    const ty = 2 + index * 14;
+    // 状態表示（1人1行）。6人でも、体力の棒と次の人の名前のあいだが空く間隔にする。
+    const ty = 2 + index * PARTY_ROW_HEIGHT;
     ctx.fillStyle = isActing ? "#f2c14e" : "#f0f0f0";
     shadowText(ctx, `${member.name.split(/[\s　]/)[0]} ${member.hp}/${member.maxHp} MP${member.mp}`, textX, ty);
     drawHpBar(ctx, member, textX, ty + 10, 118, 3);
