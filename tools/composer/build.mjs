@@ -33,6 +33,8 @@ const ampSamples = fs.readdirSync(ampDir).filter((f) => f.endsWith(".sunshine-am
 // 2026-10-25: 埋め込みが V8 の文字列の上限（約 536MB）を超えたので、音源（assets-src/soundfont の .sf2/.sf3）は JS の本体に入れず、
 // HTML の中の <script type="text/plain"> に1つずつ base64 で置く（JS からは "asset:キー" という文字で指し、bytesOf が読む）
 const assets = new Map();
+// 番号は、フォルダーの中のファイル名の順（読みこむ順だと、作るたびに番号が変わり、app.js と index.html の組が合わなくなることがある。2026-12-30）
+const fontList = fs.readdirSync(root + "assets-src/soundfont", { recursive: true }).map((f) => String(f).replace(/\\/g, "/")).filter((f) => /\.sf[23]$/.test(f)).sort();
 const assetPlugin = {
   name: "sunshine-soundfont-assets", enforce: "pre",
   async resolveId(src, importer) {
@@ -44,7 +46,7 @@ const assetPlugin = {
   load(id) {
     if (!id.startsWith("\0sasset:")) return null;
     const f = id.slice("\0sasset:".length);
-    if (!assets.has(f)) assets.set(f, "a" + assets.size);
+    if (!assets.has(f)) { const i = fontList.indexOf(f.replace(/\\/g, "/").split("/assets-src/soundfont/").pop()); assets.set(f, "a" + (i >= 0 ? i : 10000 + assets.size)); }
     return `export default "asset:${assets.get(f)}";`;
   },
 };
@@ -77,7 +79,7 @@ if (desktop) {
 if (web) {
   // ページ版: 本体は app.js、音源は sf/名前.wasm（ページに置ける拡張子にしてある）、音を鳴らす部品（ワークレット）は worklet-番号.js に分ける
   fs.mkdirSync(web + "/sf", { recursive: true }); const files = {};
-  for (const [f, key] of assets) { const nm = `sf/${path.basename(f).replace(/\.sf[23]$/, "")}.wasm`; files[key] = nm; if (!fs.existsSync(`${web}/${nm}`) || fs.statSync(`${web}/${nm}`).size !== fs.statSync(f).size) fs.copyFileSync(f, `${web}/${nm}`); }
+  for (const [f, key] of [...assets].sort((x, y) => (x[0] < y[0] ? -1 : 1))) { const nm = `sf/${path.basename(f).replace(/\.sf[23]$/, "")}.wasm`; files[key] = nm; if (!fs.existsSync(`${web}/${nm}`) || fs.statSync(`${web}/${nm}`).size !== fs.statSync(f).size) fs.copyFileSync(f, `${web}/${nm}`); }
   let n = 0; const app = js.replace(/data:(?:text|application)\/javascript;base64,([A-Za-z0-9+/=]{20000,})/g, (_, b) => { const nm = `worklet-${n++}.js`; fs.writeFileSync(`${web}/${nm}`, Buffer.from(b, "base64")); return nm; });
   fs.writeFileSync(web + "/app.js", app);
   const at = html.indexOf("/*BUNDLE*/"), sAt = html.lastIndexOf("<script", at), eAt = html.indexOf("</script>", at) + 9;

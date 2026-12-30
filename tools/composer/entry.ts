@@ -465,6 +465,15 @@ function fetchAsset(key: string): Uint8Array {
   for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 255;
   return out;
 }
+/** この版に、その音源のファイルが入っているか（ページ版は、置き場の上限のため、前からある音源の一部だけを入れている。1ファイル版は、いつも全部入っている） */
+function hasAsset(url: string | null | undefined): boolean {
+  const files = globalThis.__assetFiles;
+  if (!url || !files || !url.startsWith("asset:")) return true;
+  const hash = url.lastIndexOf("#p");
+  return (hash > 0 ? url.slice(6, hash) : url.slice(6)) in files;
+}
+/** 音源を選ぶ一覧（この版に入っているものだけ） */
+const fontOptions = (table: Record<string, { label: string; url: string | null }>): [string, string][] => Object.entries(table).filter(([, v]) => hasAsset(v.url)).map(([id, v]) => [id, v.label]);
 function bytesOf(dataUrl: string): Uint8Array {
   // 「…#p30」のように後ろに番号がついていたら、音源の楽器の番号を書きかえて返す（同じ録音を別の番号で使うとき、埋め込みを1つで済ませる）
   const hash = dataUrl.lastIndexOf("#p");
@@ -644,15 +653,15 @@ try {
   const saved = window.localStorage.getItem("sunshine-composer-soundfont");
   if (saved === "gu") soundfontId = "gu";
   const b = window.localStorage.getItem("sunshine-composer-bass");
-  if (b && b in BASS_FONTS) bassId = b;
+  if (b && b in BASS_FONTS && hasAsset(BASS_FONTS[b].url)) bassId = b;
   const g = window.localStorage.getItem("sunshine-composer-guitar");
-  if (g && g in GUITAR_FONTS) guitarId = g;
+  if (g && g in GUITAR_FONTS && hasAsset(GUITAR_FONTS[g].url)) guitarId = g;
   const d = window.localStorage.getItem("sunshine-composer-drums");
-  if (d && d in DRUM_FONTS) drumsId = d;
+  if (d && d in DRUM_FONTS && hasAsset(DRUM_FONTS[d].url)) drumsId = d;
   const o = window.localStorage.getItem("sunshine-composer-orchestra");
-  if (o && o in ORCH_FONTS) orchId = o;
+  if (o && o in ORCH_FONTS && hasAsset(ORCH_FONTS[o].url)) orchId = o;
   const pn = window.localStorage.getItem("sunshine-composer-piano");
-  if (pn && pn in PIANO_FONTS) pianoId = pn;
+  if (pn && pn in PIANO_FONTS && hasAsset(PIANO_FONTS[pn].url)) pianoId = pn;
 } catch { /* 保存を読めなくても、既定で始める */ }
 async function applySoundfont(id: SoundfontId): Promise<void> {
   soundfontId = id;
@@ -675,7 +684,7 @@ async function applyOverlay(slot: OverlaySlot, id: string): Promise<void> {
   // 半開きのハイハット（グリッドの h）: 鍵盤 95 に半開きの録音がある音源（CrocellKit・Naked Drums）は 95、ほかはオープン（46）
   if (slot === "drums") setHihatHalfKey(/^(crocell|naked|pro-)/.test(id) ? 95 : 46);
   const url = table[id]?.url;
-  await engine.setOverlaySoundfont(slot, url ? tryBytes(url) : null);
+  await engine.setOverlaySoundfont(slot, url && hasAsset(url) ? tryBytes(url) : null);
   try { window.localStorage.setItem(`sunshine-composer-${slot}`, id); } catch { /* 保存できなくてもよい */ }
 }
 /**
@@ -750,6 +759,7 @@ function extrasFor(score: Score): string[] {
 let extraIds = "";
 /** 音源を読む。読めないとき（ページ版に入っていない・通信が切れた）は、止まらずに標準の音で鳴らして、画面に知らせる */
 function tryBytes(url: string): ArrayBuffer | null {
+  if (!hasAsset(url)) { ui.status.textContent = "この画面には入っていない音源なので、その音だけ標準の音で鳴らします（パソコン版には入っています）"; return null; }
   try { return bytesOf(url).buffer as ArrayBuffer; } catch (e) { console.warn(e); ui.status.textContent = "一部の音源を読めなかったので、その音だけ標準の音で鳴らします。通信を確かめて、もう一度ためしてください"; return null; }
 }
 async function applyExtras(score: Score): Promise<void> {
@@ -1046,20 +1056,20 @@ editionSel.onchange = () => {
   restartHere();
   save();
 };
-const soundfontSel = select(Object.entries(SOUNDFONTS).map(([id, v]) => [id, v.label] as [string, string]), soundfontId);
+const soundfontSel = select(fontOptions(SOUNDFONTS), soundfontId);
 soundfontSel.onchange = () => {
   const was = state.playing;
   void applySoundfont(soundfontSel.value as SoundfontId).then(() => { if (was) play(0); });
 };
-const bassSel = select(Object.entries(BASS_FONTS).map(([id, v]) => [id, v.label] as [string, string]), bassId);
+const bassSel = select(fontOptions(BASS_FONTS), bassId);
 bassSel.onchange = () => { const was = state.playing; void applyOverlay("bass", bassSel.value).then(() => { if (was) play(0); }); };
-const drumsSel = select(Object.entries(DRUM_FONTS).map(([id, v]) => [id, v.label] as [string, string]), drumsId);
+const drumsSel = select(fontOptions(DRUM_FONTS), drumsId);
 drumsSel.onchange = () => { const was = state.playing; void applyOverlay("drums", drumsSel.value).then(() => { if (was) play(0); }); };
-const guitarSel = select(Object.entries(GUITAR_FONTS).map(([id, v]) => [id, v.label] as [string, string]), guitarId);
+const guitarSel = select(fontOptions(GUITAR_FONTS), guitarId);
 guitarSel.onchange = () => { const was = state.playing; void applyOverlay("guitar", guitarSel.value).then(() => { if (was) play(0); }); };
-const orchSel = select(Object.entries(ORCH_FONTS).map(([id, v]) => [id, v.label] as [string, string]), orchId);
+const orchSel = select(fontOptions(ORCH_FONTS), orchId);
 orchSel.onchange = () => { const was = state.playing; void applyOverlay("orchestra", orchSel.value).then(() => { if (was) play(0); }); };
-const pianoSel = select(Object.entries(PIANO_FONTS).map(([id, v]) => [id, v.label] as [string, string]), pianoId);
+const pianoSel = select(fontOptions(PIANO_FONTS), pianoId);
 pianoSel.onchange = () => { const was = state.playing; void applyOverlay("piano", pianoSel.value).then(() => { if (was) play(0); }); };
 // サウンドセット: 選ぶと、アンプ・音量・ミックス・ドラムの設定と、ベース・ドラム・ギターの音源をまとめて切りかえる（曲の中身＝音符は変えない）
 const soundSetSel = select([["", "（選ばない）"], ...Object.values(SOUND_SETS).map((s) => [s.id, s.label] as [string, string])], "");
