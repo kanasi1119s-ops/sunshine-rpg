@@ -27,6 +27,8 @@ export function attachKeyboard(input: InputState, action: ActionButton): void {
       action.press();
     }
   });
+  // 押したまま別のタブやアプリに移ると keyup が届かず、戻ったあとも歩き続けるのを防ぐ。
+  window.addEventListener("blur", () => input.releaseAll());
   window.addEventListener("keyup", (event) => {
     const direction = KEY_TO_DIRECTION[event.key];
     if (direction) {

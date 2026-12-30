@@ -43,4 +43,14 @@ describe("InputState", () => {
     input.press("down");
     expect(input.consumeTap()).toBe("down");
   });
+
+  it("別の画面に切り替えたら、すべて離したことになる", () => {
+    const input = new InputState();
+    input.press("left");
+    input.releaseAll();
+    expect(input.getDirection()).toBeNull();
+    expect(input.consumeTap()).toBeNull();
+    input.press("left");
+    expect(input.consumeTap()).toBe("left");
+  });
 });

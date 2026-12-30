@@ -21,6 +21,12 @@ export class InputState {
     this.pressed.delete(direction);
   }
 
+  /** すべて離したことにする。別の画面に切り替えると、離した合図が届かないことがあるため。 */
+  releaseAll(): void {
+    this.pressed.clear();
+    this.tapped = null;
+  }
+
   /** いま押されている方向（歩くときに使う）。 */
   getDirection(): Direction | null {
     return resolveDirection(this.pressed);
