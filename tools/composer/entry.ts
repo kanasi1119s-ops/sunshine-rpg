@@ -651,7 +651,7 @@ let drumsId = "std";
 let soundfontId: SoundfontId = "game";
 try {
   const saved = window.localStorage.getItem("sunshine-composer-soundfont");
-  if (saved === "gu") soundfontId = "gu";
+  if (saved === "gu" && hasAsset(generalUserUrl)) soundfontId = "gu";
   const b = window.localStorage.getItem("sunshine-composer-bass");
   if (b && b in BASS_FONTS && hasAsset(BASS_FONTS[b].url)) bassId = b;
   const g = window.localStorage.getItem("sunshine-composer-guitar");

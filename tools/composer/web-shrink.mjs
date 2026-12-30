@@ -1,7 +1,8 @@
 // ページ版（build.mjs --web）の音源を、置き場の上限（1つの Artifact は 256MiB まで。2026-12-30 に分かった）に入る大きさにする。
 //
-//   node tools/composer/web-shrink.mjs <ページ版のフォルダー> <出力フォルダー> [--q 3] [--limit 250] [--jobs 2]
+//   node tools/composer/web-shrink.mjs <ページ版のフォルダー> <出力フォルダー> [--q 3] [--limit 255] [--jobs 2]
 //
+// はじめは12分くらいかかる。2回目からは、変わっていない音源を写しから使うので早い（写しの置き場は、環境変数 SHRINK_CACHE か、一時フォルダーの web-shrink-cache）
 // 1. プロ音源（pro-*）は、ぜんぶ入れる。2. 残りの場所に、前からある音源を、ORDER の順（いつも読むもの → サウンドセット → 気に入った音 → 前の曲でよく使っている順）に入れる。
 // 小さくする方法（リポジトリの中の音源は変えない）:
 //   ・使われていない録音を捨てる　・左右が同じ録音は、1つにまとめて真ん中に置く（聞こえ方は同じ）
@@ -9,6 +10,7 @@
 // 入らなかった音源は、index.html の一覧（__assetFiles）から消す → 作曲ソフトは、その音を選ぶ所に出さない
 import fs from "fs";
 import path from "path";
+import crypto from "crypto";
 import os from "os";
 import { execFileSync } from "child_process";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -23,6 +25,8 @@ const ORDER = [
   "drums-naked", "drums-crocell-punch", "bass-finger", "bass-pick", "bass-rock", "bass-jpop", "bass-jazz", "bass-upright", "drums-supra", "drums-rock", "drums-jazz", "drums-electro", "piano-salamander", "guitar-gretsch",
   // 気に入った音
   "kfb-pulse-glide", "kfb-pulse-pluck", "kfb-hazy-sine-pluck", "kfb-velocity-fall-pad", "kfb-square-pluck",
+  // ふつうの音色の番号で鳴る音（自動作曲や、楽器の一覧から選んだ時に使う）
+  "synth-bass-reese", "synth-pluck-edm", "fx-electro", "guitar-noise-emily", "synth-pluck-glass", "framedrum-vcsl", "cajon-vcsl", "synth-modern-arp", "synth-pad-supersaw-air", "synth-modern-chop", "synth-chip-pulse25", "synth-chip-pulse12", "synth-modern-pluck", "synth-modern-bell",
   // 前の曲
   "kawaii-fx", "kfb-sub", "kfb-supersaw", "kfb-fm-bass", "xylophone-vcsl", "surge-keys-fm-e-piano-1-3-5", "surge-pad-crystals", "surge-keys-dx-ep", "surge-bass-warm-square", "kfb-growl-bass", "kfb-supersaw-swell", "kfb-glocken", "kfb-music-box", "kfb-sparkle-pad", "kfb-saw-stab", "kfb-bright-bells", "kfb-supersaw-wide", "kfb-sine-lead", "kfb-formant-lead", "kalimba-vcsl", "kfb-glass-ep", "synth-pico-lead-round", "kfb-charm-organ", "kfb-square-lead", "kfb-dream-lead", "kfb-rave-stab", "kfb-boops", "guitar-fx-egipt",
   "guitar-hofner", "GeneralUser-GS",
@@ -52,6 +56,9 @@ export function mergeSame(bank) {
   }
   return n;
 }
+const CACHE = process.env.SHRINK_CACHE || path.join(os.tmpdir(), "web-shrink-cache");
+/** 写しの名前（もとの音源の中身・圧縮の細かさ・ドラムかどうか・この道具の版） */
+export const cacheKey = (b, q, drum) => crypto.createHash("sha1").update(b).digest("hex") + `-q${q}${drum ? "d" : ""}-v2`;
 /** 音源1つを小さくする */
 export async function shrink(b, { q = 3, drum = false } = {}) {
   await BasicSoundBank.isSF3DecoderReady; const bank = SoundBankLoader.fromArrayBuffer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
@@ -67,12 +74,16 @@ export async function shrink(b, { q = 3, drum = false } = {}) {
 }
 if (!isMainThread) {
   parentPort.on("message", async ({ src, dst, drum }) => {
-    try { const { out, merged } = await shrink(fs.readFileSync(src), { q: workerData.q, drum }); fs.writeFileSync(dst, out); parentPort.postMessage({ src, size: out.length, merged }); }
+    try {
+      const b = fs.readFileSync(src), copy = path.join(CACHE, cacheKey(b, workerData.q, drum));
+      if (fs.existsSync(copy)) { fs.copyFileSync(copy, dst); parentPort.postMessage({ src, size: fs.statSync(dst).size, merged: 0 }); return; }
+      const { out, merged } = await shrink(b, { q: workerData.q, drum }); fs.writeFileSync(dst, out); fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(copy, out); parentPort.postMessage({ src, size: out.length, merged });
+    }
     catch (e) { fs.copyFileSync(src, dst); parentPort.postMessage({ src, size: fs.statSync(dst).size, err: String(e).slice(0, 200) }); }
   });
 } else if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const A = process.argv.slice(2); const opt = (n, d) => { const i = A.indexOf(n); return i >= 0 ? A[i + 1] : d; }; const [IN, OUT] = A; const q = Number(opt("--q", 3)), LIMIT = Number(opt("--limit", 250)) * MiB, jobs = Number(opt("--jobs", 2));
-  if (!IN || !OUT) { console.error("使い方: node tools/composer/web-shrink.mjs <ページ版のフォルダー> <出力フォルダー> [--q 3] [--limit 250] [--jobs 2]"); process.exit(1); }
+  const A = process.argv.slice(2); const opt = (n, d) => { const i = A.indexOf(n); return i >= 0 ? A[i + 1] : d; }; const [IN, OUT] = A; const q = Number(opt("--q", 3)), LIMIT = Number(opt("--limit", 255)) * MiB, jobs = Number(opt("--jobs", 2));
+  if (!IN || !OUT) { console.error("使い方: node tools/composer/web-shrink.mjs <ページ版のフォルダー> <出力フォルダー> [--q 3] [--limit 255] [--jobs 2]"); process.exit(1); }
   fs.mkdirSync(OUT + "/sf", { recursive: true });
   const all = fs.readdirSync(IN + "/sf"); const pro = all.filter((f) => /^pro-\d+\.wasm$/.test(f)).sort((a, b) => parseInt(a.slice(4)) - parseInt(b.slice(4)));
   const table = fs.existsSync(new URL("../../src/audio/pro-sounds.json", import.meta.url)) ? JSON.parse(fs.readFileSync(new URL("../../src/audio/pro-sounds.json", import.meta.url), "utf8")) : []; const drums = new Set(table.filter((p) => p.program === null).map((p) => `pro-${p.no}.wasm`));

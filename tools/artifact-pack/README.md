@@ -4,13 +4,14 @@
 >
 > ```bash
 > node tools/composer/build.mjs --web 出力/web                    # ページ版（index.html・app.js・worklet・sf/音源）
-> node tools/composer/web-shrink.mjs 出力/web 出力/small --q 3 --limit 250   # 上限に入る大きさにする（20分くらい）
+> node tools/composer/web-shrink.mjs 出力/web 出力/small   # 上限に入る大きさにする（はじめは12分くらい。2回目からは、変わった音源だけ）
 > ```
 >
 > - 1つの Artifact は、ぜんぶで **256MiB まで**。1回に送れるのは 64MiB・256ファイルまで、1ファイル 32MiB まで。
 > - 送る順番: 1回目は `replace`（index.html・app.js・worklet・はじめの音源）。2回目からは `patch` で残りの音源。
 > - `index.html` と `app.js` は、いつも**いっしょに**入れかえる（音源の番号の表が `index.html` に入っている）。
 > - ファイルは、本物の写しにする（ハードリンクは断られる）。
+> - `replace` で消えたファイルを、すぐあとの `patch` で入れ直すと、「だれかが消した」と断られる（20こずつ）。`list_files` で、ほかの人が変えていないことを見てから、同じものをもう一度送ると通る。少しだけ変える時は、`replace` を使わず、変わったファイルだけを `patch` で送る。
 > - 保存（WAV・MIDI・JSON）は、Artifact の「ダウンロード」の機能で動く。WAV・MIDI は zip に入る。
 
 作曲ソフト（約300MB）・BGMプレイヤー（約21MB）は、音源を data:URL で1ファイルに埋め込んでいるので、そのままでは Artifact（ページ16MBまで・1ファイル15MBまで）に載らない。
