@@ -660,6 +660,8 @@ if (import.meta.env.DEV) {
       job: jobMenu.open,
       battle: !!battle,
       battlePhase: battle?.getUiState().kind ?? null,
+      battleUi: battle?.getUiState() ?? null,
+      overview: worldOverviewOpen,
       talking: dialogue.isActive(),
       cursor: title.open
         ? title.cursor
@@ -671,6 +673,24 @@ if (import.meta.env.DEV) {
               ? (jobMenu.stage === "member" ? jobMenu.memberCursor : jobMenu.jobCursor)
               : null,
     }),
+    /** 開発用: 立っている地図・マス・向きと、乗り物の状態（操作の通し点検用）。 */
+    placeState: () => ({
+      mapId: currentMapId,
+      x: Math.floor((player.x + player.width / 2) / map.data.tileWidth),
+      y: Math.floor((player.y + player.height / 2) / map.data.tileHeight),
+      direction: player.direction,
+      vehicle,
+      sailing: onSailcart(),
+      ship: { ...shipPos },
+      airship: { ...airshipPos },
+    }),
+    /** 開発用: いまの地図にいる人・物と、世界地図のマスの地形。 */
+    visibleNpcs: () => visibleNpcs(npcs, flags).map(({ id, tileX, tileY, wander }) => ({ id, tileX, tileY, wander: !!wander })),
+    worldGround: (x: number, y: number) => groundIdAt(worldMapData(), x, y),
+    /** 開発用: ランダムエンカウントを止める。 */
+    setNoEncounter: (on: boolean) => {
+      debugNoEncounter = on;
+    },
     inBattle: () => !!battle,
     /** 開発用: いまの状態を保存データにして、すぐ読み込み直す（乗り物の保存の確認用）。保存した乗り物の情報を返す。 */
     saveLoadRoundtrip: () => {
