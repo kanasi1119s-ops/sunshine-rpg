@@ -46,8 +46,16 @@ import { InputState } from "./input/input-state";
 import { ActionButton } from "./input/action-button";
 import { attachKeyboard } from "./input/keyboard";
 import { createTouchControls } from "./input/touch-controls";
-import { canOpenWorldOverview, showsMapButton, type MapButtonScene } from "./input/map-button";
-import type { Direction } from "./input/direction";
+import {
+  canOpenJobMenu,
+  canOpenPauseMenu,
+  canOpenWorldOverview,
+  showsJobButton,
+  showsMapButton,
+  showsMenuButton,
+  type ScreenScene,
+} from "./input/screen-rules";
+import { verticalStep } from "./input/direction";
 import { CHAPTER0_OPENING_COMMANDS, CHAPTER0_START } from "./game/world/chapter0-world";
 import { CHAPTER1_OPENING_COMMANDS } from "./game/world/chapter1-world";
 import { CHAPTER2_OPENING_COMMANDS } from "./game/world/chapter2-world";
@@ -735,11 +743,10 @@ app.appendChild(mapButton);
  * 開いている画面があるときは、閉じるためのボタンだけを残して、名前を「もどる」「出る」に変える。
  */
 function updateTouchMenuButtons(): void {
-  const blocked = title.open || staffRoll.open || dialogue.isActive();
-  jobButton.hidden = blocked || pauseMenu.open || shopMenu.open || worldOverviewOpen;
-  // つよさ画面は「決定」でもどれるので、文字に重ならないようにボタンを出さない。
-  menuButton.hidden = blocked || jobMenu.open || worldOverviewOpen || (pauseMenu.open && pauseMenu.screen === "status");
-  mapButton.hidden = !showsMapButton(mapButtonScene());
+  const scene = screenScene();
+  jobButton.hidden = !showsJobButton(scene);
+  menuButton.hidden = !showsMenuButton(scene);
+  mapButton.hidden = !showsMapButton(scene);
   setText(mapButton, worldOverviewOpen ? "とじる" : "地図");
   setText(jobButton, jobMenu.open ? "もどる" : "ジョブ");
   setText(menuButton, shopMenu.open ? "出る" : pauseMenu.open ? "もどる" : "メニュー");
@@ -778,7 +785,6 @@ let title = createTitleState(hasAutosave());
 
 /** ゲーム中のメニュー（Tab／Escape、スマホは「メニュー」ボタン）。 */
 let pauseMenu = createPauseMenuState();
-let lastPauseDirection: Direction | null = null;
 let pauseMessage: string | null = null;
 let pauseMessageTimer = 0;
 let jobMenuWasOpen = false;
@@ -792,7 +798,7 @@ window.addEventListener("keydown", (event) => {
   }
   if ((event.key === "Tab" || event.key === "Escape") && !jobMenuWasOpen) {
     event.preventDefault();
-    if (!title.open && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open && !shopMenu.open && !worldOverviewOpen) {
+    if (canOpenPauseMenu(screenScene())) {
       pauseMenu = openPauseMenu();
       pauseMessage = null;
       if (audioStarted) {
@@ -818,7 +824,6 @@ function statusRows(): StatusRow[] {
   }
   return rows;
 }
-let lastTitleDirection: Direction | null = null;
 window.addEventListener("keydown", (event) => {
   if ((event.key === "x" || event.key === "Escape") && title.open) {
     title = backTitle(title);
@@ -833,11 +838,19 @@ window.addEventListener("keydown", (event) => {
 });
 /** 世界地図の全体図（Vキー）。世界地図にいて、会話・戦闘・メニューなどを開いていないときだけ。 */
 let worldOverviewOpen = false;
-function mapButtonScene(): MapButtonScene {
+/** キーと画面上のボタンが使えるかを決めるための、いまの場面（決まりは screen-rules.ts）。 */
+function screenScene(): ScreenScene {
   return {
+    title: title.open,
+    staffRoll: staffRoll.open,
+    battle: battle !== null,
+    dialogue: dialogue.isActive(),
+    pauseMenu: !pauseMenu.open ? "closed" : pauseMenu.screen === "status" ? "status" : "open",
+    shopMenu: shopMenu.open,
+    jobMenu: jobMenu.open,
+    debugMenu: debugMenu.open,
+    worldOverview: worldOverviewOpen,
     onWorldMap: currentMapId === "world-map",
-    busy: title.open || staffRoll.open || battle !== null || dialogue.isActive() || pauseMenu.open || shopMenu.open || jobMenu.open || debugMenu.open,
-    overviewOpen: worldOverviewOpen,
   };
 }
 window.addEventListener("keydown", (event) => {
@@ -848,13 +861,11 @@ window.addEventListener("keydown", (event) => {
     event.stopImmediatePropagation();
     return;
   }
-  if (event.key === "v" && canOpenWorldOverview(mapButtonScene())) {
+  if (event.key === "v" && canOpenWorldOverview(screenScene())) {
     worldOverviewOpen = true;
   }
 }, true);
 
-let lastDialogueDirection: Direction | null = null;
-let lastBattleDirection: Direction | null = null;
 /** 直前に効果音を鳴らした戦闘メッセージ（同じメッセージで2度鳴らさない）。 */
 let battleEffect: { effect: BattleEffect; startedAt: number } | null = null;
 let lastBattleMessage: string | null = null;
@@ -871,7 +882,6 @@ let inventory: Inventory = createInventory();
 let gold = 0;
 /** お店の画面（町の武具屋で開く）。 */
 let shopMenu = createShopMenuState();
-let lastShopDirection: Direction | null = null;
 window.addEventListener("keydown", (event) => {
   if ((event.key === "x" || event.key === "Escape") && shopMenu.open) {
     shopMenu = closeShopMenu(shopMenu);
@@ -1096,7 +1106,6 @@ let debugMenu = createDebugMenuState();
 
 /** ジョブ画面（Cキーで開く。アヤメが仲間に加わるまでは開けない）。 */
 let jobMenu = createJobMenuState();
-let lastJobDirection: Direction | null = null;
 /** いま選ばれている仲間が、選べるジョブ（初期ジョブ8種＋育てて解放した上級ジョブ）。 */
 function selectableJobIds(): JobId[] {
   const memberId = jobMenuMembers()[jobMenu.memberCursor]?.id;
@@ -1110,7 +1119,7 @@ function jobMenuMembers(): { id: string; name: string }[] {
   ];
 }
 window.addEventListener("keydown", (event) => {
-  if (event.key === "c" && !title.open && !staffRoll.open && !battle && !dialogue.isActive() && !debugMenu.open && !jobMenu.open && !shopMenu.open && !worldOverviewOpen) {
+  if (event.key === "c" && canOpenJobMenu(screenScene())) {
     if (isJobSystemUnlocked(flags)) {
       jobMenu = openJobMenu();
     } else {
@@ -1121,7 +1130,6 @@ window.addEventListener("keydown", (event) => {
     jobMenu = cancelJobMenu(jobMenu);
   }
 });
-let lastDebugDirection: Direction | null = null;
 let debugInvincible = false;
 let debugNoEncounter = false;
 
@@ -1485,21 +1493,17 @@ const loop = createGameLoop({
     }
 
     const actionPressed = actionButton.consume();
+    // 毎回受け取る。使わなかった「押した瞬間」を、次に開いた画面へ持ちこさないため。
+    const tapped = input.consumeTap();
+    const step = verticalStep(tapped);
     if (actionPressed) {
       audio.playSe(seOf("confirm"));
     }
 
     if (title.open) {
-      const direction = input.getDirection();
-      if (direction !== lastTitleDirection) {
-        if (direction === "up") {
-          title = moveTitleCursor(title, -1);
-          audio.playSe(seOf("cursor"));
-        } else if (direction === "down") {
-          title = moveTitleCursor(title, 1);
-          audio.playSe(seOf("cursor"));
-        }
-        lastTitleDirection = direction;
+      if (step !== 0) {
+        title = moveTitleCursor(title, step);
+        audio.playSe(seOf("cursor"));
       }
       if (actionPressed) {
         const result = confirmTitle(title);
@@ -1520,7 +1524,6 @@ const loop = createGameLoop({
       }
       return;
     }
-    lastTitleDirection = null;
 
     if (staffRoll.open) {
       staffRoll = actionPressed ? skipStaffRoll() : updateStaffRoll(staffRoll, dtMs, LOGICAL_HEIGHT);
@@ -1537,16 +1540,9 @@ const loop = createGameLoop({
       }
     }
     if (pauseMenu.open) {
-      const direction = input.getDirection();
-      if (direction !== lastPauseDirection) {
-        if (direction === "up") {
-          pauseMenu = movePauseCursor(pauseMenu, -1);
-          audio.playSe(seOf("cursor"));
-        } else if (direction === "down") {
-          pauseMenu = movePauseCursor(pauseMenu, 1);
-          audio.playSe(seOf("cursor"));
-        }
-        lastPauseDirection = direction;
+      if (step !== 0) {
+        pauseMenu = movePauseCursor(pauseMenu, step);
+        audio.playSe(seOf("cursor"));
       }
       if (actionPressed) {
         const result = confirmPauseMenu(pauseMenu);
@@ -1565,19 +1561,11 @@ const loop = createGameLoop({
       }
       return;
     }
-    lastPauseDirection = null;
 
     if (shopMenu.open) {
-      const direction = input.getDirection();
-      if (direction !== lastShopDirection) {
-        if (direction === "up") {
-          shopMenu = moveShopCursor(shopMenu, -1);
-          audio.playSe(seOf("cursor"));
-        } else if (direction === "down") {
-          shopMenu = moveShopCursor(shopMenu, 1);
-          audio.playSe(seOf("cursor"));
-        }
-        lastShopDirection = direction;
+      if (step !== 0) {
+        shopMenu = moveShopCursor(shopMenu, step);
+        audio.playSe(seOf("cursor"));
       }
       if (actionPressed) {
         const item = shopMenu.items[shopMenu.cursor];
@@ -1596,39 +1584,23 @@ const loop = createGameLoop({
       }
       return;
     }
-    lastShopDirection = null;
 
     if (debugMenu.open) {
-      const direction = input.getDirection();
-      if (direction !== lastDebugDirection) {
-        if (direction === "up") {
-          debugMenu = moveMenuCursor(debugMenu, -1, DEBUG_MENU_ROWS.length);
-          audio.playSe(seOf("cursor"));
-        } else if (direction === "down") {
-          debugMenu = moveMenuCursor(debugMenu, 1, DEBUG_MENU_ROWS.length);
-          audio.playSe(seOf("cursor"));
-        }
-        lastDebugDirection = direction;
+      if (step !== 0) {
+        debugMenu = moveMenuCursor(debugMenu, step, DEBUG_MENU_ROWS.length);
+        audio.playSe(seOf("cursor"));
       }
       if (actionPressed) {
         DEBUG_MENU_ROWS[debugMenu.cursor]?.action();
       }
       return;
     }
-    lastDebugDirection = null;
 
     if (jobMenu.open) {
       const members = jobMenuMembers();
-      const direction = input.getDirection();
-      if (direction !== lastJobDirection) {
-        if (direction === "up") {
-          jobMenu = moveJobMenu(jobMenu, -1, members.length, selectableJobIds().length);
-          audio.playSe(seOf("cursor"));
-        } else if (direction === "down") {
-          jobMenu = moveJobMenu(jobMenu, 1, members.length, selectableJobIds().length);
-          audio.playSe(seOf("cursor"));
-        }
-        lastJobDirection = direction;
+      if (step !== 0) {
+        jobMenu = moveJobMenu(jobMenu, step, members.length, selectableJobIds().length);
+        audio.playSe(seOf("cursor"));
       }
       if (actionPressed) {
         const memberId = members[jobMenu.memberCursor]?.id;
@@ -1641,7 +1613,6 @@ const loop = createGameLoop({
       }
       return;
     }
-    lastJobDirection = null;
 
     if (battle) {
       const uiState = battle.getUiState();
@@ -1662,20 +1633,9 @@ const loop = createGameLoop({
       if (uiState.kind === "finished") {
         applyVictoryExpIfNeeded(battle);
       }
-      if (uiState.kind === "command" || uiState.kind === "skillList" || uiState.kind === "target") {
-        const direction = input.getDirection();
-        if (direction !== lastBattleDirection) {
-          if (direction === "up" || direction === "left") {
-            battle.moveCursor(-1);
-            audio.playSe(seOf("cursor"));
-          } else if (direction === "down" || direction === "right") {
-            battle.moveCursor(1);
-            audio.playSe(seOf("cursor"));
-          }
-          lastBattleDirection = direction;
-        }
-      } else {
-        lastBattleDirection = null;
+      if (tapped && (uiState.kind === "command" || uiState.kind === "skillList" || uiState.kind === "target")) {
+        battle.moveCursor(tapped === "up" || tapped === "left" ? -1 : 1);
+        audio.playSe(seOf("cursor"));
       }
       if (actionPressed) {
         if (uiState.kind === "finished") {
@@ -1688,33 +1648,20 @@ const loop = createGameLoop({
       }
       return;
     }
-    lastBattleDirection = null;
 
     if (dialogue.isActive()) {
       dialogue.update(dtMs);
       updateWander(npcs, map, { x: -1, y: -1 }, dtMs, true, Math.random);
       const state = dialogue.getRenderState();
-      if (state?.kind === "choice") {
-        const direction = input.getDirection();
-        if (direction !== lastDialogueDirection) {
-          if (direction === "up") {
-            dialogue.moveChoice(-1);
-            audio.playSe(seOf("cursor"));
-          } else if (direction === "down") {
-            dialogue.moveChoice(1);
-            audio.playSe(seOf("cursor"));
-          }
-          lastDialogueDirection = direction;
-        }
-      } else {
-        lastDialogueDirection = null;
+      if (state?.kind === "choice" && step !== 0) {
+        dialogue.moveChoice(step);
+        audio.playSe(seOf("cursor"));
       }
       if (actionPressed) {
         dialogue.confirm();
       }
       return;
     }
-    lastDialogueDirection = null;
 
     if (worldOverviewOpen) {
       // スマホの「決定」でも閉じる。
@@ -1728,7 +1675,7 @@ const loop = createGameLoop({
       syncWorldState();
     }
     const moveMap = onWorld && vehicle === "ship" ? getVehicleMaps().ship : onWorld && vehicle === "air" ? getVehicleMaps().air : map;
-    player = updatePlayer(player, input.getDirection(), dtMs * (onWorld ? (onSailcart() ? SAILCART_SPEED : VEHICLE_SPEED[vehicle]) : 1), moveMap);
+    player = updatePlayer(player, input.getDirection() ?? tapped, dtMs * (onWorld ? (onSailcart() ? SAILCART_SPEED : VEHICLE_SPEED[vehicle]) : 1), moveMap);
     let actionUsed = false;
     if (onWorld) {
       actionUsed = updateVehicleAfterMove(

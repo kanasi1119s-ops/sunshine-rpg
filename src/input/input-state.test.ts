@@ -23,4 +23,24 @@ describe("InputState", () => {
     input.release("right");
     expect(input.getDirection()).toBe("up");
   });
+
+  it("すぐ離しても、押した瞬間を1回だけ返す", () => {
+    const input = new InputState();
+    input.press("down");
+    input.release("down");
+    expect(input.getDirection()).toBeNull();
+    expect(input.consumeTap()).toBe("down");
+    expect(input.consumeTap()).toBeNull();
+  });
+
+  it("押しっぱなしのくり返しは、押した瞬間に数えない", () => {
+    const input = new InputState();
+    input.press("down");
+    expect(input.consumeTap()).toBe("down");
+    input.press("down");
+    expect(input.consumeTap()).toBeNull();
+    input.release("down");
+    input.press("down");
+    expect(input.consumeTap()).toBe("down");
+  });
 });

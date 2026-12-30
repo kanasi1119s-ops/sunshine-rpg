@@ -12,3 +12,8 @@ export function resolveDirection(pressed: ReadonlySet<Direction>): Direction | n
   }
   return order[order.length - 1] ?? null;
 }
+
+/** 縦に並んだ項目のカーソルを、いくつ動かすか（上は -1、下は 1、それ以外は 0）。 */
+export function verticalStep(direction: Direction | null): -1 | 0 | 1 {
+  return direction === "up" ? -1 : direction === "down" ? 1 : 0;
+}

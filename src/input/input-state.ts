@@ -6,8 +6,13 @@ import { resolveDirection, type Direction } from "./direction";
  */
 export class InputState {
   private pressed = new Set<Direction>();
+  private tapped: Direction | null = null;
 
   press(direction: Direction): void {
+    // キーの押しっぱなしで届くくり返しは、「押した瞬間」に数えない。
+    if (!this.pressed.has(direction)) {
+      this.tapped = direction;
+    }
     this.pressed.delete(direction);
     this.pressed.add(direction);
   }
@@ -16,7 +21,18 @@ export class InputState {
     this.pressed.delete(direction);
   }
 
+  /** いま押されている方向（歩くときに使う）。 */
   getDirection(): Direction | null {
     return resolveDirection(this.pressed);
+  }
+
+  /**
+   * 前回確かめてから押された方向を、1回だけ返す（カーソルを1つ動かすときに使う）。
+   * すぐ離しても覚えているので、ごく短い操作も取りこぼさない。
+   */
+  consumeTap(): Direction | null {
+    const tapped = this.tapped;
+    this.tapped = null;
+    return tapped;
   }
 }
