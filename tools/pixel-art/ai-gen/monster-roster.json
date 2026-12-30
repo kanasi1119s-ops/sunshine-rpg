@@ -2004,7 +2004,7 @@
  {
   "id": "chapter0-yugami",
   "prompt": "",
-  "status": "todo",
+  "status": "done",
   "key": "boss:chapter0-yugami",
   "kind": "boss",
   "name": "灯里の歪み",
@@ -2094,7 +2094,7 @@
  {
   "id": "deep-yugami",
   "prompt": "",
-  "status": "todo",
+  "status": "done",
   "key": "boss:deep-yugami",
   "kind": "boss",
   "name": "初源の歪み",
