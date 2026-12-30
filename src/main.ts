@@ -43,6 +43,7 @@ import { findNpcToTalk, visibleNpcs } from "./game/npc";
 import { DialogueController } from "./game/dialogue/dialogue-controller";
 import type { Flags } from "./game/event/types";
 import { InputState } from "./input/input-state";
+import { CursorRepeat } from "./input/cursor-repeat";
 import { ActionButton } from "./input/action-button";
 import { attachKeyboard } from "./input/keyboard";
 import { createTouchControls } from "./input/touch-controls";
@@ -704,6 +705,7 @@ if (import.meta.env.DEV) {
 }
 
 const input = new InputState();
+const cursorRepeat = new CursorRepeat();
 const actionButton = new ActionButton();
 attachKeyboard(input, actionButton);
 createTouchControls(app, input, actionButton);
@@ -1480,6 +1482,25 @@ function applyVictoryExpIfNeeded(finishedBattle: BattleController): void {
   autosave();
 }
 
+/**
+ * いまカーソルで選んでいる一覧を区別する名前（一覧が出ていなければ null）。
+ * 押しっぱなしでカーソルが続けて動くのは、同じ名前の画面にいるあいだだけ。並びは update の分かれ方と同じ。
+ */
+function cursorScreenName(): string | null {
+  if (title.open) return `title:${title.screen}`;
+  if (staffRoll.open) return null;
+  if (pauseMenu.open) return `pause:${pauseMenu.screen}`;
+  if (shopMenu.open) return `shop:${shopMenu.shopId}`;
+  if (debugMenu.open) return "debug";
+  if (jobMenu.open) return `job:${jobMenu.stage}`;
+  if (battle) {
+    const ui = battle.getUiState();
+    return ui.kind === "command" || ui.kind === "skillList" || ui.kind === "target" ? `battle:${ui.kind}:${ui.actorId}` : null;
+  }
+  const talk = dialogue.getRenderState();
+  return talk?.kind === "choice" ? `choice:${talk.text}` : null;
+}
+
 const loop = createGameLoop({
   update(dtMs) {
     syncCompanionsFromFlags();
@@ -1495,7 +1516,9 @@ const loop = createGameLoop({
     const actionPressed = actionButton.consume();
     // 毎回受け取る。使わなかった「押した瞬間」を、次に開いた画面へ持ちこさないため。
     const tapped = input.consumeTap();
-    const step = verticalStep(tapped);
+    // カーソル用の方向。押しっぱなしなら、少し待ってから続けて届く。
+    const cursorMove = cursorRepeat.update(tapped, input.getDirection(), cursorScreenName(), dtMs);
+    const step = verticalStep(cursorMove);
     if (actionPressed) {
       audio.playSe(seOf("confirm"));
     }
@@ -1633,8 +1656,8 @@ const loop = createGameLoop({
       if (uiState.kind === "finished") {
         applyVictoryExpIfNeeded(battle);
       }
-      if (tapped && (uiState.kind === "command" || uiState.kind === "skillList" || uiState.kind === "target")) {
-        battle.moveCursor(tapped === "up" || tapped === "left" ? -1 : 1);
+      if (cursorMove && (uiState.kind === "command" || uiState.kind === "skillList" || uiState.kind === "target")) {
+        battle.moveCursor(cursorMove === "up" || cursorMove === "left" ? -1 : 1);
         audio.playSe(seOf("cursor"));
       }
       if (actionPressed) {
