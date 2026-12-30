@@ -750,8 +750,13 @@ let extraIds = "";
 async function applyExtras(score: Score): Promise<void> {
   const want = extrasFor(score);
   if (want.join() === extraIds) return;
-  for (const id of Object.keys(EXTRA_FONTS)) await engine.setOverlaySoundfont(`extra-${id}`, want.includes(id) ? (bytesOf(EXTRA_FONTS[id].url).buffer as ArrayBuffer) : null);
+  // 変わった分だけを入れかえる（前は、使っていない音源も1つずつはずし直していて、そのたびに全部を読み直していた）
+  const had = extraIds ? extraIds.split(",") : [];
   extraIds = want.join();
+  await engine.setOverlaySoundfonts([
+    ...had.filter((id) => !want.includes(id)).map((id): [string, null] => [`extra-${id}`, null]),
+    ...want.filter((id) => !had.includes(id)).map((id): [string, ArrayBuffer] => [`extra-${id}`, bytesOf(EXTRA_FONTS[id].url).buffer as ArrayBuffer]),
+  ]);
 }
 /** 書き出し（WAV）に使う、追加の音源。 */
 function overlayBuffers(score?: Score): ArrayBuffer[] {

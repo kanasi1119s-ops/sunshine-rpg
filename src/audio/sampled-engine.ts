@@ -74,12 +74,38 @@ export class SampledBgm {
   }
 
   /** 追加の音源（"bass"・"drums"）を、入れる／はずす（null）。鳴らしているときは止めて、次の再生から使う。 */
-  async setOverlay(slot: string, buf: ArrayBuffer | null): Promise<void> {
-    if (buf) this.overlays.set(slot, buf.slice(0)); else this.overlays.delete(slot);
-    if (!this.ready || !this.synth) return;
-    this.stop();
-    await this.applyOverlays(this.synth);
+  setOverlay(slot: string, buf: ArrayBuffer | null): Promise<void> {
+    return this.setOverlays([[slot, buf]]);
   }
+
+  /**
+   * 追加の音源を、まとめて入れる／はずす。変わった分だけを入れかえる（2026-12-30: 1つ変えるたびに全部を入れ直していたので、
+   * 音源が何百種類もある作曲ソフトでは、音を選ぶたびに長く止まっていた）。順番に1つずつ行う（とちゅうで重ならない）。
+   */
+  setOverlays(changes: [string, ArrayBuffer | null][]): Promise<void> {
+    const run = this.overlayQueue.then(async () => {
+      const del: string[] = [];
+      const add: string[] = [];
+      for (const [slot, buf] of changes) {
+        if (buf) {
+          this.overlays.set(slot, buf.slice(0));
+          add.push(slot);
+        } else if (this.overlays.delete(slot)) del.push(slot);
+      }
+      if ((!del.length && !add.length) || !this.ready || !this.synth) return;
+      this.stop();
+      const mgr = this.synth.soundBankManager;
+      const have = new Set(mgr.priorityOrder);
+      for (const slot of [...del, ...add]) if (have.has(slot)) await mgr.deleteSoundBank(slot);
+      for (const slot of add) await mgr.addSoundBank(this.overlays.get(slot)!.slice(0), slot);
+      // 先頭ほど優先（追加の音源が main の楽器を上書きする）
+      mgr.priorityOrder = [...this.overlays.keys(), "main"];
+      await this.synth.isReady;
+    });
+    this.overlayQueue = run.catch(() => undefined);
+    return run;
+  }
+  private overlayQueue: Promise<void> = Promise.resolve();
 
   private async applyOverlays(synth: WorkletSynthesizer): Promise<void> {
     const mgr = synth.soundBankManager;

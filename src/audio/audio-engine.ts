@@ -308,6 +308,11 @@ export class AudioEngine {
     return this.sampled.setOverlay(slot, buf);
   }
 
+  /** 作曲ソフト用: 追加の音源を、まとめて入れる／はずす（変わった分だけ）。 */
+  setOverlaySoundfonts(changes: [string, ArrayBuffer | null][]): Promise<void> {
+    return this.sampled.setOverlays(changes);
+  }
+
   /** 作曲ソフト用: 音の場（AudioContext）。録音トラックの再生や録音に使う。 */
   audioContext(): AudioContext {
     return this.ensureContext();

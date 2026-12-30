@@ -9,9 +9,41 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import midi; from dsp import *
 D = os.environ.get("PRO_DRUMS", "/home/claude/pro/drums/"); IX = json.load(open(D + "/index.json"))
 GM = {36: "Kick", 38: "Snare", 40: "Snare", 37: "SideStick", 42: "HatTight", 44: "HatPedal", 46: "HatOpen", 95: "HatHalf", 50: "Tom1", 48: "Tom2", 47: "Tom2", 45: "Tom3", 43: "Tom4", 41: "Tom5", 51: "Ride", 59: "Ride", 53: "RideBell", 49: "Crash1", 57: "Crash2", 52: "China1", 55: "Splash1", 90: "China1", 91: "Splash1"}
-HATS = {"HatTight", "HatClosed", "HatPedal", "HatHalf", "HatOpen"}; SHELL = {"Kick", "Snare", "SideStick", "Tom1", "Tom2", "Tom3", "Tom4", "Tom5"}
+HATS = {"HatTight", "HatClosed", "HatPedal", "HatHalf", "HatOpen"}; SHELL = {"Kick", "Snare", "SnareSteel", "SideStick", "Tom1", "Tom2", "Tom3", "Tom4", "Tom5"}
+def steel(ref, cache="/home/claude/pro/steel.npz"):
+    """スチール（鉄の胴）のスネア（2026-12-30 人間「スネアはスチール製の音のが良いかも」）。
+    主役: Frankensnare（Karoryfer Samples、CC0）の 12x5 スチール（強さ7段 × 4通り）を、少し低く（-1.6半音＝胴の高さ 約247Hz・シの音）。胴の太さだけ、同じ録音集の 14x8 アルミを薄く重ねる
+    部屋の音は録音に入っていないので、天井のマイクの音から作る。ref＝いまのスネア（マイクごとの大きさを、これにそろえる）"""
+    from scipy.signal import oaconvolve
+    K = os.path.join(os.path.dirname(os.path.normpath(D)), "kits/frk"); src = "/".join(str(os.path.getmtime(f"{K}/{x}.flac")) for x in ("S12", "S14a")) + "/v5"
+    if os.path.exists(cache):
+        z = np.load(cache, allow_pickle=False)
+        if str(z["src"]) == src: return z["a"], z["c"]
+    J = json.load(open(K + "/kit.json")); L = int(1.1 * SR); W = {}
+    def hits(n, st):
+        x = sf.read(f"{K}/{n}.flac", dtype="float32", always_2d=True)[0]; o = {}
+        for h in J[n]["hits"]:
+            y = x[h[2]:h[2] + h[3]]; p = np.abs(y[:, 0]).max(); i = max(0, int(np.argmax(np.abs(y[:, 0]) > .12 * p)) - 60); y = y[i:]; r = 2 ** (st / 12); y = resample_poly(y, 1000, int(round(1000 * r)), axis=0).astype(np.float32)[:L]; f = min(len(y), 1300); y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f))[:, None] ** 2; o.setdefault(h[0], []).append(np.pad(y, ((0, L - len(y)), (0, 0))))
+        return o
+    S, A = hits("S12", -1.6), hits("S14a", -.8); la = sorted(A); lv = lambda y: np.sqrt((y[:int(.08 * SR)] ** 2).mean()) + 1e-9; R = np.random.default_rng(12); a, c = [], []
+    def ir(tau, pre, lo, hi, n):
+        m = int(tau * 7 * SR); z = R.standard_normal((m, 2)).astype(np.float32) * np.exp(-np.arange(m) / SR / tau)[:, None]; z = eq(np.pad(z, ((int(pre * SR), 0), (0, 0))), hpf(lo), lpf(hi)); return z / np.sqrt((z ** 2).sum(0))
+    near, far = ir(.05, .003, 240, 11000, 0), ir(.13, .012, 300, 8500, 0); cv = lambda y, h: np.stack([oaconvolve(y[:, k], h[:, k])[:L] for k in (0, 1)], 1).astype(np.float32)
+    for l in sorted(S):
+        al = A[la[min(len(la) - 1, int(round((l / max(S)) * (len(la) - 1))))]]
+        for r in range(4):
+            y = S[l][r % len(S[l])]; w = al[r % len(al)]; w = w * (lv(y[:, 0]) / lv(w[:, 0])); top = y[:, 0] + .42 * eq(w[:, 0], lpf(2600)); btm = y[:, 1] + .25 * w[:, 1]; oh = y[:, 2:4] + .28 * w[:, 2:4]
+            ring = comp(eq(top, hpf(520), lpf(4200)), db(top) - 22, 8, .5, 160, 6, 0, rms=.5); ring *= .8 * lv(top) / lv(ring) * (1 - np.exp(-np.arange(L) / SR / .012)).astype(np.float32)      # 鉄の胴の「カンッ」という響き（520Hz〜4.2kHz）だけを、すこし長く残す
+            top = eq(top, pk(247, -6, .9), pk(480, 2, 1.1), pk(900, 4, 1), pk(1450, 4, 1.2), pk(2900, 5, .8), hs(5500, 3)) + ring; oh = eq(oh, pk(247, -6, .9), pk(900, 2, 1.1), pk(1450, 3, 1.2), pk(3200, 3, .8), hs(6500, 1.5)); ms = oh.mean(1, keepdims=True) * .75 + oh * .25; a.append(np.concatenate([oh, ms, cv(oh, near), cv(oh, far)], 1)); c.append(np.stack([top, top, btm], 1))
+    a, c = np.stack(a), np.stack(c); q = slice(-4, None); wl = lambda x, w_: np.sqrt((x[:, :int(w_ * SR)] ** 2).mean()) + 1e-9
+    for j, w_ in ((0, .08), (2, .08), (4, .25), (6, .35)): a[:, :, j:j + 2] *= wl(ref.a[-ref.rr:, :, j:j + 2], w_) / wl(a[q][:, :, j:j + 2], w_)
+    for j in range(3): c[:, :, j] *= wl(ref.c[-ref.rr:, :, j], .08) / wl(c[q][:, :, j], .08)
+    np.savez(cache, a=a, c=c, src=src); return a, c
 class Inst:
     def __init__(s, n):
+        if n == "SnareSteel":
+            ref = Inst("Snare"); s.a, s.c = steel(ref); s.n = n; s.L = s.a.shape[1]; s.lay, s.rr = 7, 4; s.rng = [[1, 20], [21, 38], [39, 56], [57, 74], [75, 92], [93, 110], [111, 127]]; s.close = ref.close; w = int(.08 * SR); lv = lambda x: np.array([[db(x[l * 4 + r, :w]) for r in range(4)] for l in range(7)])
+            A = lv(s.a[:, :, :2]); s.ga = np.clip(A[-1].mean() - A.mean(1), -14, 14); C = lv(s.c); s.gc = np.clip(C[-1].mean() - C.mean(1), -14, 14); s.last = {}; s.pan = ref.pan; return
         q = IX[n]; s.n = n; s.L = q["slot"]; s.lay = q["layers"]; s.rr = q["rr"]; s.rng = q["ranges"]; m = s.lay * s.rr
         s.a = sf.read(f"{D}/{n}-amb.flac", dtype="float32")[0].reshape(m, s.L, 8); s.c = sf.read(f"{D}/{n}-close.flac", dtype="float32", always_2d=True)[0].reshape(m, s.L, -1) if q["close"] else None; s.close = q["close"]; t = q["trim"]
         for j, k in enumerate(("OH", "MS", "CR", "FR")): s.a[:, :, 2 * j:2 * j + 2] *= 10 ** (t[k] / 20)
@@ -47,7 +79,7 @@ def render(ev, dur, seed=1, trim={}):
         if s.c is not None:
             cl = s.c[q, :m] * (g * 10 ** (s.gc[l] / 20) * e)[:, None]
             if k == "Kick": B["KIn"][a0:a0 + m] += cl[:, 0]; B["KSub"][a0:a0 + m] += cl[:, 1]
-            elif k in ("Snare", "SideStick"): B["S1"][a0:a0 + m] += cl[:, 0]; B["S2"][a0:a0 + m] += cl[:, 1]; B["SB"][a0:a0 + m] += cl[:, 2]
+            elif k in ("Snare", "SnareSteel", "SideStick"): B["S1"][a0:a0 + m] += cl[:, 0]; B["S2"][a0:a0 + m] += cl[:, 1]; B["SB"][a0:a0 + m] += cl[:, 2]
             elif k.startswith("Tom"): p = np.clip(s.pan * 1.6, -0.75, 0.75); B["Tom"][a0:a0 + m] += cl * np.array([np.cos((p + 1) * np.pi / 4), np.sin((p + 1) * np.pi / 4)], np.float32) * 1.414
             elif k in HATS: B["Hat"][a0:a0 + m] += cl[:, 0]
             else: B["Ride"][a0:a0 + m] += cl[:, 0]
@@ -55,7 +87,8 @@ def render(ev, dur, seed=1, trim={}):
 def events(mid, map_=GM):
     R, N, P = midi.read(mid); return [(t, map_[a], v) for t, d, c, a, v, i in R if c == 9 and a in map_]
 # 目標の明るさ（高さごとの量。いちばん大きい所を 0）。jisho＝人間が好きな「眠れない辞書」のドラムを、できあがりの曲の中で測ったもの
-TARGET = {"jisho": [-2.5, 0, -5.1, -10.5, -18.0, -16.4, -17.8, -12.6, -14.3],
+TARGET = {"steel_stem": [-2.5, 0, -5.4, -10.6, -17.4, -16.8, -18.2, -14.2, -16.8],      # スチールのスネアの版: 鉄の胴の明るさを、ならして消さないように、中〜高い所を少し高く
+          "jisho": [-2.5, 0, -5.1, -10.5, -18.0, -16.4, -17.8, -12.6, -14.3],
           # いつものミックスと仕上げは、高い所ほど持ち上げる（ドラムのステムから、できあがりの曲までに +1〜+9dB。2026-12-27 に測った）。そのぶんを先に引いた、ステム用の目標（ぜんぶ引くと、曲ぜんたいが辞書より 4dB 暗くなったので、高い所は半分だけ引く）
           "jisho_stem": [-2.5, 0, -6.0, -12.3, -20.2, -19.8, -20.8, -15.8, -17.8]}
 def match(x, tgt, lim=9.0):

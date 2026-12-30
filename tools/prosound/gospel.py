@@ -23,7 +23,12 @@ class Piece(Inst):
             if hold is not None: t = np.arange(s.L) / SR; x = x * np.exp(-np.maximum(t - hold, 0) / fall).astype(np.float32)[None, :, None]
             return x
         s.a, s.c = shape(s.a), shape(s.c)
-def render(ev, dur, seed=1):
+STEEL = {"Snare": ("SnareSteel", 1.6, .20, .11, 0), "SideSn": ("SnareSteel", 5.0, .07, .05, -3.5)}      # スネアだけ、スチール（鉄の胴）に差しかえる版（2026-12-30 人間「スネアはスチール製の音のが良いかも」）
+def render(ev, dur, seed=1, steel=False):
+    K_ = dict(KIT); steel and KIT.update(STEEL)
+    try: return _render(ev, dur, seed)
+    finally: KIT.clear(); KIT.update(K_)
+def _render(ev, dur, seed=1):
     """ev=[(秒, 楽器, 強さ)] → マイクごとの音。drums.render と同じ手順で、上のセットを鳴らす"""
     n = int(dur * SR); B = {k: np.zeros(n, np.float32) for k in ("KIn", "KSub", "S1", "S2", "SB", "Hat", "Ride")}; B.update({k: np.zeros((n, 2), np.float32) for k in ("Tom", "OH", "MS", "CR", "FR", "Side")}); R = np.random.default_rng(seed); ev = sorted(ev); by = {}
     for i, (t, k, v) in enumerate(ev): by.setdefault("hat" if k in HATS else k, []).append(i)

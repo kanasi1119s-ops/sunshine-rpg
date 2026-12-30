@@ -16,10 +16,11 @@ def n2m(s): m = re.match(r"([A-G])([#b]?)(-?\d)$", s.strip()); return PC[m[1]] +
 TOK = re.compile(r"([A-Gr][^:]*):([\d./]+?)([+!\-=_~.]*)$"); MK = {"+": 12, "!": 20, "-": -14, "=": -26}
 DK = dict(K="Kick", S="Snare", R="Rim", SS="SideStick", H="HatTight", HC="HatClosed", P="HatPedal", HH="HatHalf", O="HatOpen", T1="Tom1", T2="Tom2", T3="Tom3", T4="Tom4", RD="Ride", RB="RideBell", C1="Crash1", C2="Crash2", CH="China", SP="Splash", T5="Tom5", SN2="SideSn", ST="Stack")
 # 見本帳の番号とは別の「バンドの音」（人間が聞いて決めた音色。render_band.py と同じ録音・同じ音づくり）
-BAND = dict(naked="眠れない辞書と同じドラム", gospel="ゴスペル・チョップスのドラム（gospel.py）", wallL="走る壁・左（歪み95）", wallR="走る壁・右（歪み95）", strumL="壁に重ねる、澄んだかき鳴らし", leadR="歌うリード（右・少し丸い）", leadL="歌うリード（左）", ringL="鳴らすアルペジオ", bassband="バンドのベース（指）", loudL="ラウドの壁・左（弦を下げたリフ）", loudR="ラウドの壁・右", openL="ラウドの、のばす和音・左", openR="ラウドの、のばす和音・右")
+BAND = dict(naked="眠れない辞書と同じドラム", gospel="ゴスペル・チョップスのドラム（gospel.py）", nakedsteel="眠れない辞書と同じドラムの、スネアだけスチール（鉄の胴）", gospelsteel="ゴスペル・チョップスの、スネアだけスチール", wallL="走る壁・左（歪み95）", wallR="走る壁・右（歪み95）", strumL="壁に重ねる、澄んだかき鳴らし", leadR="歌うリード（右・少し丸い）", leadL="歌うリード（左）", ringL="鳴らすアルペジオ", bassband="バンドのベース（指）", loudL="ラウドの壁・左（弦を下げたリフ）", loudR="ラウドの壁・右", openL="ラウドの、のばす和音・左", openR="ラウドの、のばす和音・右")
 def band(name, ev, dur, seed=1):
     if name == "naked": import drums as D; return D.mix(D.render([(t, i, v) for t, i, v in ev], dur, seed), "jisho_stem", show=False)
-    if name == "gospel": import gospel as Gp; M_ = {"SideStick": "Rim", "Splash": "Splash1", "China": "China1", "Ride2": "Ride"}; return Gp.mix(Gp.render([(t, M_.get(i, i), v) for t, i, v in ev], dur, seed))      # K S R T1〜T4 … のほかに、サブのスネア SN2・スタック ST・タム T5
+    if name == "nakedsteel": import drums as D; return D.mix(D.render([(t, "SnareSteel" if i == "Snare" else i, v) for t, i, v in ev], dur, seed), "steel_stem", show=False)
+    if name in ("gospel", "gospelsteel"): import gospel as Gp; M_ = {"SideStick": "Rim", "Splash": "Splash1", "China": "China1", "Ride2": "Ride"}; return Gp.mix(Gp.render([(t, M_.get(i, i), v) for t, i, v in ev], dur, seed, steel=name == "gospelsteel"))      # K S R T1〜T4 … のほかに、サブのスネア SN2・スタック ST・タム T5
     if name == "bassband": import bass as B; x = B.tone(B.render([(t, d, p, v) for t, d, p, v in ev], dur, seed), "pop", show=False); return x if x.ndim > 1 else np.stack([x, x], 1)
     import guitar as Gt; lib, tn, sd = dict(wallL=("green", "wall", 11), wallR=("black", "wallR", 12), strumL=("green", "strum", 11), leadR=("green", "leadR", 14), leadL=("green", "lead", 15), ringL=("green", "ring", 13), loudL=("green", "loudL", 21), loudR=("black", "loudR", 22), openL=("green", "openL", 23), openR=("black", "openR", 24))[name]; y = 0
     for k, N in ev.items():
