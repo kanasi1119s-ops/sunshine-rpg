@@ -5,6 +5,8 @@
   page・shh・pencil・thud   図書室: ページ・「しーっ」・えんぴつ・本を置く音
   tick     メジャーの目盛り（1つごとに半音上がる）
   fuwa     「ふわ」と鳴るリード: 1つ弾くたびに、口の形が「う」から「あ」へ開く（倍音を1つずつ足して作る。言葉のない歌のような音）
+  b808     すべる低音: くしゃみのたびに、前の高さから半音すべって上がる。小さなスピーカーでも聞こえるように、倍音を足してある
+  ting・beep・gakon・nya・chirp   のぼる場面の、言葉と同時に鳴る小さな音: ガードレール・自販機のボタンと缶・猫・電線の鳥（どれも、その時の和音の高さに合わせる）
   vocode   きみの声: 歌の口の動きを、和音の音に写す（「お大事に」と、和音がしゃべる）"""
 import sys, os, functools, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, "../../../tools/neo"))
@@ -58,6 +60,39 @@ def fuwa(m, L, v=1.0, a="u", b="a", tm=.10, frm=0.0, vib=.20, breath=.5, seed=0,
             A = (Gk / (1 + ((f0 * h - Fk) / Bk) ** 2) ** .5).sum(1) * h ** -.55 + .10 * h ** -1.3; y = np.interp(np.arange(n), c, A) * np.sin(h * ph + 6.28 * R.random()); o[:, 0] += y * pl[0]; o[:, 1] += y * pl[1]
     e = np.minimum(1, u / .016) ** .8 * (.80 + .20 * np.exp(-u / .16)) * np.clip((L + rel - u) / rel, 0, 1) ** 1.6; o *= e[:, None]; k = n_(.075); w = u_(k)
     o[:k] += eq(nz(.08, seed + 71)[:k], hp(900), pk(1700, 5, .8), lp(6500)) * (np.sin(np.pi * w / .075) ** 1.2)[:, None] * .35 * breath; return (o * .28 * v).astype(F)
+def b808(seq, dur):
+    """1本の低い音。seq: (始まり秒, 長さ秒, 高さ, すべり出しの高さ, すべる時間, 強さ)。音のつなぎ目で切れない"""
+    n = n_(dur); o = np.zeros(n)
+    for t, L, m, fr, gl, v in seq:
+        i = n_(t); w = min(n_(L + .05), n - i); u = u_(w); x = m + (fr - m) * np.exp(-(u / gl) ** 1.3 * 2.2); x += 16 * np.exp(-u / .011); ph = 2 * np.pi * np.cumsum(440 * 2 ** ((x - 69) / 12)) / SR
+        e = np.minimum(1, u / .004) * np.exp(-u / 1.15) * np.clip((L + .05 - u) / .05, 0, 1); y = np.sin(ph); y = .72 * y + .34 * np.tanh(3.2 * y * (0.45 + .55 * np.exp(-u / .5))) + .10 * np.sin(2 * ph + .4) + .07 * np.sin(3 * ph); o[i:i + w] += y * e * v
+    return S2(o.astype(F)) * .6
+def ting(m, L=.9, seed=0):
+    """鉄のさくを、つま先でかすめた音"""
+    n = n_(L); u = u_(n); f = 440 * 2 ** ((m - 69) / 12); l, r = np.zeros(n), np.zeros(n)
+    for j, (k, a, d) in enumerate(((1, 1, .42), (2.005, .35, .30), (2.76, .55, .22), (5.40, .28, .11), (8.93, .12, .05))):
+        if f * k < 15000: y = a * np.exp(-u / d) * np.sin(2 * np.pi * f * k * u + j); w = .5 + .28 * (-1) ** j; l += y * (1.2 - w); r += y * (.2 + w)
+    return _st(l, r) * np.minimum(1, u / .001)[:, None].astype(F) * .32
+def beep(m, L=.085):
+    """自販機のボタン"""
+    n = n_(L + .02); u = u_(n); f = 440 * 2 ** ((m - 69) / 12); return S2((np.sin(2 * np.pi * f * u) + .30 * np.sin(2 * np.pi * 3 * f * u) + .10 * np.sin(2 * np.pi * 5 * f * u)) * np.minimum(1, u / .003) * np.clip((L + .02 - u) / .02, 0, 1)).astype(F) * .34
+def gakon(seed=0):
+    """缶が落ちてくる「がこん」: 低い音が2回"""
+    o = np.zeros((n_(.34), 2), F)
+    for q, (t, f, g) in enumerate(((0, 170, .7), (.105, 118, 1.0))):
+        n = n_(.2); u = u_(n); y = np.sin(2 * np.pi * np.cumsum(f * (1 + .5 * np.exp(-u / .012))) / SR) * np.exp(-u / .05) + .3 * np.sin(2 * np.pi * f * 5.3 * u) * np.exp(-u / .03); z = eq(nz(.21, seed + 81 + q)[:n], hp(900), pk(2300, 6, 1.2), lp(6000)) * np.exp(-u / .018)[:, None].astype(F); put(o, t, (S2(y.astype(F)) * .55 + z * .55) * g)
+    return o
+def nya(m, L=.36, v=1.0, seed=0):
+    """猫の返事。「い」→「あ」と口が開いて、高さが上がって下がる"""
+    n = n_(L); u = u_(n); x = u / L; c = 3.6 * np.sin(np.pi * np.clip(x * 1.15, 0, 1)) - 4.2 * x ** 2.2; q = np.clip((u - .05) / .09, 0, 1); f0 = 440 * 2 ** ((m + c - 69) / 12); ph = 2 * np.pi * np.cumsum(f0) / SR; o = np.zeros(n)
+    F1, G1, F2, G2 = (np.array(z, float) for z in (*VW["i"], *VW["a"])); cc = np.arange(0, n + 64, 64); qc = np.interp(cc, np.arange(n), q); fk = F1 * (F2 / F1) ** qc[:, None] * 1.22; gk = 10 ** ((G1 + (G2 - G1) * qc[:, None]) / 20); bk = np.array([95, 130, 200, 290.]); fc = np.interp(cc, np.arange(n), f0)
+    for h in range(1, int(10000 / f0.max()) + 1): A = (gk / (1 + ((fc[:, None] * h - fk) / bk) ** 2) ** .5).sum(1) * h ** -.45; o += np.interp(np.arange(n), cc, A) * np.sin(h * ph)
+    return S2((o * np.minimum(1, u / .02) * np.clip((L - u) / .09, 0, 1) * .26 * v).astype(F))
+def chirp(m, seed=0):
+    """小鳥の「ちゅんっ」: すばやく上がって、すっと下がる"""
+    o = np.zeros((n_(.13), 2), F)
+    for t, a, z, L, g in ((0, m + 1, m + 6, .034, .8), (.042, m + 7, m - 2, .052, 1.0)): n = n_(L); u = u_(n) / L; ph = 2 * np.pi * np.cumsum(440 * 2 ** ((a + (z - a) * u ** 1.3 - 69) / 12)) / SR; put(o, t, S2((np.sin(ph) + .15 * np.sin(2 * ph)) * np.sin(np.pi * u) ** .7).astype(F), g * .4)
+    return o
 def page(seed=0, soft=1.0):
     """ページをめくる: 紙がしなって、「ぱらっ」と落ちる"""
     n = n_(.42); u = u_(n); R = np.random.default_rng(seed + 21); z = nz(.43, seed + 22)[:n]; e = .35 * np.exp(-((u - .07) / .045) ** 2) + np.exp(-((u - .205) / .018) ** 2) + .55 * np.exp(-((u - .26) / .03) ** 2); k = np.repeat(R.uniform(.25, 1, n // 90 + 1), 90)[:n]; k = lfilter([.02], [1, -.98], k)

@@ -3,7 +3,7 @@ import os, ctypes as C, subprocess, numpy as np
 from scipy.signal import sosfilt, resample_poly, lfilter
 H = os.path.dirname(os.path.abspath(__file__)); so = "/tmp/prosound-dsp.so"
 if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(H + "/dsp.c"): subprocess.run(["gcc", "-O3", "-march=native", "-ffast-math", "-shared", "-fPIC", "-o", so, H + "/dsp.c", "-lm"], check=True)
-_l = C.CDLL(so); _l.comp.restype = C.c_double; _l.limiter.restype = C.c_double; _f = lambda a: a.ctypes.data_as(C.POINTER(C.c_float)); d_ = C.c_double; SR = 44100
+_l = C.CDLL(so); _l.ftz(); _l.comp.restype = C.c_double; _l.limiter.restype = C.c_double; _f = lambda a: a.ctypes.data_as(C.POINTER(C.c_float)); d_ = C.c_double; SR = 44100
 def _key(x, key, hp=0):
     k = x if key is None else key; k = np.abs(k).max(1) if k.ndim > 1 and hp == 0 else (k.mean(1) if k.ndim > 1 else k)
     return np.ascontiguousarray((sosfilt(hpf(hp), k) if hp else k).astype(np.float32))

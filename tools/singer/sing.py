@@ -22,6 +22,9 @@ import numpy as np
 import soundfile as sf
 import pyworld as pw
 from scipy import signal
+try:      # とても小さい数を 0 にする（長い無音のある歌で、計算が何十倍もおそくなるのを防ぐ。tools/prosound/dsp.py が作った部品があるときだけ。2026-12-30）
+    import ctypes as _ct; _ct.CDLL("/tmp/prosound-dsp.so").ftz()
+except (OSError, AttributeError): pass
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

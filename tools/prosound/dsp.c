@@ -2,6 +2,9 @@
 // 作り方: gcc -O3 -march=native -ffast-math -shared -fPIC -o dsp.so dsp.c -lm（dsp.py が自動で作る）
 #include <math.h>
 #include <stdlib.h>
+#include <xmmintrin.h>
+/* とても小さい数（無音の所で、フィルタの中に残る数）を 0 にする。これがないと、長い無音のあるステムで、計算が何十倍もおそくなる（2026-12-30） */
+void ftz(void) { _mm_setcsr(_mm_getcsr() | 0x8040); }
 static double co(double ms, double sr) { return ms <= 0 ? 0.0 : exp(-1.0 / (ms * 0.001 * sr)); }
 // key（検知用のモノラル）で x（n×ch）を圧縮する。rms_ms>0 なら実効値で検知。戻り値は平均の下げ幅（dB。下がっている所だけ）
 double comp(const float *key, float *x, int n, int ch, double sr, double thr, double ratio, double att, double rel, double knee, double makeup, double mix, double rms_ms) {
