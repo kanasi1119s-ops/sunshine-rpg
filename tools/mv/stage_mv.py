@@ -52,12 +52,13 @@ for i in range(N):
 lev += np.linspace(0, 14, NB)[None, :]                  # 高い音は小さいので、少し持ち上げて見やすく
 top = np.percentile(lev, 98)
 lev = np.clip((lev - (top - 48)) / 48, 0, 1) ** 1.3
+GD, GP = float(os.environ.get("MV_GDECAY", "0.86")), float(os.environ.get("MV_GPEAK", "0.012"))      # 棒が下がる速さ（1コマごと）。2026-12-30: 24コマ/秒で直接書き出すときは 0.74・0.024 にすると、48コマ/秒で作って半分に間引いた、これまでの縦の動画と同じ動きになる
 sm = np.zeros_like(lev); cur = np.zeros(NB, np.float32)
 for i in range(N):
-    cur = np.maximum(lev[i], cur * 0.86); sm[i] = cur      # すっと上がって、ゆっくり下がる
+    cur = np.maximum(lev[i], cur * GD); sm[i] = cur      # すっと上がって、ゆっくり下がる
 peak = np.zeros_like(sm); pk = np.zeros(NB, np.float32)
 for i in range(N):
-    pk = np.maximum(sm[i], pk - 0.012); peak[i] = pk
+    pk = np.maximum(sm[i], pk - GP); peak[i] = pk
 
 # ---------- 歌詞の行 ----------
 song = json.load(open(SONG)); b2s = SG.tempo_clock(song["bpm"], song.get("tempo"), song.get("beats", 4))
@@ -271,9 +272,12 @@ if SMOOTH:   # なめらかな動き（smooth_motion.py）: 位置を小数で�
 fE18 = font(FONT_E, 16)
 def mmss(t): return f"{int(t // 60)}:{int(t % 60):02d}"
 RANGE = [float(x) for x in os.environ.get("MV_RANGE", "").split(",") if x]   # 2026-12-07: 一部だけ（例 "210.7,240.7"）書き出す。音もそこから
+# 2026-12-30: MV_VF に ffmpeg の加工（[0:v]…[v]。縦の並びなど）を渡すと、書き出しは1回だけにする（これまでは、横の動画を書き出してから、もう一度縦に書き出していた。画質も時間も損）。MV_AF は音の加工
+VF, AF = os.environ.get("MV_VF"), os.environ.get("MV_AF")
+ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-tune", "animation", "-pix_fmt", "yuv420p", "-g", str(FPS * 2), "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest"]
+if VF: ENC = ["-filter_complex", VF + (f";[1:a]{AF}[a]" if AF else ""), "-map", "[v]", "-map", "[a]" if AF else "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", os.environ.get("MV_CRF", "20"), "-pix_fmt", "yuv420p", "-g", str(FPS * 2), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-shortest"]
 proc = None if os.environ.get("MV_STILL") else subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"] + (["-ss", str(RANGE[0]), "-t", str(RANGE[1] - RANGE[0])] if RANGE else []) + ["-i", AUDIO,
-                         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-tune", "animation", "-pix_fmt", "yuv420p", "-g", str(FPS * 2),
-                         "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", OUT], stdin=subprocess.PIPE)
+                         *ENC, OUT], stdin=subprocess.PIPE)
 time_cache = {}
 STILL = [float(x) for x in os.environ.get("MV_STILL", "").split(",") if x]
 for i in ([int(x * FPS) for x in STILL] if STILL else (range(int(RANGE[0] * FPS), min(N, int(RANGE[1] * FPS))) if RANGE else range(N))):

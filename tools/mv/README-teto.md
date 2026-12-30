@@ -36,3 +36,16 @@
 - 切り抜き 0.66 倍（/tmp/yt2/tm）と白い背景のコマ（/tmp/yt2/fr、teto_mv.py の姿勢の比べ用）は、/mnt/user-data/outputs/teto_matte（目の穴を埋めた版）から作り直せる（α をかけて縮める／白の上に重ねる）。
 - 書き出し: `tools/mv/teto_single.sh`（YouTube・インスタのフル・インスタ1分）。サムネイルは `THUMB_HEAD="SUNSHINE PIXEL SOUND" python3 tools/mv/yt_thumbnail_song.py 01 <songs.tsv> <1行の紹介> <出力>`。
 - UST が残っていない曲は `tools/mv/lead_ust.py` で曲の JSON と .kana から作る（頭の Tempo= は曲の速さに直す）。
+
+## 顔アップ・アニメ調の、縦の動画（2026-12-30 の手順。「マリオネット」の動画と同じ並び）
+2026-12-30 人間「初めの80秒でテト動画を作りましょう。インスタ用だけど全部使って」（「きみの左手が止まるまで」）
+1. 元の動画（人間が渡した、白い背景・720×1280・240コマのもの）を `/tmp/yt2/fr/001.png`〜 に書き出す。
+2. 切り抜き: `python3 tools/mv/teto_face_matte2.py /tmp/yt2/fr /tmp/yt2/tmc` → `python3 tools/mv/teto_face_pockets.py /tmp/yt2/tmc /tmp/yt2/tmf`（髪のすきまに残った白を、すき通らせる仕上げ。4分くらい）。できあがりの240コマは、出力の `teto_face_matte/` に残してあるので、次からは、それを `/tmp/yt2/tmf` に写すだけでよい。
+   - **目を必ず確かめる。** はじめの版では、240コマのうち52コマで、右目の白い所と光がすき通っていた（顔の向きで、右目が「顔の範囲」の外に出るため）。顔の範囲を、目の高さで外へ広げて直した。仕上げの最後に「顔の中がすき通ったコマ」の数が出る。0 でなければ、使わない。
+   - 小さく縮めた絵では、欠けに気づきにくい。緑の上に重ねて、目のまわりを拡大し、元の動画と並べて見る。
+3. 曲の台本から、動画に使うファイルをまとめて作る: `PART=9 python3 tools/mv/kit_song_to_mv.py <曲の台本> <歌詞の表> <曲の flac> <作業フォルダ>`（速さ・歌の音・漢字まじりの歌詞・英訳・曲名・歌だけの音）。歌詞の表の書き方は、道具の頭に書いてある。よみが歌の音とちがうと、そこで止まる。
+4. 口の動き: `MV_DRY=1 MV_REV=4 MV_JUMP=3 python3 tools/mv/teto_mv.py /tmp/yt2/fr tools/mv/track_teto_a.json <歌だけの音> <mp3> <曲名> <出力> <曲の JSON> <UST>`（コマの並びだけを決める）。
+5. 書き出し（縦に並べる所まで、1回で書き出す。約4分）: `teto_single30.sh` の `IGF` を `MV_VF` に入れて、
+   `MV_SMOOTH=1 MV_FPS=24 MV_FADE=3 MV_GDECAY=0.74 MV_GPEAK=0.024 MV_TETO_CX=1441 MV_TETO_BOTTOM=1079 MV_NO_SHADOW=1 MV_DISP=… MV_EN=… MV_VF="$IGF,fade=…[v]" MV_AF="afade=…" python3 tools/mv/stage_mv.py 01 … /tmp/yt2/tmf <舞台のない背景の絵> <出力>`。
+   はじめに `MV_STILL="4,14,…"` で止まった絵を何枚か出して、並びを確かめる。
+
