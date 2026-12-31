@@ -52,6 +52,10 @@ def voice(G, M, B, log=print):
         if on.sum() < SR // 4: continue
         g = 10 ** ((10 * np.log10((kv[on] ** 2).mean() / ((ky[on] ** 2).mean() + 1e-12) + 1e-12) - down) / 20); y = y * g; y = y * (1 - wide) + SV.double(y, wide * 1.15); out += y; wet += y * 1.4
     pl = SV._plate(eq(wet, hpf(260)), 1.7, 32, 420, 8000, 91) * M.auto({n: X.get("plate", {}).get(n, X.get("plate", {}).get("*", -17)) for n, _ in G["SC"]}, ramp=.25)[:, None]; hl = SV._plate(eq(wet, hpf(320)), 3.8, 48, 480, 6800, 92) * M.auto({n: X.get("hall", {}).get(n, X.get("hall", {}).get("*", -24)) for n, _ in G["SC"]}, ramp=.25)[:, None]
+    if X.get("wetduck"):      # 歌っている間だけ、歌の響きを引く（dB）。言葉のすき間で、響きが広がる（言葉がはっきりしたまま、空間も残る。書かなければ、これまでと同じ）
+        h = 441; r = np.sqrt((out[:len(out) // h * h].mean(1).reshape(-1, h) ** 2).mean(1)); r = np.clip(r / (np.percentile(r[r > 1e-4], 70) if (r > 1e-4).any() else 1), 0, 1) ** .7; c = np.exp(-h / SR / .18); e = 0.0
+        for i_ in range(len(r)): e = max(r[i_], e * c); r[i_] = e
+        q = (10 ** (-X["wetduck"] * np.interp(np.arange(len(out)), np.arange(len(r)) * h + h // 2, r) / 20)).astype(np.float32)[:, None]; pl = pl * q; hl = hl * q
     if not M.seg: log("歌 − 伴奏", SV.balance(M, out, B, G["SC"], G["AT"], N))
     return out + pl + hl
 def blink(G, M, n):

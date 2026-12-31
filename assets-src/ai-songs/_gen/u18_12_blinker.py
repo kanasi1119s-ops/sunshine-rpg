@@ -34,11 +34,11 @@ k.chords({n: c for n, c in CHD.items() if ON(n)})
 R8 = lambda n: " | ".join(["r4"] * n)
 SING = {
     "起動": "r4 | C4hel.5 C5lo1.5 r2 | C4where1 C5to1.5 r1.5 | r4",
-    "車の中": "r.5 G3im.5 G3the.25 C4voice1 B3in.25 E4side1 D4your.5 | C4car1 r1.5 C4i.5 E4know.75 E4ev.25 | E4~.25 D4ery.25 G4road1 E4there.5 D4is1 r1 | "
-              "A3no.5 C4one.5 C4says.5 E4thank1 C4you.5 B3to.25 C4a.25 D4map.5 | D4~.5 r2 B3but.25 C4you.5 G4al.75 | E4ways.5 r.25 D4do1.25 r2 | "
+    "車の中": "r.5 G3im.5 G3the.25 C4voice1 B3in.25 E4side1 D4your.5 | C4car1 r1.5 C4i.5 E4know.75 E4ev.25 | E4~.25 D4ery.25 G4road1 E4there.5 D4is1 r.5 A3no.5 | "
+              "C4one.5 C4says.5 E4thank1 C4you.5 B3to.5 C4a.5 D4voice.5 | D4~1 r1.5 B3but.25 C4you.5 G4al.75 | E4ways.5 r.25 D4do1.25 r2 | "
               "r.5 C4you.25 E4sing.75 D4a.25 G4long1 E4when.5 A4lights.75 | G4are.25 E4red1 r1 E4a.25 E4lit.5 E4tle.25 D4out.5 D4of.25 | G4tune1 E4and.5 B3loud1.25 r1.25 | "
-              "r.25 C4and.25 F4ev.5 E4ery.25 A4time1 G4were.25 F4al.75 E4most.25 C4home.5 | C4~.75 r1.75 C4i.5 Eb4wish1 | D4that.5 C4we.5 D4were.5 G3not1.5 r1",
-    "近道": "r.5 D4theres.5 F4a.25 A4fast1 F4er.5 G4way1.25 | E4than.5 G4this1.5 r.5 E4ive.5 G4known1 | A4it.25 A4all.75 G4a.5 C5long2 r.5 | "
+              "r.25 C4and.25 F4ev.5 E4ery.25 A4time.75 G4were.25 F4al.5 E4most.5 C4home.75 | C4~.5 r2 C4i.5 Eb4wish1 | D4that.5 C4we.5 D4were.5 G3not1.5 r1",
+    "近道": "r.5 D4theres.5 F4a.25 A4fast.75 F4er.75 G4way1.25 | E4than.5 G4this1.5 r.5 E4ive.5 G4known1 | A4it.25 A4all.75 G4a.5 C5long2 r.5 | "
             "r.5 A4im.5 C5not1 A4a.25 C5llowed1 A4to.25 C5tell.5 | C5~.25 B4a.25 D5lie1.5 r.5 D5so.5 D5i.5 D5just.5 | D5get1 D5it.5 B4wrong2 r.5",
     "秒読み": "r.5 C4in.5 C4four1 C4hun.5 C4dred.5 C4feet1 | C4three1 C4hun.5 C4dred.5 r2 | C4two1 C4hun.5 C4dred.5 r2 | C4one1 C4hun.5 C4dred.5 r1 E4turn1",
     "左折1": "A4left1.5 r1.5 C#4turn1 | F#4left1.5 r1.5 A#3turn1 | D#4left1.5 r1.5 G4turn1 | C5left1.5 r2 G4and.5 | C5here1 C5we.5 A4are1.5 G4a.5 B4gain.5 | B4~1.5 r1 G4the.5 D5same1 | C5old1 E5light1.5 D5is.5 C5red1 | C5~1 r2 E4turn1",
@@ -51,7 +51,7 @@ SING = {
              "r.5 D4so.25 F4let.75 F4me.25 A4get.5 A4you.5 E5lost1.25 | D5a.5 B4gain2 r1.5 | r.5 C5let.5 C5me.25 C5get1 A4it.5 D5wrong1.25 | D5~1.5 r2.5 | "
              "r.25 C5one.5 C5more.5 E5turn1.25 C5and.5 B4one.5 B4more.5 | D5mile2 r2 | r.25 B4one.5 B4more.5 E5road1.25 D5and.5 D5one.5 D5more.5 | C5song2 r2 | "
              "r.5 A4i.5 C5know1 A4the.25 E5way1.25 D5to.5 | C5ev.5 C5ery.25 D5where2 r1.25 | r.5 C5i.5 C5just.5 Eb5dont1 D5want.5 C5to.5 C5get.5 | D5there2 r2",
-    "おくれられない": "r.5 E4please1 C4you.25 D4said1 r.25 C4i.25 E4cant.75 | D4be.5 C4late1 r.75 C4you.25 A4did.5 G4nt.25 E4sing.75 | E4~.25 D4with.25 E4me.75 C4to.25 A3night1.5 r1 | "
+    "おくれられない": "r.5 E4please1 C4you.25 D4said1 r.25 C4i.25 E4cant.75 | D4be.5 C4late1 r.75 C4you.25 A4did.5 G4nt.25 E4sing.75 | D4with.5 E4me.75 C4to.25 A3night1.5 r1 | "
                     "r.5 B3both.75 B3of.25 D4your.25 E4hands1 A4shook.75 E4on.5 | C4the.25 B3wheel1.25 r1 E4theres.5 C4some.5 C4one.25 G4wait.25 | G4~.75 E4ing.25 D4for.5 C4a.25 E4train1.5 r.75 | "
                     "r.5 A3i.5 C4went.75 E4through.75 A4ev.5 G4ery.25 F#4road.75 | E4i.5 C4drew1 r1 C4and.25 C4i.25 E4e.25 F4rased.75 | F4~.25 C4them.5 E4one.75 D4by.5 C4one1 r1 | "
                     "r.5 B3all.75 B3i.25 G4ev.5 E4er.25 D4told.75 D4you.25 B3was.75 | C4left1.5 r.75 A3be.25 C4cause.5 E4i.5 A4did.5 | G4nt.25 G4want.75 E4you.25 D4to.25 D4leave2 r.5",
@@ -71,7 +71,7 @@ YOU = {"もう一周": "r4 | r4 | r.5 G3have.5 A3nt.5 C4we.5 C4been1 E4here1 | D
 for n in SC:
     if n[0] not in SING: SING[n[0]] = R8(n[1])
 WORDS = {"起動": "Hello | Where to",
-    "車の中": "I'm the voice inside your car | I know every road there is | No one says thank you to a map | But you always do | You sing along when lights are red | A little out of tune and loud | And every time we're almost home | I wish that we were not",
+    "車の中": "I'm the voice inside your car | I know every road there is | No one says thank you to a voice | But you always do | You sing along when lights are red | A little out of tune and loud | And every time we're almost home | I wish that we were not",
     "近道": "There's a faster way than this | I've known it all along | I'm not allowed to tell a lie | So I just get it wrong", "秒読み": "In four hundred feet | Three hundred | Two hundred | One hundred turn",
     "左折1": "left turn left turn left turn left | And here we are again | The same old light is red | turn", "もう一周": "left turn left turn left turn left | Recalculating",
     "描く道": "I drew a road across the sea | The whales came up to see the lights | You said hello to every one | Like we had all night | I drew a bridge from star to star | You will not find it on a map | I said the view is better here | And you just had to laugh",
@@ -86,7 +86,10 @@ YWORDS = {"もう一周": "Haven't we been here before", "帰り": "Where do you
 PH = {}      # 単語 → 音節ごとの発音（記号は tools/singer/sing_en.py）。turn は「t.h」＝息をまぜた t、left は、口を大きくあける母音にすると、はっきり聞こえた
 for x in """a:@ across:@|k.r.O.s again:@|g.E.n all:O.l allowed:@|l.aU.d almost:O.l|m.oU.s.t along:@|l.O.N already:O.l|r.E|d.i always:O.l|w.eI.z an:{.n and:{.n are:A.r arrived:@|r.aI.v.d asks:{.s.k.s asleep:@|s.l.i.p at:{.t back:b.{.k be:b.i because:b.I|k.O.z been:b.I.n before:b.I|f.O.r better:b.E|t.3 both:b.oU.T bridge:b.r.I.dZ but:b.V.t by:b.aI came:k.eI.m can't:k.{.n.t car:k.A.r come:k.V.m dark:d.A.r.k didn't:d.I|d.@.n do:d.u don't:d.oU.n.t down:d.aU.n drew:d.r.u empty:E.m.p|t.i engine:E.n|dZ.I.n erased:i|r.eI.s.t ever:E|v.3 every:E.v|r.i everywhere:E.v|r.i|w.E.r fall:f.O.l fast:f.{.s.t faster:f.{.s|t.3 feet:f.i.t find:f.aI.n.d for:f.O.r four:f.O.r from:f.r.V.m get:g.E.t go:g.oU gone:g.O.n good:g.U.d green:g.r.i.n had:h.{.d hair:h.E.r hands:h.{.n.d.z have:h.{.v haven't:h.{.v|@.n.t hello:h.@|l.oU here:h.I.r home:h.oU.m hundred:h.V.n|d.r.@.d i:aI i'll:aI.l i'm:aI.m i've:aI.v if:I.f in:I.n inside:I.n|s.aI.d is:I.z it:I.t just:dZ.V.s.t key:k.i know:n.oU known:n.oU.n late:l.eI.t laugh:l.{.f leave:l.i.v left:l.{.f.t let:l.E.t lie:l.aI light:l.aI.t lights:l.aI.t.s like:l.aI.k little:l.I|t.@.l lost:l.O.s.t loud:l.aU.d luck:l.V.k made:m.eI.d make:m.eI.k map:m.{.p me:m.i mile:m.aI.l mind:m.aI.n.d more:m.O.r morning:m.O.r|n.I.N never:n.E|v.3 night:n.aI.t no:n.oU nobody:n.oU|b.A|d.i not:n.A.t of:@.v old:oU.l.d on:A.n one:w.V.n out:aU.t pink:p.I.N.k please:p.l.i.z put:p.U.t ran:r.{.n recalculating:r.i|k.{.l|k.j.U|l.eI|t.I.N red:r.E.d right:r.aI.t road:r.oU.d said:s.E.d same:s.eI.m sang:s.{.N say:s.eI says:s.E.z sea:s.i seat:s.i.t see:s.i seen:s.i.n shook:S.U.k sing:s.I.N sky:s.k.aI so:s.oU someone:s.V.m|w.V.n song:s.O.N star:s.t.A.r stop:s.t.A.p straight:s.t.r.eI.t tell:t.E.l than:D.{.n thank:T.{.N.k that:D.{.t the:D.@ them:D.E.m then:D.E.n there:D.E.r there's:D.E.r.z this:D.I.s three:T.r.i through:T.r.u time:t.aI.m to:t.u told:t.oU.l.d tonight:t.@|n.aI.t train:t.r.eI.n tune:t.u.n turn:t.h.3.n two:t.u up:V.p view:v.j.u voice:v.OI.s waiting:w.eI|t.I.N want:w.A.n.t was:w.V.z way:w.eI we:w.i we're:w.I.r went:w.E.n.t were:w.3 whales:w.eI.l.z wheel:w.i.l when:w.E.n where:w.E.r whole:h.oU.l will:w.I.l window:w.I.n|d.oU wish:w.I.S with:w.I.T world:w.3.l.d wrong:r.O.N you:j.u you'll:j.u.l you've:j.u.v your:j.O.r""".split():
     a_, b_ = x.split(":", 1); PH[a_] = b_.split("|")
-SAY = {}      # 行ごとの言い方（テイク選びの結果）。w＝単語の発音・link 0＝つなげずに言う・con＝子音の長さ・fm＝口の形・dr＝音程の線の深さ・el＝子音の多い所で前の短い音がゆずる量・cl＝はじける音の前に口を閉じる間
+SAY = {"車の中": {0: dict(el=1.0), 3: dict(con=.72), 4: dict(el=1.0), 6: dict(fm=1.1), 7: dict(fm=1.1)}, "近道": {0: dict(el=1.0), 2: dict(el=1.0), 3: dict(fm=1.1)}, "秒読み": {1: dict(w=dict(three="s.r.i"))},
+       "サビ1": {0: dict(w=dict(key="k.h.i", turn="tS.3.n")), 4: dict(w=dict(turn="t.3.n", one="w.A.n"), fm=1.1), 5: dict(w=dict(one="w.A.n"), fm=1.0)}, "おくれられない": {3: dict(el=1.0), 4: dict(link=0), 5: dict(link=0, con=.72), 7: dict(link=0)},
+       "まっすぐ": {2: dict(fm=1.1), 3: dict(con=.72), 5: dict(link=0, el=1.0), 7: dict(el=1.0)}, "ひとり": {2: dict(el=1.0)}, "帰り": {1: dict(con=.72), 2: dict(fm=1.0)},
+       "サビ2": {0: dict(el=1.0), 1: dict(fm=1.1), 2: dict(fm=1.0), 4: dict(w=dict(turn="t.3.n", one="w.A.n"), fm=1.0), 5: dict(w=dict(one="w.A.n"), fm=1.0), 7: dict(con=.72)}}      # 行ごとの言い方（テイク選びの結果）。w＝単語の発音・link 0＝つなげずに言う・con＝子音の長さ・fm＝口の形・dr＝音程の線の深さ・el＝子音の多い所で前の短い音がゆずる量・cl＝はじける音の前に口を閉じる間
 NAV = {"起動": (0, 1), "秒読み": (0, 1, 2, 3), "左折1": (0, 3), "もう一周": (0, 1), "右": (0, 1), "まっすぐ": (0,), "到着": (0,), "帰り": (3,)}      # 仕事の声（平ら）で言う行
 sys.path.append(ROOT + "/tools/singer"); import sing_en
 KEY = 0; EMAP = []; DRM = []; LINE = []
@@ -134,7 +137,7 @@ def S1N(c):      # 曲1の弾き方を写す道具（song1_expr）が読める�
     for a, b in MA: c = c.replace(a, b)
     return re.sub(r"^([A-G][#b]?)5$", r"\1", c)
 def S1(st, b, src, part, v=1.0, add=0, key=KC, lo=None, hi=None): src = [src] if isinstance(src, int) else src; s.s1(st, b, src, [" ".join(S1N(c) for c in k.cs(b + i)) for i in range(len(src))], key, part, v, add, lo, hi)      # 旭さんの曲1の弾き方（リズム・強さ・和音の中の役わり）だけを、この曲の和音に写す
-BK = []; CHM = []; IM = []; WP = []; DOOR = []; RAIN = []; ENG = []
+BK = []; CHM = []; IM = []; DOOR = []; ENG = []
 def tick(b, n, side=-1, v=1.0, beat=0.0): [BK.append((b * 4 + beat + i, side, v, i % 2)) for i in range(int(n))]      # ウインカー: 1拍ごとに チッ・タッ
 def chime(beat, root, v=1.0): CHM.append((beat, root, v))      # ナビの「ピンポン」: 4度上がる2つの音（＝「Turn left」の節と同じ形）
 def SN(b, pat, v=1.0, body="kt"): dr(b, v, body, S=pat); dr(b, v * .92, "st", S=pat)      # スネア: 電子の音に、鉄の胴のスネアを重ねる
@@ -146,10 +149,10 @@ def riff(b, r, var=0, v=98, st="sy", tr=0):      # 曲の顔になる、跳ぶ�
     if var == 1: A.update({1: (v - 12, r - 12), 4: (v + 6, r - 1, r - 8), 7: (v - 8, r - 5), 8: (v + 6, r - 8, r - 12), 15: (v + 6, P + 12)})
     if var == 2: A = {0: (v + 14, r, r - 12), 1: (v - 14, r - 24), 3: (v + 4, r), 5: (v - 6, r - 12), 6: (v + 6, r - 1), 8: (v + 4, r - 5, r - 8), 9: (v - 14, r - 24), 11: (v + 4, r - 5), 12: (v + 8, P + 12), 13: (v - 8, P), 14: (v + 6, P + 12), 15: (v - 14, P - 12)}
     for i, (q, *N) in A.items(): [s.add(st, b * 4 + i / 4 + RG.normal(0, .003), .235 if i % 2 else .27, m, q + RG.normal(0, 3) - 3 * (m != N[0])) for m in N]
-def lamp(b, turn, beats=(0, 2), v=100, n=4, low=True):      # ウインカーのように、1拍ついて、1拍消える和音。turn＝何回めの曲がり角か（0〜3）: 下の声部は だんだん小さく、1オクターブ上は だんだん大きく（だまし絵の階段）
-    L_, H_ = (v, v - 5, v - 12, v - 3)[turn], (v - 34, v - 22, v - 10, v - 1)[turn]; pat = "".join("O___" if q in beats else "...." for q in range(4))
-    ch("ss", b, pat, L_, 57, 75, n, .97); ch("sh", b, pat, H_, 70, 87, 3, .97); ch("pc", b, pat.replace("O___", "O..."), v, 60, 78, 4, .9)
-    for q in beats: r = k.rt(k.at(b * 4 + q), 26); low and (s.add("tb", b * 4 + q, .96, r + 12 if r < 30 else r, (106, 102, 98, 106)[turn]), s.add("tb2", b * 4 + q, .96, r + 24 if r < 30 else r + 12, (60, 74, 88, 100)[turn]), s.add("sub", b * 4 + q, .95, r, 98))
+def lamp(b, turn, beats=(0, 2), v=100, n=4, low=True, cut=()):      # ウインカーのように、1拍ついて、1拍消える和音。turn＝何回めの曲がり角か（0〜3）: 下の声部は だんだん小さく、1オクターブ上は だんだん大きく（だまし絵の階段）
+    L_, H_ = (v, v - 5, v - 12, v - 3)[turn], (v - 34, v - 22, v - 10, v - 1)[turn]; pat = "".join(("O__." if q in cut else "O___") if q in beats else "...." for q in range(4)); g_ = lambda q: .7 if q in cut else .96
+    ch("ss", b, pat, L_, 57, 75, n, .97); ch("sh", b, pat, H_, 70, 87, 3, .97); ch("pc", b, pat.replace("_", "."), v, 60, 78, 4, .9)
+    for q in beats: r = k.rt(k.at(b * 4 + q), 26); low and (s.add("tb", b * 4 + q, g_(q), r + 12 if r < 30 else r, (106, 102, 98, 106)[turn]), s.add("tb2", b * 4 + q, g_(q), r + 24 if r < 30 else r + 12, (60, 74, 88, 100)[turn]), s.add("sub", b * 4 + q, g_(q), r, 98))
 def jump(b, q, form, v=92, lo=62, top=96, st="sy", d=.23):      # 16分の、オクターブで跳ぶ合いの手（q 拍めから）。和音の役わりと「+」（オクターブ）で書く
     for i, w in enumerate(form.split()):
         if w == ".": continue
@@ -174,7 +177,7 @@ if ON("前奏"):
     s.hit("kt", (b0 + 4) * 4, "C1", 108); s.dr("kh", b0 + 3, v=.95, H="........x.x.xxxx"); dr(b0 + 3, .9, "kt", S="............o.oO")
 # ============ 3. 車の中（低く話す。曲1の弾き方の左手。低音はずっと ド＝エンジン。3小節で1組） ============
 if ON("車の中"):
-    b0 = AT["車の中"]; ENG.append((b0 * 4, (b0 + 6) * 4, .7)); LS = (2, 4, 8, 5, 6, 8, 10, 11, 14, 13, 5, 6); RS = (5, 6, 7, 8, 5, 6, 9, 10, 11, 12, 5, 6)
+    b0 = AT["車の中"]; ENG.append((b0 * 4, (b0 + 2) * 4, .6)); LS = (2, 4, 8, 5, 6, 8, 10, 11, 14, 13, 5, 6); RS = (5, 6, 7, 8, 5, 6, 9, 10, 11, 12, 5, 6)
     TB = ("C2:2.5 r:.5 C2:.5 G1:.5", "C2:1.5 C2:1 r:.5 B1:.5 Bb1:.5", "C2:2.5 r:.5 G1:.5 Ab1:.5", "A1:.75 A1:.75 E2:.5 r:.5 C2:.5 E2:.5 C#2:.5", "D2:.75 D2:.75 A1:.5 r:.5 F1:.5 F#1:.5 G1:.5", "G1:.75 G1:.75 D2:.5 r:.5 G1:.5 A1:.5 B1:.5",
           "C2:.75 C2:.25 C3:.5 r:.5 G1:.5 C2:.5 r:.5 C2:.5", "C2:.75 C2:.25 C3:.5 r:.5 A1:.5 C2:.5 D2:.5 D#2:.5", "E2:.75 E2:.25 B1:.5 r:.5 E2:.5 G2:.5 E2:.5 Eb2:.5", "F2:.75 F1:.75 C2:.5 r:.5 A1:.5 C2:.5 F2:.5", "F1:3.5 r:.5", "E2:2.5 r:.5 D#2:.5 r:.5")
     for i in range(12):
@@ -200,16 +203,16 @@ if ON("秒読み"):
         b = b0 + i; g4 = "G1:.9 r:.1 " * (4 if i < 3 else 2) + ("" if i < 3 else "E1:.9 r:1.1"); tb(b, g4.strip(), 96 + 3 * i, hi=50 + 10 * i); sb(b, g4.strip(), 84 + 3 * i)
         s.dr("kh", b, v=.95 + .03 * i, K="O...O...O...O..." if i < 3 else "O...O...O.......", H=("....x.......x...", "..x...x...x...x.", "x.xxx.xxx.xxx.xx", "x.x.x.x.........")[i])
         glow("sk", b, 66 + 6 * i, 53, 72, 4, pat=("O_______________", "O_____..O_____..", "O__.O__.O__.O__.", "O_._O_..O___....")[i]); glow("pad", b, 60 + 5 * i, 60, 78, 4, pat="O_______________" if i < 3 else "O___________....")
-        i == 2 and SN(b, "........O...O.O.", .85); i == 3 and SN(b, "O.o.O.oOO.......", .95)
+        i == 2 and SN(b, "........O...O.O.", .85); i == 3 and SN(b, "........Oo......", .95)
     PING = lambda b, qs, v=96: [(s.add("be", b * 4 + q, .5, 84, v), s.add("pk", b * 4 + q, .22, 84, v), s.add("pk", b * 4 + q, .22, 72, v - 12)) for q in qs]
     PING(b0, (3.0, 3.25, 3.5, 3.75), 84); PING(b0 + 1, (2.0, 2.5, 3.0), 90); PING(b0 + 2, (2.0, 3.0), 94); PING(b0 + 3, (2.0,), 98)
 # ============ 6. 左折1（「left」で和音がついて、「turn」は 消えている間に言う。4回で、もとの場所） ============
 CB = {"Am9": "A1:.5 A2:.5 A1:.5 A2:.5 A1:.5 E2:.5 A1:.5 G1:.5", "Em7": "E1:.5 E2:.5 E1:.5 E2:.5 G1:.5 E2:.5 D2:.5 E2:.5", "Fmaj9": "F1:.5 F2:.5 F1:.5 F2:.5 A1:.5 F2:.5 C2:.5 F#1:.5", "Cm9": "C2:.5 C3:.5 C2:.5 C3:.5 C2:.5 G2:.5 C2:.5 Bb1:.5", "Gm7": "G1:.5 G2:.5 G1:.5 G2:.5 Bb1:.5 G2:.5 F2:.5 G2:.5", "Abmaj9": "Ab1:.5 Ab2:.5 Ab1:.5 Ab2:.5 C2:.5 Ab2:.5 Eb2:.5 A1:.5"}
 def turns(b0, i, v=100, fill=True, side=-1):      # 1つの曲がり角（1小節）
-    b = b0 + i; lamp(b, i, v=v); dr(b, 1.08, "kt", K=("O..O....O.......", "O..O....O..O....", "O..O....O.O.....", "O..O....O.......")[i]); SN(b, ("....O.......O...", "....O.......O...", "....O..-....O...", "....O.......O...")[i], 1.02); s.dr("kh", b, v=.9, H=("....x.xx....x.x.", "....xxx.....x.x.", "....x.xx....x.x.", "....xxxx........")[i], O="O......." + "........")
+    b = b0 + i; lamp(b, i, v=v, cut=(2,) if i < 3 else ()); dr(b, 1.08, "kt", K=("O..O....O.......", "O..O....O.O.....", "O.OO....O.......", "O..O....O.......")[i]); SN(b, ("....O.........O.", "....O.........O.", "....O..-......O-", "....O.......O...")[i], 1.02); s.dr("kh", b, v=.9, H=("....x.xx......x.", "....xxx.......x.", "....x.xx......x.", "....xxxx........")[i], O="O......." + "........")
     fill and jump(b, 1.0, ("5+ 1++ 9+ 5+", "1+ 5+ 1++ 5+", "5+ 1++ 5++ 1++", "1++ 5+ 3+ 5+")[i], v - 6, 62, 99); fill and i == 3 and jump(b, 2.5, "9+ 3+ 5+ 1++ . .", v - 8, 62, 99)
 def go(b, i, v=1.0, cr=None):      # 走る4小節の、太鼓
-    dr(b, 1.05 * v, "kt", K=("O...O...O...O...", "O...O..OO...O...", "O...O...O...O...", "O...O...O.......")[i % 4]); SN(b, ("....O.......O...", "....O.......O..-", "....O.......O...", "....O...o.oO....")[i % 4], v); s.dr("kh", b, v=.95 * v, O="..O...O...O...O." if i % 4 != 3 else "..O...O.........", H="x..-x..-x..-x..-" if i % 4 != 3 else "x..-x..-........"); cr and s.hit("kt", b * 4, cr, 108 * v)
+    dr(b, 1.05 * v, "kt", K=("O...O...O...O...", "O...O..OO...O...", "O...O...O...O...", "O...O...O.......")[i % 4]); SN(b, ("....O.......O...", "....O.......O..-", "....O.......O...", "....O...oO......")[i % 4], v); s.dr("kh", b, v=.95 * v, O="..O...O...O...O." if i % 4 != 3 else "..O...O.........", H="x..-x..-x..-x..-" if i % 4 != 3 else "x..-x..-........"); cr and s.hit("kt", b * 4, cr, 108 * v)
 if ON("左折1"):
     b0 = AT["左折1"]; tick(b0, 16, -1, 1.0); [turns(b0, i) for i in range(4)]; IM.append((b0 * 4, 33, -3)); s.hit("kt", b0 * 4, "C1", 112); chime((b0 + 3) * 4, 84, .8)
     for i in range(4, 8):
@@ -220,19 +223,19 @@ if ON("左折1"):
 if ON("もう一周"):
     b0 = AT["もう一周"]; tick(b0, 8, -1, 1.0); s.hit("kt", b0 * 4, "C2", 108)
     for i in range(4):
-        b = b0 + i // 2; q = (i % 2) * 2; pat = "O__." if False else "O___"; P_ = ("." * 4 * q + pat + "." * 12)[:16]; r = k.rt(k.at(b * 4 + q + .01), 26); w = (0, 1, 2, 3)[i]
+        b = b0 + i // 2; q = (i % 2) * 2; pat = "O__." if i < 3 else "O___"; gt = .7 if i < 3 else .96; P_ = ("." * 4 * q + pat + "." * 12)[:16]; r = k.rt(k.at(b * 4 + q + .01), 26); w = (0, 1, 2, 3)[i]
         ch("ss", b, P_, (100, 94, 88, 98)[w], 57, 75, 4, .97); ch("sh", b, P_, (66, 78, 90, 100)[w], 70, 87, 3, .97); ch("pc", b, P_.replace("_", "."), 100, 60, 78, 4, .9)
-        s.add("tb", b * 4 + q, .96, r + 12 if r < 30 else r, 106); s.add("tb2", b * 4 + q, .96, r + 24 if r < 30 else r + 12, (60, 74, 88, 100)[w]); s.add("sub", b * 4 + q, .95, r, 98); jump(b, q + 1.5, ("1++ 5+", "5++ 1++", "1++ 5+", "5+ 1++")[i], 88, 62, 99)
-    for i in range(2): b = b0 + i; dr(b, 1.1, "kt", K="O..O....O..O...." if i == 0 else "O..O....O......."); SN(b, "....O..-....O..-" if i == 0 else "....O..-....o.oO", 1.04); s.dr("kh", b, v=.95, H="x.xxx.xxx.xxx.xx")
+        s.add("tb", b * 4 + q, gt, r + 12 if r < 30 else r, 106); s.add("tb2", b * 4 + q, gt, r + 24 if r < 30 else r + 12, (60, 74, 88, 100)[w]); s.add("sub", b * 4 + q, gt, r, 98); jump(b, q + 1.5, ("1++ 5+", "5++ 1++", "1++ 5+", "5+ 1++")[i], 88, 62, 99)
+    for i in range(2): b = b0 + i; dr(b, 1.1, "kt", K="O.......O......." if i == 0 else "O.......O..O...."); SN(b, "......O.......O." if i == 0 else "......O.....o.oO", 1.04); s.dr("kh", b, v=.95, H="x.x..xxxx.x..xxx" if i == 0 else "x.x..xxxx.xxx.xx")
     for i in (2, 3): b = b0 + i; tb(b, ("F1:.75 F2:.75 C2:.5 r:.5 A1:.5 C2:.5 F1:.5", "E1:.75 E2:.75 B1:.5 r:.5 G1:.5 A1:.5 B1:.5")[i - 2], 98); sb(b, ("F1:1.5 r:1 F1:1.5", "E1:1.5 r:1 E1:1.5")[i - 2], 82); s.dr("kh", b, v=.9, K="O.....O...O.....", SS="....O.......O...", H="x.xxx.xxx.xxx.xx"); ch("pc", b, "..O...O...O..O..", 76, 60, 78, 3, .7); S1("sy", b, (9, 10)[i - 2], "R", .66, -4)
     b = b0 + 4; dr(b, 1.1, "kt", K="O..............."); SN(b, "O...............", 1.05); ch("ss", b, "O_..............", 100, 57, 75, 4, .9); ch("pc", b, "O...............", 100, 60, 78, 4, .9); s.add("tb", b * 4, .45, 43, 106); s.add("tb2", b * 4, .45, 55, 80); s.add("sub", b * 4, .45, 31, 96); tick(b, 3, -1, 1.25, 1.0)
-    b = b0 + 5; s.six("pk", b, "C5 G5 D6 C5 E6 G4 C6 D5 G5 E6 C5 A5 D5 C6 G6 E5", 84, d=.12, hi=79); s.six("gp", b, "C4 . G4 C5 . D5 C4 . G5 . E5 C5 . G4 D5 .", 66, d=.2); s.dr("kh", b, v=.8, H="x.xx.xx.x.xx.xxx"); s.add("tb", b * 4, 3.4, 36, 84); PN(b, "r:3 C6:.125 D6:.125 E6:.125 G6:.125 A6:.125 G6:.125 E6:.125 D6:.125", 80, st="pk")
+    b = b0 + 5; s.six("pk", b, "C5 . D6 . . G4 . D5 . . C5 . D5 C6 G6 E5", 56, d=.12, hi=62); s.six("gp", b, "C4 . . C5 . . C4 . G5 . . C5 . G4 D5 .", 50, d=.2); s.dr("kh", b, v=.8, H="x.xx.xx.x.xx.xxx"); s.add("tb", b * 4, 3.4, 36, 84); PN(b, "r:3 C6:.125 D6:.125 E6:.125 G6:.125 A6:.125 G6:.125 E6:.125 D6:.125", 80, st="pk")
     for i in (6, 7):      # 地図に、新しい道が出てくる
         b = b0 + i; tb(b, ("Bb1:2 F2:1 Bb2:1", "Eb2:2 Bb1:1 G1:1")[i - 6], 94); sb(b, ("Bb1:2 Bb1:2", "Eb1:2 Eb1:2")[i - 6], 80); glow("sk", b, 74, 55, 74, 4); glow("pad", b, 66, 60, 79, 4); glow("cho", b, 62, 60, 77, 3); s.dr("kh", b, v=.9, K="O...O...O...O..." if i == 6 else "O...O...O.......", O="..o...o...o...o." if i == 6 else "..o...o.........", SS="....O.......O..." if i == 6 else "....O..........."); jump(b, 0, ("1 . 5 1+ . 3+ 5+ . 7+ . 1++ . 5+ . 9+ .", "1+ . 5+ . 9+ 1++ . 5+ . 7+ 1++ . . . . .")[i - 6], 82, 58, 96)
 # ============ 8. 描く道（足もとの太鼓が消える。上へすべる音が、海の上に線を引く → くじらの声 → 後半から、星の上を走る） ============
 def wave(b, n, src, v=.5, a=-8, key=KC): [S1("sy", b + i, src[i % len(src)], "R", v, a, key) for i in range(n)]
 if ON("描く道"):
-    b0 = AT["描く道"]; ENG.append(((b0 + 8) * 4, (b0 + 15) * 4, .5)); KA = {0: [0, 2, 3, 5, 7, 8, 10], 1: [0, 2, 3, 5, 7, 8, 10], 4: [0, 2, 3, 5, 7, 8, 10], 5: [0, 2, 3, 5, 7, 8, 10], 6: [0, 2, 3, 5, 7, 8, 10], 8: [0, 2, 3, 5, 7, 8, 10], 9: [0, 2, 3, 5, 7, 8, 10], 13: [0, 2, 3, 5, 7, 8, 10]}
+    b0 = AT["描く道"]; KA = {0: [0, 2, 3, 5, 7, 8, 10], 1: [0, 2, 3, 5, 7, 8, 10], 4: [0, 2, 3, 5, 7, 8, 10], 5: [0, 2, 3, 5, 7, 8, 10], 6: [0, 2, 3, 5, 7, 8, 10], 8: [0, 2, 3, 5, 7, 8, 10], 9: [0, 2, 3, 5, 7, 8, 10], 13: [0, 2, 3, 5, 7, 8, 10]}
     BB = ("Ab1:4", "Bb1:4", "C2:4", "E2:3 D2:.5 Eb2:.5", "F2:4", "Bb1:4", "Eb2:3 D2:1", "G1:3.5 r:.5", "Ab1:.75 Ab1:.75 Eb2:.5 r:.5 Ab1:.5 C2:.5 Eb2:.5", "Bb1:.75 Bb1:.75 F2:.5 r:.5 Bb1:.5 D2:.5 F2:.5", "E2:.75 E2:.75 C2:.5 r:.5 E2:.5 G2:.5 E2:.5", "A1:.75 A1:.75 E2:.5 r:.5 A1:.5 C2:.5 C#2:.5",
           "D2:.75 D2:.75 A1:.5 r:.5 D2:.5 F2:.5 A2:.5", "F2:.75 F2:.75 C2:.5 r:.5 F1:.5 Ab1:.5 B1:.5", "C2:.75 C2:.75 G1:.5 C2:.5 C2:.5 D2:.5 E2:.5", "G1:1 r:3")
     for i in range(16):
@@ -246,29 +249,41 @@ if ON("描く道"):
     line(b0, "r:3.5 Eb4:.5", 70); line(b0 + 1, "r:3.5 F4:.25 G4:.25", 72); line(b0 + 3, "r:2.5 G4:.25 A4:.25 C5:.25 D5:.25 E5:.5", 78); line(b0 + 7, "r:2.5 G4:.25 Bb4:.25 C5:.25 Eb5:.25 F5:.5", 80); line(b0 + 11, "r:2.5 E5:.25 G5:.25 A5:.5 C6:.5", 76)
     WH = lambda b, spec, v=84: PN(b, spec, v, st="fl", g=1.2)      # くじら: 低い所で、ゆっくり すべる
     WH(b0 + 2, "r:2.5 G3:.75 C4:.75", 78); WH(b0 + 3, "G3:1.5 r:2.5", 74); WH(b0 + 5, "r:3 F3:.5 Bb3:.5", 80); WH(b0 + 6, "Eb4:1.25 Bb3:.75 r:2", 78)
-    [s.add("gl", (b0 + i) * 4 + q, 1.6, m, 62) for i, q, m in ((0, 2, 91), (1, 2.5, 86), (2, 3, 88), (4, 2.5, 87), (6, 2, 91), (7, 1.5, 84), (8, 1, 87), (9, 2.5, 89), (10, 3, 88), (11, 2, 91), (13, 2.5, 87))]
+    [s.add("gl", (b0 + i) * 4 + q, 1.6, m, 62) for i, q, m in ((0, 2, 91), (1, 2.5, 86), (2, 3, 88), (4, 2.5, 87), (6, 2, 91), (7, 1.5, 84), (8, 1, 87), (9, 2.5, 89), (10, 3, 88), (11, 2, 91), (13, 2.5, 89))]
     b = b0 + 15; dr(b, 1.05, "kt", K="O..............."); SN(b, "O.........o.o.oO", 1.0); s.dr("kh", b, v=.95, O="........O.......", H="............x..."); ch("ss", b, "O___............", 96, 57, 75, 4, .95); ch("pc", b, "O...............", 98, 60, 78, 4, .9); jump(b, 1.0, "5+ 1++ 9+ 5+ 1+ 5+ 1++ 5++", 88, 62, 99); PN(b, "r:3 G1:.5 A1:.25 B1:.25", 100, st="tb")
 # ============ 9. サビ（和音は、歌の大事な言葉と いっしょに、16分1つ 早く入る。家の和音（ハ）には、一度も着かない） ============
+HOOK = (8, 10)      # 「One more turn」「One more road」の小節: 2拍めは だれも鳴らさず、言葉（2拍めの裏の前）と いっしょに、全員がもどる
 PU = ("O......O__O.O__.", "O_....O__.O.O__.", "O......O__O...O.", "O_....O.O_____..")      # 歌の「stop」「lost」と同じ所で押す
 def sabi(b, i, tr, last=False, key=KC):
     c = k.cs(b); r = lambda q, lo=26: k.rt(k.at(b * 4 + q + .01), lo); sr = [9, 14, 11, 12, 13, 10, 15, 16, 13, 18, 17, 12, 19, 14, 15, 16][i]
     S1("tb", b, sr, "B", 1.0, 8, key, 31, 50); [s.add("tb2", t, d, p + 12, v_ - 34) for t, d, p, v_ in list(s.ev["tb"]) if b * 4 - .02 <= t < b * 4 + 3.98]; [s.add("sub", b * 4 + q, l, r(q), 90) for q, l in ((0, 1.6), (2, 1.8))]
-    P_ = PU[i % 4] if i not in (7, 15) else ("O......O________" if i == 7 else "O_______________"); ch("ss", b, P_, 98 if not last else 104, 57 + tr, 75 + tr, 4, .93); ch("pc", b, P_.replace("_", "."), 94, 60 + tr, 78 + tr, 4, .8); ch("fc", b, "O_______O_______" if i != 15 else "O_______________", 82, 60 + tr, 79 + tr, 4, .99); glow("cho", b, 60, 62, 80, 3)
+    P_ = {8: "O....O____O.O__.", 9: "..O___O__.O.O__.", 10: "O....O____O...O.", 11: "..O___O.O_____.."}[i] if 8 <= i <= 11 else PU[i % 4] if i not in (7, 15) else ("O......O________" if i == 7 else "O_______________"); ch("ss", b, P_, 98 if not last else 104, 57 + tr, 75 + tr, 4, .93); ch("pc", b, P_.replace("_", "."), 94, 60 + tr, 78 + tr, 4, .8); ch("fc", b, "O....O____O_____" if i in HOOK else "O_______O_______" if i != 15 else "O_______________", 82, 60 + tr, 79 + tr, 4, .99); glow("cho", b, 60, 62, 80, 3, pat="O....O__________" if i in HOOK else "O_______________")
+    if i in HOOK:      # 「One more」の間は、低音も止まる → 「turn」で、いっしょに もどる
+        for st in ("tb", "tb2", "sub"): s.ev[st] = [(t, min(d, b * 4 + .5 - t), *x) if b * 4 - .02 <= t < b * 4 + .3 else (t, d, *x) for t, d, *x in s.ev[st] if not b * 4 + .3 <= t < b * 4 + 1.24]
+        low = r(1.25); s.add("tb", b * 4 + 1.25, .7, low + 12 if low < 31 else low, 106); s.add("tb2", b * 4 + 1.25, .7, low + 24 if low < 31 else low + 12, 74); s.add("sub", b * 4 + 1.25, .7, low, 92)
     if i == 15: return
-    if last: s.dr("kh", b, v=1.04, K="O...O...O...O..." if i != 7 else "O...O...O.......", O="..O...O...O...O." if i != 7 else "..O...O.........", H="x.-xx.-xx.-xx.-x" if i != 7 else "x.-xx.-x........"); [s.add("hk", b * 4 + q, .9, r(q, 36), 104) for q in range(4 if i != 7 else 2)]
-    else: dr(b, 1.05, "kt", K=("O.....O.O..O....", "O..O..O...O.....", "O.....O.O.O.....", "O..O..O.O.......")[i % 4]); s.dr("kh", b, v=.95, O="..o...o...o...o." if i % 4 != 3 else "..o...o.........", H="x.xxx.xxx.xxx.xx" if i % 4 != 3 else "x.xxx.xxx.......")
+    hk_ = i in HOOK
+    if last and hk_: s.dr("kh", b, v=1.04, K="O....O..O...O...", O="......O...O...O.", H="x......xx.-xx.-x"); [s.add("hk", b * 4 + q, .9, r(q, 36), 104) for q in (0, 1.25, 2, 3)]
+    elif last: s.dr("kh", b, v=1.04, K="O...O...O...O..." if i != 7 else "O...O...O.......", O="..O...O...O...O." if i != 7 else "..O...O.........", H="x.-xx.-xx.-xx.-x" if i != 7 else "x.-xx.-x........"); [s.add("hk", b * 4 + q, .9, r(q, 36), 104) for q in range(4 if i != 7 else 2)]
+    elif hk_: dr(b, 1.05, "kt", K="O....O....O....."); s.dr("kh", b, v=.95, O="......o...o...o.", H="x......xx.xxx.xx")
+    else: dr(b, 1.05, "kt", K=("O.....O.O..O....", "O..O..O...O.....", "O.....O.O.O.....", "O..O..O.O.......")[i % 4]); s.dr("kh", b, v=.95, O=("..o...o...o...o." if i else "..o...o...o.....") if i % 4 != 3 else "..o...o.........", H=("x.xxx.xxx.xxx.xx" if i else "x.xxx.xxx.xxx.x.") if i % 4 != 3 else "x.xxx.xxx.......")
+    if hk_: SN(b, ".....O......O..." if last else "........O.......", 1.04); return
     SN(b, ("....O.......O...", "....O..-....O...", "....O.......O..-", "....O.......O.oo")[i % 4] if i != 7 else "....O...O.oOOoOO", 1.02 if not last else 1.06)
+def hole(b0):      # 「One more」の間は、跳ぶシンセも だまる
+    for i in HOOK:
+        a = (b0 + i) * 4
+        for st in ("sy", "be"): s.ev[st] = [e for e in s.ev[st] if not a - .02 <= e[0] < a + 1.24]
 def sabi_fill(b0, tr, last):      # 歌のすき間で、シンセが返事をする
     F = lambda i, q, form, v=90: jump(b0 + i, q, form, v, 60 + tr, 99)
     F(1, 3.0, "5+ 1++ 5+ 9+"); F(3, 3.0, "1++ 5+ 3+ 5+"); F(5, 2.5, "1+ 5+ 1++ 5+ 9+ 5+"); F(7, 1.5, "5+ . 1++ 5+ . 9+ 1++ . 5++ 1++", 94); F(9, 2.0, "1++ 5+ . 1++ 5+ 3+ . 5+"); F(11, 2.0, "5+ 1+ 5+ 1++ . 5+ 3+ 1+"); F(13, 2.75, "1+ 5+ 1++ 5+ 9+")
 if ON("サビ1"):
-    b0 = AT["サビ1"]; [sabi(b0 + i, i, 0) for i in range(16)]; sabi_fill(b0, 0, False); IM.append((b0 * 4, 29, -4)); [s.hit("kt", (b0 + i) * 4, c, v) for i, c, v in ((0, "C1", 114), (4, "C2", 98), (8, "C1", 106), (12, "C2", 100))]; ENG.append((b0 * 4, (b0 + 16) * 4, .4))
+    b0 = AT["サビ1"]; [sabi(b0 + i, i, 0) for i in range(16)]; sabi_fill(b0, 0, False); IM.append((b0 * 4, 29, -4)); [s.hit("kt", (b0 + i) * 4, c, v) for i, c, v in ((0, "C1", 114), (4, "C2", 98), (8 + 1.25 / 4, "C1", 106), (12, "C2", 100))]
     for i in range(15): i % 2 == 0 and S1("sy", b0 + i, (13, 13, 15, 15, 17, 17, 19)[i // 2 % 7], "R", .52, -8)
+    hole(b0)
     b = b0 + 15; dr(b, 1.05, "kt", K="O..............."); SN(b, "O...............", 1.0); s.hit("kt", b * 4, "C1", 104); s.add("tb", b * 4, 3.4, 34, 100); s.add("sub", b * 4, 3.4, 34, 92); jump(b, 2.0, "5+ . 3+ . 1+ . 5 .", 66, 58, 90, "gp", .5)
-# ============ 10. おくれられない（雨とワイパー。楽器が、どんどん いなくなる。「ひとつずつ消していった」で、描いた線（シンセの音）が、1つずつ へっていく） ============
+# ============ 10. おくれられない（雨とワイパー。雨は、調に合った高さの しずく（rd）、ワイパーは、2拍ごとに 左右へ行き来するピアノ（ep）。雑音の雨と「ザッ」という音は、声の息の雑音のように聞こえるので、使わない。楽器が、どんどん いなくなる。「ひとつずつ消していった」で、描いた線（シンセの音）が、1つずつ へっていく） ============
 if ON("おくれられない"):
-    b0 = AT["おくれられない"]; RAIN.append((b0 * 4 - 2, (b0 + 12) * 4 + 2, 1.0)); [WP.append((b * 4 + q, 1 if q == 0 else -1)) for b in range(b0, b0 + 11) for q in (0, 2)]; ENG.append((b0 * 4, (b0 + 12) * 4, .5))
-    EP = ("A2,E3:2 C4:1 E4:1", "F2,C3:2 A3:1 E4:1", "D2,A2:2 F3:1 C4:1", "E2,B2:2 D4:1 E4:1", "A2,E3:2 B3:1 E4:1", "G2,E3:2 C4:1 E4:1", "F#2,C3:2 A3:1 E4:1", "F2,C3:2 A3:1 C4:1", "D2,A2:2 F3:1 E4:1", "E2,B2:2 G3:1 D4:1", "F2,C3:2 A3:1 C4:1", "G2,D3:3.6 r:.4")
+    b0 = AT["おくれられない"]; EP = ("A2,E3:2 C4:1 E4:1", "F2,C3:2 A3:1 E4:1", "D2,A2:2 F3:1 C4:1", "E2,B2:2 D4:1 E4:1", "A2,E3:2 B3:1 E4:1", "G2,E3:2 C4:1 E4:1", "F#2,C3:2 A3:1 E4:1", "F2,C3:2 A3:1 C4:1", "D2,A2:2 F3:1 E4:1", "E2,B2:2 G3:1 D4:1", "F2,C3:2 A3:1 C4:1", "G2,D3:3.6 r:.4")
     for i in range(12):
         b = b0 + i; PN(b, EP[i], 66 if i < 8 else 62, st="ep"); i < 11 and glow("pad", b, 60 - 2 * (i > 7), 57, 74, 4); sb(b, ("A1:3 r:1", "F1:3 r:1", "D2:3 r:1", "E2:3 r:1", "A1:3 r:1", "G1:3 r:1", "F#1:3 r:1", "F1:3 r:1", "D2:3 r:1", "E2:3 r:1", "F1:3 r:1", "G1:3 r:1")[i], 66)
         if i < 6: s.dr("kh", b, v=.6, K="O.......x.......", SS="......" + "..x......x"[:10])
@@ -278,10 +293,10 @@ if ON("おくれられない"):
         b = b0 + 6 + j // 2; q0 = (j % 2) * 2; [jump(b, q0 + i / 4, w, 72, 60, 91, "sy") for i, w in enumerate("1 5 1+ 3+ 5+ 3+ 1+ 5".split()) if i < n]
 # ============ 11. 右（ウインカーが、右の耳へ移る。止まったまま、心臓だけ。さいごの1拍で「turn」） ============
 if ON("右"):
-    b0 = AT["右"]; RAIN.append((b0 * 4, (b0 + 3) * 4, .6)); tick(b0, 15, 1, 1.15); [s.add("dp", b0 * 4, 11.5, m, 60) for m in (43, 50, 60)]; [s.add("ht", (b0 + i) * 4 + q, .9, 60, 84 + 6 * i) for i in range(3) for q in (0, 2)]; [s.add("dp", (b0 + 3) * 4, 2.8, m, 66) for m in (46, 53, 63)]; [s.add("pad", (b0 + 3) * 4, 2.9, m, 60) for m in (58, 63, 68, 70)]; s.add("sub", (b0 + 3) * 4, 2.8, 34, 76)
+    b0 = AT["右"]; tick(b0, 15, 1, 1.15); [s.add("dp", b0 * 4, 11.5, m, 60) for m in (43, 50, 60)]; [s.add("ht", (b0 + i) * 4 + q, .9, 60, 84 + 6 * i) for i in range(3) for q in (0, 2)]; [s.add("dp", (b0 + 3) * 4, 2.8, m, 66) for m in (46, 53, 63)]; [s.add("pad", (b0 + 3) * 4, 2.9, m, 60) for m in (58, 63, 68, 70)]; s.add("sub", (b0 + 3) * 4, 2.8, 34, 76)
 # ============ 12. まっすぐ（低音が、1小節に1つずつ、上がりつづける。シンセは、もう跳ばない。信号が 1つずつ青になる＝鐘が 1つずつ、左右を通りすぎる） ============
 if ON("まっすぐ"):
-    b0 = AT["まっすぐ"]; IM.append((b0 * 4, 27, -2)); LOW = (27, 29, 31, 32, 34, 36, 37, 39, 41, 43, 44, 46); PED = (70, 72, 70, 72, 74, 75, 77, 75, 77, 79, 80, 82); tick(b0, 4, 1, .9); ENG.append((b0 * 4, (b0 + 12) * 4, .9)); chime(b0 * 4, 87, 1.0)
+    b0 = AT["まっすぐ"]; IM.append((b0 * 4, 27, -2)); LOW = (27, 29, 31, 32, 34, 36, 37, 39, 41, 43, 44, 46); PED = (70, 72, 70, 72, 74, 75, 77, 75, 77, 79, 80, 82); tick(b0, 4, 1, .9); chime(b0 * 4, 87, 1.0)
     for i in range(12):
         b = b0 + i; r = LOW[i]; u = i / 11
         for j in range(8 if i < 11 else 6): s.add("tb", b * 4 + j / 2, .44, r if r >= 31 else r + 12, 104 + 4 * (j % 2 == 0)); s.add("tb2", b * 4 + j / 2, .44, (r if r >= 31 else r + 12) + 12, 66 + 10 * u + 6 * (j % 2)); s.add("sub", b * 4 + j / 2, .42, r, 88)
@@ -299,7 +314,7 @@ if ON("ひとり"):
     for i in range(8): b = b0 + i; PN(b, LH[i], 58, st="fp"); PN(b, RH[i], 54, st="fp"); ped(b); glow("dp", b, 44, 46, 62, 3); i in (1, 3, 5, 7) and jump(b, 3.0, "5+ . 1++ .", 44, 64, 92, "sy", .5)
 # ============ 15. 帰り（空が明るくなる。高い光が 1つずつ → ありがとう → 何も鳴らない中で「どこに行きたい？」） ============
 if ON("帰り"):
-    b0 = AT["帰り"]; ENG.append((b0 * 4, (b0 + 6) * 4, .8)); tick(b0, 8, 0, .4); BB = ("Ab1:4", "Bb1:4", "G1:4", "C2:4", "Ab1:4", "Bb1:3.5 r:.5")
+    b0 = AT["帰り"]; tick(b0, 8, 0, .4); BB = ("Ab1:4", "Bb1:4", "G1:4", "C2:4", "Ab1:4", "Bb1:3.5 r:.5")
     for i in range(6):
         b = b0 + i; glow("pad", b, 60 + 4 * i, 57, 77, 4); glow("cho", b, 46 + 5 * i, 60, 79, 3); sb(b, BB[i], 66 + 3 * i); PN(b, ("Ab2,Eb3:2 C4:1 G4:1", "Bb2,F3:2 C4:1 G4:1", "G2,D3:2 Bb3:1 F4:1", "C3,G3:2 Bb3:1 Eb4:1", "Ab2,Eb3:2 C4:1 Bb4:1", "Bb2,F3:2 Ab3:1 Eb4:.9 r:.1")[i], 62 + i, st="ep"); jump(b, 0, ("1+ . . 5+ . . 1++ . . 5+ . . 3++ . . .", "5+ . . 1++ . . 3+ . . 5+ . . 1++ . . .")[i % 2], 52 + 5 * i, 62, 98, "be", .8)
         i >= 2 and s.dr("kh", b, v=.55 + .08 * i, K="O.......O......." if i < 5 else "O.......", H="....x.......x..." if i < 5 else "....x..."); i >= 3 and tb(b, BB[i], 66 + 6 * (i - 3))
@@ -308,20 +323,20 @@ if ON("帰り"):
 if ON("左折2"):
     b0 = AT["左折2"]; tick(b0, 16, -1, 1.0); chime((b0 + 3) * 4, 87, .9)
     for i in range(4):
-        b = b0 + i; ch("ss", b, "O_______........" if i < 2 else "O___....O___....", (72, 80, 90, 102)[i], 57, 75, 4, .97); ch("sh", b, "O_______........" if i < 2 else "O___....O___....", (50, 62, 80, 98)[i], 70, 87, 3, .97); ch("pc", b, "O..............." if i < 2 else "O.......O.......", (76, 84, 94, 102)[i], 60, 78, 4, .9); r = k.rt(k.at(b * 4), 26); s.add("sub", b * 4, 1.9 if i < 2 else .95, r, 80 + 5 * i); s.add("tb", b * 4, 1.9 if i < 2 else .95, r + 12 if r < 30 else r, 80 + 8 * i); i >= 2 and (s.add("sub", b * 4 + 2, .95, r, 92), s.add("tb", b * 4 + 2, .95, r + 12 if r < 30 else r, 100), s.add("tb2", b * 4 + 2, .95, r + 24 if r < 30 else r + 12, 84))
+        b = b0 + i; ch("ss", b, "O_______........" if i < 2 else ("O___....O__....." if i == 2 else "O___....O___...."), (72, 80, 90, 102)[i], 57, 75, 4, .97); ch("sh", b, "O_______........" if i < 2 else ("O___....O__....." if i == 2 else "O___....O___...."), (50, 62, 80, 98)[i], 70, 87, 3, .97); ch("pc", b, "O..............." if i < 2 else "O.......O.......", (76, 84, 94, 102)[i], 60, 78, 4, .9); r = k.rt(k.at(b * 4), 26); s.add("sub", b * 4, 1.9 if i < 2 else .95, r, 80 + 5 * i); s.add("tb", b * 4, 1.9 if i < 2 else .95, r + 12 if r < 30 else r, 80 + 8 * i); gt = .7 if i == 2 else .95; i >= 2 and (s.add("sub", b * 4 + 2, gt, r, 92), s.add("tb", b * 4 + 2, gt, r + 12 if r < 30 else r, 100), s.add("tb2", b * 4 + 2, gt, r + 24 if r < 30 else r + 12, 84))
         jump(b, 2.0 if i < 2 else 1.0, ("5+ . 1++ .", "5+ 1++ 5+ .", "5+ 1++ 9+ 5+", "1++ 5++ 1++ 5+")[i], (56, 66, 82, 94)[i], 62, 99, ("be", "pk", "sy", "sy")[i], .3)
-        i == 1 and s.dr("kh", b, v=.7, K="O.......", H="....x.x....."); i >= 2 and (dr(b, .9 + .1 * (i - 2), "kt", K="O..O....O......."), SN(b, "....O.......O...", .84 + .14 * (i - 2)), s.dr("kh", b, v=.9, H="....x.xx....x.x."))
+        i == 1 and s.dr("kh", b, v=.7, K="O.......", H="....x.x....."); i >= 2 and (dr(b, .9 + .1 * (i - 2), "kt", K="O..O....O......."), SN(b, "....O.........O." if i == 2 else "....O.......O...", .84 + .14 * (i - 2)), s.dr("kh", b, v=.9, H="....x.xx......x." if i == 2 else "....x.xx....x.x."))
     for i in range(4, 8):
         b = b0 + i; go(b, i, 1.0, "C1" if i == 4 else None); c = k.cs(b)[0]; tb(b, CB.get(c, "Bb1:.5 Bb2:.5 Bb1:.5 Bb2:.5 Bb1:1 r:1"), 104, hi=56); sb(b, CB.get(c, "Bb1:2 Bb1:1 r:1") if c != "Bb7sus4" else "Bb1:2 Bb1:1 r:1", 86); pt = ("O__O__O_..O_O___", "O__O__O_..O_O_O_", "O__O__O_..O_O___", "O__O__O_O___....")[i - 4]; ch("ss", b, pt, 96, 58, 76, 4, .9); ch("fc", b, "O_______O_______" if i != 7 else "O___________....", 80, 60, 79, 4, .98); ch("pc", b, pt.replace("_", "."), 90, 60, 79, 4, .8); glow("cho", b, 62, 62, 80, 3)
     jump(b0 + 5, 1.5, "5+ . 1++ 5+ 3+ 1+ . 5+", 88, 63, 99); jump(b0 + 7, 2.0, "1++ 5+ 9+ 5+ . . . .", 92, 63, 99); PN(b0 + 7, "r:3 Bb1:.5 G1:.5", 104, st="tb")
 # ============ 17. サビ2（変ホ長調。四つ打ちと、音程のあるキック。いちばん最後の行で、はじめて、家の和音に着く） ============
 if ON("サビ2"):
-    b0 = AT["サビ2"]; [sabi(b0 + i, i, 1, True, KE) for i in range(16)]; sabi_fill(b0, 3, True); IM += [(b0 * 4, 32, -2), ((b0 + 15) * 4, 27, -3)]; [s.hit("kt", (b0 + i) * 4, c, v) for i, c, v in ((0, "C1", 120), (4, "C2", 104), (8, "C1", 112), (12, "C2", 106), (15, "C1", 114))]; ENG.append((b0 * 4, (b0 + 16) * 4, .4))
+    b0 = AT["サビ2"]; [sabi(b0 + i, i, 1, True, KE) for i in range(16)]; sabi_fill(b0, 3, True); IM += [(b0 * 4, 32, -2), ((b0 + 15) * 4, 27, -3)]; [s.hit("kt", (b0 + i) * 4, c, v) for i, c, v in ((0, "C1", 120), (4, "C2", 104), (8 + 1.25 / 4, "C1", 112), (12, "C2", 106), (15, "C1", 114))]
     for i in range(15): i % 2 == 0 and S1("sy", b0 + i, (13, 15, 17, 19, 13, 15, 17, 19)[i // 2], "R", .58, -6, KE); i not in (7,) and jump(b0 + i, 0, ("1+ . 5+ . . 1++ . 5+ . . 3+ . 5+ . . .", ". 5+ . 1++ . . 5+ . 3++ . . 5+ . 1++ . .")[i % 2], 62, 64, 99, "be", .5)
-    b = b0 + 15; s.dr("kh", b, v=1.0, K="O...O...O...O...", O="..O...O...O...O."); SN(b, "O.......", 1.0); s.add("tb", b * 4, 3.6, 39, 106); s.add("tb2", b * 4, 3.6, 51, 80); s.add("sub", b * 4, 3.6, 39, 94); riff(b, 87, 1, 92)
+    hole(b0); b = b0 + 15; s.dr("kh", b, v=1.0, K="O...O...O...O...", O="..O...O...O...O."); SN(b, "O.......", 1.0); s.add("tb", b * 4, 3.6, 39, 106); s.add("tb2", b * 4, 3.6, 51, 80); s.add("sub", b * 4, 3.6, 39, 94); riff(b, 87, 1, 92)
 # ============ 18. 後奏（「Turn left」を1回だけ → はじめの調＝家。前奏の節を、もう1周 → We have arrived → エンジンを切る） ============
 if ON("後奏"):
-    b0 = AT["後奏"]; ENG.append((b0 * 4, (b0 + 7) * 4 + 1, .8)); tick(b0 + 1, 4, -1, 1.1)
+    b0 = AT["後奏"]; ENG.append(((b0 + 5) * 4, (b0 + 7) * 4 + 1, .8)); tick(b0 + 1, 4, -1, 1.1)
     for i in range(2):
         b = b0 + i; riff(b, 87, 1, 96); lamp(b, 3, v=94) if i == 0 else lamp(b, 3, (0,), 94); s.dr("kh", b, v=1.0, K="O...O...O...O..." if i == 0 else "O...O...", O="..O...O...O...O." if i == 0 else "..O...O.", H="x.-xx.-xx.-xx.-x" if i == 0 else "x.-xx.-x"); SN(b, "....O.......O..." if i == 0 else "....O...", 1.0)
     s.ev["sy"] = [e for e in s.ev["sy"] if not (b0 + 1) * 4 + 1.95 <= e[0] < (b0 + 2) * 4 - .1]
@@ -354,18 +369,6 @@ def custom(only=()):
             for q_, m, a in ((q - .5, root - 5, .8), (q, root, 1.0)):
                 t = np.arange(int(1.6 * SR)) / SR; f = 440 * 2 ** ((m - 69) / 12); y = sum(g * np.sin(2 * np.pi * f * h * t) * np.exp(-t / d) for h, g, d in ((1, 1, .42), (2, .42, .24), (3, .16, .13), (4.02, .10, .08), (6.1, .05, .04))) * np.minimum(1, t / .003); put(o, s.sec(max(0, q_)), (y * a * v).astype(np.float32), .96, 1.0)
         sv("chm", o)
-    if W("wp") and WP:      # ワイパー: 左右に ぬぐう
-        o = np.zeros((N, 2), np.float32); n = int(.62 * SR); u = np.arange(n) / n
-        for q, d in WP:
-            x = R.standard_normal((n, 1)).astype(np.float32).repeat(2, 1); x = eq(x, hpf(420), pk(1300, 5, .8), lpf(3600)); e = np.sin(np.pi * np.clip(u * 1.02, 0, 1)) ** .8 * (.75 + .25 * np.sin(2 * np.pi * 21 * u * .62)); p = (-.85 + 1.7 * u) * d; g = np.stack([np.cos((p + 1) * np.pi / 4), np.sin((p + 1) * np.pi / 4)], 1); y = (x * e[:, None] * g).astype(np.float32); th = np.exp(-np.arange(n) / SR / .014) * np.sin(2 * np.pi * 118 * np.arange(n) / SR) * .5; put(o, s.sec(q), y); put(o, s.sec(q) + .60, th.astype(np.float32), .4 if d > 0 else 1.0, 1.0 if d > 0 else .4)
-        sv("wp", o)
-    if W("rn") and RAIN:      # 雨: 車の屋根に当たる、やわらかい雨
-        o = np.zeros((N, 2), np.float32)
-        for a, b_, v in RAIN:
-            i, j = int(max(0, s.sec(a)) * SR), min(N, int(s.sec(b_) * SR)); n = j - i; x = R.standard_normal((n, 2)).astype(np.float32); y = eq(x, hpf(500), pk(2600, 3, .7), lpf(7500)) * .10; k_ = int(n / SR * 95)
-            for c in R.integers(0, n - 900, k_): z_ = np.exp(-np.arange(700) / R.uniform(40, 150)) * np.sin(2 * np.pi * R.uniform(700, 4200) * np.arange(700) / SR) * R.uniform(.02, .16) ** 1.2; p = R.uniform(.15, .85); y[c:c + 700] += np.stack([z_ * (1 - p), z_ * p], 1)
-            f = int(1.4 * SR); w = np.ones(n, np.float32); w[:f] = np.linspace(0, 1, f); w[-f:] = np.linspace(1, 0, f); o[i:j] += y * w[:, None] * v
-        sv("rn", o)
     if W("en") and ENG:      # エンジンの低い音: いまの調の根音で鳴る
         o = np.zeros((N, 2), np.float32); E0 = AT.get("まっすぐ", 1e9) * 4; E1 = (AT["後奏"] + 2) * 4 if ON("後奏") else 1e9
         for a, b_, v in ENG:
@@ -405,13 +408,14 @@ def DR(N, sd, am=1.0):
         if f != 1: d_["p"] = [[[x, y, round(v * f, 3)] for x, y, v in ln] for ln in d_["p"]]
     return D
 VX = k.vox(); VX.N["voc"] = NOTES; VX.N["you"] = YN; PCS = lambda b, d=0: pcs(k.at(b)); VO = "clear"
+SOFT = dict(enLevel=-14.0)      # 重ねる声（左右の写し・ハモリ）は、子音をほとんど鳴らさない。子音が何人ぶんも重なると、言葉がにじむ（「I'm not allowed …」が、重ねないと 100%・重ねると 0%だった）
 EN = dict(voice="teto-en", blend=None, formant=1.05, enMap=EMAP, deess=20.0, air=0.0, eq=[["peak", 5200, 0.9, -4.5], ["hshelf", 8500, 0.7, -5.0]], sCons=0.0, debreath=0.0, declick=0.0, declick2=1.0, enLevel=2.0)      # 「satellite」のノイズ直しで決めた設定
 # だまし絵の階段の、もう1つの声: 3回めは1オクターブ上（だんだん大きく）、4回めは1オクターブ下（だんだん小さく）
 T_, L_ = "_" + PH["turn"][0], "_" + PH["left"][0]
 def stair(n, step, lead, tr=0): b = AT[n] * 4; return [(b + 2 * step - lead, lead * .98, n2m("A#4") + tr, T_), (b + 2 * step, 1.0, n2m("D#5") + tr, L_), (b + 3 * step - lead, lead * .98, n2m("G3") + tr, T_), (b + 3 * step, 1.0, n2m("C4") + tr, L_)]
 SHP = (stair("左折1", 4, 1.0) if ON("左折1") else []) + (stair("もう一周", 2, .75) if ON("もう一周") else [])
 CK = []      # 声のかけら: 「left」のこだま（和音がついている2回めの拍で）・「re-re-re」
-if ON("左折1"): CK += [((AT["左折1"] + i) * 4 + 2 + q, .34, m + 12 if m < 68 else m, L_) for i, m in enumerate((69, 66, 63, 72)) for q in (0, .5)]
+if ON("左折1"): CK += [((AT["左折1"] + i) * 4 + 2 + q, .34, m + 12 if m < 68 else m, L_) for i, m in enumerate((69, 66, 63, 72)) for q in ((0, .25) if i < 3 else (0, .5))]
 if ON("もう一周"): CK += [((AT["もう一周"] + 4) * 4 + 3 + j * .25, .2, 60, "_r.i") for j in range(4)]
 if ON("サビ2"): CK += [((AT["サビ2"] + i) * 4 + q, .34, m, L_) for i, m in ((1, 75), (3, 78), (9, 77), (11, 75)) for q in (2.75, 3.25)]
 CN = [e for e in NOTES if k.where(e[0])[0] in ("左折1", "もう一周", "サビ1", "まっすぐ", "左折2", "サビ2") and not (k.where(e[0])[0] == "左折2" and k.where(e[0])[1] < 7)]; VX.N["dbl1"] = CN; VX.N["dbl2"] = CN; VX.N["shp"] = SHP
@@ -421,31 +425,35 @@ def sing(only=()):
     VB = {"drop": 9, "verse": 6, "pre": 9, "chorus": 12, "bridge": 8, "solo": 8}
     if W("voc") and NOTES: VX.sing("voc", NOTES, VO, tune, VB, DY, more=dict(human=.18, draw=DR(NOTES, 1)) | EN)
     if W("shp") and SHP: VX.sing("shp", SHP, VO, lambda x: "", {}, [], human=.2, more=dict(draw=[]) | EN | dict(formant=1.02, enMap=None))
-    if W("voc2") and VX.N["voc2"]: VX.sing("voc2", VX.N["voc2"], VO, lambda x: "", {"chorus": 10, "drop": 7}, [], human=.3, more=dict(draw=DR(VX.N["voc2"], 4, .6)) | EN | dict(formant=1.02))
-    if W("dbl1") and CN: VX.sing("dbl1", CN, VO, tune, {"chorus": 10, "drop": 8}, [], human=.4, more=dict(draw=DR(CN, 2, .8)) | EN | dict(formant=1.03))
-    if W("dbl2") and CN: VX.sing("dbl2", CN, VO, tune, {"chorus": 10, "drop": 8}, [], human=.4, more=dict(draw=DR(CN, 3, .8)) | EN | dict(formant=1.08))
+    if W("voc2") and VX.N["voc2"]: VX.sing("voc2", VX.N["voc2"], VO, lambda x: "", {"chorus": 10, "drop": 7}, [], human=.3, more=dict(draw=DR(VX.N["voc2"], 4, .6)) | EN | SOFT | dict(formant=1.02))
+    if W("dbl1") and CN: VX.sing("dbl1", CN, VO, tune, {"chorus": 10, "drop": 8}, [], human=.4, more=dict(draw=DR(CN, 2, .8)) | EN | SOFT | dict(formant=1.03))
+    if W("dbl2") and CN: VX.sing("dbl2", CN, VO, tune, {"chorus": 10, "drop": 8}, [], human=.4, more=dict(draw=DR(CN, 3, .8)) | EN | SOFT | dict(formant=1.08))
     if W("cbk") and CK: VX.chops("cbk", CK, gate=.34, voice=VO, tune=lambda x: "", vib={}, dyn=[], human=.1, more=dict(draw=[]) | EN | dict(formant=1.16, enMap=None))
     if W("you") and YN: VX.sing("you", YN, VO, lambda x: "", {"drop": 6, "bridge": 6}, [], human=.2, more=dict(draw=DR(YN, 5, .8)) | EN | dict(formant=.88, enMap=None))      # きみの声: 口の形を大きく（低く聞こえる）
 # ============ 混ぜる（左右・高さ・手前と奥の場所） ============
-LOUD = {"起動": -21, "前奏": -11.6, "車の中": -15.2, "近道": -13.6, "秒読み": -13.0, "左折1": -10.4, "もう一周": -11.0, "描く道": -14.0, "サビ1": -10.4, "おくれられない": -17.8, "右": -21.5, "まっすぐ": -10.2, "到着": -20, "ひとり": -21, "帰り": -18.2, "左折2": -12.4, "サビ2": -9.8, "後奏": -12.4}
+LOUD = {"起動": -17.5, "前奏": -12.2, "車の中": -12.9, "近道": -13.0, "秒読み": -12.6, "左折1": -10.6, "もう一周": -11.0, "描く道": -13.2, "サビ1": -10.5, "おくれられない": -16.0, "右": -18.0, "まっすぐ": -10.3, "到着": -17.5, "ひとり": -17.8, "帰り": -16.0, "左折2": -12.6, "サビ2": -9.8, "後奏": -12.0}
+SHP_ = lambda n, a, z_, v: [((AT[n] + a) * 4 - .3, 0), ((AT[n] + a) * 4, v), ((AT[n] + z_) * 4 - .3, v), ((AT[n] + z_) * 4, 0)] if ON(n) else []
+SHAPE = [(0, 0)] + SHP_("前奏", 0, 2, 3.0) + SHP_("到着", 2, 4, 4.0) + SHP_("帰り", 6, 8, 6.0)      # 小さすぎる所だけ、手で上げる
 KTGT = [-1.5, 0, -4.0, -7.0, -7.0, -8.0, -11.5, -12.5, -16]; TOP = 0.0; MONO = 130; KICKS = ("kt", "kh"); BASSES = ("tb", "sub"); LEADS = {"前奏": ["sy"], "後奏": ["sy"], "*": []}; SKIP = ("mel",); FADE = 1.6; RAMP = .02; LUFS = -13.5; DESC = "仮（重音テト・英語。きみともっと一緒にいたくて、わざと遠回りを教えてしまう、カーナビの歌）"
 def cfg(vocal=True):
     d, H = D_, H_; vk = lambda f=2300, a=3: dict(dyn=("voc", 1500, .8, a + 2)) if vocal else {}
+    WIPE = [((AT["おくれられない"]) * 4 - .5, 0.0)] + [(AT["おくれられない"] * 4 + 2 * i_, -.6 if i_ % 2 == 0 else .6) for i_ in range(23)] + [((AT["おくれられない"] + 12) * 4, 0.0)] if ON("おくれられない") else [(0, 0)]      # ワイパー
     ROT = [((AT["左折1"] + i) * 4 + q, x) for i, x in enumerate((-.8, -.25, .8, 0.0)) for q in (0, 3.9)] if ON("左折1") else [(0, 0)]      # 曲がるたびに、和音の頭が 左 → うしろ → 右 → 前へ
-    C = {"kt": d(lv=-17.6, tr=(2.5, 0), peak=16, rm=-26, pl=-29), "kh": d(lv=-19.0, tr=(2, 0), peak=16, rm=-26, pl=-29), "st": d(lv=-23.5, eq=[H(170), ("hs", 7000, 1)], tr=(2, 0), peak=16, rm=-23, pl=-24), "hk": d(lv=-24, eq=[H(34)], peak=14),
-         "tb": d(lv=-18.2, eq=[H(36), ("pk", 190, -2.0, .9), ("pk", 900, 1.0, .8)], comp=(-3, 3, 8, 90), w=.5, lo=140, duck=2.2), "tb2": d(lv=-25, eq=[H(150), ("pk", 420, -1, .9), ("pk", 1700, 1.5, .8)], w=1.0, duck=2.0, pl=-26, **vk(1500, 1)), "sub": d(lv=-21.5, eq=[H(25), ("lpf", 180)], duck=3.5, w=0),
-         "sy": d(lv=-20.8, eq=[H(190), ("pk", 420, -1.5, 1), ("pk", 3200, 1.0, .8)], w=1.0, duck=1.0, rm=-24, pl=-15, hl=-24, **vk(2300, 4)), "sl": d(lv=-22.5, eq=[H(120), ("pk", 350, -1.5, 1)], pan=-.12, duck=1.0, rm=-22, pl=-17, **vk(1600, 2)), "oj": d(lv=-26.5, eq=[H(420), ("hs", 9000, -1)], w=1.35, duck=1.0, pl=-14, hl=-18, **vk(2500, 3)),
-         "pk": d(lv=-25, eq=[H(300)], pan=.28, pl=-14, hl=-18, **vk(2500, 3)), "gp": d(lv=-26, eq=[H(350)], pan=-.3, w=1.1, pl=-13, hl=-15, **vk(2500, 2)), "be": d(lv=-26.5, eq=[H(450), ("pk", 3400, -1.5, 1), ("hs", 9000, -1.5)], w=1.3, pl=-13, hl=-13), "gl": d(lv=-28, eq=[H(450), ("hs", 9000, -2)], w=1.3, pl=-12, hl=-9), "rd": d(lv=-27, eq=[H(400)], w=1.4, pl=-13, hl=-12),
-         "ss": d(lv=-20.5, eq=[H(210), ("pk", 420, -2.5, .9), ("pk", 3000, -1.0, .9), ("hs", 9000, -1)], w=1.2, duck=3.0, rm=-24, pl=-19, hl=-25, **vk(2300, 5)), "sh": d(lv=-23.5, eq=[H(380), ("pk", 3200, -1.5, .9), ("hs", 9000, -1.5)], w=1.35, duck=3.0, pl=-17, hl=-22, **vk(2500, 5)), "pc": d(lv=-22.5, eq=[H(260), ("pk", 500, -1.5, 1)], w=.6, pm=ROT, duck=1.5, rm=-22, pl=-18, hl=-24, **vk(2300, 4)),
-         "fc": d(lv=-23.5, eq=[H(260), ("pk", 420, -2, .9), ("pk", 3000, -1.5, .9)], w=1.3, duck=4.0, pl=-18, hl=-22, **vk(2300, 5)), "sk": d(lv=-23, eq=[H(200), ("pk", 420, -2, .9)], w=1.15, duck=1.5, pl=-18, hl=-20, **vk(2200, 4)), "pad": d(lv=-25, eq=[H(200), ("pk", 350, -2, 1)], w=1.3, duck=1.2, pl=-16, hl=-14, **vk(2300, 3)), "dp": d(lv=-25, eq=[H(90), ("pk", 300, -1.5, 1)], w=1.1, pl=-18, hl=-16), "cho": d(lv=-26.5, eq=[H(260), ("pk", 500, -2, 1)], w=1.3, duck=1.5, pl=-16, hl=-15, **vk(2000, 4)),
-         "ep": d(lv=-21.5, eq=[H(90), ("pk", 320, -1.5, 1), ("hs", 7000, 1.5)], w=1.0, rm=-22, pl=-20, hl=-22, **vk(2000, 2)), "fp": d(lv=-20.5, eq=[H(65), ("pk", 330, -1.5, 1), ("hs", 6000, 2.5)], w=.7, rm=-24, pl=-22, hl=-24, **vk(2000, 2)), "ln": d(lv=-24, eq=[H(260)], pan=.2, pl=-13, hl=-13, **vk(2300, 2)), "fl": d(lv=-23, eq=[H(110), ("pk", 260, -1, 1)], pan=-.3, pl=-13, hl=-10), "ht": d(lv=-22, eq=[H(30)]),
-         "bk": d(lv=-30, peak=20, rm=-24, pl=-30), "chm": d(lv=-25, eq=[("hs", 6000, -2)], pl=-16, hl=-18), "wp": d(lv=-31, rm=-26), "rn": d(lv=-32), "en": d(lv=-30, eq=[H(40)]), "dor": d(lv=-27, rm=-20, pl=-22), "im": d(lv=-21, eq=[H(28), ("hs", 6000, -4)], w=.8, hl=-26), "_verbduck": dict(pl=2.5, hl=2.5, rm=.5)}
-    for n, D in {"前奏": dict(sy=3.0, oj=3.0, bk=2.0), "後奏": dict(sy=2.0, oj=2.0), "まっすぐ": dict(sy=-1.5)}.items():
+    C = {"kt": d(lv=-17.6, tr=(2.5, 0), peak=16, rm=-26, pl=-29), "kh": d(lv=-19.0, w=.6, tr=(2, 0), peak=16, rm=-26, pl=-29), "st": d(lv=-21.5, eq=[H(170), ("hs", 7000, 1)], tr=(2, 0), peak=16, rm=-23, pl=-24), "hk": d(lv=-24, eq=[H(34)], peak=14),
+         "tb": d(lv=-18.2, eq=[H(36), ("pk", 190, -2.0, .9), ("pk", 900, 1.0, .8)], comp=(-3, 3, 8, 90), w=.5, lo=140, duck=2.2), "tb2": d(lv=-25, eq=[H(150), ("pk", 420, -1, .9), ("pk", 1700, 1.5, .8)], w=1.5, duck=2.0, pl=-26, **vk(1500, 1)), "sub": d(lv=-21.5, eq=[H(25), ("lpf", 180)], duck=3.5, w=0),
+         "sy": d(lv=-20.8, eq=[H(190), ("pk", 420, -1.5, 1), ("pk", 3200, 1.0, .8)], w=1.5, duck=1.0, rm=-24, pl=-15, hl=-24, **vk(2300, 4)), "sl": d(lv=-22.5, eq=[H(120), ("pk", 350, -1.5, 1)], pan=-.12, duck=1.0, rm=-22, pl=-17, **vk(1600, 2)), "oj": d(lv=-26.5, eq=[H(420), ("hs", 9000, -1)], w=1.5, duck=1.0, pl=-14, hl=-18, **vk(2500, 3)),
+         "pk": d(lv=-25, eq=[H(300)], pan=.28, pl=-14, hl=-18, **vk(2500, 3)), "gp": d(lv=-26, eq=[H(350)], pan=-.3, w=1.6, pl=-13, hl=-15, **vk(2500, 2)), "be": d(lv=-26.5, eq=[H(450), ("pk", 3400, -1.5, 1), ("hs", 9000, -1.5)], w=1.4, pl=-13, hl=-13), "gl": d(lv=-28, eq=[H(450), ("hs", 9000, -2)], w=1.3, pl=-12, hl=-9), "rd": d(lv=-27, eq=[H(400)], w=1.4, pl=-13, hl=-12),
+         "ss": d(lv=-20.5, eq=[H(210), ("pk", 420, -2.5, .9), ("pk", 3000, -1.0, .9), ("hs", 9000, -1)], w=1.75, duck=3.0, rm=-24, pl=-19, hl=-25, **vk(2300, 5)), "sh": d(lv=-23.5, eq=[H(380), ("pk", 3200, -1.5, .9), ("hs", 9000, -1.5)], w=1.8, duck=3.0, pl=-17, hl=-22, **vk(2500, 5)), "pc": d(lv=-22.5, eq=[H(260), ("pk", 500, -1.5, 1)], w=1.3, pm=ROT, duck=1.5, rm=-22, pl=-18, hl=-24, **vk(2300, 4)),
+         "fc": d(lv=-23.5, eq=[H(260), ("pk", 420, -2, .9), ("pk", 3000, -1.5, .9)], w=1.85, duck=4.0, pl=-18, hl=-22, **vk(2300, 5)), "sk": d(lv=-23, eq=[H(200), ("pk", 420, -2, .9)], w=1.7, duck=1.5, pl=-18, hl=-20, **vk(2200, 4)), "pad": d(lv=-25, eq=[H(200), ("pk", 350, -2, 1)], w=1.6, duck=1.2, pl=-16, hl=-14, **vk(2300, 3)), "dp": d(lv=-25, eq=[H(90), ("pk", 300, -1.5, 1)], w=1.1, pl=-18, hl=-16), "cho": d(lv=-26.5, eq=[H(260), ("pk", 500, -2, 1)], w=1.8, duck=1.5, pl=-16, hl=-15, **vk(2000, 4)),
+         "ep": d(lv=-21.5, eq=[H(90), ("pk", 320, -1.5, 1), ("hs", 7000, 1.5)], w=1.0, pm=WIPE, rm=-22, pl=-20, hl=-22, **vk(2000, 2)), "fp": d(lv=-20.5, eq=[H(65), ("pk", 330, -1.5, 1), ("hs", 6000, 2.5)], w=.7, rm=-24, pl=-22, hl=-24, **vk(2000, 2)), "ln": d(lv=-24, eq=[H(260)], pan=.2, pl=-13, hl=-13, **vk(2300, 2)), "fl": d(lv=-23, eq=[H(110), ("pk", 260, -1, 1)], pan=-.3, pl=-13, hl=-10), "ht": d(lv=-22, eq=[H(30)]),
+         "bk": d(lv=-30, peak=20, rm=-24, pl=-30), "chm": d(lv=-25, eq=[("hs", 6000, -2)], pl=-16, hl=-18), "en": d(lv=-30, eq=[H(40)]), "dor": d(lv=-27, rm=-20, pl=-22), "im": d(lv=-21, eq=[H(28), ("hs", 6000, -4)], w=.8, hl=-26), "_verbduck": dict(pl=2.5, hl=2.5, rm=.5)}
+    for n, D in {"前奏": dict(sy=3.0, oj=3.0, bk=2.0), "後奏": dict(sy=2.0, oj=2.0), "まっすぐ": dict(sy=-1.5), "おくれられない": dict(pad=-2.0)}.items():
         for q_, g_ in D.items(): C[q_].setdefault("au", {})[n] = g_
     if not vocal: C["mel"] = d(lv=-18)
     return C
-VOX = dict(vx=VX, main="voc", space=14.0, lift=[], duo=[("you", 1.0, .42, .1), ("shp", [((AT["左折1"]) * 4, -4.0), ((AT["左折1"] + 2.6) * 4, -2.5), ((AT["左折1"] + 2.8) * 4, -10.0), ((AT["左折1"] + 4) * 4, -10.0), ((AT["もう一周"]) * 4, -4.0), ((AT["もう一周"] + 1.3) * 4, -2.5), ((AT["もう一周"] + 1.4) * 4, -10.0)] if ON("左折1") and ON("もう一周") else -5.0, 0.0, .5), ("cbk", -11.0, -.3, .5), ("dbl1", -14.0, -.85, .2), ("dbl2", -14.0, .85, .2)], hold=2.0, bright=0, ds=0, back=[("voc2", 11.0, .75)],
-           target={"*": 5.2, "起動": 9.0, "車の中": 7.0, "近道": 6.4, "秒読み": 6.0, "左折1": 5.2, "もう一周": 5.4, "描く道": 6.6, "サビ1": 5.0, "おくれられない": 8.5, "右": 10.0, "まっすぐ": 5.2, "到着": 9.5, "ひとり": 9.0, "帰り": 8.0, "左折2": 6.4, "サビ2": 5.0, "後奏": 6.5}, plate={"*": -27, "起動": -22, "車の中": -29, "描く道": -24, "おくれられない": -26, "右": -24, "到着": -22, "ひとり": -27, "帰り": -25, "左折2": -25}, hall={"*": -36, "起動": -30, "車の中": -40, "描く道": -29, "おくれられない": -34, "右": -30, "到着": -28, "ひとり": -36, "帰り": -31, "左折2": -31, "後奏": -28})
+DB_ = [(0, -12.5)] + ([(AT["まっすぐ"] * 4 - 4, -12.5), (AT["まっすぐ"] * 4, -17.5), ((AT["まっすぐ"] + 12) * 4, -17.5), ((AT["まっすぐ"] + 12) * 4 + 4, -12.5)] if ON("まっすぐ") else [])      # 左右の写し。言葉の速い「まっすぐ」では、うすく
+VOX = dict(vx=VX, main="voc", space=18.0, lift=[], duo=[("you", 1.0, .42, .1), ("shp", [((AT["左折1"]) * 4, -4.0), ((AT["左折1"] + 2.6) * 4, -2.5), ((AT["左折1"] + 2.8) * 4, -10.0), ((AT["左折1"] + 4) * 4, -10.0), ((AT["もう一周"]) * 4, -4.0), ((AT["もう一周"] + 1.3) * 4, -2.5), ((AT["もう一周"] + 1.4) * 4, -10.0)] if ON("左折1") and ON("もう一周") else -5.0, 0.0, .5), ("cbk", -11.0, -.3, .5), ("dbl1", DB_, -.85, .2), ("dbl2", DB_, .85, .2)], hold=2.0, bright=0, ds=0, back=[("voc2", 11.0, .75)],
+           target={"*": 5.2, "起動": 9.0, "車の中": 7.0, "近道": 6.4, "秒読み": 7.5, "左折1": 5.4, "もう一周": 5.6, "描く道": 6.6, "サビ1": 5.0, "おくれられない": 8.5, "右": 10.0, "まっすぐ": 5.2, "到着": 9.5, "ひとり": 9.0, "帰り": 8.0, "左折2": 6.4, "サビ2": 5.0, "後奏": 6.5}, wetduck=6.0, plate={"*": -24, "起動": -20, "車の中": -33, "描く道": -22, "おくれられない": -28, "まっすぐ": -27, "右": -22, "到着": -20, "ひとり": -25, "帰り": -24, "左折2": -23}, hall={"*": -33, "起動": -28, "車の中": -44, "描く道": -27, "おくれられない": -37, "まっすぐ": -36, "右": -28, "到着": -26, "ひとり": -34, "帰り": -30, "左折2": -29, "後奏": -26})
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "sing": sing(sys.argv[2:]); sys.exit()
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "fx": custom(sys.argv[2:]); sys.exit()
 songrun.main(globals())
