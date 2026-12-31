@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-# U18-11「satellite」（仮。曲名は人間が決めた）— 重音テト（英語音源）。187・イ長調 →（ふり向いて）→ イ短調 → ハ長調
+# U18-11「satellite」（仮。曲名は人間が決めた）— 重音テト（英語音源）。187・ト長調 →（ふり向いて）→ ト短調 → 変ロ長調
 # 2026-12-31 17:49 人間「英語で歌う曲を作りますか。satelliteという曲にしましょう。ゴーストライターみたいな曲調にしましょう。今回は和訳でお願いします。あと部分的にゴスペルチョップスを入れましょう。」／17:51「調声、ミックスダウンも必ず行ってください」
 #   ゴーストライターに似せるもの（感じだけ）: 速い生のバンドとピアノ・物語のように進む歌詞・かくした本当の気持ち・場面が変わる時のハイハットの「開いて閉じる」・短3度上への転調
 #   同じにしないもの: 旋律・和音・リズムの形・場面の並び・始まりと終わり・しかけ（あちらは、行の頭の文字と、子音のない声）
 # ひと言: いつも笑った顔だけを見せて、きみのまわりを回っている。見せたことのない裏側は、きみをかばって受けた石の傷だらけ。はじめて、ふり向く歌
 # この曲だけの決まり:
 #   ① 187 では、1小節が 1.283 秒。月と地球のあいだ（平均 38万4400km）を、光や電波が渡る時間（1.282 秒）と同じ。歌うと、いつもちょうど1小節おくれて、「遠くのピアノ」が同じ旋律を返す（こだま）。さいごの「Hello?」にだけ、1小節あとに、返事が来る
-#   ② どの場面の旋律も、和音も、同じ1つの音（イ長調の3番目＝ド♯。笑った顔の音）に帰る。和音は、ド♯をのこしたまま、下だけが回る（A・Gmaj7♯11・F♯m7・Dmaj7・Bm9・C♯m7・E6）。裏側では、その音だけが半音下がる（ド）。さいごのサビでは、ミ
-#   ③ 離れていく場面では、旋律のとぶ広さが、1行ごとに広がる（2度 → 3度 → 4度 → 5度 → 6度 → 7度）。「まだ近くにいるうちに」で、同じ音にもどる
+#   ② どの場面の旋律も、和音も、同じ1つの音（ト長調の3番目＝シ。笑った顔の音）に帰る。和音は、シをのこしたまま、下だけが回る（G・Fmaj7♯11・Em7・Cmaj7・Am9・Bm7・D6）。裏側では、その音だけが半音下がる（シ♭）。さいごは、変ロ長調の3番目（レ）
+#      前奏は、その1つの音だけで、モールス信号の「HELLO」を打つ（16分音符を1つの点にすると、49 ＝ ちょうど3小節）
+#   ③ 離れていく場面では、低い音が1小節に1歩ずつ、12歩 下りて、旋律のとぶ広さも、1行ごとに広がる（2度 → 3度 → 4度 → 5度 → 6度 → 7度）。「まだ近くにいるうちに」で、同じ音にもどる
 #   ④ ゴスペル・チョップスは、前奏の入り・場面が変わる所・石がぶつかる8小節（見せ場）・裏側の「石」のアクセントだけ。間奏の石が何だったのかは、裏側の歌詞で分かる
 #   ⑤ 曲名と、「moon」という言葉は、歌詞に出さない
 # 使わないもの: 手拍子・ジャズ・上がっていく効果音・フルートの音・ブリッジミュートの刻み・だんだんせまる追いかけっこ（ムーンサルト）・ドロップ
@@ -40,56 +41,56 @@ k.chords({n: c for n, c in CHD.items() if ON(n)})
 R8 = lambda n: " | ".join(["r4"] * n)
 SING = {
     "呼びかけ": "A4hel.5 E5lo1.5 r2 | r4 | r.5 A4can.5 C#5you.5 B4hear.5 C#5me1.5 r.5 | r4 | r4 | r4",
-    "九時半": "r.5 E4half1 F#4past1 A4nine1.5 | F#4your.5 A4cur1 B4tain.5 C#5moves1.5 r.5 | r.5 E4im.5 F#4right1 A4on.5 B4time1.5 | A4i.5 B4al1 A4ways.5 C#5am1.5 r.5 | "
+    "九時半": "r.5 E4at.5 F#4nine1 A4o.5 A4clock1.5 | F#4you.5 A4look1 B4for.5 C#5me1.5 r.5 | r.5 E4im.5 F#4right1 A4on.5 B4time1.5 | A4i.5 B4al1 A4ways.5 C#5am1.5 r.5 | "
               "r.5 F#4a.5 A4lit.5 A4tle.5 C#5light1.5 B4a.5 | C#5cross1 A4your.5 F#4room2 r.5 | r.5 F#4a.5 A4lit.5 B4tle.5 D5more1.5 C#5a.5 | B4cross1 A4your.5 C#5hands2 r.5 | "
-              "C#5you.5 E5wave1 C#5at.5 B4me1.5 B4you.5 | C#5say1 B4good.5 C#5night2 r.5 | r.5 C#5you.5 B4say1 A4ive.5 B4got1 A4the.5 | C#5kin1 C#5dest.5 E5face2 r.5 | "
+              "C#5you.5 E5wave1 C#5at.5 B4me1.5 B4you.5 | C#5say1 B4good.5 C#5night2 r.5 | C#5you.5 E5say1 C#5i.5 B4have1.5 B4the.5 | C#5kin1 C#5dest.5 E5face2 r.5 | "
               "r.5 D5and.5 D5so.5 C#5i.5 B4smile1.5 B4and.5 | C#5so.5 B4i.5 G#4stay2 r1 | r.5 A4the.5 C#5same1 C#5old.5 C#5smile1.5 | A4the.5 C#5same1 C#5old.5 C#5place1.5 r.5",
     "片側1": "r.5 A4but.5 B4you.5 C#5have.5 E5on1 D5ly1 | C#5seen1 B4one.5 C#5side2 r.5 | r.5 G#4i.5 B4nev.5 B4er.5 E5let1 D5you1 | C#5see1 B4the.5 A4rest2 r.5 | "
              "r.5 D5and.5 D5if.5 C#5you.5 F#5knew2 | E5whats1 C#5o.5 B4ver.5 C#5there1.5 r.5 | r.5 D5would.5 C#5you.5 D5still1 D5say1.5 | C#5good.5 B4night2.5 r1",
     "サビ1": "A4hel.5 E5lo1.5 A4hel.5 C#5lo1.5 | r.5 D5im.5 C#5o1 B4ver.5 C#5here1.5 | A4hel.5 E5lo1.5 A4hel.5 C#5lo1.5 | r.5 F#5im.5 E5al1 D5ways.5 C#5near1.5 | "
-             "r.5 B4id.5 D5tell1 C#5you1 B4but1 | B4the.5 C#5words1 B4a.5 E5rrive2 | B4a.5 C#5lit.5 B4tle.5 E5la1 D5ter1 C#5ev.5 | B4ery.5 C#5year2.5 r1 | "
-             "A4hel.5 F#5lo1.5 A4hel.5 C#5lo1.5 | D5dont1 E5close1 D5your.5 B4eyes1.5 | r.5 C#5theres.5 E5some1 F#5thing.5 E5i1.5 | D5have.5 C#5ne.5 D5ver.5 C#5said2 r.5 | "
+             "r.5 B4id.5 D5tell1 C#5you1 B4but1 | B4the.5 C#5words1 B4a.5 E5rrive2 | B4a.5 C#5lit.5 B4tle.5 E5la1 D5ter1 C#5ev.5 | B4ery.5 C#5time2.5 r1 | "
+             "A4hel.5 F#5lo1.5 A4hel.5 C#5lo1.5 | D5dont1 E5close1 D5your.5 B4eyes1.5 | r.5 C#5theres.5 E5one1 F#5more.5 E5thing1.5 | D5ive.5 C#5nev.5 D5er.5 C#5said2 r.5 | "
              "r.5 B4i.5 D5on1 C#5ly.5 B4ev.5 A4er1 | B4show1 C#5the.5 E5side2 r.5 | r.5 C#5and1 F#5smile1.5 E5at1 | D5you1 B4in.5 C#5stead2 r.5",
     "波": "F#4you.5 A4love1 B4the.5 D5sea2 | C#5you.5 B4al1 A4ways.5 F#4did1.5 r.5 | E4you.5 G#4leave1 B4your.5 C#5shoes1.5 B4up.5 | G#4on.5 F#4the.5 E4sand2 r1 | "
-          "F#4and.5 A4when1 B4the.5 D5wa1 C#5ter1 | B4finds1 A4your.5 C#5feet2 r.5 | r.5 A4you.5 C#5ne.5 B4ver.5 A4guess1 G#4that1 | A4its.5 B4my.5 C#5hand2.5 r.5 | "
+          "F#4and.5 A4when1 B4the.5 D5wa1 C#5ter1 | B4finds1 A4your.5 C#5feet2 r.5 | r.5 A4you.5 C#5nev1 B4er.5 A4know1.5 | G#4its.5 A4on.5 B4ly.5 C#5me2 r.5 | "
           "F#4i.5 B4pulled1 A4the.5 D5whole1 D5wide1 | F#5o1 E5cean.5 D5up2 r.5 | r.5 B4to.5 C#5have1 B4a.5 E5way1.5 | B4to.5 C#5hold1 B4you.5 A4close1.5 r.5 | "
-          "r.5 D5you.5 F#5shi1 D5ver.5 C#5and.5 B4you1 | C#5run1 B4a.5 G#4way2 r.5 | r.5 A4you.5 D5smile1.5 C#5and.5 C#5say1 | B4the.5 C#5wa.5 B4ters.5 C#5cold2 r.5",
-    "片側2": "r.5 A4youve.5 C#5on1 B4ly.5 A4ev.5 C#5er1 | E5seen1 D5one.5 C#5side2 r.5 | r.5 G#4you.5 B4ne.5 B4ver.5 E5ask2 | C#5i.5 C#5ne.5 B4ver.5 A4say2 r.5 | "
+          "r.5 D5and.5 F#5then1 D5you.5 C#5turn1 B4and.5 | C#5run1 B4a.5 G#4way2 r.5 | r.5 A4you.5 D5smile1.5 C#5and.5 C#5say1 | B4the.5 C#5wa.5 B4ters.5 C#5cold2 r.5",
+    "片側2": "r.5 A4youve.5 C#5on1 B4ly.5 A4seen1.5 | E5me.5 D5from.5 C#5one1 C#5side1.5 r.5 | r.5 G#4you.5 B4ne.5 B4ver.5 E5ask2 | C#5i.5 C#5ne.5 B4ver.5 A4say2 r.5 | "
              "r.5 D5it.5 F#5is.5 E5nt1 D5pret1 C#5ty.5 | B4o1 A4ver.5 C#5there2 r.5 | r.5 D5you.5 F#5might1 E5just.5 D5look1.5 | C#5a.5 B4way2.5 r1",
     "聞こえない": "A4hel.5 E5lo1.5 A4hel.5 C#5lo1.5 | r.5 D5im.5 C#5o1 B4ver.5 C#5here1.5 | A4hel.5 E5lo1.5 A4hel.5 C#5lo1.5 | F#5you.5 E5can1 D5not1 C#5hear1.5",
-    "サビ2": "r.5 B4im.5 D5call1 C#5ing1 B4but1 | B4the.5 C#5words1 B4a.5 E5rrive2 | B4a.5 C#5lit.5 B4tle.5 E5la1 D5ter1 C#5ev.5 | B4ery.5 C#5year2.5 r1 | A4hel.5 F#5lo1.5 A4hel.5 C#5lo1.5 | r.5 D5be.5 E5fore1 D5you.5 B4sleep1.5 | r.5 C#5theres.5 E5some1 F#5thing.5 E5i1.5 | D5should.5 C#5tell1 B4you.5 C#5first1.5 r.5 | r.5 B4ive.5 D5kept.5 C#5a.5 D5pro1.5 B4mise.5 | C#5all1 B4this.5 E5time2 r.5 | r.5 C#5and.5 F#5it.5 E5was.5 D5nev1 B4er1 | B4ea1 C#5sy2 r1",
+    "サビ2": "r.5 B4im.5 D5call1 C#5ing1 B4but1 | B4the.5 C#5words1 B4a.5 E5rrive2 | B4a.5 C#5lit.5 B4tle.5 E5la1 D5ter1 C#5ev.5 | B4ery.5 C#5time2.5 r1 | A4hel.5 F#5lo1.5 A4hel.5 C#5lo1.5 | r.5 D5be.5 E5fore1 D5you.5 B4sleep1.5 | r.5 C#5theres.5 E5one1 F#5more.5 E5thing1.5 | D5to.5 C#5tell1 B4you.5 C#5first1.5 r.5 | r.5 B4i.5 D5kept.5 C#5my.5 D5pro1.5 B4mise.5 | C#5all1 B4this.5 E5time2 r.5 | r.5 C#5and.5 F#5it.5 E5was.5 D5nev1 B4er1 | B4ea1 C#5sy2 r1",
     "離れる": "r1 C#5an.5 B4inch1.5 C#5and.5 B4a.5 | C#5half1 B4a.5 C#5year2 r.5 | r1 C#5youd.5 A4ne.5 C#5ver.5 A4feel1 C#5it.5 | r.5 A4would1 C#5you1.5 r1 | "
-              "r1 C#5slow1 G#4as.5 C#5your.5 G#4fing1 | C#5er.5 G#4nails1 C#5grow2 r.5 | r1 C#5and.5 F#4so1 C#5im.5 F#4let1 | C#5ting1 F#4go2.5 r.5 | "
-              "r.5 C#5one.5 E4day1 C#5ill.5 E4be1 C#5a.5 | E4lit.5 C#5tle.5 E4dot2 r1 | C#5youll1 D4ne.5 C#5ver.5 D4know1 C#5which1 | D4one1 C#5was.5 D4me2 r.5",
-    "まだ近く": "r1 C#5so.5 C#5to.5 C#5night2 | C#5while.5 C#5im.5 C#5still1 C#5close1.5 r.5 | r1 C#5close1 C#5e.5 D5nough1.5 | C#5to.5 E5see3 r.5",
+              "r1 C#5the.5 G#4way1 C#5your.5 G#4fing1 | C#5er.5 G#4nails1 C#5grow2 r.5 | r1 C#5lit.5 F#4tle.5 C#5by.5 F#4lit.5 C#5tle1 | F#4i1 C#5go2.5 r.5 | "
+              "r.5 C#5one.5 E4day1 C#5ill.5 E4be1 C#5a.5 | E4lit.5 C#5tle.5 E4dot2 r1 | C#5youll1 D4ne.5 C#5ver.5 D4know1 C#5that1 | D4it1 C#5was.5 D4me2 r.5",
+    "まだ近く": "r1 C#5so.5 C#5to.5 C#5night2 | C#5while.5 C#5im.5 C#5still1 C#5close1.5 r.5 | r1 C#5near1 C#5e.5 D5nough1.5 | C#5to.5 E5see3 r.5",
     "ふり向く": "r1 C#5look1 B4at.5 C#5me1.5 | r4 | r.5 C#5im.5 C#5turn1 C#5ing.5 C#5round.5 C5~1 | C5~1 r3",
     "裏側": "C5this1 B4is.5 A4the.5 E5side1.5 r.5 | D5i.5 C5ne.5 B4ver.5 C5showed2 r.5 | r.5 D5its.5 F5full1 E5of.5 D5holes1.5 | D5its.5 E5full1 D5of.5 C5scars1.5 r.5 | "
             "r.5 D5and.5 F5ev.5 D5ery.5 C5ones1.5 A4a.5 | C5fall1 A4ing.5 C5stone2 r.5 | r.5 C5that1 D5ne.5 C5ver.5 D5got1 C5to.5 | E5where1 D5you.5 C5are2 r.5 | "
             "r.5 C5i.5 F5stopped1 E5them.5 C5all1.5 | C5i.5 G5stopped1 F5them.5 D5all1.5 r.5 | r.5 D5you.5 E5slept1 D5right1 B4through1 | B4you.5 C5ne.5 B4ver.5 A4knew2 r.5 | "
             "r.5 D5and.5 F5ev.5 E5ery.5 D5mark1 C5you1 | D5see1 C5on.5 C5me2 r.5 | r.5 G4is.5 E5one1 D5that.5 E5nev1 D5er.5 | G5fell1 E5on.5 E5you2 r.5",
-    "見せる": "C5hel.5 G5lo1.5 C5hel.5 E5lo1.5 | r.5 F5so.5 E5here1 D5i.5 E5am1.5 | r.5 C5with.5 G5all1 E5my.5 C5cra1 E5ters.5 | A5all1 G5my.5 E5cracks2 r.5 | r.5 D5you.5 F5nev.5 E5er.5 D5screamed2 | D5you.5 E5nev.5 D5er.5 G5ran2 r.5 | r.5 D5you.5 F5raised1.5 E5your.5 D5hand1 | F5and.5 E5you.5 E5waved1 E5back1.5 r.5",
-    "サビ3": "C5hel.5 A5lo1.5 C5hel.5 E5lo1.5 | r.5 F5im.5 G5drift1 F5ing.5 D5still1.5 | r.5 E5an.5 G5inch1 E5and.5 D5a.5 E5half1 | D5its.5 C5noth.5 D5ing.5 C5at.5 E5all1.5 r.5 | r.5 D5but.5 F5now1 E5you.5 D5know1.5 | C5that.5 E5one1 D5is.5 G5me1.5 r.5 | r.5 E5youll.5 A5find1.5 G5me1 F5af.5 | D5ter.5 E5all3 r.5",
+    "見せる": "C5hel.5 G5lo1.5 C5hel.5 E5lo1.5 | r.5 F5so.5 E5here1 D5i.5 E5am1.5 | r.5 C5with.5 G5all1 E5of.5 C5the.5 E5scars1 | A5i1 G5nev.5 E5er.5 C5showed1.5 r.5 | r.5 D5you.5 F5nev.5 E5er.5 D5screamed2 | D5you.5 E5nev.5 D5er.5 G5ran2 r.5 | r.5 D5you.5 F5raised1.5 E5your.5 D5hand1 | F5and.5 E5you.5 E5waved1 E5back1.5 r.5",
+    "サビ3": "C5hel.5 A5lo1.5 C5hel.5 E5lo1.5 | r.5 F5im.5 G5leav1 F5ing.5 D5still1.5 | r.5 E5an.5 G5inch1 E5and.5 D5a.5 E5half1 | D5its.5 C5noth.5 D5ing.5 C5at.5 E5all1.5 r.5 | r.5 D5but.5 F5now1 E5you.5 D5know1.5 | C5that.5 E5one1 D5is.5 G5me1.5 r.5 | r.5 E5youll.5 A5find1.5 G5me1 F5af.5 | D5ter.5 E5all3 r.5",
     "サビ4": "C5hel.5 G5lo1.5 C5hel.5 E5lo1.5 | r.5 D5im.5 F5in1 D5your.5 E5sky1.5 | r.5 C5and.5 E5when.5 D5the.5 G5tide1.5 E5is.5 | D5at.5 C5your.5 E5door2.5 r.5 | "
              "r.5 D5its.5 F5on1 E5ly.5 D5me1 r.5 | D5its.5 G5on1 F5ly.5 E5me1.5 r.5 | r.5 E5im.5 A5reach1 G5ing.5 F5for1 E5the.5 | D5shore3 r1 | "
-             "r.5 C5and.5 C5if.5 D5a.5 E5mil1 D5lion1 | C5years1 D5go.5 E5by2 r.5 | r.5 C5and.5 E5i.5 D5am.5 C5just1.5 A4a.5 | C5point1 D5of.5 E5light2 r.5 | "
+             "r.5 C5when.5 D5im.5 D5a.5 E5mil1 D5lion1 | C5miles1 D5a.5 E5way2 r.5 | r.5 C5and.5 E5i.5 D5am.5 C5just1.5 A4a.5 | C5point1 D5of.5 E5light2 r.5 | "
              "C5hel.5 A5lo1.5 C5hel.5 G5lo1.5 | r.5 F5ill.5 G5still1 F5be.5 E5here1.5 | r.5 E5ill.5 G5be1 E5here.5 F5ev1 E5ery.5 | E5night3.5 r.5",
     "返事": "C5hel.5 G5lo1.5 r2 | r4 | r4 | r4 | r4 | r4"}
 for n in SC:
     if n[0] not in SING: SING[n[0]] = R8(n[1])
-CH1 = """Hello hello I'm over here | Hello hello I'm always near | I'd tell you but the words arrive | A little later every year | Hello hello don't closeV your eyes | There's something I have never said | I only ever show the side | And smile at you instead"""
-CH2 = """Hello hello I'm over here | Hello hello you cannot hear"""; CH2B = """I'm calling but the words arrive | A little later every year | Hello hello before you sleep | There's something I should tell you first | I've kept a promise all this time | And it was never easy"""
+CH1 = """Hello hello I'm over here | Hello hello I'm always near | I'd tell you but the words arrive | A little later every time | Hello hello don't closeV your eyes | There's one more thing I've never said | I only ever show the side | And smile at you instead"""
+CH2 = """Hello hello I'm over here | Hello hello you cannot hear"""; CH2B = """I'm calling but the words arrive | A little later every time | Hello hello before you sleep | There's one more thing to tell you first | I kept my promise all this time | And it was never easy"""
 WORDS = {
     "呼びかけ": "Hello | Can you hear me",
-    "九時半": "Half past nine your curtain moves | I'm right on time I always am | A little light across your room | A little more across your hands | You wave at me you say good night | You say I've got the kindest face | And so I smile and so I stay | The same old smile the same old place",
+    "九時半": "At nine oclock you look for me | I'm right on time I always am | A little light across your room | A little more across your hands | You wave at me you say good night | You say I have the kindest face | And so I smile and so I stay | The same old smile the same old place",
     "片側1": "But you have only seen one side | I never let you see the rest | And if you knew what's over there | Would you still say good night", "サビ1": CH1,
-    "波": "You love the sea you always did | You leave your shoes up on the sand | And when the water finds your feet | You never guess that it's my hand | I pulled the whole wide ocean up | To have a way to hold you close | You shiver and you run away | You smile and say the water's cold",
-    "片側2": "You've only ever seen one side | You never ask I never say | It isn't pretty over there | You might just look away", "聞こえない": CH2, "サビ2": CH2B,
-    "離れる": "An inch and a half a year | You'd never feel it would you | Slow as your fingernails grow | And so I'm letting go | One day I'll be a little dot | You'll never know which one was me", "まだ近く": "So tonight while I'm still close | Close enough to see",
+    "波": "You love the sea you always did | You leave your shoes up on the sand | And when the water finds your feet | You never know it's only me | I pulled the whole wide ocean up | To have a way to hold you close | And then you turn and run away | You smile and say the water's cold",
+    "片側2": "You've only seen me from one side | You never ask I never say | It isn't pretty over there | You might just look away", "聞こえない": CH2, "サビ2": CH2B,
+    "離れる": "An inch and a half a year | You'd never feel it would you | The way your fingernails grow | Little by little I go | One day I'll be a little dot | You'll never know that it was me", "まだ近く": "So tonight while I'm still close | Near enough to see",
     "ふり向く": "Look at me | I'm turning round",
     "裏側": "This is the side I never showed | It's full of holes it's full of scars | And every one's a falling stone | That never got to where you are | I stopped them all I stopped them all | You slept right through you never knew | And every mark you see on me | Is one that never fell on you",
-    "見せる": "Hello hello so here I am | With all2 my craters all2 my cracks | You never screamed you never ran | You raised your hand and you waved back",
-    "サビ3": "Hello hello I'm drifting still | An inch and a half it's nothing at all | But now you know that one is me | You'll find me after all",
-    "サビ4": "Hello hello I'm in your sky | And when the tide is at your door | It's only me it's only me | I'm reaching for the shore | And if a million years go by | And I am just a point of light | Hello hello I'll still be here | I'll be here every night",
+    "見せる": "Hello hello so here I am | With all of the scars I never showed | You never screamed you never ran | You raised your hand and you waved back",
+    "サビ3": "Hello hello I'm leaving still | An inch and a half it's nothing at all | But now you know that one is me | You'll find me after all",
+    "サビ4": "Hello hello I'm in your sky | And when the tide is at your door | It's only me it's only me | I'm reaching for the shore | When I'm a million miles away | And I am just a point of light | Hello hello I'll still be here | I'll be here every night",
     "返事": "Hello"}
 PH = {}      # 単語 → 音節ごとの発音（記号は tools/singer/sing_en.py）
 for x in """a:@ about:@|b.aU.t across:@|k.r.O.s after:{.f|t.3 all:O.l always:O.l|w.eI.z are:A.r am:{.m an:{.n and:@.n arrive:@|r.aI.v as:{.z ask:{.s.k at:{.t away:@|w.eI back:b.{.k be:b.i before:b.I|f.O.r but:b.V.t by:b.aI calling:k.O|l.I.N can:k.{.n cannot:k.{|n.A.t caught:k.O.t close:k.l.oU.s closev:k.l.oU.z cold:k.oU.l.d crack:k.r.{.k crater:k.r.eI|t.3 curtain:k.3|t.@.n
@@ -97,23 +98,23 @@ day:d.eI did:d.I.d didn't:d.I|d.@.n don't:d.oU.n.t door:d.O.r dot:d.A.t drifting
 half:h.{.f hand:h.{.n.d hands:h.{.n.d.z has:h.{.z have:h.{.v hello:h.@|l.oU hear:h.I.r here:h.I.r hold:h.oU.l.d holes:h.oU.l.z hurt:h.3.t i:aI i'd:aI.d i'll:aI.l i'm:aI.m i've:aI.v if:I.f inch:I.n.tS instead:I.n|s.t.E.d is:I.z isn't:I|z.@.n it:I.t it's:I.t.s just:dZ.V.s.t keep:k.i.p kept:k.E.p.t kindest:k.aI.n|d.@.s.t knew:n.u know:n.oU
 later:l.eI|t.3 laugh:l.{.f leave:l.i.v leaving:l.i|v.I.N light:l.aI.t little:l.I|t.@.l look:l.U.k love:l.V.v mark:m.A.r.k me:m.i more:m.O.r moves:m.u.v.z my:m.aI near:n.I.r never:n.E|v.3 night:n.aI.t nine:n.aI.n now:n.aU ocean:oU|S.@.n of:@.v old:oU.l.d on:A.n one:w.V.n one's:w.V.n.z only:oU.n|l.i other:V|D.3 out:aU.t over:oU|v.3 past:p.{.s.t place:p.l.eI.s point:p.OI.n.t pretty:p.r.I|t.i promise:p.r.A|m.@.s pulled:p.U.l.d
 raised:r.eI.z.d reaching:r.i|tS.I.N right:r.aI.t room:r.u.m round:r.aU.n.d run:r.V.n said:s.E.d same:s.eI.m sand:s.{.n.d say:s.eI scars:s.k.A.r.z scream:s.k.r.i.m sea:s.i see:s.i seen:s.i.n shiver:S.I|v.3 shoes:S.u.z shore:S.O.r should:S.U.d show:S.oU showed:S.oU.d side:s.aI.d sight:s.aI.t sleep:s.l.i.p slept:s.l.E.p.t small:s.m.O.l smile:s.m.aI.l smiles:s.m.aI.l.z so:s.oU some:s.V.m something:s.V.m|T.I.N stay:s.t.eI still:s.t.I.l stone:s.t.oU.n
-tell:t.E.l that:D.{.t the:D.@ them:D.E.m there:D.E.r there's:D.E.r.z this:D.I.s thousand:T.aU|z.@.n.d through:T.r.u tide:t.aI.d time:t.aI.m to:t.u tonight:t.@|n.aI.t stopped:s.t.A.p.t at2:{.t all2:A.l the2:D.i rest:r.E.s.t let:l.E.t letting:l.E|t.I.N might:m.aI.t was:w.V.z easy:i|z.i fell:f.E.l craters:k.r.eI|d.3.z cracks:k.r.{.k.s screamed:s.k.r.i.m.d ran:r.{.n nothing:n.V|T.I.N in:I.n sky:s.k.aI million:m.I.l|j.@.n slow:s.l.oU turning:t.3|n.I.N up:V.p was:w.V.z water:w.O|t.3 water's:w.O|t.3.z wave:w.eI.v waved:w.eI.v.d way:w.eI what's:w.V.t.s when:w.E.n where:w.E.r which:w.I.tS while:w.aI.l whole:h.oU.l wide:w.aI.d with:w.I.T words:w.3.d.z would:w.U.d year:j.I.r years:j.I.r.z you:j.u you'd:j.u.d you'll:j.u.l you've:j.u.v your:j.O.r""".split():
+tell:t.E.l that:D.{.t the:D.@ them:D.E.m there:D.E.r there's:D.E.r.z this:D.I.s thousand:T.aU|z.@.n.d through:T.r.u tide:t.aI.d time:t.aI.m to:t.u tonight:t.@|n.aI.t stopped:s.t.A.p.t miles:m.aI.l.z oclock:@|k.l.A.k from:f.r.V.m thing:T.I.N then:D.E.n turn:t.3.n more:m.O.r at2:{.t all2:A.l the2:D.i rest:r.E.s.t let:l.E.t letting:l.E|t.I.N might:m.aI.t was:w.V.z easy:i|z.i fell:f.E.l craters:k.r.eI|d.3.z cracks:k.r.{.k.s screamed:s.k.r.i.m.d ran:r.{.n nothing:n.V|T.I.N in:I.n sky:s.k.aI million:m.I.l|j.@.n slow:s.l.oU turning:t.3|n.I.N up:V.p was:w.V.z water:w.O|t.3 water's:w.O|t.3.z wave:w.eI.v waved:w.eI.v.d way:w.eI what's:w.V.t.s when:w.E.n where:w.E.r which:w.I.tS while:w.aI.l whole:h.oU.l wide:w.aI.d with:w.I.T words:w.3.d.z would:w.U.d year:j.I.r years:j.I.r.z you:j.u you'd:j.u.d you'll:j.u.l you've:j.u.v your:j.O.r""".split():
     a_, b_ = x.split(":", 1); PH[a_] = b_.split("|")
-SAY = {      # 行ごとの言い方。声だけを2つの聞き取りにかけて、いちばん言葉になったものを選んだ（w＝単語の発音・link 0＝つなげずに言う・con＝子音の長さ・fm＝口の形・dr＝音程の線の深さ）
+SAY = {      # 行ごとの言い方。いろいろに歌わせて（テイク選び）、バンドの中で、いちばん言葉になったものを選んだ（w＝単語の発音・link 0＝つなげずに言う・con＝子音の長さ・fm＝口の形・dr＝音程の線の深さ・el＝子音の多い所で前の短い音がゆずる量・cl＝はじける音の前に口を閉じる間）
     "呼びかけ": {1: {"con": 0.72}},
-    "九時半": {0: {"dr": 0.45}, 1: {"w": {"always": "A.l|w.eI.z"}}, 2: {"con": 0.5}, 3: {"link": 0}, 4: {"con": 0.72}, 5: {"link": 0}, 6: {"w": {"i": "A"}}, 7: {"fm": 1.0}},
-    "片側1": {0: {"con": 0.72}, 2: {"w": {"there": "D.eI.r", "over": "O|v.3"}}, 3: {"link": 0}},
-    "サビ1": {0: {"dr": 0.45}, 1: {"w": {"always": "O.l|w.I.z"}}, 2: {"link": 0}, 6: {"dr": 0.45}},
-    "波": {0: {"w": {"always": "A.l|w.eI.z"}}, 1: {"fm": 1.0}, 4: {"fm": 1.0}, 5: {"dr": 0.45}, 6: {"w": {"you": "j.U", "and": "@.n.d"}}, 7: {"w": {"water's": "w.A|t.3.z"}}},
-    "片側2": {0: {"w": {"one": "w.A.n"}}, 1: {"con": 0.72}},
-    "サビ2": {4: {"con": 0.72}},
-    "離れる": {1: {"link": 0}, 2: {"con": 0.72}, 3: {"w": {"i'm": "A.m"}}, 5: {"w": {"one": "w.A.n"}}},
-    "まだ近く": {0: {"w": {"i'm": "A.m"}}, 1: {"dr": 0.45}},
+    "九時半": {0: {"el": 1.0}, 1: {"w": {"always": "A.l|w.eI.z"}}, 2: {"con": 0.5}, 3: {"el": 1.0}, 4: {"con": 0.72}, 5: {"el": 1.0}, 6: {"w": {"i": "A"}, "el": 1.0}, 7: {"el": 1.4, "cl": 1.5, "link": 0}},
+    "片側1": {0: {"con": 0.72}, 2: {"el": 1.0, "dr": 0.4}, 3: {"el": 1.0}},
+    "サビ1": {0: {"dr": 0.45}, 1: {"w": {"always": "O.l|w.I.z"}, "el": 1.0}, 2: {"el": 1.0, "dr": 0.4}, 3: {"el": 1.0}, 5: {"w": {"one": "w.A.n"}, "el": 1.0}, 6: {"w": {"the": "D.V", "i": "A"}, "el": 1.0}},
+    "波": {0: {"w": {"always": "A.l|w.eI.z"}}, 1: {"w": {"the": "D.V", "on": "O.n"}, "el": 1.0}, 2: {"el": 1.0, "fm": 1.1, "dr": 0.7}, 4: {"link": 0}, 5: {"dr": 0.45}, 6: {"w": {"you": "j.U", "and": "@.n.d"}, "el": 1.0}, 7: {"w": {"the": "D.V"}, "el": 1.0}},
+    "片側2": {0: {"w": {"one": "w.A.n"}, "el": 1.0}, 2: {"el": 1.0, "fm": 1.1, "dr": 0.7}},
+    "サビ2": {1: {"el": 1.0}, 3: {"w": {"one": "w.A.n"}, "el": 1.0}, 5: {"el": 1.0, "fm": 1.1, "dr": 0.7}},
+    "離れる": {0: {"w": {"and": "@.n.d"}, "el": 1.0}, 1: {"el": 1.0, "fm": 1.1, "dr": 0.7}, 2: {"w": {"your": "j.3"}, "el": 1.0}, 3: {"el": 1.0}, 4: {"w": {"i'll": "A.l", "one": "w.A.n"}, "el": 1.0}, 5: {"w": {"that": "D.E.t"}, "el": 1.0}},
+    "まだ近く": {0: {"el": 1.0, "dr": 0.4}, 1: {"el": 1.0}},
     "ふり向く": {1: {"fm": 1.0}},
-    "裏側": {0: {"con": 0.72}, 1: {"fm": 1.0}, 2: {"w": {"falling": "f.A|l.I.N"}}, 3: {"w": {"that": "D.E.t", "where": "w.eI.r"}}, 5: {"fm": 1.0}, 7: {"w": {"that": "D.E.t", "on": "O.n", "one": "w.A.n"}}},
-    "見せる": {1: {"con": 0.5}, 2: {"link": 0}, 3: {"con": 0.72}},
-    "サビ3": {1: {"dr": 0.45}, 2: {"w": {"that": "D.E.t", "one": "w.A.n"}}, 3: {"con": 0.72}},
-    "サビ4": {0: {"fm": 1.0}, 1: {"w": {"your": "j.3", "and": "@.n.d"}}, 3: {"con": 0.72}, 4: {"con": 0.5}}}
+    "裏側": {0: {"w": {"the": "D.V", "i": "A"}, "el": 1.0}, 1: {"el": 1.0, "fm": 1.1, "dr": 0.7}, 2: {"el": 1.0, "fm": 1.1, "dr": 0.7}, 4: {"w": {"them": "D.@.m"}, "el": 1.0}, 5: {"fm": 1.0, "el": 1.0}, 7: {"el": 1.0, "fm": 1.1, "dr": 0.7}},
+    "見せる": {1: {"el": 1.0, "fm": 1.1, "dr": 0.7}, 2: {"el": 1.0}, 3: {"el": 1.4, "cl": 1.5, "link": 0}},
+    "サビ3": {0: {"el": 1.4, "cl": 1.5, "link": 0}, 1: {"dr": 0.45, "el": 1.0}, 3: {"el": 1.0, "dr": 0.4}},
+    "サビ4": {0: {"w": {"i'm": "A.m"}, "el": 1.0}, 1: {"w": {"your": "j.3", "and": "@.n.d"}}, 3: {"con": 0.72, "el": 1.0}, 4: {"w": {"i'm": "A.m"}, "el": 1.0}, 6: {"el": 1.0, "dr": 0.4}}}
 sys.path.append(ROOT + "/tools/singer"); import sing_en
 KEY = -2; EMAP = []; DRM = []      # 譜面はイ長調で書いて、2つ下げて、ト長調で歌う（低いほうが、言葉がよく聞こえた: 58 → 63 %）
 def sung_en(D, Wd):
@@ -133,7 +134,7 @@ def sung_en(D, Wd):
             assert abs(q - (i + 1) * 4) < 1e-6, (n, "小節", i, "合計", round(q - i * 4, 3), bar.strip()); q = (i + 1) * 4.0
         assert j == len(P), (n, "ことばが あまった", j, len(P), P[j:j + 4])
         for j_, N in G.items():
-            y = SAY.get(n, {}).get(j_, {}); o += sing_en.link(N) if y.get("link", 1) else N; a_, z_ = N[0][0], N[-1][0] + N[-1][1]; e = {b_: y[c_] for c_, b_ in (("con", "enCons"), ("fm", "formant")) if c_ in y}; e and EMAP.append([a_, z_, e]); "dr" in y and DRM.append((a_, z_, y["dr"]))
+            y = SAY.get(n, {}).get(j_, {}); o += sing_en.link(N) if y.get("link", 1) else N; a_, z_ = N[0][0], N[-1][0] + N[-1][1]; e = {b_: y[c_] for c_, b_ in (("con", "enCons"), ("fm", "formant"), ("el", "enElastic"), ("cl", "enClose")) if c_ in y}; e and EMAP.append([a_, z_, e]); "dr" in y and DRM.append((a_, z_, y["dr"]))
     return sorted(o)
 NOTES = sung_en(SING, WORDS); EMAP.sort()
 k.lead([e for e in NOTES])
@@ -183,8 +184,8 @@ LTX = {AT[n] + i: v for n, i, v in (("サビ1", 13, (6,)), ("サビ2", 9, (6,)),
 MORSE = [(0, 1), (2, 1), (4, 1), (6, 1), (10, 1), (14, 1), (16, 3), (20, 1), (22, 1), (26, 1), (28, 3), (32, 1), (34, 1), (38, 3), (42, 3), (46, 3)]
 def hello(b, fn, a=0, z_=49): [fn(b * 4 + i / 4, l / 4, l > 1) for i, l in MORSE if a <= i < z_]
 MK_ = lambda j: "".join("O" if any(i == j * 16 + x for i, _ in MORSE) else "." for x in range(16))      # 小節 j の、打つ所
-RF = dict(a="B4:.5 D5:.5 B4:.5 A4:.25 G4:.25 B4:1 r:.5 G4:.25 A4:.25", b="B4:.75 E5:.75 D5:.5 B4:1 A4:.5 G4:.5", c="B4:.5 D5:.5 B4:.5 A4:.25 G4:.25 E4:1 G4:.5 A4:.5", d="B4:1.5 A4:.5 G4:1 r:1",
-          e="C5:.75 B4:.75 A4:.5 E4:1 G4:.5 A4:.5", f="B4:.5 D5:.5 F#5:.5 D5:.5 B4:1 A4:.5 B4:.5", g="D5:.5 E5:.25 D5:.25 B4:.5 A4:.5 B4:1 G4:.5 A4:.5", h="B4:3 r:1")      # 前奏のリフ。どの行も シ から出て、シ に帰る。1小節おくれの、追いかけっこの形で書いてある
+RF = dict(a="B4:.5 D5:.5 B4:.5 A4:.25 G4:.25 B4:1 r:.5 G4:.25 A4:.25", b="B4:.75 E5:.75 D5:.5 B4:1 A4:.5 G4:.5", c="B4:.5 D5:.5 B4:.5 A4:.25 F#4:.25 E4:1 F#4:.5 A4:.5", d="B4:1.5 A4:.5 G4:1 r:1",
+          e="C5:.75 B4:.75 A4:.5 E4:1 G4:.5 A4:.5", f="B4:.5 D5:.5 F#5:.5 D5:.5 B4:1 A4:.5 B4:.5", g="D5:.5 E5:.25 D5:.25 B4:.5 F#4:.5 B4:1 A4:.5 B4:.5", h="B4:3 r:1")      # 前奏のリフ。どの行も シ から出て、シ に帰る。1小節おくれの、追いかけっこの形で書いてある
 def far(b, spec, v=72, tr=12, st="far"): PN(b, spec, v, tr=tr, st=st, g=1.05)
 def bs1(b, spec, v=100, g=.94): PN(b, spec, v, st="bs", g=g)
 def two(b, lh, rh, v=80): PN(b, lh, v - 4); PN(b, rh, v)      # ピアノ: 左手と右手
@@ -237,7 +238,7 @@ if ON("片側1"):
         if i >= 4: s.dr("kt", b, v=.95, S=("..-...-...-.O...", "..-.-.-...-.O..-", "..x.-.x.-.x.O.xO")[i - 4]); wall(b, ("D...............",), 84 + 5 * (i - 4)); seq(gS, b, ("D.....D.....D.D.",), 76 + 4 * (i - 4), SHU)
         else: stab(b, ("....O.....O.....", "......O.....O...")[i % 2], 74, gT, (4, 3, 2))
     b = b0 + 7; bs1(b, "D2:1.5 r:2.5", 104); s.dr("kt", b, K="O...............", S="O..............."); crash(b, 0, "C2", 104); wall(b, ("D.....-.........",), 98); seq(gS, b, ("D.....-.........",), 88, SHU); s.add("pn", b * 4, 1.4, 38, 92); s.add("pn", b * 4, 1.4, 50, 92); gchop(b * 4 + 3, 4, "!S1k3", 2, 10, 0, "gs")
-# ============ 5. サビ1（「a little later」の所は、全員の打つ所が、16分音符1つずつ おくれていく。1・5つあと・10あと・15あと……着くのは、次の小節の2拍め） ============
+# ============ 5. サビ1（「a little later」の所は、みんなの打つ所が、16分音符1つずつ おくれていく（0・5・10・15）。着くのは、次の小節の2拍め） ============
 CBL = {"G": ("G2:.75 G2:.25 D3:.5 G2:.5 B2:.5 G2:.5 G3:.5 F#2:.5", "G2:.5 G3:.25 G2:.25 D3:.5 B2:.5 G2:.5 A2:.5 B2:.5 F#2:.5"), "F": ("F2:.75 F2:.25 C3:.5 F2:.5 A2:.5 F2:.5 F3:.5 F2:.5",), "E": ("E2:.75 E2:.25 B2:.5 E2:.5 G2:.5 E2:.5 E3:.5 D2:.5", "E2:.5 E3:.25 E2:.25 B2:.5 G2:.5 E2:.5 F#2:.5 G2:.5 G#2:.5"),
        "C": ("C2:.75 C2:.25 G2:.5 C2:.5 E2:.5 G2:.5 C3:.5 B2:.5", "C2:.75 C3:.25 G2:.5 E2:.5 C2:.5 D2:.5 E2:.5 G2:.5"), "A": ("A2:.75 A2:.25 E2:.5 A2:.5 C3:.5 A2:.5 G2:.5 A2:.5", "A1:.75 A2:.25 E2:.5 C2:.5 A1:.5 B1:.5 C2:.5 A1:.5"), "B": ("B1:.75 B1:.25 F#2:.5 B1:.5 D2:.5 F#2:.5 B2:.5 A2:.5", "B1:.75 B2:.25 F#2:.5 D2:.5 B1:.5 B1:.5 D2:.5 B1:.5"), "D": ("D2:.75 D2:.25 A2:.5 D2:.5 F#2:.5 A2:.5 D3:.5 F#2:.5",)}
 def cbl(b, j=0, v=106): r = {7: "G", 5: "F", 4: "E", 0: "C", 9: "A", 11: "B", 2: "D"}[split_(k.cs(b)[0])[3]]; L = CBL[r]; bs1(b, L[j % len(L)], v)
@@ -246,8 +247,9 @@ CS = ("....O.......O...", "....O..-....O...", "....O.......O..-", "....O..-.-..O
 CG = ("D.uD.uD..uD.DU.u", "D..uD.u.D.uD.uD.", "D.D.uDu.D..uD.D.", "D..D..D.uDuD.uD.", "D.u.D.uDu.D.u.DU", "D.uDuD..D.uD.uD.")
 CW = ("D.....D...D.....", "D.....D.....D.D.", "D..D....D...D...", "D.....D.D...D.D.")
 def later(b, v=1.08):      # 「a little later」: 5つずつ おくれる一撃（0・5・10・15、次の小節の 4）
-    P = "O....O....O....O"; hits(b, P, v, "C1"); r = k.rt(k.at(b * 4), 31); r2 = k.rt(k.at(b * 4 + 4), 31); [s.add("bs", b * 4 + j * 1.25, 1.1, r + (12 if j == 2 else 0), 110) for j in range(4)]; s.add("bs", b * 4 + 5, .9, r2, 112)
-    [ch("pn", b, "." * j + "O" + "_" * min(3, 15 - j), 96, 62, 81, 4, .95) for j in (0, 5, 10, 15)]; ch("pn", b + 1, "....O___........", 100, 62, 81, 4, .95)
+    P = "O....O....O....O"; dr(b, v * .92, K=P, S=".....O.........O"); seq(gS, b, (P.replace("O", "D"),), 80, SHU);      # 壁とシンバルは休み: 軽く、つまずくように（言葉を前に）
+    r = k.rt(k.at(b * 4), 31); r2 = k.rt(k.at(b * 4 + 4), 31); [s.add("bs", b * 4 + j * 1.25, 1.1, r + (12 if j == 2 else 0), 110) for j in range(4)]; s.add("bs", b * 4 + 5, .9, r2, 112)
+    [ch("pn", b, "." * j + "O" + "_" * min(2, 15 - j), 80, 60, 74, 3, .9) for j in (0, 5, 10, 15)]; ch("pn", b + 1, "....O___........", 100, 62, 81, 4, .95)
     s.dr("kt", b + 1, v=v, K="....O...........", S="....O..........."); crash(b + 1, 1, "C2", 116); wall(b + 1, ("....D.......D...",), 110); seq(gS, b + 1, ("....D..u.uD.uDu.",), 94, SHU)
 if ON("サビ1"):
     b0 = AT["サビ1"]; [echo("サビ1", a, a + 1, 84) for a in (0, 2, 8)]; IM.append((b0 * 4, 31, -5)); [ping(b0 + i, 88) for i in range(16)]
@@ -343,9 +345,9 @@ if ON("石"):
     for i in range(8):
         b = b0 + i; P = ST[i]; on = [j for j, c in enumerate(P) if c == "O"]; w_ = list("." * 16)
         for a_, j in enumerate(on): w_[j] = "D"; e_ = min(j + (3 if i < 6 else 4), 15); (e_ not in on) and w_.__setitem__(e_, "-")
-        wall(b, ("".join(w_),), 112); seq(gS, b, ("".join(w_),), 94, SHU); dr(b, 1.12, K=P); [crash(b, j / 4, ("C1", "C2", "CH")[(i + a_) % 3], 112 - 4 * a_) for a_, j in enumerate(on)]
+        wall(b, ("".join(w_),), 112); seq(gS, b, ("".join(w_),), 94, SHU); [(s.hit("gk", b * 4 + j / 4, "K", 122), s.hit("gk", b * 4 + j / 4, ("C1", "C2")[i % 2] if a_ == 0 else "SP" if a_ == 1 else "ST", 108 if a_ == 0 else 96)) for a_, j in enumerate(on)]      # 太鼓は、1人だけ（ふだんのドラムは休む）
         for a_, j in enumerate(on): m = n2m(LO[i]); s.add("bs", b * 4 + j / 4, .7, m - 12 if m >= 40 else m, 114); s.add("sub", b * 4 + j / 4, .6, m - 12 if m >= 40 else m, 96); s.add("pn", b * 4 + j / 4, .6, m - 12 if m >= 40 else m, 108); s.add("pn", b * 4 + j / 4, .6, m, 108)
-        on and IM.append((b * 4 + on[0] / 4, 28 if i != 2 else 29, -6 if i not in (0, 6, 7) else -3))
+        i in (0, 4, 7) and IM.append((b * 4 + on[0] / 4, 28 if i != 4 else 31, -5))
     gchop(B(0) + .75, 4, "sk", -4); gchop(B(0) + 2, 4, "!S1k2S3k4", 0, 6); gchop(B(1), 4, "sSk1", -2, 2); gchop(B(1) + 1.75, 4, "k2k", 0); gchop(B(1) + 3, 6, "S12k34", 2, 8)
     gchop(B(2) + 1.25, 4, "sS1k2kS3k4k", 0, 8); gchop(B(3), 4, "Sk", 2); gchop(B(3) + 1, 4, "1k", 0); gchop(B(3) + 2, 4, "2k", 2); gchop(B(3) + 3, 4, "!S3k5", 4, 9)
     gchop(B(4) + .5, 6, "S12k34", 0, 6); gchop(B(4) + 2, 4, "sk", 2); gchop(B(4) + 3, 4, "!Q1k2", 4, 8); gchop(B(5), 4, "3kS1", 2, 4); gchop(B(5) + 1.25, 4, "2k", 3); gchop(B(5) + 2, 4, "4k", 4); gchop(B(5) + 3, 6, "!S1k!S2k", 5, 10)
@@ -354,14 +356,14 @@ if ON("石"):
 if ON("ふり向く"):
     b0 = AT["ふり向く"]; ping(b0, 70); ping(b0 + 1, 74); [s.add("pad", (b0 + 1) * 4 + 2, 9.5, x, 56) for x in (55, 62, 67)]; s.add("nr", (b0 + 2) * 4, 5.0, 43, 64); s.add("nr", (b0 + 2) * 4, 5.0, 50, 60)
     ping(b0 + 3, 92, "Bb5", 1.0, 2.0); s.add("gl", (b0 + 3) * 4 + 1, 2.6, 82, 74)
-# ============ 13. 裏側（半分の速さで、大きく。前奏のリフを、上下さかさまにして、短調で弾く＝見えなかった側 → 「stone」で、また石 →「眠っていて」で、ふっと静かに → 立ちなおる） ============
+# ============ 13. 裏側（半分の速さで、大きく。「stone」で、また石 →「眠っていて」で、ふっと静かに。遠いピアノが、前奏のリフを 上下さかさまにして、子守歌みたいに弾く＝きみの知らなかった側の旋律 → 立ちなおる） ============
 MF = dict(a="Bb4:.5 G4:.5 Bb4:.5 C5:.25 D5:.25 Bb4:1 r:.5 D5:.25 C5:.25", b="Bb4:.75 F4:.75 G4:.5 Bb4:1 C5:.5 D5:.5", c="Bb4:.5 G4:.5 Bb4:.5 C5:.25 D5:.25 F5:1 D5:.5 C5:.5", d="Bb4:1.5 C5:.5 D5:1 r:1", e="Ab4:.75 Bb4:.75 C5:.5 F5:1 D5:.5 C5:.5", f="Bb4:.5 G4:.5 Eb4:.5 G4:.5 Bb4:1 C5:.5 Bb4:.5", g="G4:.5 F4:.25 G4:.25 Bb4:.5 C5:.5 Bb4:1 D5:.5 C5:.5")
 if ON("裏側"):
     b0 = AT["裏側"]; B = lambda i: (b0 + i) * 4; [ping(b0 + i, 92) for i in range(16)]; IM += [(b0 * 4, 31, -1), (B(12), 24, -7)]
     HB = ("G1:2.5 r:.5 G1:.5 A1:.5", "Eb2:2.5 r:.5 D2:.5 Eb2:.5", "C2:2.5 r:.5 C2:.5 D2:.5", "Bb1:2.5 r:.5 A1:.5 Bb1:.5", "Ab1:2.5 r:.5 Ab1:.5 Bb1:.5", "G1:2 r:2", "F1:2.5 r:.5 F1:.5 A1:.5", "Bb1:2.5 r:.5 F1:.5 A1:.5", "Eb2:1 Eb2:1.5 Eb2:1.5", "F1:.5 F1:1.5 F1:2", "D2:4", "G2:4", "C2:1.5 C2:.5 r:.5 C2:.5 D2:1", "Eb2:1.5 Eb2:.5 r:.5 Eb2:.5 Eb2:.5 E2:.5", "F2:1 F2:1 F2:.5 F2:.5 G2:.5 A2:.5", "F1:1 F2:1 F1:1.5 r:.5")
     for i in range(16):
         b = b0 + i; bs1(b, HB[i], 108 if i not in (10, 11) else 84); c0 = k.cs(b)[0]; ch("cho", b, "O_______________", 74 if i not in (10, 11) else 58, 58, 77, 3, 1.0, avoid=avr_(b))
-        if i in (10, 11): ch("pad", b, "O_______________", 68, 55, 72, 4, 1.0, avoid=(10,)); PN(b, ("D3,A3:2 F4:1 C4:1", "G2,D3:2 Bb3:1 F4:1")[i - 10], 64); ped(b); s.dr("kt", b, v=.7, P="....x.......x..."); continue
+        if i in (10, 11): ch("pad", b, "O_______________", 68, 55, 72, 4, 1.0, avoid=(10,)); PN(b, ("D3,A3:2 F4:1 C4:1", "G2,D3:2 Bb3:1 F4:1")[i - 10], 64); ped(b); s.dr("kt", b, v=.7, P="....x.......x..."); far(b, MF["ab"[i - 10]], 70); continue
         s.add("sub", b * 4, 2.4 if i not in (5, 8, 9) else .9, k.rt(c0, 26), 92); FORM("pn", b, "b,b+ . . . b,b+ . . .", 96, 24, 56)
         if i < 8:
             wall(b, (("D.........D.D...", "D.......D.....D.", "D.........D...D.", "D.....D...D.....")[i % 4] if i != 5 else "D.......-.......",), 110); seq(gS, b, (("D.....D...D.D.u.", "D...D...D..uD.D.", "D.....D...D...D.", "D...D.D...D.D.u.")[i % 4] if i != 5 else "D.......-.......",), 94, SHU)
@@ -371,6 +373,7 @@ if ON("裏側"):
         else:
             wall(b, (("D.....D...D.....", "D.....D...D...D.", "D...D...D.D.D.D.", "D...D...D.......")[i - 12],), 104 + 2 * (i - 12)); seq(gS, b, (("D..uD.D..uD.D.u.", "D..uD.D..uD.D.D.", "D.D.D.D.D.D.DUDU", "D.D.D.D.D.......")[i - 12],), 92, SHU); octv("pn", b, "1+ . 5+ . 3+ . 5+ . 1++ . 5+ . 3+ . 5+ .", 76, 58, 90)
             dr(b, 1.08, K=("O.....O.O.......", "O.....O.O.O.....", "O...O...O...O...", "O...O...O.......")[i - 12], S=("....O.......O...", "....O.......O.O.", "....O...O.O.OOOO", "O...O...O.......")[i - 12], T4=("O..x..O..x..O.x.", "O..x..O..x..O.x.", ".", ".")[i - 12], C1="O...............")
+    LN(gA, b0 + 12, MF["c"], 88); LN(gA, b0 + 13, "Bb4:1.5 C5:.5 Bb4:1 r:1", 90)
     gchop(B(5) + 2, 4, "!Sk1k2kS3", 2, 9, 0, "gs"); gchop(B(8) + 3, 4, "S1k2", 2, 6); gchop(B(9) + 2.75, 4, "!S1k3k", 4, 9, 0, "gs"); [crash(b0 + i, 0, c, v) for i, c, v in ((0, "C1", 124), (0, "CH", 104), (4, "C1", 116), (6, "C2", 110))]
     LN(gA, b0 + 4, "r:2.5 /F5:.5 Eb5:.5 C5:.5", 98); LN(gA, b0 + 9, "r:2.75 F5:.25 Eb5:.25 D5:.25 C5:.5", 96) if False else None; hhf(b0 + 15, "のび", 1.08, body=False) if False else None; gchop(B(15) + 3, 4, "!S1k3", 3, 9, 0, "gs")
 # ============ 14. サビ3（変ロ長調。全員が息をひそめて、近くのピアノと声だけで「これが、わたし」→ きみは、逃げなかった → 手を、ふりかえしてくれた → 全員が、よろこんで入ってくる） ============
@@ -468,7 +471,7 @@ VX = k.vox(); VX.N["voc"] = NOTES; PCS = lambda b, d=0: pcs(k.at(b)); VO = os.en
 CN = [e for e in NOTES if k.where(e[0])[0] in ("サビ1", "サビ2", "裏側", "サビ3", "サビ4")]; VX.N["dbl1"] = CN; VX.N["dbl2"] = CN
 UN = [(n, a, z_) for n, a, z_ in (("サビ1", 8, 16), ("サビ2", 0, 4), ("サビ2", 8, 12), ("裏側", 8, 10), ("見せる", 6, 8), ("サビ3", 0, 8), ("サビ4", 0, 8), ("サビ4", 12, 16)) if ON(n)]; VX.N["voc2"] = sorted(sum((VX.under(NOTES, PCS, (AT[n] + a) * 4 - .1, (AT[n] + z_) * 4 - .1) for n, a, z_ in UN), []))      # ハモリ（下）
 AN = [((AT["返事"] + 1) * 4, .5, n2m("F4"), "_h.@"), ((AT["返事"] + 1) * 4 + .5, 2.5, n2m("D4"), "l.oU")] if ON("返事") else []; VX.N["ans"] = AN      # 返事をする、きみの声（低くて、すぐ近く。着く音は、笑った顔の音）
-EN = dict(voice="teto-en", blend=None, sCons=1.0, debreath=.25, formant=1.05, enMap=EMAP, eq=[["peak", 220, .8, 3], ["peak", 1600, 1.2, -1], ["peak", 2000, 2.0, 5], ["peak", 2700, 1.5, -1.5], ["peak", 4000, 1.0, 1.5], ["hshelf", 6500, .7, 12]])      # 英語の音源の決めごと。日本語の音源より 1.5〜3kHz が強いので、そこを下げて、4kHz から上を足す
+EN = dict(voice="teto-en", blend=None, sCons=1.0, debreath=.25, formant=1.05, enMap=EMAP, deess=20.0, enFric=14.0, enStop=10.0, eq=[])      # 英語の音源の決めごと。息の音（s sh ch f th）を +14dB、はじける音（p t k）を +10dB。日本語の声のための音色とディエッサーは使わない（使うと、バンドの中で子音が消えた: 聞き取り 37 → 51 %）
 def sing(only=()):
     W = lambda n: not only or n in only; DY = k.dyn({n: v for n, v in {"呼びかけ": (-.3, -.3), "九時半": (-.2, .05), "片側1": (-.1, .2), "サビ1": (.25, .4), "波": (-.15, .15), "片側2": (0, .25), "聞こえない": (-.05, .1), "サビ2": (.32, .42), "離れる": (-.4, -.3), "まだ近く": (-.35, -.1), "ふり向く": (-.4, -.3), "裏側": (.35, .55), "見せる": (-.25, .15), "サビ3": (.4, .5), "サビ4": (.45, .6), "返事": (-.35, -.35)}.items() if ON(n)})
     VB = {"drop": 12, "verse": 6, "pre": 9, "chorus": 12, "bridge": 9, "solo": 8}; AL_ = {"chorus": 10, "drop": 9, "solo": 6}
@@ -479,25 +482,27 @@ def sing(only=()):
     if W("dbl2") and CN: VX.sing("dbl2", CN, VO, tune, AL_, [], human=.4, more=dict(draw=DR(CN, 3, .8)) | EN | dict(formant=1.08))
 k.melodize(NOTES)
 # ============ 混ぜる（左右・高さ・手前と奥の場所。遠いピアノは いちばん奥・さいごの返事のピアノは いちばん手前） ============
-LOUD = {"呼びかけ": -20, "前奏": -10.8, "九時半": -14.4, "片側1": -13.2, "サビ1": -10.7, "間奏": -10.8, "波": -13.6, "片側2": -13.4, "聞こえない": -15.5, "サビ2": -10.6, "離れる": -18.5, "まだ近く": -17.0, "石": -10.7, "ふり向く": -21, "裏側": -10.5, "見せる": -15.5, "サビ3": -10.6, "サビ4": -10.0, "後奏": -11.0, "返事": -20}
+LOUD = {"呼びかけ": -20, "前奏": -9.6, "九時半": -14.4, "片側1": -13.2, "サビ1": -10.7, "間奏": -9.4, "波": -13.6, "片側2": -13.4, "聞こえない": -15.5, "サビ2": -10.6, "離れる": -18.5, "まだ近く": -17.0, "石": -10.0, "ふり向く": -21, "裏側": -10.5, "見せる": -15.5, "サビ3": -10.6, "サビ4": -10.0, "後奏": -11.0, "返事": -20}
 KTGT = [-4, 0, -2, -3, -3.4, -4.4, -6.2, -8.6, -13]; TOP = 0.0; MONO = 130; KICKS = ("kt", "gk", "gs"); BASSES = ("bs", "sub"); LEADS = {"前奏": ["la", "pn"], "間奏": ["la"], "後奏": ["la"], "*": []}; SKIP = ("mel",); FADE = 1.2; RAMP = .02; LUFS = -13.5; DESC = "仮（重音テト・英語。いつも笑った顔だけを見せて、きみのまわりを回っている歌。はじめて、裏側を見せる）"
 def cfg(vocal=True):
-    d, H = D_, H_; vk = lambda f=2300, a=3: dict(dyn=("voc", f, 1.5, a)) if vocal else {}
-    C = {"kt": d(lv=-18.0, tr=(3.5, 0), peak=17, rm=-22, pl=-27, hl=-34), "gk": d(lv=-17.2, eq=[("hs", 7000, 1)], tr=(1, 0), peak=14, rm=-24, pl=-28), "gs": d(lv=-15.8, eq=[("hs", 7000, 1)], tr=(1, 0), peak=14, rm=-22, pl=-25), "bs": d(lv=-18.2, eq=[H(38), ("pk", 75, 1.5, .8), ("pk", 180, -3.0, .9), ("pk", 420, -1.2, .9), ("pk", 1400, 1.0, .8), ("lpf", 7000)], comp=(-3, 3, 8, 90), w=.4, lo=150, duck=1.2), "sub": d(lv=-23, eq=[H(25), ("lpf", 400)], duck=2, w=0),
+    d, H = D_, H_; vk = lambda f=2300, a=3: dict(dyn=("voc", 1500, .8, a + 2)) if vocal else {}      # 歌っている間、伴奏の 1〜2kHz（母音の高さ）を、少しへこませる
+    C = {"kt": d(lv=-18.0, tr=(3.5, 0), peak=17, rm=-22, pl=-27, hl=-34), "gk": d(lv=-18.4, eq=[("hs", 7000, 1)], tr=(1, 0), peak=14, rm=-24, pl=-28), "gs": d(lv=-15.8, eq=[("hs", 7000, 1)], tr=(1, 0), peak=14, rm=-22, pl=-25), "bs": d(lv=-18.2, eq=[H(38), ("pk", 75, 1.5, .8), ("pk", 180, -3.0, .9), ("pk", 420, -1.2, .9), ("pk", 1400, 1.0, .8), ("lpf", 7000)], comp=(-3, 3, 8, 90), w=.4, lo=150, duck=1.2), "sub": d(lv=-23, eq=[H(25), ("lpf", 400)], duck=2, w=0),
         "pn": d(lv=-22, eq=[H(110), ("pk", 280, -2.5, 1), ("pk", 3000, 1, .9), ("hs", 8000, 1)], w=.9, pan=-.12, rm=-20, pl=-20, hl=-23, **vk(2300, 3)), "far": d(lv=-24, eq=[H(330), ("pk", 1200, 1, .8), ("lpf", 8000)], w=1.3, pan=.15, rm=-16, pl=-9, hl=-7, **vk(2400, 2)), "nr": d(lv=-19, eq=[H(60), ("pk", 350, -1.0, 1), ("hs", 6000, 2)], w=.5, pan=.06, rm=-26, pl=-25, hl=-30, **vk(2300, 2)),
         "wl": d(lv=-22.5, eq=[H(130), ("pk", 260, -3, 1), ("pk", 3200, -1.0, 1), ("hs", 9000, -1.5)], pan=-.9, rm=-24, pl=-26, **vk(2500, 4)), "wr": d(lv=-22.5, eq=[H(140), ("pk", 260, -3, 1), ("pk", 3200, -1.0, 1), ("hs", 9000, -1.5)], pan=.9, rm=-24, pl=-26, **vk(2500, 4)), "sm": d(lv=-23, eq=[H(150), ("pk", 420, -1.5, 1)], pan=-.46, rm=-22, pl=-24, **vk(2500, 3)),
         "cr": d(lv=-23, eq=[H(150), ("pk", 420, -1.5, 1)], pan=.42, w=.7, rm=-20, pl=-20, hl=-25, **vk(2400, 2)), "ct": d(lv=-23, eq=[H(150), ("pk", 420, -1.0, 1), ("hs", 7500, 1)], pan=.5, w=.6, rm=-21, pl=-22, **vk(2400, 2)), "la": d(lv=-20.5, eq=[H(170), ("pk", 420, -1.0, 1), ("pk", 2600, .8, .9)], comp=(-3, 3, 5, 70), pan=-.55, w=.5, rm=-21, pl=-22, hl=-27, **vk(2500, 3)), "ld": d(lv=-21, eq=[H(170), ("pk", 420, -1.0, 1), ("pk", 3000, .8, .9)], comp=(-3, 3, 5, 70), pan=.55, w=.5, rm=-21, pl=-22, hl=-27, **vk(2500, 3)),
         "ol": d(lv=-23, eq=[H(160), ("pk", 420, -1.5, 1), ("hs", 7000, -1)], comp=(-3, 3, 6, 80), pan=.22, rm=-22, pl=-18, hl=-21, **vk(2500, 3)), "am": d(lv=-24, eq=[H(180), ("pk", 420, -1.5, 1)], pan=-.3, w=1.2, pl=-15, hl=-15, **vk(2300, 2)), "cs": d(lv=-23.5, eq=[H(200), ("pk", 420, -1, 1)], pan=.36, w=1.0, pl=-15, hl=-13, **vk(2300, 2)),
         "g1": d(lv=-25, eq=[H(400), ("pk", 3400, -1, 1)], pan=-.88, w=.4, rm=-22, pl=-15, hl=-15), "g2": d(lv=-25, eq=[H(400), ("pk", 3400, -1, 1)], pan=.88, w=.4, rm=-22, pl=-15, hl=-15), "gl": d(lv=-27, eq=[H(450), ("hs", 9000, -2)], w=1.3, duck=.6, pl=-12, hl=-9), "lt": d(lv=-27, eq=[H(260), ("pk", 3000, -1, 1)], w=1.3, duck=1.5, pl=-18, hl=-20, **vk(2500, 4)),
         "oj": d(lv=-26, eq=[H(300), ("pk", 3400, -1.5, 1), ("hs", 9000, -2)], w=1.1, pan=-.15, duck=.8, pl=-15, hl=-18, **vk(2500, 4)), "pad": d(lv=-25, eq=[H(200), ("pk", 350, -2, 1)], w=1.25, pl=-16, hl=-15, duck=1, **vk(2300, 3)), "cho": d(lv=-25, eq=[H(220), ("pk", 400, -2, 1)], w=1.2, pl=-18, hl=-19, **vk(2000, 3)), "im": d(lv=-22, eq=[H(28), ("hs", 6000, -4)], w=.8, hl=-24), "_verbduck": dict(pl=2, hl=2, rm=.5)}
-    E3 = [("pk", 1400, 3.5, .7), ("pk", 3200, 3.0, .8), ("hs", 6500, 7.0)]; E4 = [("pk", 1200, 6.0, .7), ("pk", 3000, 4.0, .8), ("hs", 6500, 9.0)]; EQ_ = {"前奏": E3, "間奏": E3, "石": E4, "後奏": E3, "片側1": (2.0, 3.0), "裏側": (2.0, 1.5)}      # 歌の少ない場面は、歌がうめていた 1〜4kHz があくので、伴奏を明るく
+    E3 = [("pk", 700, 3.0, .8), ("pk", 1600, 4.0, .7), ("pk", 3200, 1.0, .8), ("hs", 6500, 6.5)]; E4 = [("pk", 1200, 6.0, .7), ("pk", 3000, 4.0, .8), ("hs", 6500, 9.0)]; EQ_ = {"前奏": E3, "間奏": E3, "石": E4, "後奏": E3, "片側1": (2.0, 3.0), "裏側": (2.0, 1.5)}      # 歌の少ない場面は、歌がうめていた 1〜4kHz があくので、伴奏を明るく
     for q_ in ("la", "ld", "ol", "sm", "wl", "wr", "kt", "gk", "gs", "pn"): C[q_]["eqs"] = {n: v if isinstance(v, list) else [("pk", 2000, v[0], .6), ("hs", 6000, v[1])] for n, v in EQ_.items()}
-    for n, D in {"石": dict(bs=-1.5, sub=-2.0, im=-1.5, cho=3.0, pad=2.0, ol=1.0), "前奏": dict(la=2.0, pn=1.0, far=1.5, bs=-1.5, kt=-.5), "間奏": dict(la=1.5, ld=1.5, far=1.5, bs=-1.0), "離れる": dict(gl=-4.0)}.items():
+    for n, D in {"石": dict(bs=-1.5, sub=-2.0, im=-2.5, cho=2.5, pad=3.5, ol=3.5, la=3.5, sm=3.0, gk=1.5, wl=1.5, wr=1.5, pn=1.5, g1=1.5, g2=1.5), "前奏": dict(la=5.0, pn=2.0, far=2.0, bs=-3.0, kt=-1.0, wl=-3.0, wr=-3.0, sm=2.0, ol=-6.0), "間奏": dict(la=2.5, ld=2.5, far=2.5, bs=0.0, kt=1.0, sm=0.0, gs=1.0, ol=-3.0), "離れる": dict(gl=-4.0, pad=-7.0), "まだ近く": dict(pad=-24.0, nr=1.5)}.items():
         for q_, g_ in D.items(): C[q_].setdefault("au", {})[n] = g_
     if not vocal: C["mel"] = d(lv=-18)
     return C
-VOX = dict(vx=VX, main="voc", space=6.0, lift=[], duo=[("dbl1", -13.5, -.85, .2), ("dbl2", -13.5, .85, .2)] + ([("ans", -1.0, .1, 0.0)] if AN else []), hold=2.0, bright=0, air=-15.5, back=[("voc2", 10.5, .75)],
-           target={"*": 4.6, "呼びかけ": 9.0, "九時半": 6.4, "片側1": 5.6, "波": 6.2, "片側2": 5.8, "聞こえない": 7.0, "離れる": 9.0, "まだ近く": 9.0, "ふり向く": 11.0, "見せる": 7.5, "返事": 9.0}, plate={"*": -18, "呼びかけ": -14, "九時半": -23, "片側1": -21, "波": -19, "片側2": -21, "聞こえない": -15, "離れる": -17, "まだ近く": -24, "ふり向く": -24, "見せる": -23, "返事": -15}, hall={"*": -24, "呼びかけ": -14, "九時半": -31, "片側1": -28, "波": -24, "片側2": -28, "聞こえない": -15, "離れる": -17, "まだ近く": -32, "ふり向く": -30, "見せる": -30, "返事": -15})
+# 英語は、日本語より ひびきに弱い: ひびき（plate・hall）をへらし、高い所のきらめき（air）を足さない。それだけで、九時半の言葉が 41 → 57 %
+VOX = dict(vx=VX, main="voc", space=14.0, lift=[(AT[n] * 4 + a, AT[n] * 4 + z_, d_) for n, a, z_, d_ in (("呼びかけ", 0, 2.4, 4.0), ("九時半", 40, 55.5, 1.5), ("片側1", 16, 30.5, 1.5), ("サビ1", 16, 23.4, 1.5), ("サビ1", 23.5, 30.5, 2.5), ("サビ1", 48, 55.5, 1.5), ("波", 8, 15.5, 1.5), ("波", 32, 39.5, 1.5), ("波", 56, 63, 1.5), ("サビ2", 0, 7.4, 1.0), ("サビ2", 7.5, 14.5, 2.5), ("サビ2", 24, 39.5, 1.5), ("裏側", 0, 7.5, 1.5), ("裏側", 16, 23.5, 2.0), ("裏側", 32, 39.5, 1.0), ("裏側", 48, 63.5, 2.0),
+                ("見せる", 24, 31.5, 1.0), ("サビ3", 8, 15.5, 1.5), ("サビ3", 24, 31.5, 1.5), ("サビ4", 0, 15.5, 1.5), ("サビ4", 32, 47.5, 1.5)) if ON(n)], duo=[("dbl1", -15.0, -.85, .2), ("dbl2", -15.0, .85, .2)] + ([("ans", 2.5, .1, 0.0)] if AN else []), hold=2.0, bright=0, ds=0, back=[("voc2", 12.0, .75)],
+           target={"*": 5.6, "呼びかけ": 9.0, "九時半": 7.4, "片側1": 6.6, "波": 7.2, "片側2": 6.8, "聞こえない": 7.0, "離れる": 9.0, "まだ近く": 9.0, "ふり向く": 11.0, "見せる": 7.5, "返事": 9.0}, plate={"*": -28, "呼びかけ": -16, "九時半": -30, "片側1": -25, "波": -25, "片側2": -26, "聞こえない": -20, "離れる": -28, "まだ近く": -24, "ふり向く": -24, "見せる": -28, "返事": -17}, hall={"*": -37, "呼びかけ": -17, "九時半": -40, "片側1": -37, "波": -33, "片側2": -37, "聞こえない": -22, "離れる": -31, "まだ近く": -33, "ふり向く": -30, "見せる": -37, "返事": -18})
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "sing": sing(sys.argv[2:]); sys.exit()
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "fx": custom(sys.argv[2:]); sys.exit()
 songrun.main(globals())

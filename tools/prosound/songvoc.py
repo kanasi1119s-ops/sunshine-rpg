@@ -92,12 +92,12 @@ def _on(x, h=441): m = np.abs(x).max(1); k = len(m) // h; e = m[:k * h].reshape(
 def deess(x, f=7200, amt=5.0, over=-9):
     """サ行のとがりだけを、その瞬間だけおさえる"""
     b = eq(x, hpf(f * .72), lpf(f * 1.45)); h = 220; k = len(x) // h; e = np.sqrt((b[:k * h].mean(1).reshape(k, h) ** 2).mean(1) + 1e-12); a = np.sqrt((x[:k * h].mean(1).reshape(k, h) ** 2).mean(1) + 1e-12); a = np.maximum(a, np.percentile(a, 70) * .5); d = 20 * np.log10(e / a) - over; g = np.clip(d * .7, 0, amt); g = np.convolve(g, np.hanning(7) / np.hanning(7).sum(), "same"); G = np.interp(np.arange(len(x)), np.arange(k) * h + h / 2, g); return x + b * (10 ** (-G / 20) - 1)[:, None].astype(np.float32)
-def treat(x, bright=0.0, body=0.0, back=False):
+def treat(x, bright=0.0, body=0.0, back=False, ds=None):
     """歌の音色: 低いこもりを切る → 速い圧縮で山をそろえる → ゆっくりの圧縮で句をそろえる → サ行をおさえる → 言葉の帯域と空気感を少し。back＝うしろの声（やわらかく）"""
     x = eq(x, hpf(115), hpf(90), pk(290, -1.6 + body, 1.0), pk(1050, -.8, 1.1)); q = x[np.abs(x).max(1) > np.abs(x).max() * .02]; r = db(q)
     x = comp(x, r + 3, 3.2, 5, 85, 8, 0, rms=2, hp=120); x = comp(x, r - 1, 1.8, 28, 240, 10, 0, rms=12, hp=120); z = comp(x.copy(), r - 14, 6, 4, 120, 6, 0, rms=4, hp=120); z *= 10 ** ((db(q) - 9 - db(z[np.abs(z).max(1) > 1e-3])) / 20); x = x + z      # 並列の圧縮（小さい音をささえる）
     b = eq(x, hpf(800), lpf(3200)); zz = np.abs(b).max() + 1e-9; x = x + (sat(b / zz * 2.2, 1.6, 1.0, asym=.08, os_=4) / 2.2 * zz - b) * .55      # 言葉の帯域に、うすい倍音
-    x = deess(x, 7200, 6.0 if not back else 9.0, -10); x = eq(x, pk(3400, 1.0 + bright, .9), hs(9500, 1.2 + bright, .7)) if not back else eq(x, hpf(180), pk(2600, -1.5, .9), hs(7000, -2.5)); return x
+    x = deess(x, 7200, (6.0 if not back else 9.0) if ds is None else ds, -10) if ds != 0 else x; x = eq(x, pk(3400, 1.0 + bright, .9), hs(9500, 1.2 + bright, .7)) if not back else eq(x, hpf(180), pk(2600, -1.5, .9), hs(7000, -2.5)); return x
 def air(x, tgt=-19.0, lo=8000, most=16.0):
     """歌の、とても高い所（8kHz〜）のきらめき。雑音は足さず、声の 3.8〜8kHz から倍音を作って、歌ぜんたいより tgt dB 下になるまで足す。
     もとから高い所が出ている瞬間（サ行など）には足さない。声のない所にも足さない（2026-12-28: 見本の歌は −16〜−19dB、うちの歌は −29dB だった）"""

@@ -11,8 +11,8 @@
 import numpy as np
 S1 = set("かきくけこさしすせそたちつてとはひふへほぱぴぷぺぽ"); V1 = set("がぎぐげござじずぜぞだぢづでどばびぶべぼ"); N1 = set("なにぬねのまみむめもらりるれろやゆよわを"); O1 = set("あいうえおん")
 def kind(k):
-    if "." in k or k.startswith("_") or k in EN_V:      # 英語の音節（tools/singer/sing_en.py の書き方）: はじめの子音で決める（2026-12-31）
-        c = k.lstrip("_").split(".")[0]; return "無" if c in ("p", "t", "k", "f", "s", "S", "T", "h", "tS") else "濁" if c in ("b", "d", "g", "v", "D", "z", "Z", "dZ") else "鳴" if c in ("m", "n", "N", "l", "r", "w", "j") else "母"
+    if "." in k or k[0] in "_^" or k in EN_V:      # 英語の音節（tools/singer/sing_en.py の書き方）: はじめの子音で決める（2026-12-31）
+        c = k.lstrip("_^").split(".")[0]; return "無" if c in ("p", "t", "k", "f", "s", "S", "T", "h", "tS") else "濁" if c in ("b", "d", "g", "v", "D", "z", "Z", "dZ") else "鳴" if c in ("m", "n", "N", "l", "r", "w", "j") else "母"
     c = k[0]; return "無" if c in S1 else "濁" if c in V1 else "鳴" if c in N1 else "母"
 EN_V = {"aI", "aU", "eI", "oU", "OI", "a", "A", "V", "{", "e", "E", "i", "I", "O", "o", "u", "U", "3", "@"}
 def draw(N, sec, rule, seed=1, amount=1.0, hand=None):

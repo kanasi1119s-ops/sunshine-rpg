@@ -2,7 +2,7 @@
 """英語の歌（2026-12-31、人間「英語で歌う曲を作りますか」）。重音テトの公式の英語音源（CVVC）を、WORLD の「声の設計図」の上でつなぐ。
 
 曲の JSON の "vocals" で "voice": "teto-en" と書くと、sing.py がここを呼ぶ。歌詞は、かなの代わりに、1音節の発音を「.」でつないで書く。
-  R:4 E4:1:l.aI.t F#4:0.5:_@ G#4:2:b.V.v ー:1@A4            … 「_」＝ことばの始まり・「ー」＝前の母音のまま音程だけ変える
+  R:4 E4:1:l.aI.t F#4:0.5:_@ G#4:2:b.V.v ー:1@A4            … 「_」＝ことばの始まり・「ー」＝前の母音のまま音程だけ変える・いちばん前の「^」＝弱く言う音節（a・the・to や、later の ter など）
 発音の記号（音源の原音設定と同じ）:
   母音 i（see） I（sit） E（bed） { （cat） A（hot） O（law） U（book） u（blue） V（cut） @（about） 3（bird） eI（day） aI（eye） OI（boy） aU（now） oU（go）
   子音 p b t d k g f v T（think） D（this） s z S（she） Z（vision） h tS（chair） dZ（joy） m n N（sing） l r w j（yes）
@@ -60,7 +60,7 @@ def bank(): return BankEn()
 
 def parse(ly):
     """「_l.aI.t」→ (はじめの子音, 母音, 終わりの子音, ことばの始まりか)"""
-    w = ly.startswith("_"); P = [p for p in ly.lstrip("_").split(".") if p]; k = [i for i, p in enumerate(P) if p in VOW]; bad = [p for p in P if p not in VOW and p not in CONS]
+    w = "_" in ly[:2]; P = [p for p in ly.lstrip("_^").split(".") if p]; k = [i for i, p in enumerate(P) if p in VOW]; bad = [p for p in P if p not in VOW and p not in CONS]
     if len(k) != 1 or bad: raise ValueError(f"英語の発音「{ly}」が読めません（母音は1つ。知らない記号: {bad}）")
     return P[:k[0]], P[k[0]], P[k[0] + 1:], w
 
@@ -121,7 +121,10 @@ def phrase(B, P, opt, log=None):
         tail = K[0] if q else None
         # 長さ: それぞれの先行発声 ＋ はじめの子音（VC の後ろ）の分
         L = [max(o["pre"], 12.0) for o in ch]; own = q is not None and len(K) > 1 and not cc and not (cl and not rest)      # はじめの子音が、次の部品にも入っている時は、二重に長くしない
-        d0 = float(TAIL.get(K[0], 60)) if own else 0.0; tot = sum(L) + d0; r = min(1.0, float(opt.get("enCons", (.56, .64, .74)[min(len(K), 3) - 1])) * room / tot) if q else 1.0
+        d0 = float(TAIL.get(K[0], 60)) if own else 0.0
+        if q is not None and len(K) == 1 and K[0] in STOP: d0 = float(opt.get("enClose", 0.0)) * (50.0 if K[0] in ("p", "t", "k") else 45.0 if K[0] == "tS" else 34.0)      # はじける音の前の、口を閉じている間（音源の「先行発声」には、はじけてからの分しか入っていない）
+        tot = sum(L) + d0; r = min(1.0, float(opt.get("enCons", (.56, .64, .74)[min(len(K), 3) - 1])) * room / tot) if q else 1.0
+        if q and float(opt.get("enElastic", 0.0)) > 0: cd, vm = need(q["co"], p["on"], q["nu"], q.get("weak") or room < 200); r = float(np.clip((room - vm) / tot, .3, max(min(1.0, cd * 1.25 / tot), min(1.0, .45 * room / tot))))
         t = T; pos = []
         for o, l in zip(ch[::-1], L[::-1]): pos.append((o, t - l * r, t, r)); t -= l * r
         ov = min(max(ch[0]["ovl"], 14.0), .6 * L[0]) * r
@@ -147,7 +150,7 @@ def phrase(B, P, opt, log=None):
                 U.append(Unit(oc, [(0.0, c0), (oc["pre"], c1), (min(e_, oc["pre"] + ov2 + 10), c1 + ov2 + 1)], (c0, c0 + (oo if i or q_ else 8)), (c1, c1 + ov2)))
         E_ = end_of(o); C_ = max(o["consonant"], pre + 20); avail = E_ - pre; VCw = 0.0
         # 母音 → 次の子音（VC）の、母音の部分の長さ
-        if not last or co or True: VCw = min(200.0 if nu in DI else 110.0, (.62 if nu in DI else .5) * Lv)
+        if not last or co or True: VCw = min(200.0 if nu in DI else 110.0, (.62 if nu in DI else .5) * float(opt.get("enVC", 1.0)) * Lv)
         hold = tz - T - VCw * .35      # ここまでは、出だしの音とのばす音で
         vr = (pre + min(40, avail * .3), pre + min(180, avail))
         if nu in DI and avail > 60:      # 二重母音: はじめの口の形をのばして、終わりの VC で動く
@@ -189,7 +192,25 @@ def phrase(B, P, opt, log=None):
     return U, LAB, fin
 
 
+DIP = {**{c: (-9.0, -7.0) for c in "bdg"}, **{c: (-3.0, -8.0) for c in "mnN"}, "v": (-6.0, -5.0), "D": (-6.0, -5.0), "z": (-4.0, 0.0), "Z": (-4.0, 0.0), "dZ": (-6.0, 0.0), "l": (-2.5, -5.0), "r": (-2.5, -4.0), "w": (-3.0, -6.0), "j": (-2.0, -3.0)}      # (全体, 700Hz より上) dB
 WEAK = {"@", "3", "i", "I"}
+pre_ = lambda k: k[:len(k) - len(k.lstrip("_^"))]
+CDUR = {**{c: 72.0 for c in ("p", "t", "k")}, **{c: 52.0 for c in "bdg"}, "tS": 105.0, "dZ": 80.0, "s": 100.0, "S": 105.0, "f": 88.0, "T": 78.0, "h": 55.0, "v": 55.0, "D": 45.0, "z": 72.0, "Z": 72.0, "m": 60.0, "n": 58.0, "N": 60.0, "l": 55.0, "r": 56.0, "w": 55.0, "j": 50.0}      # 話す時の、子音1つの長さ ms
+def need(co, on, nu, weak): K = list(co) + list(on); return sum(CDUR.get(c, 60) for c in K) * (1.0 if len(K) < 2 else .88 if len(K) == 2 else .8), (58.0 if weak else 84.0) + (16.0 if nu in DI else 0.0)      # (子音の長さ, 母音のいちばん短い長さ)
+def elastic(PC, fac, most=.075, gap=.05):
+    """子音の多い所では、その前の短い音（半拍より短い音）を、少し早めに言う。強い音の頭は動かさない（人が速い歌で、自然にやっていること）。PC＝音節の並び（build_vocal_en の中の形。時刻は秒）・fac(拍)＝その行での、ゆずる量の倍率"""
+    for i in range(len(PC) - 2, -1, -1):
+        p, q = PC[i], PC[i + 1]
+        f = fac(p["beat"])
+        if q["head"] or f <= 0: continue
+        L = p["events"][0][1] - p["start"]; c, v = need(p["co"], q["on"], p["nu"], p.get("weak") or L < .2); lack = (c + v) / 1000 - (q["start"] - p["start"])
+        if lack <= 0: continue
+        lim = most * f if L < .2 else .02; pv = PC[i - 1] if i else None
+        if p["head"]: lim = min(.12, max(0.0, p["start"] - (pv["end"] + gap))) if pv else .12
+        d = min(lack, lim); p["start"] -= d; e = p["events"][0]; p["events"][0] = (e[0] - d,) + tuple(e[1:])
+        if not p["head"] and pv: pv["end"] -= d; e = pv["events"][-1]; pv["events"][-1] = (e[0], e[1] - d) + tuple(e[2:])
+
+
 def link(N, flap=False, gap=.02):
     """歌の中の、自然なつながり（辞書どおりの発音を、1音ずつ全部言うと、速い所で言葉がつぶれる）。N＝[(拍, 長さ, 高さ, 発音)] → 同じ形
       1) 子音にはさまれた t・d は、言わない（kindest face → kindes' face・old smile → ol' smile・hands → han'z）
@@ -206,8 +227,8 @@ def link(N, flap=False, gap=.02):
             elif len(co) >= 2 and co[-1] in ("t", "d") and co[-2] in ("n", "l", "s", "z", "m") and o2 and o2[0] not in ("h", "j"): co = co[:-1]
             if co and o2 and (co[-1] == o2[0] or (co[-1], o2[0]) in (("z", "s"), ("t", "d"), ("d", "t"), ("t", "tS"), ("d", "dZ"), ("v", "f"), ("z", "S"), ("s", "S"))): co = co[:-1]
             if flap and not co and not w2 and o2 == ["t"] and n2 in WEAK and not (n2 == "I" and c2 == ["N"]): o2 = ["d"]
-            N[j][3] = ("_" if w2 else "") + ".".join(o2 + [n2] + c2)
-        N[i][3] = ("_" if w else "") + ".".join(on + [nu] + co)
+            N[j][3] = pre_(N[j][3]) + ".".join(o2 + [n2] + c2)
+        N[i][3] = pre_(N[i][3]) + ".".join(on + [nu] + co)
     return [tuple(e) for e in N]
 
 
@@ -217,8 +238,10 @@ def build_vocal_en(vdef, bpm, sr_out, total_sec=None, seed=1, tempo=None, beats=
         s, e = b2s(q["beat"]), b2s(q["beat"] + q["len"])
         if q["lyric"] is None: rest = True; continue
         if q["lyric"] in ("ー", "-", "~") and PC and not rest: PC[-1]["end"] = e; PC[-1]["events"].append((s, e, q["midi"], q["vel"], q["fl"], q["beat"])); continue
-        on, nu, co, w = parse(q["lyric"]); PC.append(dict(on=on, nu=nu, co=co, start=s, end=e, events=[(s, e, q["midi"], q["vel"], q["fl"], q["beat"])], head=rest, beat=q["beat"], word=w)); rest = False
+        on, nu, co, w = parse(q["lyric"]); PC.append(dict(on=on, nu=nu, co=co, start=s, end=e, events=[(s, e, q["midi"], q["vel"], q["fl"], q["beat"])], head=rest, beat=q["beat"], word=w, weak=q["lyric"].startswith("^"))); rest = False
     if not PC: return np.zeros(int(sr_out * (total_sec or 1)))
+    MP = lambda b: next((o_ for a_, z_, o_ in vdef.get("enMap") or () if a_ - .01 <= b < z_ - .01), {})
+    if vdef.get("enElastic") or any("enElastic" in o_ for _, _, o_ in vdef.get("enMap") or ()): elastic(PC, lambda b: float(MP(b).get("enElastic", vdef.get("enElastic") or 0.0)))
     total = max(total_sec or 0, max(p["end"] for p in PC) + 1.5); vib0 = float(vdef.get("vibrato", 16)); sc0 = float(vdef.get("scoop", 0.0)); DRW = sorted((float(b), d) for b, d in vdef.get("draw", ())); DB = [b for b, _ in DRW]; EV = []; pm = None
     def drawn(bt):
         import bisect; i = bisect.bisect_left(DB, bt - .04); return DRW[i][1] if i < len(DB) and abs(DB[i] - bt) <= .04 else None
@@ -229,16 +252,20 @@ def build_vocal_en(vdef, bpm, sr_out, total_sec=None, seed=1, tempo=None, beats=
             EV.append({"s": s, "e": e, "m": m, "fl": fl, "vib": vb, "scoop": sc, **({"draw": dw["p"]} if dw else {})}); pm = m
     t, semis = S.pitch_curve(EV, total, rng, vdef); hz = 440.0 * 2 ** ((semis + float(vdef.get("transpose", 0)) - 69) / 12); NF = len(hz); out = np.zeros(int(total * sr_out) + sr_out); PH = []
     for i, p in enumerate(PC): PH.append([i]) if p["head"] or not PH else PH[-1].append(i)
-    SIB = []; ENDS = []; FM0 = float(vdef.get("formant", 1.0)); cl = float(vdef.get("clean", 1.0)); hc = float(vdef.get("hiClean", 0.0)); br = float(vdef.get("breathy", 0.0)); UG = float(vdef.get("enUnv", 0.0)); VG = float(vdef.get("enVoi", 0.0))
+    SIB = []; ENDS = []; FM0 = float(vdef.get("formant", 1.0)); cl = float(vdef.get("clean", 1.0)); hc = float(vdef.get("hiClean", 0.0)); br = float(vdef.get("breathy", 0.0)); UG = float(vdef.get("enUnv", 0.0)); VG = float(vdef.get("enVoi", 0.0)); FG = float(vdef.get("enFric", 0.0)); TG = float(vdef.get("enStop", 0.0)); DP = float(vdef.get("enDip", 0.0)); CG = lambda c: (UG if c in UNV else VG) + (FG if c in ("s", "S", "tS", "f", "T") else .6 * FG if c in ("z", "Z", "dZ") else TG if c in ("p", "t", "k") else 0.0)      # 子音の強さ dB（息の音・はじける音）
+    WK = float(vdef.get("enWeak", 0.0)); WG = float(vdef.get("enGap", 0.0))
     for ph in PH:
-        P = [dict(on=PC[i]["on"], nu=PC[i]["nu"], co=PC[i]["co"], T=PC[i]["start"] * 1000, E=PC[i]["end"] * 1000) for i in ph]; mp = next((o_ for a_, z_, o_ in vdef.get("enMap") or () if a_ - .01 <= PC[ph[0]]["beat"] < z_ - .01), {}); fm = float(mp.get("formant", FM0)); U, LAB, fin = phrase(B, P, {**vdef, **mp}, log); K0 = min(u.k0 for u in U); K1 = max(u.k0 + len(u.e) for u in U); sr = U[0].sr; nb = U[0].lsp.shape[1]; nf = K1 - K0
+        P = [dict(on=PC[i]["on"], nu=PC[i]["nu"], co=PC[i]["co"], weak=PC[i]["weak"], T=PC[i]["start"] * 1000, E=PC[i]["end"] * 1000) for i in ph]; mp = MP(PC[ph[0]]["beat"]); fm = float(mp.get("formant", FM0)); U, LAB, fin = phrase(B, P, {**vdef, **mp}, log); K0 = min(u.k0 for u in U); K1 = max(u.k0 + len(u.e) for u in U); sr = U[0].sr; nb = U[0].lsp.shape[1]; nf = K1 - K0
         LS = np.zeros((nf, nb)); AP = np.zeros((nf, nb)); WS = np.zeros(nf); WV = np.zeros(nf)
         for u in U: sl = slice(u.k0 - K0, u.k0 - K0 + len(u.e)); w = u.e[:, None]; LS[sl] += u.lsp * w; AP[sl] += u.ap * w; WS[sl] += u.e; WV[sl] += np.where(u.v, u.e, 0)
-        Wn = np.maximum(WS, 1e-9); lsp = LS / Wn[:, None]; ap = np.clip(AP / Wn[:, None], 0, 1); tt = (np.arange(nf) + K0) * FP; auto = WV / Wn > .5; voiced = np.ones(nf, bool); vowel = np.ones(nf, bool); g = np.zeros(nf)
+        Wn = np.maximum(WS, 1e-9); lsp = LS / Wn[:, None]; ap = np.clip(AP / Wn[:, None], 0, 1); tt = (np.arange(nf) + K0) * FP; auto = WV / Wn > .5; voiced = np.ones(nf, bool); vowel = np.ones(nf, bool); g = np.zeros(nf); gh = np.zeros(nf)
         for a, b, c in LAB:      # 声か息かは、発音から決める（録音の分析だけだと、息の子音が「ジジッ」と鳴る）
             m = (tt >= a) & (tt < b); mi = (tt >= a + 8) & (tt < b - (4 if c != "h" else 14)); vowel[m] = c in ("w", "j", "r", "l")
-            if c in UNV: voiced[mi] = False; g[m] += UG
-            elif c not in SON: voiced[m] = auto[m]; g[m] += VG
+            if c in UNV: voiced[mi] = False; g[m] += CG(c)
+            elif c not in SON: voiced[m] = auto[m]; g[m] += CG(c)
+            else: g[m] += float(vdef.get("enSon", 0.0))
+            if DP > 0 and c in DIP:      # 声の出る子音（b d g v m n l r w …）の所で、音をはっきり へこませる。つないだだけだと、母音がずっと続いて聞こえて、言葉の切れ目が消える
+                lo_, hi_ = DIP[c]; w_ = np.clip(np.minimum(tt - a + 6, b + 4 - tt) / 14, 0, 1); g += DP * lo_ * w_; gh += DP * hi_ * w_
             if c in ("s", "S", "z", "tS", "dZ", "f", "T", "Z", "t", "k"): SIB.append((a / 1000 - .005, b / 1000 + .01))
         fq = np.arange(nb) * (sr / 2) / (nb - 1)
         if cl > 0 and vowel.sum() > 3: sm = uniform_filter1d(ap, 9, axis=0, mode="nearest"); cap = .03 + .42 * np.clip((fq - 1800) / 6500, 0, 1); ap = np.where((vowel & voiced)[:, None], ap * (1 - cl) + np.minimum(sm, cap[None, :]) * cl, ap)
@@ -248,14 +275,15 @@ def build_vocal_en(vdef, bpm, sr_out, total_sec=None, seed=1, tempo=None, beats=
         # 強弱
         dyn = np.array([S.interp_map(vdef.get("dynamics"), PC[i]["beat"], 0.0) + .25 * (np.mean([e[3] for e in PC[i]["events"]]) - 1) / .18 * .5 for i in ph]); mid = np.array([(PC[i]["start"] + PC[i]["end"]) * 500 for i in ph]); dy = np.clip(np.interp(tt, mid, dyn), -1, 1)
         tilt = np.where(dy > 0, 2.0, 1.5) * dy; lsp = lsp + (tilt[:, None] * np.clip(np.log2(np.maximum(fq, 1) / 800) / 3, 0, 1)[None, :] / 10 + (dy[:, None] * 8 + np.convolve(g, np.ones(3) / 3, "same")[:, None]) / 10) * np.log(10)
+        if DP > 0: lsp = lsp + np.convolve(gh, np.ones(3) / 3, "same")[:, None] * np.clip(np.log2(np.maximum(fq, 1) / 700), 0, 1)[None, :] / 10 * np.log(10)
         sp = np.exp(lsp) * np.minimum(WS, 1.0)[:, None] ** 2 + 1e-16; f0 = np.where(voiced & (WS > .02), hz[np.clip(np.arange(K0, K1), 0, NF - 1)], 0.0)
-        y = pw.synthesize(np.ascontiguousarray(f0, dtype=np.float64), np.ascontiguousarray(sp, dtype=np.float64), np.ascontiguousarray(np.clip(ap, 0, 1), dtype=np.float64), sr, FP); t0 = K0 * FP / 1000; pts = []
+        y = pw.synthesize(np.ascontiguousarray(f0, dtype=np.float64), np.ascontiguousarray(sp, dtype=np.float64), np.ascontiguousarray(np.clip(ap, 0, 1), dtype=np.float64), sr, FP); t0 = K0 * FP / 1000; pts = []; PI = []
         for i in ph:      # 1音節ずつの大きさをそろえる
             p = PC[i]; a, b = p["start"] + .03 - t0, min(p["end"], p["start"] + .6) - .04 - t0
             if b - a < .04: a, b = p["start"] - t0, p["end"] - t0
             z = y[max(0, int(a * sr)):max(0, int(b * sr))]
             if len(z) < 64: continue
-            pts.append((p["start"] - t0, p["end"] - t0, 20 * np.log10(np.sqrt(np.mean(z ** 2)) + 1e-12) - S.interp_map(vdef.get("dynamics"), p["beat"], 0.0) * 8))
+            PI.append(i); pts.append((p["start"] - t0, p["end"] - t0, 20 * np.log10(np.sqrt(np.mean(z ** 2)) + 1e-12) - S.interp_map(vdef.get("dynamics"), p["beat"], 0.0) * 8))
         rw = float(vdef.get("enRaw", 1.0))
         if rw > 0:      # 息の子音（p t k f s sh th ch）は、録音の音をそのまま使う（設計図から作り直すと、はじける所がぼやけて、言葉が聞こえにくい）
             for a, b, c in LAB:
@@ -264,12 +292,15 @@ def build_vocal_en(vdef, bpm, sr_out, total_sec=None, seed=1, tempo=None, beats=
                 if u.cover(a, b) < .3: continue
                 x, xr = raw(u.wav); sa, sb = np.interp([a, b], u.out, u.src); ln = b - a + 6; s0 = sb + 3 - ln if c in STOP and b < u.out[-1] - 8 else sa if c in STOP else sa + max(0.0, (sb - sa - ln)) * .55; i0 = int((u.off + s0) / 1000 * xr); nn = int(ln / 1000 * xr); seg = x[max(0, i0):i0 + nn]
                 if xr != sr or len(seg) < 32: continue
-                q0 = int(((a - 3) / 1000 - t0) * sr); w = np.minimum(1, np.minimum(np.arange(len(seg)) / (.004 * sr), np.arange(len(seg))[::-1] / (.006 * sr))) * rw; j0 = max(0, -q0); q1 = min(len(y), q0 + len(seg)); d_ = np.interp((a + b) / 2, tt, dy) * 8 + UG
+                q0 = int(((a - 3) / 1000 - t0) * sr); w = np.minimum(1, np.minimum(np.arange(len(seg)) / (.004 * sr), np.arange(len(seg))[::-1] / (.006 * sr))) * rw; j0 = max(0, -q0); q1 = min(len(y), q0 + len(seg)); d_ = np.interp((a + b) / 2, tt, dy) * 8 + CG(c)
                 if q1 - q0 - j0 > 16: seg = seg[j0:q1 - q0]; w = w[j0:q1 - q0]; y[q0 + j0:q1] = y[q0 + j0:q1] * (1 - w) + seg * w * 10 ** (d_ / 20) / np.sqrt(u.ref + 1e-20) * RAWK
         if pts:
-            ref = np.median([q[2] for q in pts]); cx, cg = [], []
-            for a, b, r in pts: c = float(np.clip(ref - r, -10, 10)) * .85; cx += [a + .01, b - .03]; cg += [c, c]
+            ref = np.median([q[2] for q, i in zip(pts, PI) if not PC[i]["weak"]] or [q[2] for q in pts]); cx, cg = [], []
+            for (a, b, r), i in zip(pts, PI): c = float(np.clip(ref - r, -10, 10)) * .85 + (WK if PC[i]["weak"] else 0.0); cx += [a + .01, b - .03]; cg += [c, c]
             gd = np.interp(np.arange(len(y)) / sr, cx, cg); k = max(1, int(.02 * sr)); gd = np.convolve(np.pad(gd, k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="valid"); vm = S.voiced_mask(y, sr); y = y * 10 ** (np.where(gd > 0, gd * vm, gd) / 20)
+        if WG > 0:      # 母音で始まる言葉（all・every・I'm …）の頭を、ほんの一瞬だけ のどで切る（前の言葉と、くっついて聞こえないように）
+            for i in ph[1:]:
+                if PC[i]["word"] and not PC[i]["on"]: c = int((PC[i]["start"] - .012 - t0) * sr); h = int(.026 * sr); a, z = max(0, c - h), min(len(y), c + h); z > a and y.__setitem__(slice(a, z), y[a:z] * 10 ** (-WG * np.cos(np.linspace(-np.pi / 2, np.pi / 2, 2 * h)[a - c + h:z - c + h]) ** 2 / 20))
         if sr != sr_out: y = signal.resample_poly(y, sr_out, sr)
         n0 = int(round(K0 * FP / 1000 * sr_out)); y = y[-n0:] if n0 < 0 else y; n0 = max(0, n0); m = min(len(y), len(out) - n0); out[n0:n0 + m] += y[:m]
     amp = np.ones(len(t)); ED = float(vdef.get("endDecay", 0.0))
