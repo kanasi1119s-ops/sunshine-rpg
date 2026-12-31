@@ -64,7 +64,7 @@ def edits(G, M, x):
     """できあがった伴奏（歌はのぞく）を、今のダンス曲のように切って編集する（2026-12-29）。EDIT = [(拍, 長さ, "stut", 1つの長さ) その音のかけらを、くり返す / (拍, 長さ, "stop") 回転がおそくなって止まる / (拍, 長さ, "lpf", はじめHz, 終わりHz) こもる・ひらく / (拍, 長さ, "gate", 型) 16分の型で切る（x 鳴らす・. 消す） / (拍, 長さ, "rev") 逆から / (拍, 長さ, "half") 半分の速さ / (拍, 長さ, "frz", 大きさdB, [(秒, "snap"/"heart", dB, 左右, 高さ)…], 前から何秒, 消えるか, 響きを取る拍, ここから先の音は通す拍) 直前の響きが凍る（freeze.py）]"""
     for b, d, k, *a in sorted(G.get("EDIT", ()), key=lambda q: q[0]):
         i, j = M.smp(b), M.smp(b + d); n = j - i
-        if n < 200 or j <= i: continue
+        if n < 200 or j <= i or (M.seg and b < M.seg[0] - 1e-6): continue      # 場面だけを混ぜるとき、前の場面からはみ出した編集は、しない
         z = x[i:j].copy(); f = int(.004 * SR)
         if k == "stut":
             y = np.zeros_like(z); c = 0.0

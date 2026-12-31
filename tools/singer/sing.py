@@ -280,6 +280,19 @@ def pitch_curve(events, total, rng, vdef):
                 out[sel] -= au * 0.25 * np.clip((t[sel] - (e - 0.12)) / 0.12, 0, 1) ** 2
         k = rng.uniform(0.8, 1.2)
         out += (k - 1) * vibarr * au
+    # 2026-12-31 人間「音程ってこんな感じに調整してる？」（Synthesizer V で、1音ずつ手で描いた音程の線の画面）: 線を自由に描く（"draw"。書いた曲だけ）
+    #   ev["draw"] = [線, …]。線 = [[どこから, 秒, 半音], …]（どこから: 0＝音のはじまり・1＝音の終わり）。点のあいだは、なめらかにつなぐ。線どうしは足し算
+    if any(ev.get("draw") for ev in events):
+        from scipy.interpolate import PchipInterpolator
+        for ev in events:
+            for ln in ev.get("draw") or ():
+                P = sorted((ev["e" if a_ else "s"] + float(x_), float(y_)) for a_, x_, y_ in ln); X_, Y_ = [], []
+                for x_, y_ in P:
+                    if X_ and x_ - X_[-1] < 0.004: continue
+                    X_.append(x_); Y_.append(y_)
+                if len(X_) < 2: continue
+                sel = (t >= X_[0]) & (t <= X_[-1])
+                if sel.any(): out[sel] += PchipInterpolator(X_, Y_)(t[sel])
     drift = np.convolve(rng.standard_normal(n), np.ones(80) / 80, mode="same") * 0.35
     pitch_curve.vibpart = vibarr
     HP = float(vdef.get("humanPitch", 0.0))
@@ -607,13 +620,19 @@ def build_vocal(vdef, bpm, bank, sr_out, total_sec=None, seed=1, tempo=None, bea
     total = max(total_sec or 0, last_end + 1.5)
     vib0 = float(vdef.get("vibrato", 16)); scoop0 = float(vdef.get("scoop", 0.0))
     events, prevm = [], None
+    DRW = sorted((float(b_), d_) for b_, d_ in vdef.get("draw", ())); DRB = [b_ for b_, _ in DRW]      # 手で描いた音程の線: [[拍, {"p": [線, …], "v": 自動のビブラートの深さの倍率, "s": 自動のしゃくりの倍率}], …]
+    def drawn(bt_):
+        import bisect
+        i_ = bisect.bisect_left(DRB, bt_ - 0.04); return DRW[i_][1] if i_ < len(DRB) and abs(DRB[i_] - bt_) <= 0.04 else None
     for p in pieces:
         for k, (s, e, m, v, fl, bt) in enumerate(p["events"]):
             vb = interp_map(vdef.get("vibratoMap"), bt, vib0) * (1.6 if "~" in fl else 1.0)
             sc = 0.0
             if "/" in fl: sc = float(vdef.get("slashScoop", 1.4))   # "/" のしゃくりの深さ（半音。既定 1.4＝これまでどおり。プロの目安は 0.5〜1.0）
             elif scoop0 > 0 and k == 0 and (p["head"] or (prevm is not None and m - prevm >= 4 and e - s >= 0.35)): sc = scoop0
-            events.append({"s": s, "e": e, "m": m, "fl": fl, "vib": vb, "scoop": sc})
+            dw = drawn(bt) if DRW else None
+            if dw: vb *= float(dw.get("v", 1.0)); sc *= float(dw.get("s", 1.0))
+            events.append({"s": s, "e": e, "m": m, "fl": fl, "vib": vb, "scoop": sc, **({"draw": dw["p"]} if dw else {})})
             prevm = m
     t, semis = pitch_curve(events, total, rng, vdef)
     semis = semis + float(vdef.get("transpose", 0))

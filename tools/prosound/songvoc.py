@@ -68,7 +68,9 @@ class Vox:
             teto_voice(path, voice); tune and remark(path, v.S, tune); vocal_polish(path, v.S, vib or {}, **{**dict(scoop=.12, slash=.4, vib_min_beats=1.25, vib_start=.42, auto=.55, breaths=0.0, head_fade=.06), **(polish or {})})
             j = json.load(open(path)); m = j["vocals"][0]; m["dynamics"] = dyn or []; m["debreath"] = .5; m["softCons"] = 0.0; m["reverb"] = 0.0; json.dump(j, open(path, "w"), ensure_ascii=False)
             if ends: sing_ends(path, v.S, human=human, throw=0.0)
-            j = json.load(open(path)); j["vocals"][0].update(more or {}); json.dump(j, open(path, "w"), ensure_ascii=False)
+            m_ = dict(more or {})
+            if m_.get("draw"): m_["draw"] = [[round(v.w(b_), 4), d_] for b_, d_ in m_["draw"]]      # 1音ずつの音程の線（tuning.py）。拍は、はね を入れた拍に直す
+            j = json.load(open(path)); j["vocals"][0].update(m_); json.dump(j, open(path, "w"), ensure_ascii=False)
         key = hashlib.md5(open(path, "rb").read()).hexdigest() + f"/{s.dur:.3f}"; f = s.path(st)
         if os.path.exists(f) and os.path.exists(f + ".key") and open(f + ".key").read() == key: return f
         import time; t = time.time(); w = f"{s.work}/{st}.wav"; r = subprocess.run([sys.executable, ROOT + "/tools/singer/sing.py", "render", path, w, "--sr", str(SR)], capture_output=True, text=True, env={**os.environ, "SUNSHINE_VOICEBANKS": os.environ.get("SUNSHINE_VOICEBANKS", "/home/claude/voicebanks"), "HF_HOME": "/tmp/hf"})
