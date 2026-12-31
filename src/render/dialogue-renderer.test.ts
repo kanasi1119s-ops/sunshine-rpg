@@ -92,4 +92,16 @@ describe("renderDialogue", () => {
     expect(ctx.texts).toContain("▶ やめる");
     expect(Math.max(...ctx.textBottoms)).toBeLessThanOrEqual(225 - 8);
   });
+
+  it("画面上の▲▼がかぶる分だけ、選択肢の文字を右へ寄せる", () => {
+    const ctx = new FakeContext();
+    renderDialogue(
+      ctx as unknown as CanvasRenderingContext2D,
+      { kind: "choice", text: "どちらへ？", labels: ["はい"], selectedIndex: 0 },
+      400,
+      225,
+      40,
+    );
+    expect(Math.min(...ctx.textPositions)).toBeGreaterThanOrEqual(40);
+  });
 });

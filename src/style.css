@@ -187,8 +187,9 @@ body {
   display: none;
 }
 
-/* 戦闘のカーソルは前後に動かすだけなので、十字ボタンは▲▼だけにして左のふちに寄せ、敵の絵と名前にかからないようにする。 */
-#app.in-battle .touch-dpad {
+/* 戦闘と会話の選択肢は、カーソルを前後に動かすだけなので、十字ボタンは▲▼だけにして左のふちに寄せ、敵の絵や文字にかからないようにする。 */
+#app.in-battle .touch-dpad,
+#app.in-choice .touch-dpad {
   left: 4px;
   grid-template-columns: 44px;
   grid-template-rows: repeat(2, 48px);
@@ -197,17 +198,21 @@ body {
     "down";
 }
 
-#app.in-battle .touch-dpad__button {
+#app.in-battle .touch-dpad__button,
+#app.in-choice .touch-dpad__button {
   width: 44px;
 }
 
 #app.in-battle .touch-dpad__button--left,
-#app.in-battle .touch-dpad__button--right {
+#app.in-battle .touch-dpad__button--right,
+#app.in-choice .touch-dpad__button--left,
+#app.in-choice .touch-dpad__button--right {
   display: none;
 }
 
-/* 明るい空の上でも見えるように、戦闘の▲▼には濃い下地を敷く。 */
-#app.in-battle .touch-dpad__button {
+/* 明るい空の上でも見えるように、▲▼には濃い下地を敷く。 */
+#app.in-battle .touch-dpad__button,
+#app.in-choice .touch-dpad__button {
   background: rgba(20, 16, 40, 0.75);
 }
 
@@ -226,13 +231,13 @@ body {
   }
 }
 
-/* 全体図・あそびかた・クレジットを見ているあいだは、十字ボタンを隠して、地図や文字が見えるようにする。 */
+/* 全体図・あそびかた・クレジット・つよさを見ているあいだは、十字ボタンを隠して、地図や文字が見えるようにする。 */
 #app.in-overview .touch-dpad,
 #app.in-reading .touch-dpad {
   display: none;
 }
 
-/* 戦闘の「もどる」は、味方の姿の上に重なるので、濃い下地にして読めるようにする。 */
+/* 戦闘の「もどる」は、明るい空の上でも読めるように、濃い下地にする。 */
 #app.in-battle .touch-menu-button {
   background: rgba(20, 16, 40, 0.85);
   border: 1px solid rgba(242, 193, 78, 0.85);

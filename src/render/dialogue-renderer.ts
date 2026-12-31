@@ -13,6 +13,8 @@ export function renderDialogue(
   state: DialogueRenderState,
   screenWidth: number,
   screenHeight: number,
+  /** 画面上の▲▼ボタンが左から何ドットかぶるか。選択肢の文字は、その分だけ右へ寄せる。 */
+  leftInset = 0,
 ): void {
   const boxX = 8;
   // 選択肢が多いとき（浮き舟の行き先など）は、下の項目が切れないように枠を上へ広げる。
@@ -55,10 +57,11 @@ export function renderDialogue(
     return;
   }
 
-  ctx.fillText(state.text, boxX + PADDING, boxY + PADDING);
+  const choiceX = Math.max(boxX + PADDING, leftInset + 4);
+  ctx.fillText(state.text, choiceX, boxY + PADDING);
   state.labels.forEach((label, index) => {
     const y = boxY + PADDING + LINE_HEIGHT * (index + 1) + 4;
     const cursor = index === state.selectedIndex ? "▶" : " ";
-    ctx.fillText(`${cursor} ${label}`, boxX + PADDING + 4, y);
+    ctx.fillText(`${cursor} ${label}`, choiceX + 4, y);
   });
 }

@@ -734,6 +734,15 @@ if (import.meta.env.DEV) {
       syncCompanionsFromFlags();
     },
     /** 開発用: 話者の顔グラフィックを会話欄で見る（絵の確認用）。 */
+    /** 開発用: 選択肢が count 個の会話を開く（画面の確認用）。 */
+    startTestChoice: (count: number) =>
+      dialogue.start([
+        {
+          type: "choice",
+          text: "どの町へ降りますか？",
+          options: Array.from({ length: count }, (_, i) => ({ label: `行き先の町 その${i + 1}`, commands: [] })),
+        },
+      ]),
     startTestDialogue: (speaker: string) => dialogue.start([{ type: "message", speaker, text: "顔グラフィックの確認です。" }]),
     /** 開発用: 指定した地図のランダムエンカウントの敵と戦う（敵の絵の確認用）。 */
     startEncounter: (mapId: string) => {
@@ -1844,8 +1853,12 @@ const loop = createGameLoop({
     // 画面の下に戦闘のコマンドや会話の枠が出ているあいだは、画面上のボタンを枠の上へよける（style.css）。
     app.classList.toggle("has-bottom-window", Boolean(battle) || Boolean(dialogue.getRenderState()));
     app.classList.toggle("in-battle", Boolean(battle));
+    app.classList.toggle("in-choice", !battle && dialogue.getRenderState()?.kind === "choice");
     app.classList.toggle("in-overview", worldOverviewOpen);
-    app.classList.toggle("in-reading", title.open && title.screen !== "menu");
+    app.classList.toggle(
+      "in-reading",
+      (title.open && title.screen !== "menu") || (pauseMenu.open && pauseMenu.screen === "status"),
+    );
     updateTouchMenuButtons();
     ctx.fillStyle = "#101018";
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -1962,7 +1975,7 @@ const loop = createGameLoop({
 
     const dialogueState = dialogue.getRenderState();
     if (dialogueState) {
-      renderDialogue(ctx, dialogueState, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      renderDialogue(ctx, dialogueState, LOGICAL_WIDTH, LOGICAL_HEIGHT, battleInsets().left);
     }
 
     ctx.font = "10px monospace";

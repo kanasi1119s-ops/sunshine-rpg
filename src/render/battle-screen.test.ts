@@ -191,3 +191,20 @@ describe("戦闘の画面が、いちばん多い状態でも切れない", () =
     expectOnScreen(draw(controller.getDisplayState(), controller.getUiState()));
   });
 });
+
+describe("画面上のボタンがかぶるとき", () => {
+  it("敵と味方を内側へ寄せ、敵の名前は味方の状態表示にかからない", () => {
+    const ui: BattleUiState = { kind: "command", actorId: "ユーリ", cursor: 0, itemStock: 1 };
+    for (const enemies of [mobs("歪み"), [STORY_ENEMIES[0]]]) {
+      const plain = draw(state(enemies), ui);
+      const ctx = new RecordingContext();
+      renderBattle(ctx as unknown as CanvasRenderingContext2D, state(enemies), ui, W, H, null, { left: 29, right: 43 });
+      for (const enemy of enemies) {
+        const before = plain.texts.find((t) => t.text === enemy.name)!;
+        const after = ctx.texts.find((t) => t.text === enemy.name)!;
+        expect(after.left).toBeGreaterThan(before.left);
+        expect(after.right).toBeLessThanOrEqual(W - 128);
+      }
+    }
+  });
+});
