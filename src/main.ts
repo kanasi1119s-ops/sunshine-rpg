@@ -752,7 +752,7 @@ if (import.meta.env.DEV) {
     startEncounter: (mapId: string) => {
       const zone = ENCOUNTER_ZONES[mapId] ?? WORLD_ENCOUNTER_ZONES[mapId];
       if (zone) {
-        startRandomBattle(createEncounterEnemies(mapId, zone, Math.random));
+        startRandomBattle(createEncounterEnemies(mapId, zone, Math.random, Object.keys(companionStats).length === 0));
       }
     },
   };
@@ -1214,7 +1214,8 @@ interface DebugMenuRowWithAction extends DebugMenuRow {
   action: () => void;
 }
 
-const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = [
+// 開発サーバーだけで使う一覧。本番ビルドでは空になり、項目の文や処理は入らない。
+const DEBUG_MENU_ROWS: DebugMenuRowWithAction[] = !import.meta.env.DEV ? [] : [
   {
     label: () => "マップ: 全体フィールド（灯里の近く） へワープ",
     action: () => switchMap("world-map", WORLD_TOWNS["touri-town"].x, WORLD_TOWNS["touri-town"].y + 1),
@@ -1836,7 +1837,7 @@ const loop = createGameLoop({
             worldBattleBiome = tileId === 18 ? "lava" : tileId === 5 ? "desert" : tileId === 6 || tileId === 12 ? "snow" : "grass";
           }
         }
-        const stepped = encounterMapId ? stepEncounter(encounterState, encounterMapId, Math.random) : { state: encounterState, enemies: null };
+        const stepped = encounterMapId ? stepEncounter(encounterState, encounterMapId, Math.random, Object.keys(companionStats).length === 0) : { state: encounterState, enemies: null };
         encounterState = stepped.state;
         if (stepped.enemies) {
           startRandomBattle(stepped.enemies);

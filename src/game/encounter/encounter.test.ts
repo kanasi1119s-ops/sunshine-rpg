@@ -103,6 +103,18 @@ describe("ランダムエンカウント", () => {
     }
   });
 
+  it("ユーリが1人の序章では、町外れでも世界地図でも敵は1体で、Lv1でも90%以上勝てる", () => {
+    for (const mapId of ["touri-outskirts", "world-1"]) {
+      const zone = ENCOUNTER_ZONES[mapId] ?? WORLD_ENCOUNTER_ZONES[mapId];
+      const rng = createRng(7);
+      for (let i = 0; i < 100; i++) {
+        expect(createEncounterEnemies(mapId, zone, rng, true)).toHaveLength(1);
+      }
+      const result = winRate(partyAtLevel(1, 0), () => createEncounterEnemies(mapId, zone, rng, true), 300);
+      expect(result.rate, `${mapId} の勝率 ${(result.rate * 100).toFixed(0)}%`).toBeGreaterThanOrEqual(0.9);
+    }
+  });
+
   it("出てくる敵の絵は、すべて登録されている", () => {
     for (const id of Object.keys(encounterMonsterSpecs())) {
       expect(MONSTERS[id], `${id} の絵が無い`).toBeDefined();

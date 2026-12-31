@@ -5,6 +5,8 @@ import { getTitleArt } from "./title-art";
 
 /** 画面の下の操作の案内の色。暗い背景でも読める明るさにする。 */
 export const TITLE_HINT_COLOR = "#e4e4f6";
+/** タイトルの項目の行の高さ。4項目（つづきから あり）でも、下に立つ人物の頭に重ならないようにする。 */
+export const TITLE_MENU_LINE = 15;
 
 /** タイトル画面（メニュー／あそびかた／クレジット）。 */
 export function renderTitle(ctx: CanvasRenderingContext2D, state: TitleState, gameTitle: string, screenWidth: number, screenHeight: number): void {
@@ -43,12 +45,13 @@ export function renderTitle(ctx: CanvasRenderingContext2D, state: TitleState, ga
     ctx.fillStyle = TITLE_HINT_COLOR;
     ctx.fillText("サンシャインソフトウェア", screenWidth / 2, screenHeight * 0.14 + 28);
     ctx.font = "12px monospace";
+    const menuTop = Math.round(screenHeight * 0.34);
     titleItemsFor(state.hasSave).forEach((item, i) => {
       const selected = i === state.cursor;
       ctx.fillStyle = "rgba(10, 8, 24, 0.7)";
-      ctx.fillText(`${selected ? "▶ " : "　"}${item.label}`, screenWidth / 2 + 1, screenHeight * 0.36 + i * 17 + 1);
+      ctx.fillText(`${selected ? "▶ " : "　"}${item.label}`, screenWidth / 2 + 1, menuTop + i * TITLE_MENU_LINE + 1);
       ctx.fillStyle = selected ? "#ffd866" : "#f0f0f0";
-      ctx.fillText(`${selected ? "▶ " : "　"}${item.label}`, screenWidth / 2, screenHeight * 0.36 + i * 17);
+      ctx.fillText(`${selected ? "▶ " : "　"}${item.label}`, screenWidth / 2, menuTop + i * TITLE_MENU_LINE);
     });
     ctx.font = "10px monospace";
     const hint = "やじるしで えらぶ ／ 決定で すすむ";

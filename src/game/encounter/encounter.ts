@@ -108,6 +108,9 @@ export function worldZoneIdAt(tileId: number, tileX: number, tileY = 0): string 
   return tileY < 127 ? "world-4" : "world-6";
 }
 
+/** ユーリが1人のあいだ（レトが加わる前の序章）に出る、雑魚の想定レベルの上限。 */
+export const SOLO_LEVEL_CAP = 2;
+
 /** 何歩目で出会うかのふれ幅。 */
 export const MIN_STEPS = 12;
 export const MAX_STEPS = 26;
@@ -124,8 +127,8 @@ function nextThreshold(rng: () => number): number {
   return MIN_STEPS + Math.floor(rng() * (MAX_STEPS - MIN_STEPS + 1));
 }
 
-/** 1歩ぶん進める。出会うとき（歩数が尽きた、かつエンカウントのある地図）は敵の一団を返し、次の歩数を決め直す。 */
-export function stepEncounter(state: EncounterState, mapId: string, rng: () => number): { state: EncounterState; enemies: Combatant[] | null } {
+/** 1歩ぶん進める。出会うとき（歩数が尽きた、かつエンカウントのある地図）は敵の一団を返し、次の歩数を決め直す。`solo` はユーリが1人のとき。 */
+export function stepEncounter(state: EncounterState, mapId: string, rng: () => number, solo = false): { state: EncounterState; enemies: Combatant[] | null } {
   const zone = ENCOUNTER_ZONES[mapId] ?? WORLD_ENCOUNTER_ZONES[mapId];
   if (!zone) {
     return { state, enemies: null };
@@ -134,7 +137,7 @@ export function stepEncounter(state: EncounterState, mapId: string, rng: () => n
   if (stepsLeft > 0) {
     return { state: { stepsLeft }, enemies: null };
   }
-  return { state: { stepsLeft: nextThreshold(rng) }, enemies: createEncounterEnemies(mapId, zone, rng) };
+  return { state: { stepsLeft: nextThreshold(rng) }, enemies: createEncounterEnemies(mapId, zone, rng, solo) };
 }
 
 /** 想定レベルごとの、雑魚1体の体力・攻撃（間の値は直線でつなぐ）。想定パーティが2体の一団に約96%で勝つ強さを、自動シミュレーションで確かめて決めた。 */
@@ -183,11 +186,14 @@ export function enemyStatsForLevel(level: number): { maxHp: number; attack: numb
   };
 }
 
-/** 出会うのは1〜3体（tierが低いうちは少なめ）。 */
-export function createEncounterEnemies(mapId: string, zone: EncounterZone, rng: () => number): Combatant[] {
-  const maxCount = zone.level <= 6 ? 2 : 3;
+/**
+ * 出会うのは1〜3体（tierが低いうちは少なめ）。`solo`（ユーリが1人）のときは1体だけで、強さも `SOLO_LEVEL_CAP` まで
+ * （序章の最初から世界地図にも出られるので、そこでも勝てるようにする）。
+ */
+export function createEncounterEnemies(mapId: string, zone: EncounterZone, rng: () => number, solo = false): Combatant[] {
+  const maxCount = solo ? 1 : zone.level <= 6 ? 2 : 3;
   const count = 1 + Math.floor(rng() * maxCount);
-  const stats = enemyStatsForLevel(zone.level);
+  const stats = enemyStatsForLevel(solo ? Math.min(zone.level, SOLO_LEVEL_CAP) : zone.level);
   const enemies: Combatant[] = [];
   for (let i = 0; i < count; i++) {
     const variant = Math.floor(rng() * zone.names.length);
