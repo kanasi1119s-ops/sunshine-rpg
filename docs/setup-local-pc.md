@@ -24,6 +24,7 @@ Python の部品: `numpy scipy soundfile librosa pyworld pyyaml onnxruntime torc
 | もの | 置き場所 | 入手元 |
 |---|---|---|
 | 重音テト UTAU 音源（通常・弱・滑らか） | `assets-src/voicebanks/teto/重音テト音声ライブラリー/`（または環境変数 SUNSHINE_VOICEBANKS） | https://kasaneteto.jp/utau/ |
+| 重音テト UTAU 英語音源（英語で歌わせる曲だけ） | `assets-src/voicebanks/teto_en/重音テト音声ライブラリー/重音テト英語音源/`（または環境変数 SUNSHINE_VOICEBANKS の下の `teto_en/`） | https://kasaneteto.jp/utau/ の「英語音源ライブラリー」。zip の中の名前は、日本語の音源と同じ直し方で展開する |
 | 欲音ルコ DiffSinger Ver.2.00 | `assets-src/voicebanks/ds/ruko/` | https://long-sleeper.net/ |
 | BigVGAN v2（44kHz・128band・512x） | `assets-src/voicebanks/ds/_vocoders/bigvgan-v2-44k/` | https://huggingface.co/nvidia/bigvgan_v2_44khz_128band_512x |
 規約は docs/assets-credits.md。音源そのものは、リポジトリにもゲーム本体にも入れない。

@@ -975,6 +975,9 @@ def render_song(song, sr_out, total_sec=None, dry=False):
         if str(vd.get("voice", "")).startswith("ds:"):   # DiffSinger の声（ds_sing.py）。2026-10-27
             import ds_sing
             v = ds_sing.build_vocal_ds(vd, bpm, sr_out, total_sec, seed=11 + i, tempo=song.get("tempo"), beats=int(song.get("beats", 4)))
+        elif str(vd.get("voice", "")) == "teto-en":      # 英語の歌（重音テト英語音源。sing_en.py）。2026-12-31
+            import sing_en
+            v = sing_en.build_vocal_en(vd, bpm, sr_out, total_sec, seed=11 + i, tempo=song.get("tempo"), beats=int(song.get("beats", 4)))
         else:
             bank = Bank(vd.get("voice", "teto"))
             v = build_vocal(vd, bpm, bank, sr_out, total_sec, seed=11 + i, tempo=song.get("tempo"), beats=int(song.get("beats", 4)))

@@ -268,6 +268,7 @@ Naked Drums（Wilkinson Audio、CC BY 4.0、1.3GB）、DRS Kit（CC BY 4.0）、
 | 素材 | 入手元 | 規約の要点 | 扱い |
 |---|---|---|---|
 | 重音テト UTAU 音源（通常 単独音＋連続音 TETO-tougou-110401・弱音源 TETO-jakuongen210725・滑らか音源 TETO-namerakaongen211125） | https://kasaneteto.jp/utau/ （規約: https://kasaneteto.jp/guidelines/voice.html ） | 個人が歌わせた曲を動画サイトに投稿・広告収入を得る・同人で販売・配信するのは許諾不要（公式は「今のところ商用利用に当たらない」）。**音源そのものの配布・販売は、改変の有無を問わず禁止**。企業の商用利用・規約の範囲を超える利用は別途許諾（窓口: クリプトン・フューチャー・メディア）。犯罪・自殺系など問題のある作品、第三者を傷つける作品には使わない。「重音テト」の表記は必須ではない | **リポジトリに入れない**（再配布になるため）。各自が公式から入手して `assets-src/voicebanks/teto/`（gitignore 済み）か `~/voicebanks/teto/`、または環境変数 `SUNSHINE_VOICEBANKS` の場所に置く。歌声エンジン（`tools/singer/sing.py`）は書き出しのときにだけ読む。**ゲーム本体（dist/）には入れない**。ゲームの販売に歌声を使う場合は、別途の許諾が必要か窓口に確認してから（人間の承認が必要） |
+| 重音テト UTAU 英語音源（TETO-English-150401） | https://kasaneteto.jp/utau/ の「英語音源ライブラリー」（zip は https://kasaneteto.jp/assets/download/utau/TETO-English-150401.zip ・83.8MB。2026-12-31 に入手） | 中に入っている「使用許諾条件.txt」は、上の日本語の音源と同じ文。個人が歌わせた曲の公開・同人での配布は、連絡なしでよい。**音源そのものの配布・販売は、改変の有無を問わず禁止**。企業の商用利用は別途許諾（窓口: クリプトン・フューチャー・メディア）。「重音テト」の表記は必須ではない | **リポジトリに入れない**（再配布になるため）。`assets-src/voicebanks/teto_en/`（gitignore 済み）か `~/voicebanks/teto_en/`、または環境変数 `SUNSHINE_VOICEBANKS` の場所に置く。英語で歌わせる時だけ、`tools/singer/sing_en.py` が書き出しのときに読む。**ゲーム本体（dist/）には入れない**。使った曲: 「satellite」（U18-11・仮） |
 
 ## 作曲ソフト用の追加音源（2026-10-22、ラウドロック・メタル向け。人間〔旭さん〕が候補から4つを選んで承認）
 作曲ソフト専用で、ゲーム本体 `dist/` には入れていない。元の録音はリポジトリに入れず（必要な分だけ取り出して変換し、変換後に消した）、変換結果の SF3 は `assets-src/soundfont/extra/`、規約の本文の写しは `assets-src/soundfont/extra/src/licenses/`。
