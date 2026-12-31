@@ -195,6 +195,15 @@ def phrase(B, P, opt, log=None):
 DIP = {**{c: (-9.0, -7.0) for c in "bdg"}, **{c: (-3.0, -8.0) for c in "mnN"}, "v": (-6.0, -5.0), "D": (-6.0, -5.0), "z": (-4.0, 0.0), "Z": (-4.0, 0.0), "dZ": (-6.0, 0.0), "l": (-2.5, -5.0), "r": (-2.5, -4.0), "w": (-3.0, -6.0), "j": (-2.0, -3.0)}      # (全体, 700Hz より上) dB
 WEAK = {"@", "3", "i", "I"}
 pre_ = lambda k: k[:len(k) - len(k.lstrip("_^"))]
+# 子音の大きさの目標（まわりの母音より何 dB 下か）。録音は、同じ「s」でも 20dB くらいばらつくので、足し引きではなく、1つずつ測ってそろえる（2027-01-01 人間「satellite歌にノイズない？」「結構な頻度であるよね」→ +14dB の足し算で、母音より 8〜13dB 大きい「ジッ」が 28 か所できていた）
+CLV = {"s": -9.0, "S": -8.5, "tS": -9.5, "f": -14.0, "T": -15.0, "t": -8.0, "k": -8.5, "p": -11.0, "h": -11.0, "z": -13.0, "Z": -12.0, "dZ": -9.0, "v": -17.0, "D": -16.0, "b": -9.0, "d": -9.0, "g": -10.0}
+CBD = {**{c: 3500.0 for c in ("s", "z")}, **{c: 1800.0 for c in ("S", "tS", "Z", "dZ")}, **{c: 1500.0 for c in ("f", "T", "v", "D")}, "h": 900.0}
+@functools.lru_cache(maxsize=32)
+def _hp(f, sr): return signal.butter(2, f / (sr / 2), "high", output="sos")
+def peak_rms(z, sr, f=700.0, win=.008):
+    """この音の中で、いちばん大きい 8ミリ秒の大きさ（f Hz より上だけ）"""
+    if len(z) < 32: return 1e-9
+    q = signal.sosfilt(_hp(f, sr), z) ** 2; n = max(16, int(win * sr)); return float(np.sqrt(np.convolve(q, np.ones(n) / n, "same").max() + 1e-18))
 CDUR = {**{c: 72.0 for c in ("p", "t", "k")}, **{c: 52.0 for c in "bdg"}, "tS": 105.0, "dZ": 80.0, "s": 100.0, "S": 105.0, "f": 88.0, "T": 78.0, "h": 55.0, "v": 55.0, "D": 45.0, "z": 72.0, "Z": 72.0, "m": 60.0, "n": 58.0, "N": 60.0, "l": 55.0, "r": 56.0, "w": 55.0, "j": 50.0}      # 話す時の、子音1つの長さ ms
 def need(co, on, nu, weak): K = list(co) + list(on); return sum(CDUR.get(c, 60) for c in K) * (1.0 if len(K) < 2 else .88 if len(K) == 2 else .8), (58.0 if weak else 84.0) + (16.0 if nu in DI else 0.0)      # (子音の長さ, 母音のいちばん短い長さ)
 def elastic(PC, fac, most=.075, gap=.05):
@@ -209,6 +218,22 @@ def elastic(PC, fac, most=.075, gap=.05):
         if p["head"]: lim = min(.12, max(0.0, p["start"] - (pv["end"] + gap))) if pv else .12
         d = min(lack, lim); p["start"] -= d; e = p["events"][0]; p["events"][0] = (e[0] - d,) + tuple(e[1:])
         if not p["head"] and pv: pv["end"] -= d; e = pv["events"][-1]; pv["events"][-1] = (e[0], e[1] - d) + tuple(e[2:])
+
+
+def even(x, sr, labs, lvl=0.0, up=5.0):
+    """仕上げのそろえ: 音色と圧縮のあとで、子音を1つずつ、すぐそばの母音とくらべて、目標（CLV）より大きければ下げる。息の音・はじける音は、小さすぎれば up dB まで上げる"""
+    h = int(.005 * sr); n = len(x) // h; e = (x[:n * h].reshape(n, h) ** 2).mean(1); e = np.convolve(e, np.ones(8) / 8, "same"); g = {}; ed = int(.005 * sr); C = {}
+    for a, b, c in labs:
+        if c not in CLV: continue
+        f = CBD.get(c, 700.0 if c in UNV else 2500.0)
+        if f not in C: C[f] = signal.sosfiltfilt(_hp(f, sr), x); g[f] = np.ones(len(x))
+        i, j = max(0, int((a - .002) * sr)), min(len(x), int((b + .004) * sr)); u, w = max(0, int((a - .35) * sr) // h), min(n, int((b + .35) * sr) // h + 1)
+        if j - i < 64 or w - u < 4: continue
+        V = np.sqrt(np.percentile(e[u:w], 90)); q = peak_rms(x[i:j], sr, f); T = V * 10 ** ((CLV[c] + lvl) / 20); k = min(1.0, T / (q + 1e-12)) if q > T or c not in UNV else min(10 ** (up / 20), T / (q + 1e-12)) if q > V * 1e-2 else 1.0
+        z = np.ones(j - i); m = min(ed, (j - i) // 3); z[:m] = np.linspace(0, 1, m); z[-m:] = np.linspace(1, 0, m); r = 1 + (k - 1) * z; s_ = g[f][i:j]; g[f][i:j] = np.where(np.abs(np.log(r)) > np.abs(np.log(np.maximum(s_, 1e-6))), r, s_)
+    y = x.copy()
+    for f in C: y += C[f] * (g[f] - 1)
+    return y
 
 
 def link(N, flap=False, gap=.02):
@@ -252,13 +277,14 @@ def build_vocal_en(vdef, bpm, sr_out, total_sec=None, seed=1, tempo=None, beats=
             EV.append({"s": s, "e": e, "m": m, "fl": fl, "vib": vb, "scoop": sc, **({"draw": dw["p"]} if dw else {})}); pm = m
     t, semis = S.pitch_curve(EV, total, rng, vdef); hz = 440.0 * 2 ** ((semis + float(vdef.get("transpose", 0)) - 69) / 12); NF = len(hz); out = np.zeros(int(total * sr_out) + sr_out); PH = []
     for i, p in enumerate(PC): PH.append([i]) if p["head"] or not PH else PH[-1].append(i)
-    SIB = []; ENDS = []; FM0 = float(vdef.get("formant", 1.0)); cl = float(vdef.get("clean", 1.0)); hc = float(vdef.get("hiClean", 0.0)); br = float(vdef.get("breathy", 0.0)); UG = float(vdef.get("enUnv", 0.0)); VG = float(vdef.get("enVoi", 0.0)); FG = float(vdef.get("enFric", 0.0)); TG = float(vdef.get("enStop", 0.0)); DP = float(vdef.get("enDip", 0.0)); CG = lambda c: (UG if c in UNV else VG) + (FG if c in ("s", "S", "tS", "f", "T") else .6 * FG if c in ("z", "Z", "dZ") else TG if c in ("p", "t", "k") else 0.0)      # 子音の強さ dB（息の音・はじける音）
+    SIB = []; ENDS = []; LABS = []; FM0 = float(vdef.get("formant", 1.0)); cl = float(vdef.get("clean", 1.0)); hc = float(vdef.get("hiClean", 0.0)); br = float(vdef.get("breathy", 0.0)); UG = float(vdef.get("enUnv", 0.0)); VG = float(vdef.get("enVoi", 0.0)); FG = float(vdef.get("enFric", 0.0)); TG = float(vdef.get("enStop", 0.0)); DP = float(vdef.get("enDip", 0.0)); CG = lambda c: (UG if c in UNV else VG) + (FG if c in ("s", "S", "tS", "f", "T") else .6 * FG if c in ("z", "Z", "dZ") else TG if c in ("p", "t", "k") else 0.0)      # 子音の強さ dB（息の音・はじける音）
     WK = float(vdef.get("enWeak", 0.0)); WG = float(vdef.get("enGap", 0.0))
     for ph in PH:
         P = [dict(on=PC[i]["on"], nu=PC[i]["nu"], co=PC[i]["co"], weak=PC[i]["weak"], T=PC[i]["start"] * 1000, E=PC[i]["end"] * 1000) for i in ph]; mp = MP(PC[ph[0]]["beat"]); fm = float(mp.get("formant", FM0)); U, LAB, fin = phrase(B, P, {**vdef, **mp}, log); K0 = min(u.k0 for u in U); K1 = max(u.k0 + len(u.e) for u in U); sr = U[0].sr; nb = U[0].lsp.shape[1]; nf = K1 - K0
         LS = np.zeros((nf, nb)); AP = np.zeros((nf, nb)); WS = np.zeros(nf); WV = np.zeros(nf)
         for u in U: sl = slice(u.k0 - K0, u.k0 - K0 + len(u.e)); w = u.e[:, None]; LS[sl] += u.lsp * w; AP[sl] += u.ap * w; WS[sl] += u.e; WV[sl] += np.where(u.v, u.e, 0)
         Wn = np.maximum(WS, 1e-9); lsp = LS / Wn[:, None]; ap = np.clip(AP / Wn[:, None], 0, 1); tt = (np.arange(nf) + K0) * FP; auto = WV / Wn > .5; voiced = np.ones(nf, bool); vowel = np.ones(nf, bool); g = np.zeros(nf); gh = np.zeros(nf)
+        LABS += [(a / 1000, b / 1000, c) for a, b, c in LAB]
         for a, b, c in LAB:      # 声か息かは、発音から決める（録音の分析だけだと、息の子音が「ジジッ」と鳴る）
             m = (tt >= a) & (tt < b); mi = (tt >= a + 8) & (tt < b - (4 if c != "h" else 14)); vowel[m] = c in ("w", "j", "r", "l")
             if c in UNV: voiced[mi] = False; g[m] += CG(c)
@@ -284,7 +310,9 @@ def build_vocal_en(vdef, bpm, sr_out, total_sec=None, seed=1, tempo=None, beats=
             z = y[max(0, int(a * sr)):max(0, int(b * sr))]
             if len(z) < 64: continue
             PI.append(i); pts.append((p["start"] - t0, p["end"] - t0, 20 * np.log10(np.sqrt(np.mean(z ** 2)) + 1e-12) - S.interp_map(vdef.get("dynamics"), p["beat"], 0.0) * 8))
-        rw = float(vdef.get("enRaw", 1.0))
+        rw = float(vdef.get("enRaw", 1.0)); LVL = vdef.get("enLevel"); VR = 1.0
+        if LVL is not None:      # この句の、母音の大きさ（強く歌う音節の、まん中の値）
+            LVL = float(LVL); VR = 10 ** (np.median([q[2] + S.interp_map(vdef.get("dynamics"), PC[i]["beat"], 0.0) * 8 for q, i in zip(pts, PI) if not PC[i]["weak"]] or [q[2] for q in pts] or [-20.0]) / 20)
         if rw > 0:      # 息の子音（p t k f s sh th ch）は、録音の音をそのまま使う（設計図から作り直すと、はじける所がぼやけて、言葉が聞こえにくい）
             for a, b, c in LAB:
                 if c not in UNV or c == "h" or b - a < 14: continue
@@ -293,7 +321,14 @@ def build_vocal_en(vdef, bpm, sr_out, total_sec=None, seed=1, tempo=None, beats=
                 x, xr = raw(u.wav); sa, sb = np.interp([a, b], u.out, u.src); ln = b - a + 6; s0 = sb + 3 - ln if c in STOP and b < u.out[-1] - 8 else sa if c in STOP else sa + max(0.0, (sb - sa - ln)) * .55; i0 = int((u.off + s0) / 1000 * xr); nn = int(ln / 1000 * xr); seg = x[max(0, i0):i0 + nn]
                 if xr != sr or len(seg) < 32: continue
                 q0 = int(((a - 3) / 1000 - t0) * sr); w = np.minimum(1, np.minimum(np.arange(len(seg)) / (.004 * sr), np.arange(len(seg))[::-1] / (.006 * sr))) * rw; j0 = max(0, -q0); q1 = min(len(y), q0 + len(seg)); d_ = np.interp((a + b) / 2, tt, dy) * 8 + CG(c)
+                if LVL is not None: g_ = peak_rms(seg, sr, CBD.get(c, 700.0)) / np.sqrt(u.ref + 1e-20) * RAWK; d_ = float(np.clip(20 * np.log10(VR * 10 ** ((CLV.get(c, -10.0) + LVL) / 20) / (g_ + 1e-12)), -24.0, 30.0))
                 if q1 - q0 - j0 > 16: seg = seg[j0:q1 - q0]; w = w[j0:q1 - q0]; y[q0 + j0:q1] = y[q0 + j0:q1] * (1 - w) + seg * w * 10 ** (d_ / 20) / np.sqrt(u.ref + 1e-20) * RAWK
+        if LVL is not None:      # 設計図から作った子音（h・z・v・th・b d g …）は、目標より大きい所だけを下げる
+            for a, b, c in LAB:
+                if c not in CLV or (c in UNV and c != "h" and rw > 0): continue
+                i0, i1 = max(0, int((a / 1000 - t0) * sr)), min(len(y), int((b / 1000 - t0) * sr)); g_ = peak_rms(y[i0:i1], sr, CBD.get(c, 2500.0)); w_ = VR * 10 ** ((CLV[c] + LVL) / 20) / (g_ + 1e-12)
+                if i1 - i0 < 64 or w_ >= 1: continue
+                f_ = min(int(.006 * sr), (i1 - i0) // 3); e_ = np.ones(i1 - i0); e_[:f_] = np.linspace(0, 1, f_); e_[-f_:] = np.linspace(1, 0, f_); h_ = signal.sosfiltfilt(_hp(CBD.get(c, 2500.0), sr), y[max(0, i0 - 400):i1 + 400])[i0 - max(0, i0 - 400):][:i1 - i0]; y[i0:i1] -= h_ * (1 - w_) * e_
         if pts:
             ref = np.median([q[2] for q, i in zip(pts, PI) if not PC[i]["weak"]] or [q[2] for q in pts]); cx, cg = [], []
             for (a, b, r), i in zip(pts, PI): c = float(np.clip(ref - r, -10, 10)) * .85 + (WK if PC[i]["weak"] else 0.0); cx += [a + .01, b - .03]; cg += [c, c]
@@ -310,4 +345,4 @@ def build_vocal_en(vdef, bpm, sr_out, total_sec=None, seed=1, tempo=None, beats=
             ENDS.append((ev["s"], ev["e"], (nx["s"] - ev["e"]) if nx else 9.0))
             if ED > 0 and d >= .3: sel = (t >= ev["s"]) & (t < ev["e"] + .4); x = (t[sel] - ev["s"]) / d; amp[sel] *= 10 ** (-ED * min(d / .8, 1.0) * np.clip((x - .5) / .5, 0, 1.3) ** 1.6 / 20)
         if d >= .6: sel = (t >= ev["s"]) & (t < ev["e"] + .05); x = (t[sel] - ev["s"]) / d; amp[sel] *= 10 ** ((.8 * np.sin(np.pi * np.clip(x / .7, 0, 1)) * (x < .7) - 1.0 * np.clip((x - .7) / .3, 0, 1) ** 2) / 20)
-    amp *= 1 + .35 * getattr(S.pitch_curve, "vibpart", np.zeros(len(t)))[:len(t)]; out = out * np.interp(np.arange(len(out)) / sr_out, t[:len(amp)], amp); S.build_vocal.sibs = SIB; S.build_vocal.ends = ENDS; return out[:int(total * sr_out)]
+    amp *= 1 + .35 * getattr(S.pitch_curve, "vibpart", np.zeros(len(t)))[:len(t)]; out = out * np.interp(np.arange(len(out)) / sr_out, t[:len(amp)], amp); S.build_vocal.sibs = SIB; S.build_vocal.ends = ENDS; S.build_vocal.labs = sorted(LABS); return out[:int(total * sr_out)]

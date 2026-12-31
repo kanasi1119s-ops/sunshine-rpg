@@ -830,6 +830,20 @@ def declick(x, sr, amount=1.0):
     g = np.convolve(g, np.ones(int(0.004 * sr)) / int(0.004 * sr), mode="same")
     return (y - h6) + h6 * g
 
+def declick2(x, sr, amount=1.0, ratio=2.4):
+    """デクリックのやり直し（2027-01-01 人間「satellite歌にノイズない？」）。前の declick は、声の1つ1つの振動の頭（1秒に400回くらいの、するどい山）まで
+    「プチッ」とまちがえて、そのたびに高い音を抜いていた。とくに英語の声では、のばす音に、1秒に 6〜7 回の「チリチリ」を、かえって足していた（かける前は 1 回）。
+    ここでは、前後 9ミリ秒の中に、同じくらいの大きさの山が1つもない、ひとりぼっちの山だけを直す。直し方も、抜くのではなく、まわりの山の大きさまで下げるだけ"""
+    if amount <= 0 or len(x) < 2048: return x
+    from scipy.ndimage import maximum_filter1d
+    sos = signal.butter(2, 2500 / (sr / 2), "high", output="sos"); hp = signal.sosfiltfilt(sos, x); e = np.abs(hp); m = maximum_filter1d(e, 2 * int(.0004 * sr) + 1); I = np.nonzero((e >= m) & (e > .004))[0]
+    if not len(I): return x
+    a0, a1 = int(.0011 * sr), int(.009 * sr); w = int(.0011 * sr); g = np.ones(len(x)); win = np.hanning(2 * w + 1)
+    for i in I:
+        L, R_ = e[max(0, i - a1):max(0, i - a0)], e[i + a0:i + a1]; nb = max(L.max() if len(L) else 0, R_.max() if len(R_) else 0)
+        if e[i] > ratio * nb + 1e-4: k = 1 - (1 - max(.12, 1.2 * nb / e[i])) * amount; s, t = max(0, i - w), min(len(x), i + w + 1); g[s:t] = np.minimum(g[s:t], 1 - (1 - k) * win[s - (i - w):t - (i - w)])
+    return x - hp * (1 - g)
+
 def voiced_mask(x, sr):
     """声が出ている所（音程のある所）は 1、息・子音（音程のない所）は 0 の、なめらかな目印（サンプルごと）"""
     if np.ndim(x) > 1: x = np.asarray(x).mean(1)                              # 2026-11-29: 左右2本の音が来ても落ちないように（短い試しの書き出しで落ちていた）
@@ -989,12 +1003,14 @@ def render_song(song, sr_out, total_sec=None, dry=False):
         v = np.tanh(v / 0.9) * 0.9                       # とがった所だけをやわらかく抑える
         v0_ = v.copy() if float(vd.get("sCons", 0.0)) > 0 else None
         # デクリックは、大きさをそろえたあと（最後の音）にかける（EQ・大きさの調整で、とがりの大きさが変わるため）
-        v = declick(v, sr_out, float(vd.get("declick", 0.0)))
-        if float(vd.get("declick", 0.0)) > 0: v = declick(v, sr_out, float(vd.get("declick", 0.0)))   # 2回目（1回目で丸めたあとに残った、となり合うとがりを取る）
+        if float(vd.get("declick2", 0.0)) > 0: v = declick2(v, sr_out, float(vd["declick2"]))      # 新しいデクリック（書いた曲だけ。前のものは使わない）
+        else: v = declick(v, sr_out, float(vd.get("declick", 0.0)))
+        if float(vd.get("declick", 0.0)) > 0 and not vd.get("declick2"): v = declick(v, sr_out, float(vd.get("declick", 0.0)))   # 2回目（1回目で丸めたあとに残った、となり合うとがりを取る）
         v = debreath(v, sr_out, float(vd.get("debreath", 0.0)))
+        if str(vd.get("voice", "")) == "teto-en" and vd.get("enLevel") is not None: v = sing_en.even(v, sr_out, getattr(sing_en.S.build_vocal, "labs", []), float(vd["enLevel"]))      # 子音を、1つずつ、そばの母音とくらべてそろえる（2027-01-01）
         if v0_ is not None:      # さ行の子音の所は、整理の前の音にもどす（上の sCons）
             mk_ = np.zeros(len(v)); f_ = int(0.008 * sr_out)
-            for a_, b_ in getattr(build_vocal, "sibs", []): i_, j_ = max(0, int(a_ * sr_out)), min(len(v), int(b_ * sr_out)); mk_[i_:j_] = 1.0
+            for a_, b_ in getattr(sing_en.S.build_vocal if str(vd.get("voice", "")) == "teto-en" else build_vocal, "sibs", []): i_, j_ = max(0, int(a_ * sr_out)), min(len(v), int(b_ * sr_out)); mk_[i_:j_] = 1.0
             mk_ = np.convolve(mk_, np.ones(f_) / f_, mode="same"); v = v * (1 - mk_) + v0_ * mk_
         v = chop_fx(v, sr_out, vd, bpm, song.get("tempo"), int(song.get("beats", 4)))   # ボーカルチョップの加工（chopFx があるときだけ）
         # その場所だけ息の音を小さくする（2026-11-17）: "debreathAt": [[秒, 強さ], …]。全体の debreath は 0.5 までの決まり（声が変わるため）なので、
