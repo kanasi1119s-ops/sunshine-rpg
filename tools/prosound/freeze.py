@@ -5,19 +5,22 @@
 import numpy as np
 from dsp import *
 def _pan(m, p): return m[:, None] * (np.array([np.cos((p + 1) * np.pi / 4), np.sin((p + 1) * np.pi / 4)], np.float32) * 1.4142)
-def partials(z, top=64, lo=95, hi=9000):
+def partials(z, top=48, lo=95, hi=7000):
     """響きの中の、強い高さ [(Hz, 左の大きさ, 右の大きさ)]"""
     w = np.hanning(len(z)); NF = 1 << 17; F = np.abs(np.fft.rfft(z * w[:, None], NF, axis=0)) * 2 / w.sum(); m = F.sum(1); f = np.arange(len(m)) * SR / NF; k = np.flatnonzero((m[1:-1] > m[:-2]) & (m[1:-1] >= m[2:]) & (f[1:-1] > lo) & (f[1:-1] < hi)) + 1; o = []
+    fl = np.convolve(m, np.ones(801) / 801, "same")      # まわりの平均。これより、ずっと高い山だけが「音」
     for i in k[np.argsort(-m[k])]:
+        if m[i] < 2.6 * fl[i]: continue
         if m[i] < m.max() * 10 ** (-52 / 20) or len(o) >= top: break
         if all(abs(f[i] - q[0]) > 5 + .012 * f[i] for q in o): o.append((float(f[i]), float(F[i, 0]), float(F[i, 1])))
     return o
 def frozen(x, i, n, gain=-3.0, ev=(), back=.22, fade=False, seed=7):
     z = x[max(0, i - int(back * SR)):i]; R = np.random.default_rng(seed); t = np.arange(n) / SR; y = np.zeros((n, 2), np.float64)
     for f, a, b in partials(z):
-        r, q = R.uniform(.12, .5), R.uniform(0, 6.28); e = 1 + .13 * np.sin(2 * np.pi * r * t + q); d = R.uniform(-.25, .25); c = R.uniform(0, 6.28); tilt = 10 ** (-(max(0, np.log2(f / 2600)) * 3.0) / 20)
+        r, q = R.uniform(.12, .5), R.uniform(0, 6.28); e = 1 + .13 * np.sin(2 * np.pi * r * t + q); d = R.uniform(-.25, .25); c = R.uniform(0, 6.28); tilt = 10 ** (-(max(0, np.log2(f / 1600)) * 4.0) / 20)
         y[:, 0] += a * tilt * e * np.cos(2 * np.pi * (f + d) * t + c); y[:, 1] += b * tilt * e * np.cos(2 * np.pi * (f - d) * t + c + .5)
     y *= (np.sqrt((z ** 2).mean()) + 1e-9) / (np.sqrt((y ** 2).mean()) + 1e-9) * 10 ** (gain / 20)
+    w = plate(y.astype(np.float32), 3.2, 20, 260, 6500, 77)[:n]; y = y * .86 + w * .5 * (np.sqrt((y ** 2).mean()) + 1e-9) / (np.sqrt((w ** 2).mean()) + 1e-9)      # 広い部屋で、ひびきつづける
     if fade: y *= (np.cos(np.linspace(0, np.pi / 2, n)) ** 1.6)[:, None]
     y = y.astype(np.float32); ref = np.sqrt((z ** 2).mean()) + 1e-9
     for j, (sec, kind, db_, pan, pitch) in enumerate(ev):
