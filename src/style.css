@@ -242,7 +242,8 @@ body {
 
 /* 全体図・あそびかた・クレジット・つよさを見ているあいだは、十字ボタンを隠して、地図や文字が見えるようにする。 */
 #app.in-overview .touch-dpad,
-#app.in-reading .touch-dpad {
+#app.in-reading .touch-dpad,
+#app.decide-only .touch-dpad {
   display: none;
 }
 
@@ -250,6 +251,77 @@ body {
 #app.in-battle .touch-menu-button {
   background: rgba(20, 16, 40, 0.85);
   border: 1px solid rgba(242, 193, 78, 0.85);
+}
+
+/* 横向きでは、歩いているときのボタンがゲーム画面の明るい草や水の上に重なる。薄いままだと背景に溶けるので、濃い下地と明るいふちにする。 */
+@media (orientation: landscape) {
+  .touch-dpad__button,
+  .touch-job-button,
+  .touch-menu-button,
+  .touch-map-button {
+    background: rgba(20, 16, 40, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+  }
+}
+
+/* タブレット（縦も横も700px以上）は画面が大きく、スマホと同じ大きさのボタンは小さくて押しにくいので、ひとまわり大きくする。 */
+@media (min-width: 700px) and (min-height: 700px) {
+  .touch-dpad {
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(3, 64px);
+  }
+
+  .touch-dpad__button {
+    width: 64px;
+    height: 64px;
+    font-size: 1.5rem;
+  }
+
+  .touch-action-button {
+    width: 80px;
+    height: 80px;
+    font-size: 1.1rem;
+  }
+
+  .touch-job-button,
+  .touch-menu-button,
+  .touch-map-button {
+    right: 112px;
+    width: 80px;
+    height: 48px;
+    font-size: 0.95rem;
+  }
+
+  .touch-menu-button {
+    bottom: 72px;
+  }
+
+  .touch-map-button {
+    bottom: 128px;
+  }
+
+  #app.in-battle .touch-dpad,
+  #app.in-choice .touch-dpad {
+    grid-template-columns: 64px;
+    grid-template-rows: repeat(2, 64px);
+  }
+
+  #app.in-battle .touch-dpad__button,
+  #app.in-choice .touch-dpad__button {
+    width: 64px;
+    height: 64px;
+  }
+
+  #app.in-battle .touch-menu-button {
+    width: 64px;
+    margin-bottom: 136px;
+  }
+
+  /* 全体図の「とじる」は、地図の右はしにかからないように、「決定」の真上に置く。 */
+  #app.in-overview .touch-map-button {
+    right: 16px;
+    bottom: 112px;
+  }
 }
 
 /* 使えない場面のボタンは出さない（display の指定より、hidden を優先する）。 */

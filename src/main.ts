@@ -647,6 +647,10 @@ if (import.meta.env.DEV) {
       title = { ...title, open: false };
     },
     startBattle: (battleId: string) => startStoryBattle(battleId),
+    /** 開発用: スタッフロールを流す（画面の確認用）。 */
+    showStaffRoll: () => {
+      staffRoll = startStaffRoll();
+    },
     /** 開発用: 進み具合の印（フラグ）を立てる・読む。場面を再現して確かめるのに使う。 */
     setFlags: (values: Record<string, boolean>) => Object.assign(flags, values),
     getFlags: () => ({ ...flags }),
@@ -1853,6 +1857,8 @@ const loop = createGameLoop({
     // 画面の下に戦闘のコマンドや会話の枠が出ているあいだは、画面上のボタンを枠の上へよける（style.css）。
     app.classList.toggle("has-bottom-window", Boolean(battle) || Boolean(dialogue.getRenderState()));
     app.classList.toggle("in-battle", Boolean(battle));
+    // 勝ち・全滅の画面と、スタッフロールは「決定」だけで進むので、十字ボタンを隠す（style.css）。
+    app.classList.toggle("decide-only", staffRoll.open || battle?.getUiState().kind === "finished");
     app.classList.toggle("in-choice", !battle && dialogue.getRenderState()?.kind === "choice");
     app.classList.toggle("in-overview", worldOverviewOpen);
     app.classList.toggle(
