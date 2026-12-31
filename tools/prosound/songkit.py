@@ -16,9 +16,11 @@ def n2m(s): m = re.match(r"([A-G])([#b]?)(-?\d)$", s.strip()); return PC[m[1]] +
 TOK = re.compile(r"([A-Gr][^:]*):([\d./]+?)([+!\-=_~.]*)$"); MK = {"+": 12, "!": 20, "-": -14, "=": -26}
 DK = dict(K="Kick", S="Snare", R="Rim", SS="SideStick", H="HatTight", HC="HatClosed", P="HatPedal", HH="HatHalf", O="HatOpen", T1="Tom1", T2="Tom2", T3="Tom3", T4="Tom4", RD="Ride", RB="RideBell", C1="Crash1", C2="Crash2", CH="China", SP="Splash", T5="Tom5", SN2="SideSn", ST="Stack")
 # 見本帳の番号とは別の「バンドの音」（人間が聞いて決めた音色。render_band.py と同じ録音・同じ音づくり）
-BAND = dict(naked="眠れない辞書と同じドラム", gospel="ゴスペル・チョップスのドラム（gospel.py）", nakedsteel="眠れない辞書と同じドラムの、スネアだけスチール（鉄の胴）", gospelsteel="ゴスペル・チョップスの、スネアだけスチール", wallL="走る壁・左（歪み95）", wallR="走る壁・右（歪み95）", strumL="壁に重ねる、澄んだかき鳴らし", leadR="歌うリード（右・少し丸い）", leadL="歌うリード（左）", ringL="鳴らすアルペジオ", bassband="バンドのベース（指）", loudL="ラウドの壁・左（弦を下げたリフ）", loudR="ラウドの壁・右", openL="ラウドの、のばす和音・左", openR="ラウドの、のばす和音・右")
+BAND = dict(naked="眠れない辞書と同じドラム", gospel="ゴスペル・チョップスのドラム（gospel.py）", steelsnare="スチール（鉄の胴）のスネアだけ。電子ドラムに重ねる（2027-01-01）", nakedsteel="眠れない辞書と同じドラムの、スネアだけスチール（鉄の胴）", gospelsteel="ゴスペル・チョップスの、スネアだけスチール", wallL="走る壁・左（歪み95）", wallR="走る壁・右（歪み95）", strumL="壁に重ねる、澄んだかき鳴らし", leadR="歌うリード（右・少し丸い）", leadL="歌うリード（左）", ringL="鳴らすアルペジオ", bassband="バンドのベース（指）", loudL="ラウドの壁・左（弦を下げたリフ）", loudR="ラウドの壁・右", openL="ラウドの、のばす和音・左", openR="ラウドの、のばす和音・右")
 def band(name, ev, dur, seed=1):
     if name == "naked": import drums as D; return D.mix(D.render([(t, i, v) for t, i, v in ev], dur, seed), "jisho_stem", show=False)
+    if name == "steelsnare":      # 電子ドラムのスネアに重ねる用: ほかの太鼓のマイクを使わずに、スネアの近くのマイクと、上のマイクだけで混ぜる
+        import drums as D; B = D.render([(t, "SnareSteel", v) for t, i, v in ev], dur, seed); g = lambda d: 10 ** (d / 20); sn = eq(B["S1"] * .75 + B["S2"] * .55, hpf(120), pk(480, -3, 1.1), pk(5200, 3, .9), hs(9500, 2)) + eq(B["SB"], hpf(180), pk(6500, 2, .8)) * g(-5); return np.stack([sn, sn], 1) * .707 + eq(B["OH"], hpf(250)) * 1.3 + eq(B["CR"], hpf(200), lpf(9000)) * .35
     if name == "nakedsteel": import drums as D; return D.mix(D.render([(t, "SnareSteel" if i == "Snare" else i, v) for t, i, v in ev], dur, seed), "steel_stem", show=False)
     if name in ("gospel", "gospelsteel"): import gospel as Gp; M_ = {"SideStick": "Rim", "Splash": "Splash1", "China": "China1", "Ride2": "Ride"}; return Gp.mix(Gp.render([(t, M_.get(i, i), v) for t, i, v in ev], dur, seed, steel=name == "gospelsteel"))      # K S R T1〜T4 … のほかに、サブのスネア SN2・スタック ST・タム T5
     if name == "bassband": import bass as B; x = B.tone(B.render([(t, d, p, v) for t, d, p, v in ev], dur, seed), "pop", show=False); return x if x.ndim > 1 else np.stack([x, x], 1)
@@ -26,6 +28,12 @@ def band(name, ev, dur, seed=1):
     for k, N in ev.items():
         if N: z = Gt.string(N, dur, lib, sd * 100 + k); y = z if isinstance(y, int) else y + z
     x = Gt.tone(y, tn); x = np.pad(x, (0, max(0, int(dur * SR) - len(x))))[:int(dur * SR)]; return np.stack([x, x], 1)
+def sfont(name, ev, dur, prog=None):
+    """作曲ソフトの音源（assets-src/soundfont の SF3）を、そのままの音で鳴らす（2027-01-01）。s.use("sy", "sf:kfb-pulse-glide") のように書く。「夜明けの窓口」の跳ぶシンセなど、前の曲とまったく同じ音を使いたい時に"""
+    import subprocess, tempfile; RT = os.path.dirname(os.path.dirname(H)); f = next(p for p in (f"{RT}/assets-src/soundfont/extra/{name}.sf3", f"{RT}/assets-src/soundfont/{name}.sf3") if os.path.exists(p))
+    with tempfile.TemporaryDirectory() as d:
+        json.dump(dict(dur=dur, ev=[[max(0, a), l, int(p), v] for a, l, p, v in ev], **({"program": prog} if prog is not None else {})), open(d + "/e.json", "w")); r = subprocess.run(["node", RT + "/tools/composer/sf-render.mjs", f, d + "/e.json", d + "/o.f32"], capture_output=True, text=True, cwd=RT); assert r.returncode == 0, r.stderr[-600:]
+        x = np.fromfile(d + "/o.f32", dtype=np.float32).reshape(-1, 2); n = int(dur * SR); return np.pad(x, ((0, max(0, n - len(x))), (0, 0)))[:n]
 def relcut(x, ev, keep=1.0, most=9.0, fade=.004, tail=0.0, bright=4.0, sq=1):
     """リリースカット（2026-12-29）: 鍵盤をはなした瞬間に、余韻まで、ぷつっと切る。今のボカロ・J-POPの、はじけるピアノの音。keep＝書いた長さの何倍まで鳴らすか・most＝長くても何秒まで・bright＝高い所を足す dB・sq＝つぶして前に出す"""
     n = len(x); e = np.zeros(n, np.float32); f = max(8, int(fade * SR))
@@ -157,6 +165,7 @@ class Song:
             if os.path.exists(kf) and open(kf).read() == key and os.path.exists(s.path(st)): continue
             t = time.time(); gr = o.get("grid", s.t0)
             if s.P[st] == "chalk": x = foley.chalk(ev, s.dur, seed)
+            elif str(s.P[st]).startswith("sf:"): x = sfont(s.P[st][3:], ev, s.dur)
             elif s.P[st] in BAND: x = band(s.P[st], ev, s.dur, seed)
             elif o.get("fo"): x = getattr(foley, patches.get(s.P[st])["id"])(ev, s.dur, **o["fo"])      # fo＝foley の音に渡す決めごと（しゃべるシンセの say など）
             elif o.get("opt"): import synths; x = synths.play(ev, s.dur, patches.get(s.P[st])["id"], s.bpm, gr, o["opt"])      # opt＝シンセの決めごと（pump=0 へこみなし・echo=0 やまびこなし）
