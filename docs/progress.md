@@ -5,11 +5,12 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
-2026-12-31 09:20 / claude/awesome-dirac-4wkfyk（実行335。7-20af・7-20ag）
 
-## 次回やること（2026-12-31 実行334の時点。下の古い項目より優先）
-1. roadmap 7-20af: スマホ横向き（740×360）の戦闘で、画面の十字ボタンが左の敵の絵と名前の板に少しかかる。戦闘中だけ十字ボタンを下げる・小さくする（`src/input/` の画面上ボタンと `style.css`。下の窓の文字を隠さないこと）。
-2. roadmap 7-20ag: 町や道の地図を、まだ撮って見ていない画面幅（740×360）で10枚ほど見て、画面上のボタンが会話の枠やお店の文字にかからないか確かめる。
+## 次回やること（2026-12-31 実行335の時点。下の古い項目より優先）
+1. roadmap に 7-20ah を足して行う: 縦向きのスマホ（390×844・375×667）で、戦闘・選択肢・お店・つよさ・ジョブを撮り、画面上のボタンと文字の重なりや小ささを直す。
+2. roadmap に 7-20ai を足して行う: 横向きの持ち方で、切り欠きのある端末を想定し、画面上のボタンに `env(safe-area-inset-left/right)` の余白を足す（`index.html` の viewport に `viewport-fit=cover` が必要かも確かめる。ボタンが絵にかぶる分は `battle-insets.ts` が自動で数える）。
+- 戦闘と選択肢のあいだ、画面の十字ボタンは▲▼だけ（`style.css` の `in-battle`・`in-choice`）。敵と味方を内側へ寄せる幅は `src/input/battle-insets.ts`。
+- 開発用の `window.__sunshine.startTestChoice(n)` で、選択肢が n 個の会話を開ける。
 - MPが足りない特技は `BattleController.confirm()` が false を返し、`main.ts` が使えない音を鳴らす。暗い文字の色は `battle-renderer.ts` の `DISABLED_COLOR`。
 - ブラウザの画面を撮るとき、撮るのが早いと黒い四角が写ることがある（撮影の乱れ。800ミリ秒ほど待つと写らない）。
 - 戦闘の「もどる」は `BattleController.cancel()`。画面上のボタンは `screen-rules.ts` の `battleCanGoBack`。
