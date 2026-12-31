@@ -19,6 +19,13 @@ body {
   overflow: hidden;
 }
 
+/* 切り欠きや下のバーがある端末（index.html の viewport-fit=cover）では、その分の余白をあけて、
+   ゲーム画面も画面上のボタンも安全な範囲に収める。ボタンは #app を基準に置くので、ここだけで足りる。 */
+body {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
 #app {
   position: relative;
   width: 100%;
@@ -214,6 +221,8 @@ body {
 #app.in-battle .touch-dpad__button,
 #app.in-choice .touch-dpad__button {
   background: rgba(20, 16, 40, 0.75);
+  /* ゲーム画面の外の暗い余白に置かれたときも見えるように、明るいふちを付ける。 */
+  border: 1px solid rgba(255, 255, 255, 0.55);
 }
 
 /* 戦闘の「もどる」は、味方の姿にかからないように、▲▼の上に置く。 */
