@@ -1,3 +1,4 @@
+import { pickHint } from "../input/hint-text";
 import type { TileMap } from "../game/map/tile-map";
 import { WORLD_BEACONS, WORLD_TOWNS } from "../game/map/world/world-map.generated";
 import { BEACON_COLORS } from "../game/world/world-map-world";
@@ -111,5 +112,5 @@ export function renderWorldOverview(
   ctx.textAlign = "left";
   ctx.fillStyle = "#f2c14e";
   ctx.font = "9px monospace";
-  ctx.fillText("世界地図（Vキー・決定でとじる）　赤＝町　点＝環灯台", 8, 3);
+  ctx.fillText(pickHint("世界地図（Vキー・決定でとじる）　赤＝町　点＝環灯台", "世界地図（決定でとじる）　赤＝町　点＝環灯台"), 8, 3);
 }

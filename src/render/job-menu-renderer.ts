@@ -1,3 +1,4 @@
+import { pickHint } from "../input/hint-text";
 import { JOBS_BY_ID } from "../game/job/jobs";
 import { starsOf } from "../game/job/mastery";
 import type { JobMenuState } from "../game/job/job-menu";
@@ -45,7 +46,7 @@ export function renderJobMenu(
   const mState = member ? jobStates[member.id] : undefined;
   ctx.fillStyle = "#f2c14e";
   ctx.fillText(
-    state.stage === "member" ? "ジョブ：だれを変える？（Xで閉じる）" : `${member?.name ?? ""}のジョブを選ぶ`,
+    state.stage === "member" ? pickHint("ジョブ：だれを変える？（Xで閉じる）", "ジョブ：だれを変える？（「もどる」で閉じる）") : `${member?.name ?? ""}のジョブを選ぶ`,
     x + PAD,
     y + PAD,
   );

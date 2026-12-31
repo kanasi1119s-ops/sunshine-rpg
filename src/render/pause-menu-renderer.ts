@@ -1,3 +1,4 @@
+import { pickHint } from "../input/hint-text";
 import { PAUSE_ITEMS, type PauseMenuState } from "../game/menu/pause-menu";
 import { drawWindow } from "./ui-frame";
 
@@ -50,7 +51,7 @@ export function renderPauseMenu(
   drawWindow(ctx, 4, 4, screenWidth - 8, screenHeight - 8);
   ctx.font = "10px monospace";
   ctx.fillStyle = "#f2c14e";
-  ctx.fillText("つよさ（決定またはXでもどる）", 12, 10);
+  ctx.fillText(pickHint("つよさ（決定またはXでもどる）", "つよさ（決定でもどる）"), 12, 10);
   ctx.fillText(`灯貨 ${gold}`, screenWidth - 90, 10);
   // 横向きのスマホで左下の十字ボタンに隠れないように、一覧は右へ寄せる。
   const listX = 96;

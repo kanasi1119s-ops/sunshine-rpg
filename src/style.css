@@ -249,3 +249,27 @@ body {
 #app .touch-map-button[hidden] {
   display: none;
 }
+
+/* 縦向きの画面では、ボタンはゲーム画面の下の暗い余白にある。横向き用の濃い下地だと背景に溶けて見えないので、
+   ほかのボタンと同じ明るい下地にし、ふちから離して大きくする。 */
+@media (orientation: portrait) {
+  #app.in-battle .touch-dpad,
+  #app.in-choice .touch-dpad {
+    left: 16px;
+    grid-template-columns: 64px;
+    grid-template-rows: repeat(2, 56px);
+  }
+
+  #app.in-battle .touch-dpad__button,
+  #app.in-choice .touch-dpad__button {
+    width: 64px;
+    height: 56px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  #app.in-battle .touch-menu-button {
+    left: 16px;
+    width: 64px;
+    margin-bottom: 120px;
+  }
+}

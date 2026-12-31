@@ -1,3 +1,4 @@
+import { pickHint } from "../input/hint-text";
 import { describeBonus } from "../game/economy/shop";
 import type { ShopMenuState } from "../game/economy/shop-menu";
 import type { EquipmentSlots } from "../game/items/equipment";
@@ -24,7 +25,7 @@ export function renderShop(
   drawWindow(ctx, 6, 6, screenWidth - 12, screenHeight - 12);
   ctx.font = "10px monospace";
   ctx.fillStyle = "#f2c14e";
-  ctx.fillText("武具屋（決定で買う／Xで出る）", 14, 12);
+  ctx.fillText(pickHint("武具屋（決定で買う／Xで出る）", "武具屋（決定で買う／「出る」で出る）"), 14, 12);
   ctx.fillText(`灯貨 ${gold}`, screenWidth - 90, 12);
   state.items.forEach((item, i) => {
     const y = 30 + i * 22;

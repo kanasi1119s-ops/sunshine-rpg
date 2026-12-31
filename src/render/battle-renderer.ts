@@ -1,3 +1,4 @@
+import { pickHint } from "../input/hint-text";
 import { COMMANDS, type BattleUiState } from "../game/battle/battle-controller";
 import type { BattleState, Combatant } from "../game/battle/types";
 import { baseEnemyId, findCombatant } from "../game/battle/types";
@@ -310,7 +311,7 @@ function renderBattleBody(
   const firstAlive = battleState.party.find((m) => m.hp > 0)?.id;
   if (uiState.kind === "skillList" || uiState.kind === "target" || (uiState.kind === "command" && uiState.actorId !== firstAlive)) {
     ctx.fillStyle = "#a8a8c0";
-    const hint = "X：もどる";
+    const hint = pickHint("X：もどる", "");
     ctx.fillText(hint, screenWidth - 10 - ctx.measureText(hint).width, boxY + 6);
     ctx.fillStyle = "#f0f0f0";
   }

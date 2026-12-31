@@ -1,3 +1,4 @@
+import { pickHint } from "../input/hint-text";
 import { CREDIT_LINES, HELP_PAGES } from "../game/title/title-text";
 import { titleItemsFor, type TitleState } from "../game/title/title-menu";
 import { getTitleArt } from "./title-art";
@@ -63,5 +64,5 @@ export function renderTitle(ctx: CanvasRenderingContext2D, state: TitleState, ga
   ctx.fillStyle = "#9a9ab8";
   const hasNext = state.screen === "help" && state.helpPage < HELP_PAGES.length - 1;
   const page = state.screen === "help" ? `（${state.helpPage + 1}/${HELP_PAGES.length}）　` : "";
-  ctx.fillText(`${page}${hasNext ? "決定でつぎのページ（Xでもどる）" : "決定（またはX）でもどる"}`, 14, screenHeight - 14);
+  ctx.fillText(`${page}${hasNext ? pickHint("決定でつぎのページ（Xでもどる）", "決定でつぎのページ") : pickHint("決定（またはX）でもどる", "決定でもどる")}`, 14, screenHeight - 14);
 }
