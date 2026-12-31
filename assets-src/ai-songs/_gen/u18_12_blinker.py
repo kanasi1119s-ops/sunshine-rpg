@@ -357,10 +357,10 @@ def custom(only=()):
         o = np.zeros((N, 2), np.float32)
         for q, r_, g_ in IM: x = sfx.make("impact", 3.6, BPM, 3, r_) * .45; y = boom(r_, 1.8); x[:len(y)] += y[:len(x), None] * .8; put(o, s.sec(q), x * 10 ** (g_ / 20))
         sv("im", o)
-    if W("bk") and BK:      # ウインカー: リレーの「チッ」「タッ」。ばねの板が当たる、短い金属の音
-        t = np.arange(int(.07 * SR)) / SR
-        def rel(F, A, D, th): y = sum(a * np.sin(2 * np.pi * f * t + i) * np.exp(-t / d) for i, (f, a, d) in enumerate(zip(F, A, D))); y += eq((R.standard_normal(len(t)) * np.exp(-t / .0016)).astype(np.float32)[:, None].repeat(2, 1), hpf(2600))[:, 0] * .8; y += th * np.sin(2 * np.pi * 210 * t) * np.exp(-t / .011); return (y * np.minimum(1, t / .0003)).astype(np.float32)
-        K = (rel((2350, 3920, 5650), (1, .6, .35), (.0075, .005, .0035), .35), rel((1690, 2830, 4350), (1, .55, .3), (.0095, .006, .004), .5)); o = np.zeros((N, 2), np.float32)
+    if W("bk") and BK:      # ウインカー: 「カッ」「コッ」。金属だけの短い「チッ」にすると、音のキズ（プチッ）に聞こえるので、木をたたくような、高さのある音（ソ・レ）にした
+        t = np.arange(int(.15 * SR)) / SR
+        def rel(F, A, D, th): y = sum(a * np.sin(2 * np.pi * f * t + i) * np.exp(-t / d) for i, (f, a, d) in enumerate(zip(F, A, D))); y += eq((R.standard_normal(len(t)) * np.exp(-t / .0016)).astype(np.float32)[:, None].repeat(2, 1), hpf(2600))[:, 0] * .3; y += th * np.sin(2 * np.pi * 210 * t) * np.exp(-t / .011); return (y * np.minimum(1, t / .0003) * np.clip((.15 - t) / .05, 0, 1)).astype(np.float32)
+        K = (rel((1568, 2634, 4180), (1, .5, .25), (.017, .010, .005), .35), rel((1175, 1974, 3130), (1, .5, .25), (.021, .012, .006), .5)); o = np.zeros((N, 2), np.float32)
         for q, sd, v, p in BK: g = v * R.uniform(.94, 1.04); put(o, s.sec(q), K[p] * g, 1.0 if sd <= 0 else .16, 1.0 if sd >= 0 else .16)
         sv("bk", o)
     if W("chm") and CHM:      # ナビの「ピンポン」: 4度上がる2つの音
@@ -446,7 +446,7 @@ def cfg(vocal=True):
          "ss": d(lv=-20.5, eq=[H(210), ("pk", 420, -2.5, .9), ("pk", 3000, -1.0, .9), ("hs", 9000, -1)], w=1.75, duck=3.0, rm=-24, pl=-19, hl=-25, **vk(2300, 5)), "sh": d(lv=-23.5, eq=[H(380), ("pk", 3200, -1.5, .9), ("hs", 9000, -1.5)], w=1.8, duck=3.0, pl=-17, hl=-22, **vk(2500, 5)), "pc": d(lv=-22.5, eq=[H(260), ("pk", 500, -1.5, 1)], w=1.3, pm=ROT, duck=1.5, rm=-22, pl=-18, hl=-24, **vk(2300, 4)),
          "fc": d(lv=-23.5, eq=[H(260), ("pk", 420, -2, .9), ("pk", 3000, -1.5, .9)], w=1.85, duck=4.0, pl=-18, hl=-22, **vk(2300, 5)), "sk": d(lv=-23, eq=[H(200), ("pk", 420, -2, .9)], w=1.7, duck=1.5, pl=-18, hl=-20, **vk(2200, 4)), "pad": d(lv=-25, eq=[H(200), ("pk", 350, -2, 1)], w=1.6, duck=1.2, pl=-16, hl=-14, **vk(2300, 3)), "dp": d(lv=-25, eq=[H(90), ("pk", 300, -1.5, 1)], w=1.1, pl=-18, hl=-16), "cho": d(lv=-26.5, eq=[H(260), ("pk", 500, -2, 1)], w=1.8, duck=1.5, pl=-16, hl=-15, **vk(2000, 4)),
          "ep": d(lv=-21.5, eq=[H(90), ("pk", 320, -1.5, 1), ("hs", 7000, 1.5)], w=1.0, pm=WIPE, rm=-22, pl=-20, hl=-22, **vk(2000, 2)), "fp": d(lv=-20.5, eq=[H(65), ("pk", 330, -1.5, 1), ("hs", 6000, 2.5)], w=.7, rm=-24, pl=-22, hl=-24, **vk(2000, 2)), "ln": d(lv=-24, eq=[H(260)], pan=.2, pl=-13, hl=-13, **vk(2300, 2)), "fl": d(lv=-23, eq=[H(110), ("pk", 260, -1, 1)], pan=-.3, pl=-13, hl=-10), "ht": d(lv=-22, eq=[H(30)]),
-         "bk": d(lv=-30, peak=20, rm=-24, pl=-30), "chm": d(lv=-25, eq=[("hs", 6000, -2)], pl=-16, hl=-18), "en": d(lv=-30, eq=[H(40)]), "dor": d(lv=-27, rm=-20, pl=-22), "im": d(lv=-21, eq=[H(28), ("hs", 6000, -4)], w=.8, hl=-26), "_verbduck": dict(pl=2.5, hl=2.5, rm=.5)}
+         "bk": d(lv=-32, peak=20, rm=-24, pl=-30), "chm": d(lv=-25, eq=[("hs", 6000, -2)], pl=-16, hl=-18), "en": d(lv=-30, eq=[H(40)]), "dor": d(lv=-27, rm=-20, pl=-22), "im": d(lv=-21, eq=[H(28), ("hs", 6000, -4)], w=.8, hl=-26), "_verbduck": dict(pl=2.5, hl=2.5, rm=.5)}
     for n, D in {"前奏": dict(sy=3.0, oj=3.0, bk=2.0), "後奏": dict(sy=2.0, oj=2.0), "まっすぐ": dict(sy=-1.5), "おくれられない": dict(pad=-2.0)}.items():
         for q_, g_ in D.items(): C[q_].setdefault("au", {})[n] = g_
     if not vocal: C["mel"] = d(lv=-18)
