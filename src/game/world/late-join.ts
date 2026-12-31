@@ -26,6 +26,8 @@ interface LateJoin {
   /** 追いついてくる、最初の町。 */
   fromTown: string;
   lines: { speaker: string; text: string }[];
+  /** 本人の打ち明け話を聞かないまま来たときに、先に流す話（`heardFlag` が立っていれば流さない）。 */
+  unheard?: { heardFlag: string; lines: { speaker: string; text: string }[] };
 }
 
 export const LATE_JOINS: LateJoin[] = [
@@ -68,10 +70,19 @@ export const LATE_JOINS: LateJoin[] = [
     defeatedFlag: "chapter6_yugami_defeated",
     fromTown: "fushima-town",
     lines: [
-      { speaker: "アヤメ", text: "お返事を待つつもりでしたが、急いでお伝えしたくて、追ってきました。" },
+      { speaker: "アヤメ", text: "じっと待ってはいられなくて、追ってきました。" },
       { speaker: "アヤメ", text: "調べている相手が、動き始めたようです。どうか、ご一緒させてください。" },
       { speaker: "ユーリ", text: "分かりました。一緒に確かめましょう。" },
     ],
+    // 番所へ報告したあと、アヤメに話しかけずに次の章へ進める。祖父の話を聞かないまま仲間になると、後の章の会話がつながらない。
+    unheard: {
+      heardFlag: "chapter6_ayame_confessed",
+      lines: [
+        { speaker: "アヤメ", text: "その前に、打ち明けさせてください。ただの案内人、というのは嘘です。" },
+        { speaker: "アヤメ", text: "わたしの祖父は、「静まりの年」に職を追われ、姿を消した三人のうちの一人です。" },
+        { speaker: "ユーリ", text: "それなら、うちの祖父も、同じ三人の一人です。……目的は、同じですね。" },
+      ],
+    },
   },
 ];
 
@@ -84,7 +95,10 @@ export function lateJoinCommands(mapId: string, flags: Record<string, boolean | 
   return LATE_JOINS.filter(
     (j) => !flags[j.joinedFlag] && flags[j.defeatedFlag] && town >= CHAPTER_TOWNS.indexOf(j.fromTown),
   ).flatMap((j): EventCommand[] => [
-    ...j.lines.map((line): EventCommand => ({ type: "message", speaker: line.speaker, text: line.text })),
+    ...[...(j.unheard && !flags[j.unheard.heardFlag] ? j.unheard.lines : []), ...j.lines].map(
+      (line): EventCommand => ({ type: "message", speaker: line.speaker, text: line.text }),
+    ),
+    ...(j.unheard ? [{ type: "setFlag", flag: j.unheard.heardFlag, value: true } as EventCommand] : []),
     { type: "message", text: `${j.name}が仲間に加わった！` },
     { type: "setFlag", flag: j.joinedFlag, value: true },
     // 断っていた印は消す（仲間なら、ミナの幼なじみ捜しは本筋になる）

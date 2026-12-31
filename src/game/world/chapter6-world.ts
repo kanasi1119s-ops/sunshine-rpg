@@ -449,6 +449,7 @@ function ayameCommands(): EventCommand[] {
               speaker: "アヤメ",
             },
             { type: "message", text: "それなら、うちの祖父も、同じ三人の一人です。……目的は、同じですね。", speaker: "ユーリ" },
+            { type: "setFlag", flag: "chapter6_ayame_confessed", value: true },
             // 追いついて加わったあとに話しかけた場合は、誘いの選択肢を出さない。
             {
               type: "if",

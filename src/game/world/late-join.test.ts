@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { EventCommand } from "../event/types";
 import { lateJoinCommands, LATE_JOINS } from "./late-join";
-import { WORLD_MAPS } from "./world";
+import { WORLD_MAPS, WORLD_NPCS } from "./world";
+import { createEventRunner } from "../event/event-runner";
 
 type Flags = Record<string, boolean | undefined>;
 
@@ -51,5 +52,30 @@ describe("誘いを断った仲間が、次の章の町で追いついてくる"
     apply(lateJoinCommands("toushin-town", flags), flags);
     expect(joined(flags)).toEqual(["ミナ", "ガイド", "オルカ", "アヤメ"]);
     expect(lateJoinCommands("toushin-town", flags)).toEqual([]);
+  });
+
+  const spoken = (commands: EventCommand[]) => commands.map((c) => (c.type === "message" ? c.text : "")).join("");
+
+  it("アヤメの打ち明け話を聞かずに来たときは、祖父の話をしてから加わる", () => {
+    const flags: Flags = { chapter6_yugami_defeated: true };
+    const commands = lateJoinCommands("fushima-town", flags);
+    expect(spoken(commands)).toContain("わたしの祖父は");
+    apply(commands, flags);
+    expect(flags.chapter6_ayame_confessed).toBe(true);
+  });
+
+  it("打ち明け話を聞いて断った人には、同じ話をくり返さない", () => {
+    const flags: Record<string, boolean> = { chapter6_reported: true };
+    const ayame = WORLD_NPCS["shimohara-town"].find((n) => n.id === "shimohara-ayame")!;
+    const runner = createEventRunner(ayame.commands, flags);
+    let result = runner.next();
+    while (!result.done) {
+      result = runner.next(result.step?.kind === "choice" ? { kind: "choose", index: 1 } : { kind: "advance" });
+    }
+    expect(flags.chapter6_ayame_joined).toBeFalsy();
+    flags.chapter6_yugami_defeated = true;
+    const commands = lateJoinCommands("fushima-town", flags);
+    expect(spoken(commands)).not.toContain("わたしの祖父は");
+    expect(spoken(commands)).toContain("追ってきました");
   });
 });
