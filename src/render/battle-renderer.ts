@@ -6,6 +6,7 @@ import { getSpriteCanvas } from "../game/art/sprite";
 import { hueOfHex, mobPalette } from "../game/art/mob-palette";
 import { getBackdropCanvas, type Biome } from "./battle-backdrop";
 import { drawWindow } from "./ui-frame";
+import { NO_INSETS, type BattleInsets } from "../input/battle-insets";
 import { PORTRAITS } from "../game/portrait/portraits";
 import { spriteSpecFromPortrait } from "../game/sprite/character-specs";
 import { drawSprite } from "./sprite-renderer";
@@ -121,8 +122,12 @@ function drawMobSprite(ctx: CanvasRenderingContext2D, enemy: Combatant, x: numbe
 const ENEMIES_ON_RIGHT = false;
 
 /** 敵の側の、絵の左端x（絵の幅 w。画面の端から余白を空ける）。 */
-function enemySideX(screenWidth: number, w: number): number {
-  return ENEMIES_ON_RIGHT ? screenWidth - w - 16 : 16;
+/** 敵と味方の、画面の左右のふちからのもとの間隔。画面上のボタンがこれより内側までかぶるときは、その分だけ寄せる。 */
+const ENEMY_MARGIN = 14;
+const PARTY_MARGIN = 24;
+
+function enemySideX(screenWidth: number, w: number, shift: number): number {
+  return ENEMIES_ON_RIGHT ? screenWidth - w - 16 : 16 + shift;
 }
 
 const partySpecCache = new Map<string, ReturnType<typeof spriteSpecFromPortrait> | null>();
@@ -134,7 +139,7 @@ function partySpecFor(name: string): ReturnType<typeof spriteSpecFromPortrait> |
   return partySpecCache.get(name) ?? null;
 }
 
-function drawBossSprite(ctx: CanvasRenderingContext2D, enemy: Combatant, screenWidth: number): boolean {
+function drawBossSprite(ctx: CanvasRenderingContext2D, enemy: Combatant, screenWidth: number, shift: number): boolean {
   if (enemy.hp <= 0) {
     return false;
   }
@@ -144,7 +149,7 @@ function drawBossSprite(ctx: CanvasRenderingContext2D, enemy: Combatant, screenW
   }
   // 敵の側（右）に大きく描き、名前とHPは絵の下に置く
   const size = 132;
-  const x = enemySideX(screenWidth, size);
+  const x = enemySideX(screenWidth, size, shift);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(canvas, x, 2, size, size);
@@ -159,7 +164,10 @@ function renderBattleBody(
   screenWidth: number,
   screenHeight: number,
   effectView?: BattleEffectView | null,
+  insets: BattleInsets = NO_INSETS,
 ): void {
+  const enemyShift = Math.max(0, insets.left - ENEMY_MARGIN);
+  const partyShift = Math.max(0, insets.right - PARTY_MARGIN);
   ctx.fillStyle = "#1c1030";
   ctx.fillRect(0, 0, screenWidth, screenHeight);
   const backdrop = getBackdropCanvas(currentBiome, screenWidth, screenHeight - 56);
@@ -181,13 +189,13 @@ function renderBattleBody(
   const anchors = new Map<string, FxRect>();
   const bossSize = 132;
   const drawEnemy = (enemy: Combatant, index: number): void => {
-    if (drawBossSprite(ctx, enemy, screenWidth)) {
+    if (drawBossSprite(ctx, enemy, screenWidth, enemyShift)) {
       return;
     }
     // 1体だけの強敵（ボス・神など、体力が大きい敵）は、敵の側に大きく描く。
     if (battleState.enemies.length === 1 && enemy.maxHp >= 250 && enemy.hp > 0 && MONSTERS[baseEnemyId(enemy.id)]) {
       const size = 80;
-      const bx = enemySideX(screenWidth, 128);
+      const bx = enemySideX(screenWidth, 128, enemyShift);
       // 手描きの絵がある形は、2倍（128）で大きく描く（きれいに拡大できる整数倍）
       if (drawMobSprite(ctx, enemy, bx, 2, 128)) {
         drawEnemyLabel(ctx, enemy, bx, 134, 148, 110);
@@ -199,7 +207,7 @@ function renderBattleBody(
     }
     // ふつうの敵は、敵の側に、少しずらして縦に並べる（名前とHPは絵の内側＝画面の中央がわ）
     const stagger = (index % 2) * 34;
-    const sx = ENEMIES_ON_RIGHT ? screenWidth - 64 - 14 - stagger : 14 + stagger;
+    const sx = ENEMIES_ON_RIGHT ? screenWidth - 64 - ENEMY_MARGIN - stagger : ENEMY_MARGIN + enemyShift + stagger;
     const sy = 4 + index * 48;
     const labelX = ENEMIES_ON_RIGHT ? sx - 70 : sx + 68;
     if (drawMobSprite(ctx, enemy, sx, sy)) {
@@ -213,11 +221,11 @@ function renderBattleBody(
     const big = getSpriteCanvas(`boss:${baseEnemyId(enemy.id)}`, SPRITE_DATA) !== null;
     const huge = battleState.enemies.length === 1 && enemy.maxHp >= 250;
     const stagger = (index % 2) * 34;
-    const smallX = ENEMIES_ON_RIGHT ? screenWidth - 64 - 14 - stagger : 14 + stagger;
+    const smallX = ENEMIES_ON_RIGHT ? screenWidth - 64 - ENEMY_MARGIN - stagger : ENEMY_MARGIN + enemyShift + stagger;
     anchors.set(
       enemy.name,
       big || huge
-        ? { x: enemySideX(screenWidth, bossSize), y: 2, w: bossSize, h: bossSize }
+        ? { x: enemySideX(screenWidth, bossSize, enemyShift), y: 2, w: bossSize, h: bossSize }
         : { x: smallX, y: 4 + index * 48, w: 64, h: 64 },
     );
     if (enemy.hp > 0) {
@@ -275,7 +283,7 @@ function renderBattleBody(
     const row = index % 2;
     const col = Math.floor(index / 2);
     const feetY = groundY - row * 18;
-    const leftX = ENEMIES_ON_RIGHT ? 20 + col * 30 + row * 14 : screenWidth - 40 - col * 30 - row * 14;
+    const leftX = ENEMIES_ON_RIGHT ? 20 + col * 30 + row * 14 : screenWidth - 40 - partyShift - col * 30 - row * 14;
     const x = leftX + (isActing ? (ENEMIES_ON_RIGHT ? 4 : -4) : 0);
     anchors.set(member.name, { x, y: feetY - SPR * (SPRITE_FEET_ROW + 1), w: 16, h: SPRITE_FEET_ROW + 1 });
     const step = isActing ? frameAt(true, nowMs) : 0;
@@ -418,11 +426,12 @@ export function renderBattle(
   screenWidth: number,
   screenHeight: number,
   effectView?: BattleEffectView | null,
+  insets: BattleInsets = NO_INSETS,
 ): void {
   ctx.save();
   if (effectView && effectView.effect.kind === "shake") {
     ctx.translate(shakeOffset(effectView.elapsedMs / effectView.effect.duration, effectView.elapsedMs), 0);
   }
-  renderBattleBody(ctx, battleState, uiState, screenWidth, screenHeight, effectView);
+  renderBattleBody(ctx, battleState, uiState, screenWidth, screenHeight, effectView, insets);
   ctx.restore();
 }

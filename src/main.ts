@@ -47,6 +47,7 @@ import { CursorRepeat } from "./input/cursor-repeat";
 import { ActionButton } from "./input/action-button";
 import { attachKeyboard } from "./input/keyboard";
 import { createTouchControls } from "./input/touch-controls";
+import { computeBattleInsets } from "./input/battle-insets";
 import {
   canOpenJobMenu,
   canOpenPauseMenu,
@@ -748,7 +749,17 @@ const input = new InputState();
 const cursorRepeat = new CursorRepeat();
 const actionButton = new ActionButton();
 attachKeyboard(input, actionButton);
-createTouchControls(app, input, actionButton);
+const touchDpad = createTouchControls(app, input, actionButton);
+const touchActionButton = app.querySelector<HTMLElement>(".touch-action-button")!;
+/** 戦闘で、画面上のボタンが絵にかぶる分（敵と味方を内側へ寄せて描く）。 */
+function battleInsets() {
+  return computeBattleInsets(
+    ctx.canvas.getBoundingClientRect(),
+    touchDpad.getBoundingClientRect(),
+    touchActionButton.getBoundingClientRect(),
+    LOGICAL_WIDTH,
+  );
+}
 /** スマホ用: ジョブ画面を開く／閉じるボタン（キーボードの C／X と同じ動き）。 */
 const jobButton = document.createElement("button");
 jobButton.type = "button";
@@ -1856,6 +1867,7 @@ const loop = createGameLoop({
         LOGICAL_WIDTH,
         LOGICAL_HEIGHT,
         battleEffect ? { effect: battleEffect.effect, elapsedMs: performance.now() - battleEffect.startedAt } : null,
+        battleInsets(),
       );
       if (battle !== introBattle) {
         introBattle = battle;

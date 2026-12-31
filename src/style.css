@@ -176,8 +176,7 @@ body {
 /* 横長の画面では、下の枠（戦闘のコマンドや会話）の文字にボタンが重ならないように、上へよける。 */
 @media (min-aspect-ratio: 5/4) {
   #app.has-bottom-window .touch-dpad,
-  #app.has-bottom-window .touch-action-button,
-  #app.in-battle .touch-menu-button {
+  #app.has-bottom-window .touch-action-button {
     bottom: 36%;
   }
 }
@@ -186,6 +185,45 @@ body {
 #app.in-battle .touch-job-button,
 #app.in-battle .touch-map-button {
   display: none;
+}
+
+/* 戦闘のカーソルは前後に動かすだけなので、十字ボタンは▲▼だけにして左のふちに寄せ、敵の絵と名前にかからないようにする。 */
+#app.in-battle .touch-dpad {
+  left: 4px;
+  grid-template-columns: 44px;
+  grid-template-rows: repeat(2, 48px);
+  grid-template-areas:
+    "up"
+    "down";
+}
+
+#app.in-battle .touch-dpad__button {
+  width: 44px;
+}
+
+#app.in-battle .touch-dpad__button--left,
+#app.in-battle .touch-dpad__button--right {
+  display: none;
+}
+
+/* 明るい空の上でも見えるように、戦闘の▲▼には濃い下地を敷く。 */
+#app.in-battle .touch-dpad__button {
+  background: rgba(20, 16, 40, 0.75);
+}
+
+/* 戦闘の「もどる」は、味方の姿にかからないように、▲▼の上に置く。 */
+#app.in-battle .touch-menu-button {
+  left: 4px;
+  right: auto;
+  width: 44px;
+  bottom: 16px;
+  margin-bottom: 104px;
+}
+
+@media (min-aspect-ratio: 5/4) {
+  #app.in-battle .touch-menu-button {
+    bottom: 36%;
+  }
 }
 
 /* 全体図・あそびかた・クレジットを見ているあいだは、十字ボタンを隠して、地図や文字が見えるようにする。 */
