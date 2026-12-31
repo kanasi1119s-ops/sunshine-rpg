@@ -61,7 +61,7 @@ def blink(G, M, n):
     for b, d in sorted(G["BLINK"]): i, j = M.smp(b), M.smp(b + d); X_ += [i - int(.006 * SR), i, j - int(.004 * SR), j]; Y_ += [1, 0, 0, 1]
     return np.interp(np.arange(n), X_, Y_).astype(np.float32)[:, None]
 def edits(G, M, x):
-    """できあがった伴奏（歌はのぞく）を、今のダンス曲のように切って編集する（2026-12-29）。EDIT = [(拍, 長さ, "stut", 1つの長さ) その音のかけらを、くり返す / (拍, 長さ, "stop") 回転がおそくなって止まる / (拍, 長さ, "lpf", はじめHz, 終わりHz) こもる・ひらく / (拍, 長さ, "gate", 型) 16分の型で切る（x 鳴らす・. 消す） / (拍, 長さ, "rev") 逆から / (拍, 長さ, "half") 半分の速さ]"""
+    """できあがった伴奏（歌はのぞく）を、今のダンス曲のように切って編集する（2026-12-29）。EDIT = [(拍, 長さ, "stut", 1つの長さ) その音のかけらを、くり返す / (拍, 長さ, "stop") 回転がおそくなって止まる / (拍, 長さ, "lpf", はじめHz, 終わりHz) こもる・ひらく / (拍, 長さ, "gate", 型) 16分の型で切る（x 鳴らす・. 消す） / (拍, 長さ, "rev") 逆から / (拍, 長さ, "half") 半分の速さ / (拍, 長さ, "frz", 大きさdB, [(秒, "snap"/"heart", dB, 左右, 高さ)…], 前から何秒, 消えるか, 響きを取る拍) 直前の響きが凍る（freeze.py）]"""
     for b, d, k, *a in sorted(G.get("EDIT", ()), key=lambda q: q[0]):
         i, j = M.smp(b), M.smp(b + d); n = j - i
         if n < 200 or j <= i: continue
@@ -71,6 +71,7 @@ def edits(G, M, x):
             while c < d - 1e-6: p, q = M.smp(b + c) - i, min(n, M.smp(b + c + a[0]) - i); w = z[:q - p].copy(); g = min(f, len(w) // 4); w[:g] *= np.linspace(0, 1, g)[:, None]; w[-g:] *= np.linspace(1, 0, g)[:, None]; y[p:p + len(w)] = w; c += a[0]
         elif k == "stop": u = np.arange(n) / n; s_ = np.cumsum((1 - u) ** 1.35); s_ = np.minimum(s_, n - 1); y = np.stack([np.interp(s_, np.arange(n), z[:, c]) for c in (0, 1)], 1).astype(np.float32) * (np.minimum(1, (1 - u) * 4) ** .8)[:, None].astype(np.float32)
         elif k == "rev": y = z[::-1].copy()
+        elif k == "frz": import freeze as FZ; y = FZ.frozen(x, M.smp(a[4]) if len(a) > 4 and a[4] is not None else i, n, *a[:4])      # 時間が止まる（2026-12-31）: 直前の響き（5つめに拍を書けば、その拍の直前の響き）を凍らせて、鳴らしつづける。中に、指の音と心臓の音を置ける
         elif k == "half": y = np.stack([np.interp(np.arange(n) * .5, np.arange(n), z[:, c]) for c in (0, 1)], 1).astype(np.float32)
         elif k == "gate":
             P = a[0].replace(" ", ""); g = np.ones(n, np.float32)

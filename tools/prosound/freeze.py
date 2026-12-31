@@ -1,0 +1,41 @@
+"""時間が止まる音（2026-12-31、「忘れられない瞬間(とき)を今ここに」クール版のために作った。録音は使っていない。計算だけ）
+  frozen(x, i, n, 大きさdB, 出来事, 前から何秒)  … 直前に鳴っていた響き（部屋の余韻もふくむ）の中から、強い高さだけを取り出して、そのまま鳴らしつづける
+  snap  … 指をパチンと鳴らす音   heart … 心臓の「ドクン」（スマホの小さいスピーカーでも聞こえるように、低い音の上の倍音も入れる）
+曲の台本からは、songrun の EDIT に (拍, 長さ, "frz", 大きさdB, [(はじまりからの秒, "snap" か "heart", dB, 左右 −1〜1, 高さの倍率) …], 前から何秒, 消えていくか) と書く"""
+import numpy as np
+from dsp import *
+def _pan(m, p): return m[:, None] * (np.array([np.cos((p + 1) * np.pi / 4), np.sin((p + 1) * np.pi / 4)], np.float32) * 1.4142)
+def partials(z, top=64, lo=95, hi=9000):
+    """響きの中の、強い高さ [(Hz, 左の大きさ, 右の大きさ)]"""
+    w = np.hanning(len(z)); NF = 1 << 17; F = np.abs(np.fft.rfft(z * w[:, None], NF, axis=0)) * 2 / w.sum(); m = F.sum(1); f = np.arange(len(m)) * SR / NF; k = np.flatnonzero((m[1:-1] > m[:-2]) & (m[1:-1] >= m[2:]) & (f[1:-1] > lo) & (f[1:-1] < hi)) + 1; o = []
+    for i in k[np.argsort(-m[k])]:
+        if m[i] < m.max() * 10 ** (-52 / 20) or len(o) >= top: break
+        if all(abs(f[i] - q[0]) > 5 + .012 * f[i] for q in o): o.append((float(f[i]), float(F[i, 0]), float(F[i, 1])))
+    return o
+def frozen(x, i, n, gain=-3.0, ev=(), back=.22, fade=False, seed=7):
+    z = x[max(0, i - int(back * SR)):i]; R = np.random.default_rng(seed); t = np.arange(n) / SR; y = np.zeros((n, 2), np.float64)
+    for f, a, b in partials(z):
+        r, q = R.uniform(.12, .5), R.uniform(0, 6.28); e = 1 + .13 * np.sin(2 * np.pi * r * t + q); d = R.uniform(-.25, .25); c = R.uniform(0, 6.28); tilt = 10 ** (-(max(0, np.log2(f / 2600)) * 3.0) / 20)
+        y[:, 0] += a * tilt * e * np.cos(2 * np.pi * (f + d) * t + c); y[:, 1] += b * tilt * e * np.cos(2 * np.pi * (f - d) * t + c + .5)
+    y *= (np.sqrt((z ** 2).mean()) + 1e-9) / (np.sqrt((y ** 2).mean()) + 1e-9) * 10 ** (gain / 20)
+    if fade: y *= (np.cos(np.linspace(0, np.pi / 2, n)) ** 1.6)[:, None]
+    y = y.astype(np.float32); ref = np.sqrt((z ** 2).mean()) + 1e-9
+    for j, (sec, kind, db_, pan, pitch) in enumerate(ev):
+        s = (snap if kind == "snap" else heart)(pitch, seed + j); a = int(sec * SR); m = min(len(s), n - a)
+        if m > 0: y[a:a + m] += _pan(s[:m], pan) * ref * 10 ** (db_ / 20)
+    return y
+def snap(pitch=1.0, seed=1):
+    """指パッチン: こする音 → はじける音（手のひらの空気がひびく）→ 小さい部屋の返り"""
+    R = np.random.default_rng(900 + seed); n = int(.32 * SR); t = np.arange(n) / SR; w = R.standard_normal(n + 2000).astype(np.float32); f = 1950 * pitch
+    a = eq(w, pk(f, 20, 3.2), pk(f * 2.15, 11, 2.5), hpf(f * .45), hpf(f * .45), lpf(min(9500, f * 3.6)))[2000:]; a = a / (np.abs(a).max() + 1e-9); t0 = .010; u = t - t0
+    b = a * np.where(u > 0, np.exp(-np.maximum(u, 0) / .0105) + .10 * np.exp(-np.maximum(u, 0) / .045), 0); c = eq(w, hpf(3800), lpf(9000))[2000:]; b += .10 * c / np.abs(c).max() * np.where(t < t0, t / t0, 0) ** 2      # こする音は、ごく小さく
+    b += .55 * np.sin(2 * np.pi * f * .62 * np.maximum(u, 0)) * np.where(u > 0, np.exp(-np.maximum(u, 0) / .009), 0); r = np.zeros(n)
+    for d, g in ((.011, .22), (.019, .17), (.031, .13), (.047, .09), (.068, .06), (.094, .04)): k = int(d * SR); r[k:] += g * b[:n - k]
+    y = b + eq(r.astype(np.float32), lpf(5200)); return (y / np.abs(y).max() * 5.5).astype(np.float32)
+def heart(pitch=1.0, seed=1):
+    """ドクン（強い「ド」と、0.17秒あとの、少し高くて弱い「クン」）"""
+    n = int(.55 * SR); t = np.arange(n) / SR; y = np.zeros(n)
+    for t0, g, f0, d in ((.0, 1.0, 1.0, .075), (.172, .62, 1.16, .055)):
+        u = np.maximum(t - t0, 0); on = t >= t0; f = (50 + 34 * np.exp(-u / .022)) * pitch * f0; ph = 2 * np.pi * np.cumsum(np.where(on, f, 0)) / SR; e = np.where(on, np.minimum(1, u / .004) * np.exp(-u / d), 0)
+        y += g * e * (np.sin(ph) + .55 * np.sin(2 * ph) + .34 * np.sin(3 * ph) + .16 * np.sin(5 * ph))
+    y = eq(y.astype(np.float32), hpf(38), lpf(900)); return (y / np.abs(y).max() * 3.2).astype(np.float32)
