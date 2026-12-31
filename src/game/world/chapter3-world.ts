@@ -350,24 +350,33 @@ function orcaCommands(): EventCommand[] {
               text: "礼を言う。それと、頼みがある。この件の続きを追うなら、私も連れていって。",
               speaker: "オルカ",
             },
+            // 追いついて加わったあとに話しかけた場合は、誘いの選択肢を出さない。
             {
-              type: "choice",
-              text: "オルカの申し出にどう答える？",
-              options: [
+              type: "if",
+              flag: "chapter3_orca_joined",
+              equals: true,
+              then: [],
+              else: [
                 {
-                  label: "一緒に来てほしい",
-                  commands: [
-                    { type: "message", text: "……私がやる。足は引っ張らない。", speaker: "オルカ" },
-                    { type: "setFlag", flag: "chapter3_orca_joined", value: true },
-                  ],
-                },
-                {
-                  label: "まず町のことを優先してほしい",
-                  commands: [
+                  type: "choice",
+                  text: "オルカの申し出にどう答える？",
+                  options: [
                     {
-                      type: "message",
-                      text: "……そうか。気が変わったら、詰め所に来て。",
-                      speaker: "オルカ",
+                      label: "一緒に来てほしい",
+                      commands: [
+                        { type: "message", text: "……私がやる。足は引っ張らない。", speaker: "オルカ" },
+                        { type: "setFlag", flag: "chapter3_orca_joined", value: true },
+                      ],
+                    },
+                    {
+                      label: "まず町のことを優先してほしい",
+                      commands: [
+                        {
+                          type: "message",
+                          text: "……そうか。気が変わったら、詰め所に来て。",
+                          speaker: "オルカ",
+                        },
+                      ],
                     },
                   ],
                 },

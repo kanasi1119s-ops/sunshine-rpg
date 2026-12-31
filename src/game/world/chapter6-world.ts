@@ -449,20 +449,29 @@ function ayameCommands(): EventCommand[] {
               speaker: "アヤメ",
             },
             { type: "message", text: "それなら、うちの祖父も、同じ三人の一人です。……目的は、同じですね。", speaker: "ユーリ" },
+            // 追いついて加わったあとに話しかけた場合は、誘いの選択肢を出さない。
             {
-              type: "choice",
-              text: "アヤメの申し出にどう答える？",
-              options: [
+              type: "if",
+              flag: "chapter6_ayame_joined",
+              equals: true,
+              then: [],
+              else: [
                 {
-                  label: "一緒に来てほしい",
-                  commands: [
-                    { type: "message", text: "……ありがとう。調べる相手ではなく、仲間として、お供します。", speaker: "アヤメ" },
-                    { type: "setFlag", flag: "chapter6_ayame_joined", value: true },
+                  type: "choice",
+                  text: "アヤメの申し出にどう答える？",
+                  options: [
+                    {
+                      label: "一緒に来てほしい",
+                      commands: [
+                        { type: "message", text: "……ありがとう。調べる相手ではなく、仲間として、お供します。", speaker: "アヤメ" },
+                        { type: "setFlag", flag: "chapter6_ayame_joined", value: true },
+                      ],
+                    },
+                    {
+                      label: "少し考えさせてほしい",
+                      commands: [{ type: "message", text: "分かりました。気持ちが決まったら、声をかけてください。", speaker: "アヤメ" }],
+                    },
                   ],
-                },
-                {
-                  label: "少し考えさせてほしい",
-                  commands: [{ type: "message", text: "分かりました。気持ちが決まったら、声をかけてください。", speaker: "アヤメ" }],
                 },
               ],
             },

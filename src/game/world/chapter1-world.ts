@@ -515,30 +515,39 @@ function minaCommands(): EventCommand[] {
               speaker: "ミナ",
             },
             { type: "message", text: "村のみんなのためにも、わたしにできることをしたくて……。", speaker: "ミナ" },
+            // 追いついて加わったあとに話しかけた場合は、誘いの選択肢を出さない。
             {
-              type: "choice",
-              text: "ミナの申し出にどう答える？",
-              options: [
+              type: "if",
+              flag: "chapter1_mina_joined",
+              equals: true,
+              then: [],
+              else: [
                 {
-                  label: "一緒に来てください",
-                  commands: [
-                    { type: "message", text: "はい！　足を引っ張らないよう、頑張ります。", speaker: "ミナ" },
-                    { type: "setFlag", flag: "chapter1_mina_joined", value: true },
-                    // 一度断ってから誘った場合も、仲間なら幼なじみ捜しを本筋にする。
-                    { type: "setFlag", flag: "chapter1_mina_declined", value: false },
-                    { type: "message", text: "……それと、村を出る前に、ひとつだけいいですか。捜したい子がいるんです。", speaker: "ミナ" },
-                    { type: "message", text: "洗濯おばさんが、最後に見かけた場所を知っているはずです。", speaker: "ミナ" },
-                  ],
-                },
-                {
-                  label: "危ないから村に残ってください",
-                  commands: [
+                  type: "choice",
+                  text: "ミナの申し出にどう答える？",
+                  options: [
                     {
-                      type: "message",
-                      text: "……そう、ですよね。でも、やっぱり、力になりたいです。気が変わったら、いつでも声をかけてください。",
-                      speaker: "ミナ",
+                      label: "一緒に来てください",
+                      commands: [
+                        { type: "message", text: "はい！　足を引っ張らないよう、頑張ります。", speaker: "ミナ" },
+                        { type: "setFlag", flag: "chapter1_mina_joined", value: true },
+                        // 一度断ってから誘った場合も、仲間なら幼なじみ捜しを本筋にする。
+                        { type: "setFlag", flag: "chapter1_mina_declined", value: false },
+                        { type: "message", text: "……それと、村を出る前に、ひとつだけいいですか。捜したい子がいるんです。", speaker: "ミナ" },
+                        { type: "message", text: "洗濯おばさんが、最後に見かけた場所を知っているはずです。", speaker: "ミナ" },
+                      ],
                     },
-                    { type: "setFlag", flag: "chapter1_mina_declined", value: true },
+                    {
+                      label: "危ないから村に残ってください",
+                      commands: [
+                        {
+                          type: "message",
+                          text: "……そう、ですよね。でも、やっぱり、力になりたいです。気が変わったら、いつでも声をかけてください。",
+                          speaker: "ミナ",
+                        },
+                        { type: "setFlag", flag: "chapter1_mina_declined", value: true },
+                      ],
+                    },
                   ],
                 },
               ],

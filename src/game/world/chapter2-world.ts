@@ -392,28 +392,37 @@ function guideCommands(): EventCommand[] {
               text: "あたしも、家業のためにずっとこの件を追ってたの。……正直、一人じゃここまで来られなかった。",
               speaker: "ガイド",
             },
+            // 追いついて加わったあとに話しかけた場合は、誘いの選択肢を出さない。
             {
-              type: "choice",
-              text: "ガイドの申し出にどう答える？",
-              options: [
+              type: "if",
+              flag: "chapter2_guide_joined",
+              equals: true,
+              then: [],
+              else: [
                 {
-                  label: "一緒に来てほしい",
-                  commands: [
+                  type: "choice",
+                  text: "ガイドの申し出にどう答える？",
+                  options: [
                     {
-                      type: "message",
-                      text: "話が早いな。損はさせないよ、これから先は仲間として付き合うから。",
-                      speaker: "ガイド",
+                      label: "一緒に来てほしい",
+                      commands: [
+                        {
+                          type: "message",
+                          text: "話が早いな。損はさせないよ、これから先は仲間として付き合うから。",
+                          speaker: "ガイド",
+                        },
+                        { type: "setFlag", flag: "chapter2_guide_joined", value: true },
+                      ],
                     },
-                    { type: "setFlag", flag: "chapter2_guide_joined", value: true },
-                  ],
-                },
-                {
-                  label: "商会の仕事を優先してほしい",
-                  commands: [
                     {
-                      type: "message",
-                      text: "……そうか。まあ、気が変わったらいつでも声をかけて。桟橋のあたりにいるから。",
-                      speaker: "ガイド",
+                      label: "商会の仕事を優先してほしい",
+                      commands: [
+                        {
+                          type: "message",
+                          text: "……そうか。まあ、気が変わったらいつでも声をかけて。桟橋のあたりにいるから。",
+                          speaker: "ガイド",
+                        },
+                      ],
                     },
                   ],
                 },

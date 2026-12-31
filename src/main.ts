@@ -96,6 +96,8 @@ import { createDeepEchoYugami, createShogenYugami } from "./game/battle/chapter1
 import { DEEP_ENTRY } from "./game/map/chapter10/deep-maps";
 import { createGodYugami, GODS } from "./game/battle/chapter11-enemies";
 import { createDungeonEnemy, DUNGEON_ENEMIES } from "./game/battle/chapter12-enemies";
+import type { EventCommand } from "./game/event/types";
+import { lateJoinCommands } from "./game/world/late-join";
 import { createEncounterEnemies, createEncounterState, ENCOUNTER_ZONES, stepEncounter, WORLD_ENCOUNTER_ZONES, worldZoneIdAt, type EncounterState } from "./game/encounter/encounter";
 import { KYOTOUKYU_CORRIDOR_ENTRY, KYOTOUKYU_COURT_ENTRY, KYOTOUKYU_SANCTUM_ENTRY } from "./game/map/chapter9/kyotoukyu-maps";
 import { AYAME, COMPANIONS, createCompanionCombatant, GUIDE, MINA, ORCA, RETO } from "./game/battle/companions";
@@ -326,6 +328,19 @@ function followerSpecs(): ReturnType<typeof spriteSpecFromPortrait>[] {
   return specs;
 }
 
+/** 章の町に初めて着いたときの、場面つなぎ。 */
+const CHAPTER_OPENINGS: Record<string, { seenFlag: string; commands: EventCommand[] }> = {
+  "mugikano-village": { seenFlag: "chapter1_intro_seen", commands: CHAPTER1_OPENING_COMMANDS },
+  "garasuko-town": { seenFlag: "chapter2_intro_seen", commands: CHAPTER2_OPENING_COMMANDS },
+  "tetsukusari-town": { seenFlag: "chapter3_intro_seen", commands: CHAPTER3_OPENING_COMMANDS },
+  "sanone-town": { seenFlag: "chapter4_intro_seen", commands: CHAPTER4_OPENING_COMMANDS },
+  "kiri-town": { seenFlag: "chapter5_intro_seen", commands: CHAPTER5_OPENING_COMMANDS },
+  "shimohara-town": { seenFlag: "chapter6_intro_seen", commands: CHAPTER6_OPENING_COMMANDS },
+  "fushima-town": { seenFlag: "chapter7_intro_seen", commands: CHAPTER7_OPENING_COMMANDS },
+  "toushin-town": { seenFlag: "chapter8_intro_seen", commands: CHAPTER8_OPENING_COMMANDS },
+  "kyotoukyu-court": { seenFlag: "chapter9_intro_seen", commands: CHAPTER9_OPENING_COMMANDS },
+};
+
 function switchMap(mapId: string, tileX: number, tileY: number): void {
   const data = WORLD_MAPS[mapId];
   if (!data) {
@@ -342,32 +357,10 @@ function switchMap(mapId: string, tileX: number, tileY: number): void {
   if (audioStarted) {
     audio.playSe(seOf("door"));
   }
-  if (mapId === "mugikano-village" && !flags["chapter1_intro_seen"]) {
-    dialogue.start(CHAPTER1_OPENING_COMMANDS);
-  }
-  if (mapId === "garasuko-town" && !flags["chapter2_intro_seen"]) {
-    dialogue.start(CHAPTER2_OPENING_COMMANDS);
-  }
-  if (mapId === "tetsukusari-town" && !flags["chapter3_intro_seen"]) {
-    dialogue.start(CHAPTER3_OPENING_COMMANDS);
-  }
-  if (mapId === "sanone-town" && !flags["chapter4_intro_seen"]) {
-    dialogue.start(CHAPTER4_OPENING_COMMANDS);
-  }
-  if (mapId === "kiri-town" && !flags["chapter5_intro_seen"]) {
-    dialogue.start(CHAPTER5_OPENING_COMMANDS);
-  }
-  if (mapId === "shimohara-town" && !flags["chapter6_intro_seen"]) {
-    dialogue.start(CHAPTER6_OPENING_COMMANDS);
-  }
-  if (mapId === "fushima-town" && !flags["chapter7_intro_seen"]) {
-    dialogue.start(CHAPTER7_OPENING_COMMANDS);
-  }
-  if (mapId === "toushin-town" && !flags["chapter8_intro_seen"]) {
-    dialogue.start(CHAPTER8_OPENING_COMMANDS);
-  }
-  if (mapId === "kyotoukyu-court" && !flags["chapter9_intro_seen"]) {
-    dialogue.start(CHAPTER9_OPENING_COMMANDS);
+  const opening = CHAPTER_OPENINGS[mapId];
+  const arrival = [...(opening && !flags[opening.seenFlag] ? opening.commands : []), ...lateJoinCommands(mapId, flags)];
+  if (arrival.length > 0) {
+    dialogue.start(arrival);
   }
 }
 
