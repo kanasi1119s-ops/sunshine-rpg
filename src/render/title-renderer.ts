@@ -3,6 +3,9 @@ import { CREDIT_LINES, HELP_PAGES } from "../game/title/title-text";
 import { titleItemsFor, type TitleState } from "../game/title/title-menu";
 import { getTitleArt } from "./title-art";
 
+/** 画面の下の操作の案内の色。暗い背景でも読める明るさにする。 */
+export const TITLE_HINT_COLOR = "#e4e4f6";
+
 /** タイトル画面（メニュー／あそびかた／クレジット）。 */
 export function renderTitle(ctx: CanvasRenderingContext2D, state: TitleState, gameTitle: string, screenWidth: number, screenHeight: number): void {
   if (!state.open) {
@@ -19,7 +22,7 @@ export function renderTitle(ctx: CanvasRenderingContext2D, state: TitleState, ga
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, screenWidth, screenHeight);
     ctx.fillStyle = "rgba(242, 193, 78, 0.85)";
-    for (const [x, y] of [[40, 30], [120, 60], [300, 40], [350, 90], [70, 110], [230, 20], [180, 100]]) {
+    for (const [x, y] of [[352, 28], [378, 62], [340, 104], [386, 126], [362, 160], [344, 188], [382, 202]]) {
       ctx.fillRect(x, y, 2, 2);
     }
   }
@@ -35,20 +38,26 @@ export function renderTitle(ctx: CanvasRenderingContext2D, state: TitleState, ga
     ctx.fillStyle = "#ffd866";
     ctx.fillText(gameTitle, screenWidth / 2, screenHeight * 0.14);
     ctx.font = "10px monospace";
-    ctx.fillStyle = "#c8c8e0";
+    ctx.fillStyle = "#1a1030";
+    ctx.fillText("サンシャインソフトウェア", screenWidth / 2 + 1, screenHeight * 0.14 + 29);
+    ctx.fillStyle = TITLE_HINT_COLOR;
     ctx.fillText("サンシャインソフトウェア", screenWidth / 2, screenHeight * 0.14 + 28);
     ctx.font = "12px monospace";
     titleItemsFor(state.hasSave).forEach((item, i) => {
       const selected = i === state.cursor;
-      ctx.fillStyle = selected ? "#f2c14e" : "#f0f0f0";
       ctx.fillStyle = "rgba(10, 8, 24, 0.7)";
       ctx.fillText(`${selected ? "▶ " : "　"}${item.label}`, screenWidth / 2 + 1, screenHeight * 0.36 + i * 17 + 1);
       ctx.fillStyle = selected ? "#ffd866" : "#f0f0f0";
       ctx.fillText(`${selected ? "▶ " : "　"}${item.label}`, screenWidth / 2, screenHeight * 0.36 + i * 17);
     });
-    ctx.font = "9px monospace";
-    ctx.fillStyle = "#9a9ab8";
-    ctx.fillText("やじるしで えらぶ ／ 決定で すすむ", screenWidth / 2, screenHeight - 16);
+    ctx.font = "10px monospace";
+    const hint = "やじるしで えらぶ ／ 決定で すすむ";
+    const hintWidth = ctx.measureText(hint).width + 16;
+    // 登場人物の足元や地面の模様に文字が溶けないように、暗い下地を敷く。
+    ctx.fillStyle = "rgba(10, 8, 24, 0.82)";
+    ctx.fillRect(Math.round(screenWidth / 2 - hintWidth / 2), screenHeight - 19, Math.round(hintWidth), 15);
+    ctx.fillStyle = TITLE_HINT_COLOR;
+    ctx.fillText(hint, screenWidth / 2, screenHeight - 16);
     ctx.textAlign = "left";
     return;
   }
@@ -61,7 +70,7 @@ export function renderTitle(ctx: CanvasRenderingContext2D, state: TitleState, ga
     ctx.fillStyle = i === 0 ? "#f2c14e" : "#f0f0f0";
     ctx.fillText(line, 14, startY + i * 11);
   });
-  ctx.fillStyle = "#9a9ab8";
+  ctx.fillStyle = TITLE_HINT_COLOR;
   const hasNext = state.screen === "help" && state.helpPage < HELP_PAGES.length - 1;
   const page = state.screen === "help" ? `（${state.helpPage + 1}/${HELP_PAGES.length}）　` : "";
   ctx.fillText(`${page}${hasNext ? pickHint("決定でつぎのページ（Xでもどる）", "決定でつぎのページ") : pickHint("決定（またはX）でもどる", "決定でもどる")}`, 14, screenHeight - 14);

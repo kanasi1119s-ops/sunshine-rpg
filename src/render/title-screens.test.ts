@@ -8,7 +8,7 @@ import { WORLD_TOWNS } from "../game/map/world/world-map.generated";
 import { WORLD_OVERVIEW } from "../game/map/world/world-overview.generated";
 import { RecordingContext, SCREEN_HEIGHT as H, SCREEN_WIDTH as W } from "./recording-context.test-helper";
 import { renderStaffRoll } from "./staff-roll-renderer";
-import { renderTitle } from "./title-renderer";
+import { renderTitle, TITLE_HINT_COLOR } from "./title-renderer";
 import { overviewLayout, renderWorldOverview } from "./world-overview";
 
 const context = (ctx: RecordingContext) => ctx as unknown as CanvasRenderingContext2D;
@@ -48,6 +48,21 @@ describe("タイトル画面の文字が画面に収まる", () => {
       for (const t of texts.slice(0, -1)) expect(t.bottom, t.text).toBeLessThanOrEqual(footerTop);
       expect(footer.text).toContain("もどる");
     }
+  });
+});
+
+describe("操作の案内の色", () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  it("あそびかた・クレジットの背景のいちばん明るい色に対して、明るさの比が7以上", () => {
+    const ratio = (luminance(TITLE_HINT_COLOR) + 0.05) / (luminance("#3a2a50") + 0.05);
+    expect(ratio).toBeGreaterThanOrEqual(7);
   });
 });
 
