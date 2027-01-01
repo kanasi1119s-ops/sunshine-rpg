@@ -5,11 +5,11 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
-- 2027-01-01 13:21（日本時間） / claude/awesome-dirac-s5e2s9（実行342: 7-20au・7-20av）
 
-## 次回やること（2027-01-01 実行341の時点。下の古い項目より優先）
-1. roadmap 7-20au（新しく追加）: 第6章で、アヤメが名乗る前に、足あとの調べの場面（`chapter6-footprints.ts`）で名前が出ることがある。番所の依頼の流れで、先に名乗る場面を通るかを確かめ、通らないなら話者名か会話を直す。
-2. roadmap 7-20av（新しく追加）: アヤメの立ち絵が会話の顔として、スマホ幅（横向き・縦向き）でも切れずに見えるかを確かめる。
+## 次回やること（2027-01-01 実行342の時点。下の古い項目より優先）
+1. roadmap 7-20aw: アヤメ以外の人物にも、名乗る・紹介される前に名前が出る道がないかを確かめる（ドルン・エドレア・カセン・仲間4人）。直し方は、`ayameSelfIntro`（`chapter6-footprints.ts`）と同じく、話しかけた印が無いときだけ先に名乗らせる。
+2. roadmap 7-20ax: アヤメ以外の仲間の会話の顔を、スマホ幅（横向き・縦向き）で確かめる。
+- 第6章でアヤメの台詞を足すときは、番所の依頼がアヤメに会わなくても進むことに気をつける（名前が出る場面の前に `ayameSelfIntro` を置く）。
 - アヤメの立ち絵は手描き（`assets-src/pixel-practice/r18-chars/ayame.py`）。直すときは、このスクリプト → `editor-draw.mjs --import --zoom 6` → `node tools/pixel-art/export-game-data.mjs`。タイトル画面に並ぶのは、これまでどおり5人。
 - `editor-draw.mjs` が `playwright-core` を見つけないときは、`ln -s "$(npm root -g)/playwright" node_modules/playwright-core`。
 - 第7章以降は、浮嶼の町に着いた時点で仲間が全員そろう（`late-join.test.ts` で確認）。
