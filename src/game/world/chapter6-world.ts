@@ -8,7 +8,7 @@ import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
 import { behindGateCommands, investigateCommands, lampSwitchCommands, whenAllFound } from "./investigate";
 import { guideLampNpcs, guideLampReadyCommands, GUIDE_LAMP_START_COMMANDS } from "./chapter6-lamps";
-import { FOOTPRINT_START_COMMANDS, footprintNpcs, footprintReadyCommands, INNKEEPER_WITNESS_COMMANDS } from "./chapter6-footprints";
+import { ayameSelfIntro, FOOTPRINT_START_COMMANDS, footprintNpcs, footprintReadyCommands, INNKEEPER_WITNESS_COMMANDS } from "./chapter6-footprints";
 
 /**
  * 第6章（霜原）の世界。`docs/story/structure.md`「第6章（霜原）」・`docs/story/mystery.md`を反映。
@@ -428,6 +428,7 @@ function ayameCommands(): EventCommand[] {
           flag: "chapter6_reported",
           equals: true,
           then: [
+            ayameSelfIntro("霜原で案内人をしています、アヤメです。少し、お時間をください。"),
             {
               type: "message",
               text: "施設の中で、あなた方が戦うのを見ていました。ひとつ、打ち明けなければならないことがあります。",
@@ -483,6 +484,7 @@ function ayameCommands(): EventCommand[] {
               flag: "chapter6_quest_accepted",
               equals: true,
               then: [
+                ayameSelfIntro("……灯りの相談所の方ですね。霜原の案内人、アヤメです。"),
                 {
                   type: "message",
                   text: "北の施設なら、案内します。ただ、わたしはただの案内人です。戦いの矢面には立ちません。",

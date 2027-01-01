@@ -251,3 +251,47 @@ describe("第6章・動力室の三つの灯", () => {
     expect(CHAPTER6_MAPS["shimohara-core"].exits!.some((e) => e.targetMapId === "shimohara-facility")).toBe(true);
   });
 });
+
+describe("第6章・アヤメは、名乗ってから名前が出る（7-20au）", () => {
+  /** アヤメが話した文を順に集める（選択肢は、指定がなければ1番目）。 */
+  function ayameLines(commands: Parameters<typeof createEventRunner>[0], flags: Flags, choice = 0): string[] {
+    const runner = createEventRunner(commands, flags);
+    const lines: string[] = [];
+    let result = runner.next();
+    while (!result.done) {
+      if (result.step?.kind === "choice") {
+        result = runner.next({ kind: "choose", index: choice });
+        continue;
+      }
+      if (result.step?.kind === "message" && result.step.speaker === "アヤメ") lines.push(result.step.text);
+      result = runner.next({ kind: "advance" });
+    }
+    return lines;
+  }
+  const solveFootprints = (): Flags => ({
+    chapter6_quest_accepted: true,
+    chapter6_steps_started: true,
+    chapter6_steps_north: true,
+    chapter6_steps_swept: true,
+    chapter6_steps_witness: true,
+  });
+
+  it("一度も話しかけていなければ、足あとの考えごと・依頼中の立ち話・打ち明け話で、最初に名乗る", () => {
+    const cases: [string, Flags][] = [
+      ["shimohara-watchman", solveFootprints()],
+      ["shimohara-ayame", { chapter6_quest_accepted: true }],
+      ["shimohara-ayame", { chapter6_reported: true }],
+    ];
+    for (const [id, flags] of cases) {
+      const npc = npcById("shimohara-town", id);
+      const lines = ayameLines(npc.commands, flags);
+      expect(lines[0], id).toContain("アヤメです");
+      expect(flags.chapter6_ayame_met, id).toBe(true);
+    }
+  });
+
+  it("先に話しかけていれば、名乗りをくり返さない", () => {
+    const flags: Flags = { ...solveFootprints(), chapter6_ayame_met: true };
+    expect(ayameLines(watchman().commands, flags).join("")).not.toContain("アヤメです");
+  });
+});

@@ -59,7 +59,10 @@ describe("誘いを断った仲間が、次の章の町で追いついてくる"
   it("アヤメの打ち明け話を聞かずに来たときは、祖父の話をしてから加わる", () => {
     const flags: Flags = { chapter6_yugami_defeated: true };
     const commands = lateJoinCommands("fushima-town", flags);
+    expect(commands[0]).toMatchObject({ speaker: "アヤメ", text: expect.stringContaining("アヤメです") });
     expect(spoken(commands)).toContain("わたしの祖父は");
+    // 一度話したことがあれば、名乗らない
+    expect(spoken(lateJoinCommands("fushima-town", { chapter6_yugami_defeated: true, chapter6_ayame_met: true }))).not.toContain("アヤメです");
     apply(commands, flags);
     expect(flags.chapter6_ayame_confessed).toBe(true);
   });

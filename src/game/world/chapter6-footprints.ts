@@ -12,6 +12,20 @@ import type { Npc } from "../npc";
 const STAGE = { quest: "chapter6_steps_started", defeated: "chapter6_yugami_defeated" };
 const narrate = (text: string): EventCommand => ({ type: "message", text });
 
+/**
+ * アヤメに一度も話しかけていないときだけ、先に名乗る（roadmap 7-20au）。
+ * 番所の依頼はアヤメに会わなくても進むので、名前が出る場面の前に置く。
+ */
+export function ayameSelfIntro(text: string): EventCommand {
+  return {
+    type: "if",
+    flag: "chapter6_ayame_met",
+    equals: true,
+    then: [],
+    else: [say("アヤメ", text), { type: "setFlag", flag: "chapter6_ayame_met", value: true }],
+  };
+}
+
 /** 片道の足あとを知らされる場面（番所の依頼の終わりに流す）。 */
 export const FOOTPRINT_START_COMMANDS: EventCommand[] = [
   narrate("そこへ、若い見張りが雪を払いながら戻ってきた。"),
@@ -74,6 +88,7 @@ function deduceCommands(): EventCommand[] {
   const truth: EventCommand[] = [
     say("番所の守り", "倒れている人はいないのですね。……ひとりで戦跡を見に行き、黙って戻った人がいる、と。"),
     narrate("通りがかった薄紫の髪の人が、足を止めずに言った。"),
+    ayameSelfIntro("失礼、通りがかりに聞こえました。霜原の案内人、アヤメです。"),
     say("アヤメ", "雪は、放っておいても跡を消します。……心配するほどのことでは、ありませんよ。"),
     say("レト", "（倒れた人はいない、と知っているような言い方だ）"),
     { type: "setFlag", flag: "chapter6_steps_solved", value: true },

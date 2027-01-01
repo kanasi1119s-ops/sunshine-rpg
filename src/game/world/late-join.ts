@@ -27,7 +27,12 @@ interface LateJoin {
   fromTown: string;
   lines: { speaker: string; text: string }[];
   /** 本人の打ち明け話を聞かないまま来たときに、先に流す話（`heardFlag` が立っていれば流さない）。 */
-  unheard?: { heardFlag: string; lines: { speaker: string; text: string }[] };
+  unheard?: {
+    heardFlag: string;
+    lines: { speaker: string; text: string }[];
+    /** 一度も話しかけていないとき（`metFlag` が立っていないとき）に、打ち明け話より先に名乗る。 */
+    intro?: { metFlag: string; line: { speaker: string; text: string } };
+  };
 }
 
 export const LATE_JOINS: LateJoin[] = [
@@ -77,6 +82,7 @@ export const LATE_JOINS: LateJoin[] = [
     // 番所へ報告したあと、アヤメに話しかけずに次の章へ進める。祖父の話を聞かないまま仲間になると、後の章の会話がつながらない。
     unheard: {
       heardFlag: "chapter6_ayame_confessed",
+      intro: { metFlag: "chapter6_ayame_met", line: { speaker: "アヤメ", text: "霜原で案内人をしていた、アヤメです。" } },
       lines: [
         { speaker: "アヤメ", text: "その前に、打ち明けさせてください。ただの案内人、というのは嘘です。" },
         { speaker: "アヤメ", text: "わたしの祖父は、「静まりの年」に職を追われ、姿を消した三人のうちの一人です。" },
@@ -85,6 +91,15 @@ export const LATE_JOINS: LateJoin[] = [
     },
   },
 ];
+
+/** 打ち明け話を聞かないまま来たときの話（聞いていれば空）。 */
+function unheardLines(j: LateJoin, flags: Record<string, boolean | undefined>): LateJoin["lines"] {
+  if (!j.unheard || flags[j.unheard.heardFlag]) {
+    return [];
+  }
+  const { intro, lines } = j.unheard;
+  return intro && !flags[intro.metFlag] ? [intro.line, ...lines] : lines;
+}
 
 /** `mapId` に着いたときに流す、追いついてくる仲間の場面（いなければ空）。 */
 export function lateJoinCommands(mapId: string, flags: Record<string, boolean | undefined>): EventCommand[] {
@@ -95,7 +110,7 @@ export function lateJoinCommands(mapId: string, flags: Record<string, boolean | 
   return LATE_JOINS.filter(
     (j) => !flags[j.joinedFlag] && flags[j.defeatedFlag] && town >= CHAPTER_TOWNS.indexOf(j.fromTown),
   ).flatMap((j): EventCommand[] => [
-    ...[...(j.unheard && !flags[j.unheard.heardFlag] ? j.unheard.lines : []), ...j.lines].map(
+    ...[...unheardLines(j, flags), ...j.lines].map(
       (line): EventCommand => ({ type: "message", speaker: line.speaker, text: line.text }),
     ),
     ...(j.unheard ? [{ type: "setFlag", flag: j.unheard.heardFlag, value: true } as EventCommand] : []),
