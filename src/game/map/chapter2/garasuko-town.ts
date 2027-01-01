@@ -108,6 +108,11 @@ export function createGarasukoTownData(): TileMapData {
         targetMapId: "road-touge",
         targetTileX: 2,
         targetTileY: 12,
+        requires: {
+          // 章は順番に進む。2つ目より後ろは、この条件ができる前に先へ進んでいたセーブ向け。
+          anyFlag: ["chapter2_reported_to_guide", "road_pass_cleared", "chapter3_intro_seen", "chapter3_quest_accepted", "chapter3_yugami_defeated"],
+          messages: ["（東の町へ向かうのは、この町でやるべきことを終えてからにしよう）"],
+        },
       },
       {
         // 桟橋を渡って密輸倉庫へ。

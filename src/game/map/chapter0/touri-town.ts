@@ -156,6 +156,11 @@ export function createTouriTownData(): TileMapData {
         targetMapId: "mugikano-village",
         targetTileX: 2,
         targetTileY: 8,
+        requires: {
+          // 章は順番に進む。2つ目より後ろは、この条件ができる前に先へ進んでいたセーブ向け。
+          anyFlag: ["chapter0_reported_to_kasen", "chapter1_intro_seen", "chapter1_quest_accepted", "chapter1_yugami_defeated"],
+          messages: ["（東の町へ向かうのは、この町でやるべきことを終えてからにしよう）"],
+        },
       },
     ],
   };

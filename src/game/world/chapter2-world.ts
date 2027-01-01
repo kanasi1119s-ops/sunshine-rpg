@@ -519,20 +519,20 @@ function dorunCommands(): EventCommand[] {
         {
           type: "message",
           text: "驚かせましたね。私はただの仲介人ですよ。この荷物の面倒を見ているだけの、ね。",
-          speaker: "ドルン",
+          speaker: "仲介人",
         },
         { type: "setFlag", flag: "chapter2_clue_c003_found", value: true },
         { type: "message", text: "灯り石をこんなに集めて、一体何をするつもりだ？", speaker: "レト" },
         {
           type: "message",
           text: "さあ、どうでしょう。……っと、そろそろお暇します。荷物の始末は、こいつに任せましょう。",
-          speaker: "ドルン",
+          speaker: "仲介人",
         },
         { type: "message", text: "男がそばの木箱に軽く触れると、積まれた灯り石が唸りを上げて歪み始めた！" },
         {
           type: "message",
           text: "あいにく、灯芯都からの依頼でね。……邪魔はさせませんよ。",
-          speaker: "ドルン",
+          speaker: "仲介人",
         },
         { type: "setFlag", flag: "chapter2_clue_c004_found", value: true },
         { type: "message", text: "男はそう言い残し、闇の中へ姿を消した。" },

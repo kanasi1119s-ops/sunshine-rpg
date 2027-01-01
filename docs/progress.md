@@ -5,11 +5,11 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
-2027-01-01 17:21（日本時間） / claude/awesome-dirac-buu797（実行343: 名乗る前に名前が出る道の確認と、仲間の会話の顔の確認）
 
-## 次回やること（2027-01-01 実行342の時点。下の古い項目より優先）
-1. roadmap 7-20aw: アヤメ以外の人物にも、名乗る・紹介される前に名前が出る道がないかを確かめる（ドルン・エドレア・カセン・仲間4人）。直し方は、`ayameSelfIntro`（`chapter6-footprints.ts`）と同じく、話しかけた印が無いときだけ先に名乗らせる。
-2. roadmap 7-20ax: アヤメ以外の仲間の会話の顔を、スマホ幅（横向き・縦向き）で確かめる。
+## 次回やること（2027-01-01 実行343の時点。下の古い項目より優先）
+1. roadmap 7-20az: ドルンの大きな立ち絵（`char:ドルン`）を作る。いまは会話の顔が、目だけの簡単な仮の絵。画像生成AIにつなげないときは、アヤメと同じように手描き（`assets-src/pixel-practice/r18-chars/ayame.py` を参考に）。第2章の名前の欄は「仲介人」で、顔は `PORTRAIT_ALIASES` でドルンのものを使う。
+2. roadmap 7-20ba: カセンとエドレアの大きな立ち絵。
+- 町の東の出口（次の章へ向かう道）は、章の報告の印が条件（`chapter-order.test.ts`）。町や街道を足すときは、章を飛ばせる道ができないか確かめる。
 - 第6章でアヤメの台詞を足すときは、番所の依頼がアヤメに会わなくても進むことに気をつける（名前が出る場面の前に `ayameSelfIntro` を置く）。
 - アヤメの立ち絵は手描き（`assets-src/pixel-practice/r18-chars/ayame.py`）。直すときは、このスクリプト → `editor-draw.mjs --import --zoom 6` → `node tools/pixel-art/export-game-data.mjs`。タイトル画面に並ぶのは、これまでどおり5人。
 - `editor-draw.mjs` が `playwright-core` を見つけないときは、`ln -s "$(npm root -g)/playwright" node_modules/playwright-core`。
@@ -31,7 +31,7 @@
 - 「灯里の歪み」「初源の歪み」の絵は `tools/pixel-art/draw-yugami.py`（手描き。画像生成AIは使っていない）。直すときは、このスクリプト → editor-draw.mjs → `monster_batch.py done`・`export` → `export-game-data.mjs` の順。
 - カーソルの押しっぱなしは `src/input/cursor-repeat.ts`。一覧の画面を増やすときは `main.ts` の `cursorScreenName` にも足す。
 - 画面や操作を変えたら、開発サーバーを起動して `npm run smoke -- <URL> <保存先>`（全地図）と `npm run smoke:play -- <URL> <保存先>`（操作の通し。スマホの画面上ボタンと、PC幅のキーボードの両方）。
-3. 本格テストは実行334で実施。次は実行346まで（あと9回）。
+3. 本格テストは実行334で実施。次は実行346まで（あと3回）。
    - 持ち物・図鑑の画面は、まだゲームに無い。作るときは `list-screens.test.ts` にも足す。
 4. 町の調査の段階は、これ以上増やさない。本編の長さの目標（まっすぐ約6.8時間・じっくり約20.0時間）は、人間の返事を待つ。
 5. E-1: 敵の絵の次の4体は保留（huggingface.co への接続が許可されたら `/make-art`）。

@@ -108,6 +108,11 @@ export function createShimoharaTownData(): TileMapData {
         targetMapId: "road-tsuri",
         targetTileX: 2,
         targetTileY: 9,
+        requires: {
+          // 章は順番に進む。2つ目より後ろは、この条件ができる前に先へ進んでいたセーブ向け。
+          anyFlag: ["chapter6_reported", "road_lift_cleared", "chapter7_intro_seen", "chapter7_cargo_solved", "chapter7_yugami_defeated"],
+          messages: ["（東の町へ向かうのは、この町でやるべきことを終えてからにしよう）"],
+        },
       },
       {
         // 北の柵の先の、雪の戦跡へ。

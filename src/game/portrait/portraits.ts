@@ -266,3 +266,9 @@ export const PORTRAITS: Record<string, PortraitSpec> = {
     accessory: "circlet",
   },
 };
+
+/** 名乗る前の人物の呼び名 → 顔グラフィックを借りる人物。名前の欄には呼び名が出る。 */
+export const PORTRAIT_ALIASES: Record<string, string> = {
+  // ドルンが名乗るのは第3章（鉄鏈鉱山）
+  仲介人: "ドルン",
+};

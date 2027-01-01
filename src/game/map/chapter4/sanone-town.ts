@@ -111,6 +111,11 @@ export function createSanoneTownData(): TileMapData {
         targetMapId: "road-nobori",
         targetTileX: 2,
         targetTileY: 12,
+        requires: {
+          // 章は順番に進む。2つ目より後ろは、この条件ができる前に先へ進んでいたセーブ向け。
+          anyFlag: ["chapter4_reported", "road_climb_cleared", "chapter5_intro_seen", "chapter5_quest_accepted", "chapter5_yugami_defeated"],
+          messages: ["（東の町へ向かうのは、この町でやるべきことを終えてからにしよう）"],
+        },
       },
       {
         // 南の門から、隊商の野営地へ。

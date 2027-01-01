@@ -4,6 +4,7 @@ import {
   buildShadedCells,
   PORTRAIT_GRID_HEIGHT,
   PORTRAIT_GRID_WIDTH,
+  PORTRAIT_ALIASES,
   PORTRAITS,
   type PortraitSpec,
 } from "../game/portrait/portraits";
@@ -41,8 +42,9 @@ export function renderPortraitByName(
   y: number,
   cellSize: number = PORTRAIT_CELL_SIZE,
 ): boolean {
+  const person = PORTRAIT_ALIASES[speaker] ?? speaker;
   // 大きな立ち絵（256×256）がある人物は、頭のあたりを切り出して顔グラフィックにする。
-  const full = getSpriteCanvas(`char:${speaker}`, SPRITE_DATA);
+  const full = getSpriteCanvas(`char:${person}`, SPRITE_DATA);
   if (full) {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
@@ -53,7 +55,7 @@ export function renderPortraitByName(
     ctx.drawImage(full, crop[0], crop[1], crop[2], crop[3], x, y, PORTRAIT_PIXEL_WIDTH, PORTRAIT_PIXEL_HEIGHT);
     return true;
   }
-  const spec = PORTRAITS[speaker];
+  const spec = PORTRAITS[person];
   if (!spec) {
     return false;
   }

@@ -106,6 +106,11 @@ export function createKiriTownData(): TileMapData {
         targetMapId: "road-yukimi",
         targetTileX: 2,
         targetTileY: 6,
+        requires: {
+          // 章は順番に進む。2つ目より後ろは、この条件ができる前に先へ進んでいたセーブ向け。
+          anyFlag: ["chapter5_reported", "road_snow_cleared", "chapter6_intro_seen", "chapter6_quest_accepted", "chapter6_yugami_defeated"],
+          messages: ["（東の町へ向かうのは、この町でやるべきことを終えてからにしよう）"],
+        },
       },
       {
         // 北の岩壁の入口から、記録の間へ。

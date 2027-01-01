@@ -105,6 +105,11 @@ export function createTetsukusariTownData(): TileMapData {
         targetMapId: "road-sunaji",
         targetTileX: 2,
         targetTileY: 9,
+        requires: {
+          // 章は順番に進む。2つ目より後ろは、この条件ができる前に先へ進んでいたセーブ向け。
+          anyFlag: ["chapter3_reported_to_orca", "road_jar_cleared", "chapter4_intro_seen", "chapter4_quest_accepted", "chapter4_yugami_defeated"],
+          messages: ["（東の町へ向かうのは、この町でやるべきことを終えてからにしよう）"],
+        },
       },
       {
         // 坑道の入口から、鉱山の内部へ。
