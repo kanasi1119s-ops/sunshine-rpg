@@ -78,4 +78,12 @@ describe("誘いを断った仲間が、次の章の町で追いついてくる"
     expect(spoken(commands)).not.toContain("わたしの祖父は");
     expect(spoken(commands)).toContain("追ってきました");
   });
+
+  it("第7章・第8章の町では、誘いを全部断っていても仲間がそろう（この章からの会話は、全員いる前提）", () => {
+    for (const town of ["fushima-town", "toushin-town"]) {
+      const flags: Flags = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`chapter${n}_yugami_defeated`, true]));
+      apply(lateJoinCommands(town, flags), flags);
+      expect(joined(flags), town).toEqual(LATE_JOINS.map((j) => j.name));
+    }
+  });
 });
