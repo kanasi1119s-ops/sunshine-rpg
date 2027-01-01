@@ -23,13 +23,29 @@ export interface Npc {
   hiddenUntilFlag?: string;
   /** このフラグが立ったら、姿が消える（立ち去った人）。 */
   hiddenAfterFlag?: string;
+  /**
+   * 人がいない間も、調べる場所は残したいときに使う（まだ現れていない人・立ち去った人）。
+   * `from` のフラグが立つ前と、`until` のフラグが立った後は、人の姿の代わりに `trace` の物を描く。
+   */
+  presence?: { from?: string; until?: string; trace: ObjectKind };
+}
+
+/** 人がいない状態なら、残された物として描く形にする。調べたときの台詞は同じ。 */
+function asShown(npc: Npc, flags: Flags): Npc {
+  const p = npc.presence;
+  if (!p || ((!p.from || flags[p.from]) && !(p.until && flags[p.until]))) {
+    return npc;
+  }
+  return { ...npc, spriteName: undefined, look: "object", objectKind: p.trace };
 }
 
 /** 今の状態で、地図に姿のある人・物だけを返す。 */
 export function visibleNpcs(npcs: Npc[], flags: Flags): Npc[] {
-  return npcs.filter(
-    (npc) => (!npc.hiddenUntilFlag || flags[npc.hiddenUntilFlag]) && !(npc.hiddenAfterFlag && flags[npc.hiddenAfterFlag]),
-  );
+  return npcs
+    .filter(
+      (npc) => (!npc.hiddenUntilFlag || flags[npc.hiddenUntilFlag]) && !(npc.hiddenAfterFlag && flags[npc.hiddenAfterFlag]),
+    )
+    .map((npc) => asShown(npc, flags));
 }
 
 const FACING_OFFSET: Record<Direction, { dx: number; dy: number }> = {

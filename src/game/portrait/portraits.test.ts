@@ -1,3 +1,4 @@
+import { SPRITE_DATA } from "../art/sprite-data.generated";
 import { describe, expect, it } from "vitest";
 import {
   buildPortraitRows,
@@ -147,6 +148,14 @@ describe("PORTRAITS", () => {
     for (const [name, spec] of Object.entries(PORTRAITS)) {
       const rows = buildPortraitRows(spec);
       expect(rows, name).toHaveLength(PORTRAIT_GRID_HEIGHT);
+    }
+  });
+});
+
+describe("会話の顔に使う大きな立ち絵", () => {
+  it("顔の登録がある人物は、全員に立ち絵がある", () => {
+    for (const name of Object.keys(PORTRAITS)) {
+      expect(SPRITE_DATA[`char:${name}`], name).toBeDefined();
     }
   });
 });

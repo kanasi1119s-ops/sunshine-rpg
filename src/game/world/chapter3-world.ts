@@ -188,7 +188,7 @@ function furnaceNpcs(): Npc[] {
       ],
     },
     { id: "tetsukusari-machine", ...L.machine, color: "#5a4a70", commands: behindHeat(machineCommands()) },
-    { id: "tetsukusari-dorun", ...L.dorun, color: "#5a3a6a", spriteName: "ドルン", commands: behindHeat(dorunCommands()) },
+    { id: "tetsukusari-dorun", ...L.dorun, color: "#5a3a6a", spriteName: "ドルン", presence: { until: "chapter3_yugami_defeated", trace: "footprint" }, commands: behindHeat(dorunCommands()) },
   ];
 }
 

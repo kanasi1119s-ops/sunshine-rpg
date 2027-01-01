@@ -1,5 +1,5 @@
-// 主要キャラクター6人の立ち絵（104×104の枠・下そろえ・横は中央）。元は assets-src/pixel-practice/r18-chars/ の
-// 描画エンジン（chargen.py）で作った文字グリッド（アヤメは ayame.py）（1文字=1色）。色は50〜60色なので「長い色番号」形式で書き出す。
+// 主要キャラクター6人と、ドルン・カセン・エドレアの立ち絵（104×104の枠・下そろえ・横は中央）。元は assets-src/pixel-practice/r18-chars/ の
+// 描画エンジン（chargen.py）で作った文字グリッド（アヤメは ayame.py、ドルン・カセン・エドレアは npc.py）（1文字=1色）。色は50〜60色なので「長い色番号」形式で書き出す。
 import fs from "fs";
 const ROOT = new URL("../../assets-src/pixel-practice/r18-chars/", import.meta.url);
 function piece(name, grid, palFile) {
@@ -25,4 +25,7 @@ export const PIECES = [
   piece("C4-ガイド", "guide2.txt", "pal-guide2.json"),
   piece("C5-オルカ", "orca2.txt", "pal-orca2.json"),
   piece("C6-アヤメ", "ayame1.txt", "pal-ayame1.json"),
+  piece("N1-ドルン", "dorun1.txt", "pal-dorun1.json"),
+  piece("N2-カセン", "kasen1.txt", "pal-kasen1.json"),
+  piece("N3-エドレア", "edrea1.txt", "pal-edrea1.json"),
 ];

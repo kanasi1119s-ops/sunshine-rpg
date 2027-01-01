@@ -210,7 +210,7 @@ function cisternNpcs(): Npc[] {
         },
       ],
     },
-    { id: "sanone-dorun", ...L.dorun, color: "#5a3a6a", spriteName: "ドルン", commands: behindGrate(dorunCommands()) },
+    { id: "sanone-dorun", ...L.dorun, color: "#5a3a6a", spriteName: "ドルン", presence: { until: "chapter4_yugami_defeated", trace: "footprint" }, commands: behindGrate(dorunCommands()) },
   ];
 }
 

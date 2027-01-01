@@ -239,7 +239,7 @@ function engineNpcs(): Npc[] {
       ],
     },
     { id: "fushima-console", ...L.console, color: "#6a8a9a", commands: gated(consoleCommands()) },
-    { id: "fushima-edrea", ...L.edrea, color: "#3a4a7a", spriteName: "エドレア", commands: gated(edreaCommands()) },
+    { id: "fushima-edrea", ...L.edrea, color: "#3a4a7a", spriteName: "エドレア", presence: { from: "chapter7_yugami_defeated", until: "chapter7_edrea_appeared", trace: "papers" }, commands: gated(edreaCommands()) },
   ];
 }
 

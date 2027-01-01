@@ -5,11 +5,11 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
-2027-01-01 21:20 / claude/awesome-dirac-hif9gm（ドルン・カセン・エドレアの立ち絵）
 
-## 次回やること（2027-01-01 実行343の時点。下の古い項目より優先）
-1. roadmap 7-20az: ドルンの大きな立ち絵（`char:ドルン`）を作る。いまは会話の顔が、目だけの簡単な仮の絵。画像生成AIにつなげないときは、アヤメと同じように手描き（`assets-src/pixel-practice/r18-chars/ayame.py` を参考に）。第2章の名前の欄は「仲介人」で、顔は `PORTRAIT_ALIASES` でドルンのものを使う。
-2. roadmap 7-20ba: カセンとエドレアの大きな立ち絵。
+## 次回やること（2027-01-01 実行344の時点。下の古い項目より優先）
+1. roadmap 7-20bc: ドルン・エドレア以外にも、「もういない」と言われるのに姿が残る人がいないかを、各章の `world.ts` の台詞（「姿はない」「もうない」「去っていった」など）から探す。直すときは `Npc.presence`（`src/game/npc.ts`）か `hiddenAfterFlag` を使う。
+2. roadmap 7-20bd: 灯芯都・虚灯宮のエドレア（とドルン）の登場場面を、開発サーバーで通して、地図の姿と台詞が合っているか確かめる。
+- ドルン・カセン・エドレアの立ち絵は手描き（`assets-src/pixel-practice/r18-chars/npc.py`）。直すときは、このスクリプト → `editor-draw.mjs --import --zoom 6` → `node tools/pixel-art/export-game-data.mjs`。顔の登録がある人物は全員に立ち絵が要る（`portraits.test.ts`）。
 - 町の東の出口（次の章へ向かう道）は、章の報告の印が条件（`chapter-order.test.ts`）。町や街道を足すときは、章を飛ばせる道ができないか確かめる。
 - 第6章でアヤメの台詞を足すときは、番所の依頼がアヤメに会わなくても進むことに気をつける（名前が出る場面の前に `ayameSelfIntro` を置く）。
 - アヤメの立ち絵は手描き（`assets-src/pixel-practice/r18-chars/ayame.py`）。直すときは、このスクリプト → `editor-draw.mjs --import --zoom 6` → `node tools/pixel-art/export-game-data.mjs`。タイトル画面に並ぶのは、これまでどおり5人。

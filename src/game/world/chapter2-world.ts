@@ -194,6 +194,7 @@ function lockyardNpcs(): Npc[] {
       ...dorun,
       color: "#5a3a6a",
       spriteName: "ドルン",
+      presence: { until: "chapter2_yugami_defeated", trace: "crate" },
       commands: dorunCommands(),
     },
   ];

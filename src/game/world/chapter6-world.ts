@@ -229,6 +229,7 @@ function coreNpcs(): Npc[] {
       ...L.dorun,
       color: "#5a3a6a",
       spriteName: "ドルン",
+      presence: { until: "chapter6_dorun_farewell", trace: "scorch" },
       commands: behindGateCommands({
         openFlag: "chapter6_lamps_open",
         defeated: "chapter6_yugami_defeated",
