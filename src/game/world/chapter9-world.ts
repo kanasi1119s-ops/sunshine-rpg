@@ -176,6 +176,8 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
       tileY: KYOTOUKYU_SANCTUM_LANDMARKS.grandfather.tileY,
       color: "#b8a8c8",
       spriteName: "ソウイチ",
+      // 助け出したあとは灯里へ帰るので、奥の間には空の寝台が残る。
+      presence: { until: "chapter9_cleared", trace: "bed" },
       commands: grandfatherCommands(),
     },
     {
@@ -205,6 +207,8 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
       tileY: KYOTOUKYU_SANCTUM_LANDMARKS.edrea.tileY,
       color: "#3a4a7a",
       spriteName: "エドレア",
+      // クリア後は、裁きを受けに灯芯都へ向かっている。
+      hiddenAfterFlag: "chapter9_cleared",
       commands: edreaCommands(),
     },
     {
@@ -214,6 +218,7 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
       color: "#5a3a6a",
       spriteName: "ドルン",
       hiddenUntilFlag: "chapter9_edrea_surrendered",
+      hiddenAfterFlag: "chapter9_cleared",
       commands: [say("ドルン", "あの方の命じたことを、運んだのは私です。……裁きの場には、私も並びます。")],
     },
   ],
@@ -334,7 +339,7 @@ function grandfatherCommands(): EventCommand[] {
       flag: "chapter9_cleared",
       equals: true,
       then: [
-        { type: "message", text: "ユーリ、大きくなったな。……さあ、灯里へ帰ろう。話したいことが、山ほどある。", speaker: "ソウイチ" },
+        { type: "message", text: "空の寝台だ。おじいちゃんは、ひと足先に灯里へ帰っている。" },
       ],
       else: [
         {

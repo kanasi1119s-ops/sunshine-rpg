@@ -23,6 +23,8 @@ export interface Npc {
   hiddenUntilFlag?: string;
   /** このフラグが立ったら、姿が消える（立ち去った人）。 */
   hiddenAfterFlag?: string;
+  /** ここに並ぶフラグがすべて立ったら、姿が消える（仲間になり、町での話も聞き終えた人）。 */
+  hiddenAfterAllFlags?: string[];
   /**
    * 人がいない間も、調べる場所は残したいときに使う（まだ現れていない人・立ち去った人）。
    * `from` のフラグが立つ前と、`until` のフラグが立った後は、人の姿の代わりに `trace` の物を描く。
@@ -43,7 +45,10 @@ function asShown(npc: Npc, flags: Flags): Npc {
 export function visibleNpcs(npcs: Npc[], flags: Flags): Npc[] {
   return npcs
     .filter(
-      (npc) => (!npc.hiddenUntilFlag || flags[npc.hiddenUntilFlag]) && !(npc.hiddenAfterFlag && flags[npc.hiddenAfterFlag]),
+      (npc) =>
+        (!npc.hiddenUntilFlag || flags[npc.hiddenUntilFlag]) &&
+        !(npc.hiddenAfterFlag && flags[npc.hiddenAfterFlag]) &&
+        !npc.hiddenAfterAllFlags?.every((flag) => flags[flag]),
     )
     .map((npc) => asShown(npc, flags));
 }

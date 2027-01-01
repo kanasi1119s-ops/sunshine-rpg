@@ -6,9 +6,11 @@
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
 
-## 次回やること（2027-01-02 実行345の時点。下の古い項目より優先）
-1. **本格テスト3ラウンド**（実行346の番。前回は実行334）。
-2. roadmap 7-20bf: 仲間になった人が元の町にも立っていることと、クリア後の虚灯宮の祖父・エドレアの姿が、台詞と合うかを確かめる（消す前に伏線の場面で使っていないかを見る）。
+## 次回やること（2027-01-02 実行346の時点。下の古い項目より優先）
+1. roadmap 7-20bj: 仲間加入の直後に町の話（伏線の場面）が出ないミナ・ガイド・オルカが、町と隊列の両方にいる時間を無くせるか調べる（加入の場面の続きで伏線の台詞を流す案。`chapter1`〜`3` の加入の選択肢と `late-join.ts`、`clue-ledger.md` のC-005を合わせて直す）。
+2. roadmap 7-20bk: クリア後の町の人の台詞に、エドレアがまだ代表であるような古いものが残っていないかを確かめる（`ambient-world.ts`、各章の町の会話）。
+- 本格テストは実行346で実施。次は実行358まで。
+- 仲間の町の姿は `hiddenAfterFlag`・`hiddenAfterAllFlags`（`npc.ts`）。確認は `npc-presence.test.ts`。
 - 敵の姿の NPC は、`*_defeated` の分かれ道を先頭に置けば、倒したあと自動で跡になる（`defeated-traces.ts`）。寄り道で立ち去る人は `leaves` を指定する。
 - 印（フラグ）を変えて場面を見たいときは、`K` で保存 → localStorage の `sunshine-rpg:save:slot1` の `flags` を書き換え → `L` で読み込み → `__sunshine.warp`。
 - ドルン・カセン・エドレアの立ち絵は手描き（`assets-src/pixel-practice/r18-chars/npc.py`）。直すときは、このスクリプト → `editor-draw.mjs --import --zoom 6` → `node tools/pixel-art/export-game-data.mjs`。顔の登録がある人物は全員に立ち絵が要る（`portraits.test.ts`）。
@@ -34,7 +36,7 @@
 - 「灯里の歪み」「初源の歪み」の絵は `tools/pixel-art/draw-yugami.py`（手描き。画像生成AIは使っていない）。直すときは、このスクリプト → editor-draw.mjs → `monster_batch.py done`・`export` → `export-game-data.mjs` の順。
 - カーソルの押しっぱなしは `src/input/cursor-repeat.ts`。一覧の画面を増やすときは `main.ts` の `cursorScreenName` にも足す。
 - 画面や操作を変えたら、開発サーバーを起動して `npm run smoke -- <URL> <保存先>`（全地図）と `npm run smoke:play -- <URL> <保存先>`（操作の通し。スマホの画面上ボタンと、PC幅のキーボードの両方）。
-3. 本格テストは実行334で実施。次は実行346まで（あと3回）。
+3. 持ち物・図鑑の画面の扱い（下の行）。
    - 持ち物・図鑑の画面は、まだゲームに無い。作るときは `list-screens.test.ts` にも足す。
 4. 町の調査の段階は、これ以上増やさない。本編の長さの目標（まっすぐ約6.8時間・じっくり約20.0時間）は、人間の返事を待つ。
 5. E-1: 敵の絵の次の4体は保留（huggingface.co への接続が許可されたら `/make-art`）。

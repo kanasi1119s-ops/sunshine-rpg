@@ -183,6 +183,9 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     steps: [
       {
         mapId: "shimohara-town", tileX: 15, tileY: 6, color: "#8aa0b8", appearance: "person", spriteName: "アヤメ",
+        // 話し終えたら、仲間のところへ戻る（町にもう一人立ったままにしない）。
+        leaves: { after: "step", trace: "firewood" },
+        afterCommands: [say(undefined, "焚き火だけが、静かに燃えている。アヤメは、もう一緒に歩いている。")],
         commands: [
           say(undefined, "アヤメは、焚き火のそばで、小さな手帳に何かを書いている。ふと顔を上げて、目が合った。"),
           say("アヤメ", "……！ 見ないでください。これは、ただの、観察の記録です。"),

@@ -54,6 +54,8 @@ export const CHAPTER2_NPCS: Record<string, Npc[]> = {
       tileY: GARASUKO_TOWN_LANDMARKS.guide.tileY,
       color: "#5a9ac9",
       spriteName: "ガイド",
+      // 仲間になって、町での話（C-005）を聞き終えたら、町には立たない。
+      hiddenAfterAllFlags: ["chapter2_guide_joined", "chapter2_guide_cousin_hint_seen"],
       commands: guideCommands(),
     },
     ...gatherNpcs(),

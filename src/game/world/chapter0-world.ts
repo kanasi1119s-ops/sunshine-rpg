@@ -137,7 +137,22 @@ export const CHAPTER0_NPCS: Record<string, Npc[]> = {
       tileY: TOURI_BRANCH_LANDMARKS.reto.tileY,
       color: "#a65a5a",
       spriteName: "レト",
+      // 仲間になったら、支部には立たない（一緒に歩いている）。
+      hiddenAfterFlag: "chapter0_reto_joined",
       commands: retoCommands(),
+    },
+    {
+      // クリア後、虚灯宮から帰ってきた祖父。
+      id: "touri-souichi",
+      tileX: TOURI_BRANCH_LANDMARKS.reto.tileX,
+      tileY: TOURI_BRANCH_LANDMARKS.reto.tileY,
+      color: "#b8a8c8",
+      spriteName: "ソウイチ",
+      hiddenUntilFlag: "chapter9_cleared",
+      commands: [
+        { type: "message", text: "ユーリ、大きくなったな。……やはり、灯里の空気はいい。話したいことが、山ほどある。", speaker: "ソウイチ" },
+        { type: "message", text: "カセンとは、二十年ぶんの茶を飲まねばならん。お前の旅の話も、ゆっくり聞かせておくれ。", speaker: "ソウイチ" },
+      ],
     },
   ],
   "touri-outskirts": [

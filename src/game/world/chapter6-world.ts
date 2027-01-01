@@ -62,6 +62,8 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
       tileY: SHIMOHARA_TOWN_LANDMARKS.hunter.tileY,
       color: "#9a8fd0",
       spriteName: "アヤメ",
+      // 仲間になったら、町には立たない（一緒に歩いている）。
+      hiddenAfterFlag: "chapter6_ayame_joined",
       commands: ayameCommands(),
     },
     ...footprintNpcs(),

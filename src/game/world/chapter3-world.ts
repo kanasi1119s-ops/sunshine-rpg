@@ -45,6 +45,8 @@ export const CHAPTER3_NPCS: Record<string, Npc[]> = {
       tileY: TETSUKUSARI_TOWN_LANDMARKS.orca.tileY,
       color: "#7a5a3a",
       spriteName: "オルカ",
+      // 仲間になって、町での話（落盤）を聞き終えたら、町には立たない。
+      hiddenAfterAllFlags: ["chapter3_orca_joined", "chapter3_orca_hint_seen"],
       commands: orcaCommands(),
     },
     {

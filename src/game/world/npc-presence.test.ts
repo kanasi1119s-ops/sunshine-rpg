@@ -46,6 +46,7 @@ describe("倒した敵と、立ち去った人の姿", () => {
     ["side-s020-step1", "side_s020_done"],
     ["side-s030-step1", "side_s030_step1"],
     ["side-s032-step1", "side_s032_step1"],
+    ["side-s018-step1", "side_s018_step1"],
   ])("%s は、立ち去ったあと人の姿ではなくなる", (id, gone) => {
     const accepted = { [`side_${id.split("-")[1]}_accepted`]: true };
     expect(lookOf(id, accepted)).toBe("person");
@@ -56,5 +57,34 @@ describe("倒した敵と、立ち去った人の姿", () => {
     const dorun = all.find((n) => n.id === "kyotoukyu-dorun")!;
     expect(visibleNpcs([dorun], {})).toHaveLength(0);
     expect(visibleNpcs([dorun], { chapter9_edrea_surrendered: true })).toHaveLength(1);
+  });
+});
+
+describe("仲間になった人と、クリア後の虚灯宮", () => {
+  const shown = (id: string, flags: Record<string, boolean>): boolean =>
+    visibleNpcs([all.find((n) => n.id === id)!], flags).length === 1;
+
+  it.each([
+    ["touri-reto", ["chapter0_reto_joined"]],
+    ["mugikano-mina", ["chapter1_mina_joined", "chapter1_mina_friend_hint_seen"]],
+    ["garasuko-guide", ["chapter2_guide_joined", "chapter2_guide_cousin_hint_seen"]],
+    ["tetsukusari-orca", ["chapter3_orca_joined", "chapter3_orca_hint_seen"]],
+    ["shimohara-ayame", ["chapter6_ayame_joined"]],
+  ])("%s は、仲間になって町での話を聞き終えたら、町に立たない", (id, done) => {
+    expect(shown(id, {})).toBe(true);
+    expect(shown(id, Object.fromEntries(done.map((flag) => [flag, true])))).toBe(false);
+    // 片方だけ（断った・まだ話を聞いていない）なら、町に残る
+    if (done.length > 1) {
+      for (const flag of done) expect(shown(id, { [flag]: true }), flag).toBe(true);
+    }
+  });
+
+  it("クリア後、祖父は灯里へ帰り、エドレアとドルンは宮にいない", () => {
+    const flags = { chapter9_edrea_surrendered: true, chapter9_cleared: true };
+    expect(shown("kyotoukyu-edrea", flags)).toBe(false);
+    expect(shown("kyotoukyu-dorun", flags)).toBe(false);
+    expect(lookOf("kyotoukyu-grandfather", flags)).toBe("object");
+    expect(shown("touri-souichi", {})).toBe(false);
+    expect(shown("touri-souichi", flags)).toBe(true);
   });
 });

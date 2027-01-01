@@ -58,6 +58,8 @@ export const CHAPTER1_NPCS: Record<string, Npc[]> = {
       tileY: MUGIKANO_VILLAGE_LANDMARKS.mina.tileY,
       color: "#5a9ac9",
       spriteName: "ミナ",
+      // 仲間になって、町での話（表情の曇り）を聞き終えたら、村には立たない。
+      hiddenAfterAllFlags: ["chapter1_mina_joined", "chapter1_mina_friend_hint_seen"],
       commands: minaCommands(),
     },
     {
