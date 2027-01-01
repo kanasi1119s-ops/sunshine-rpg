@@ -20,6 +20,8 @@ export interface SideStoryStep {
   appearance: "person" | ObjectKind;
   /** 人のとき、顔グラフィックのある人の名前（姿をその人の色にする）。 */
   spriteName?: string;
+  /** 立ち去る人。`after` を調べ終えた（step）か、依頼を終えた（done）あとは、姿の代わりに `trace` を描く。 */
+  leaves?: { after: "step" | "done"; trace: ObjectKind };
   /** 調べたときの会話。 */
   commands: EventCommand[];
   /** すでに調べたあとの会話（省略時は決まった一言）。 */
@@ -200,7 +202,14 @@ export function buildSideStoryNpcs(stories: SideStory[]): Record<string, Npc[]> 
         commands: stepCommands(story, i),
         // 人は、依頼を受けるまで姿を見せない（まだ会っていない仲間などが、先に町に立たないように）。
         ...(step.appearance === "person"
-          ? { look: "person" as const, hiddenUntilFlag: flag(story.key, "accepted"), ...(step.spriteName ? { spriteName: step.spriteName } : {}) }
+          ? {
+              look: "person" as const,
+              hiddenUntilFlag: flag(story.key, "accepted"),
+              ...(step.spriteName ? { spriteName: step.spriteName } : {}),
+              ...(step.leaves
+                ? { presence: { until: flag(story.key, step.leaves.after === "step" ? `step${i + 1}` : "done"), trace: step.leaves.trace } }
+                : {}),
+            }
           : { look: "object" as const, objectKind: step.appearance }),
       });
     });

@@ -198,6 +198,8 @@ function steleNpcs(): Npc[] {
       id: "kiri-keeper",
       ...L.keeper,
       color: "#3a3a4a",
+      // 歪みを倒すと男は姿を消す。床に、砕けた灯り石が残る。
+      presence: { until: "chapter5_yugami_defeated", trace: "rock" },
       commands: behindGateCommands({
         openFlag: "chapter5_dials_open",
         defeated: "chapter5_yugami_defeated",

@@ -396,6 +396,8 @@ export const SIDE_STORIES: SideStory[] = [
     steps: [
       {
         mapId: "sanone-camp", tileX: 14, tileY: 7, color: "#b09070", appearance: "person",
+        leaves: { after: "step", trace: "footprint" },
+        afterCommands: [say(undefined, "若い隊商員は、もう出発した。足あとが、東の道へ続いている。")],
         commands: [
           say("若い隊商員", "……わかってる、掟破りだって。でも、病気の妹に、遠い町の薬を早く届けたいんだ。"),
           {

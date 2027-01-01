@@ -6,7 +6,7 @@ import { shadeColor } from "../game/color-utils";
  */
 export type ObjectKind = "beacon" | "boat" | "chest" | "crate" | "stairs" | "tablet" | "machine" | "altar" | "scorch" | "wagon" | "trace" | "mound" | "lamp"
   | "footprint" | "marten" | "letter" | "post" | "planks" | "rope" | "papers" | "books" | "flowers" | "rock"
-  | "shrine" | "helmet" | "sword" | "cloth" | "flag" | "firewood" | "well" | "generic";
+  | "shrine" | "helmet" | "sword" | "cloth" | "flag" | "firewood" | "well" | "sleeper" | "bed" | "generic";
 
 export function objectKindOf(id: string): ObjectKind {
   const words = id.split("-");
@@ -185,6 +185,23 @@ export function drawObjectMarker(ctx: CanvasRenderingContext2D, kind: ObjectKind
       r(ctx, INK, x + 6, top, 4, 5);
       r(ctx, c, x + 7, top + 1, 2, 3);
       r(ctx, shadeColor(color, -0.3), x + 8, top + 2, 1, 2);
+      return true;
+    }
+    case "sleeper":
+    case "bed": {
+      // 寝台。まくらは左。眠る人がいるときは、顔と髪と、盛り上がった掛け布を描く。
+      r(ctx, INK, x + 1, top + 4, w - 2, 11);
+      r(ctx, "#7a5a3a", x + 2, top + 5, w - 4, 9);
+      r(ctx, "#e8e4d8", x + 3, top + 6, w - 6, 7);
+      r(ctx, "#f8f6f0", x + 3, top + 7, 4, 5);
+      if (kind === "bed") {
+        r(ctx, shadeColor(color, -0.15), x + 11, top + 6, w - 14, 7);
+        return true;
+      }
+      r(ctx, INK, x + 3, top + 6, 5, 2);
+      r(ctx, "#e8b890", x + 4, top + 8, 3, 3);
+      r(ctx, color, x + 7, top + 7, w - 10, 6);
+      r(ctx, shadeColor(color, 0.3), x + 8, top + 8, w - 12, 1);
       return true;
     }
     case "scorch": {

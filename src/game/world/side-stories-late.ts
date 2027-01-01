@@ -145,6 +145,8 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     steps: [
       {
         mapId: "kiri-archive", tileX: 9, tileY: 6, color: "#807890", appearance: "person",
+        leaves: { after: "step", trace: "footprint" },
+        afterCommands: [say(undefined, "白い衣の人は、もういない。足あとだけが、谷の奥へ続いている。")],
         commands: [
           say(undefined, "谷の奥の隠れ拠点に、白い衣の人物が静かに立っている。教祖・澄影だ。"),
           say("澄影", "……個を手放せば、苦しみは消えます。あなた方も、疲れているのでは？"),
@@ -239,6 +241,7 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     steps: [
       {
         mapId: "shimohara-facility", tileX: 13, tileY: 5, color: "#b8c0d0", appearance: "person",
+        leaves: { after: "done", trace: "footprint" },
         commands: [
           say(undefined, "風よけの岩の陰に、旅人がうずくまっている。唇が紫色だ。"),
           say("ユーリ", "しっかりしてください！ この上着を着て。もうすぐ、町ですから。"),
@@ -510,7 +513,9 @@ export const SIDE_STORIES_LATE: SideStory[] = [
     hint: [say("旅の男", "路地の奥だ。足元に気をつけて。")],
     steps: [
       {
-        mapId: "toushin-town", tileX: 19, tileY: 5, color: "#807890", appearance: "person",
+        mapId: "toushin-town", tileX: 19, tileY: 5, color: "#e8e4d8", appearance: "person",
+        leaves: { after: "step", trace: "rock" },
+        afterCommands: [say(undefined, "小さな白い灯り石が、静かに残っている。")],
         commands: [
           say("澄影", "……ああ、あなた方、ですか。わたしは、もう、輪郭が……保てなくて。"),
           say("ユーリ", "自分の心を、何度も手放したんですね。……戻ってきて。誰かが、あなたの名前を呼んでいる。"),

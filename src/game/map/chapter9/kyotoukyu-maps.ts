@@ -185,4 +185,5 @@ export const KYOTOUKYU_SANCTUM_ENTRY = { tileX: SAN_SOUTH.x, tileY: SAN_SOUTH.y 
 export const KYOTOUKYU_SANCTUM_LANDMARKS = {
   grandfather: { tileX: 4, tileY: 4 },
   edrea: { tileX: 9, tileY: 4 },
+  dorun: { tileX: 11, tileY: 4 },
 };

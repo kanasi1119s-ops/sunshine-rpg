@@ -123,6 +123,9 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
       tileX: KYOTOUKYU_SLEEP_LANDMARKS.westBed.tileX,
       tileY: KYOTOUKYU_SLEEP_LANDMARKS.westBed.tileY,
       color: "#b8a8c8",
+      // 眠る人の寝台。二人が帰ったあとは、空の寝台になる。
+      objectKind: "sleeper",
+      presence: { until: "chapter9_cleared", trace: "bed" },
       commands: sleeperCommands("chapter9_name_mitsuba", "寝台で、白い髪の女性が眠っている。枕元には、すり減った小さな木の定規。", "ミツバ", "ハクロウ", true, [
         { type: "message", text: "名を呼ぶと、眠る人の指が、定規をそっとなぞった。" },
         { type: "message", text: "「……水は、低いほうへ……みなに、分けて……」", speaker: "ミツバ" },
@@ -134,6 +137,9 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
       tileX: KYOTOUKYU_SLEEP_LANDMARKS.eastBed.tileX,
       tileY: KYOTOUKYU_SLEEP_LANDMARKS.eastBed.tileY,
       color: "#b8a8c8",
+      // 眠る人の寝台。二人が帰ったあとは、空の寝台になる。
+      objectKind: "sleeper",
+      presence: { until: "chapter9_cleared", trace: "bed" },
       commands: sleeperCommands("chapter9_name_hakurou", "寝台で、年老いた男性が眠っている。首には、色のあせた薄紫の襟巻き。", "ハクロウ", "ミツバ", false, [
         { type: "message", text: "アヤメは、すぐには声が出なかった。" },
         { type: "message", text: "……おじいさま。アヤメです。あなたが抱いてくれた赤ん坊は、こんなに大きくなりました。", speaker: "アヤメ" },
@@ -200,6 +206,15 @@ export const CHAPTER9_NPCS: Record<string, Npc[]> = {
       color: "#3a4a7a",
       spriteName: "エドレア",
       commands: edreaCommands(),
+    },
+    {
+      // エドレアが負けを認めると、扉の陰から現れて隣に立つ。
+      id: "kyotoukyu-dorun",
+      ...KYOTOUKYU_SANCTUM_LANDMARKS.dorun,
+      color: "#5a3a6a",
+      spriteName: "ドルン",
+      hiddenUntilFlag: "chapter9_edrea_surrendered",
+      commands: [say("ドルン", "あの方の命じたことを、運んだのは私です。……裁きの場には、私も並びます。")],
     },
   ],
 };

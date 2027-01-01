@@ -26,6 +26,7 @@ import { applyAutoDecor } from "../map/auto-decor";
 import { spreadNpcs } from "../map/spread-npcs";
 import type { TileMapData } from "../map/types";
 import type { Npc } from "../npc";
+import { leaveDefeatedTraces } from "./defeated-traces";
 
 /**
  * すべての章の地図・NPCをまとめた世界全体のレジストリ。
@@ -90,6 +91,7 @@ export const WORLD_NPCS: Record<string, Npc[]> = (() => {
   }
   return merged;
 })();
+leaveDefeatedTraces(WORLD_NPCS);
 
 connectWorldMap(WORLD_MAPS, WORLD_NPCS);
 spreadNpcs(WORLD_MAPS, WORLD_NPCS);
