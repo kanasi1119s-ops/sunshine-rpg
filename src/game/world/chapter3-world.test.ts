@@ -49,7 +49,7 @@ function runScripted(
 const KNOWN_BATTLE_IDS = new Set(["chapter0-yugami", "mugikano-yugami", "garasuko-yugami", "tetsukusari-yugami"]);
 
 /** イベントスクリプトのsetFlagではなく、main.ts側（戦闘勝利など）で立てられるフラグ。 */
-const EXTERNALLY_SET_FLAGS = new Set(["chapter3_yugami_defeated"]);
+const EXTERNALLY_SET_FLAGS = new Set(["chapter3_yugami_defeated", "chapter8_reported"]);
 
 function allNpcCommands() {
   return Object.values(CHAPTER3_NPCS).flatMap((npcs) => npcs.flatMap((npc) => npc.commands));

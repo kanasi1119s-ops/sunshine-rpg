@@ -4,6 +4,7 @@ import { createTouriOutskirtsData, TOURI_OUTSKIRTS_LANDMARKS } from "../map/chap
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
+import { onceFlag, say } from "./side-story";
 
 /**
  * 序章（灯里）の世界。`docs/story/structure.md`「序章（灯里）」・
@@ -47,7 +48,10 @@ export const CHAPTER0_NPCS: Record<string, Npc[]> = {
       tileX: TOURI_TOWN_LANDMARKS.fisherman.tileX,
       tileY: TOURI_TOWN_LANDMARKS.fisherman.tileY,
       color: "#e0a458",
-      commands: [
+      commands: onceFlag("chapter9_cleared", [
+        say("漁師", "おかえり、ユーリちゃん。大仕事をしてきたんだってねえ。"),
+        say("漁師", "今朝は大漁だったんだ。あとで、相談所に魚を届けるよ。"),
+      ], [
         {
           type: "if",
           flag: "chapter0_yugami_defeated",
@@ -87,14 +91,16 @@ export const CHAPTER0_NPCS: Record<string, Npc[]> = {
             },
           ],
         },
-      ],
+      ]),
     },
     {
       id: "touri-neighbor",
       tileX: TOURI_TOWN_LANDMARKS.innkeeperNeighbor.tileX,
       tileY: TOURI_TOWN_LANDMARKS.innkeeperNeighbor.tileY,
       color: "#c98fb0",
-      commands: [
+      commands: onceFlag("chapter9_cleared", [
+        say("宿屋の隣人", "相談所に、懐かしい人が帰ってきたそうだね。あの建物が、あんなににぎやかなのは初めてだよ。"),
+      ], [
         {
           type: "if",
           flag: "chapter0_reto_joined",
@@ -119,7 +125,7 @@ export const CHAPTER0_NPCS: Record<string, Npc[]> = {
             },
           ],
         },
-      ],
+      ]),
     },
   ],
   "touri-branch": [
@@ -129,7 +135,10 @@ export const CHAPTER0_NPCS: Record<string, Npc[]> = {
       tileY: TOURI_BRANCH_LANDMARKS.kasen.tileY,
       color: "#7a8fa6",
       spriteName: "カセン",
-      commands: kasenCommands(),
+      commands: onceFlag("chapter9_cleared", [
+        say("カセン", "おかえり。……ソウイチを連れて帰ってくれて、ありがとう。二十年言えなかった話を、ようやく本人にできたよ。"),
+        say("カセン", "支部の仕事は、また明日からだ。今日は、ゆっくりしていきなさい。"),
+      ], kasenCommands()),
     },
     {
       id: "touri-reto",

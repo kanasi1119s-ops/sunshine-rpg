@@ -42,3 +42,47 @@ describe("寄り道を終えたあと、話が先へ進んだら台詞も変わ�
     expect(talk(id, { ...asked, [later]: true })).not.toContain("もう聞かせてもらった");
   });
 });
+
+describe("章の町の人は、本編が進んだあとに事件の最中の話をしない（7-20bn）", () => {
+  it.each([
+    ["touri-fisherman", "chapter0_yugami_defeated", "chapter9_cleared", "町外れの歪み"],
+    ["touri-neighbor", "chapter0_reto_joined", "chapter9_cleared", "組むのかい"],
+    ["touri-kasen", "chapter0_reported_to_kasen", "chapter9_cleared", "次の依頼"],
+    ["tetsukusari-clerk", "chapter3_quest_accepted", "chapter8_reported", "何も知らないんです"],
+    ["shimohara-watchman", "chapter6_reported", "chapter9_cleared", "雪がやめば"],
+  ])("%s", (id, before, later, old) => {
+    const flags: Flags = { [before]: true };
+    if (id === "touri-kasen") flags.chapter0_yugami_defeated = true;
+    if (id === "tetsukusari-clerk") flags.chapter3_yugami_defeated = true;
+    expect(talk(id, flags)).toContain(old);
+    const after = talk(id, { ...flags, [later]: true });
+    expect(after).not.toContain(old);
+    expect(after.length).toBeGreaterThan(0);
+  });
+});
+
+describe("寄り道を本編のあとで受けても、古い話にならない（7-20bo）", () => {
+  it.each([
+    ["side-s002-step1", "side_s002_accepted", "chapter9_cleared", "まだ見せられない"],
+    ["side-s007-giver", "chapter2_guide_joined", "chapter4_reported", "町じゅうの噂"],
+    ["side-s015-step1", "side_s015_accepted", "chapter9_cleared", "帰ったら、ゆっくり話そう"],
+    ["side-s025-step1", "side_s025_accepted", "chapter9_cleared", "抱えてたんだ"],
+  ])("%s", (id, before, later, old) => {
+    expect(talk(id, { [before]: true })).toContain(old);
+    const after = talk(id, { [before]: true, [later]: true });
+    expect(after).not.toContain(old);
+    expect(after.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["side-s015-giver", "side_s015", "話しやすくなった"],
+    ["side-s022-giver", "side_s022", "会えたら"],
+    ["side-s025-giver", "side_s025", "帰ったら"],
+  ])("%s の報告", (id, key, old) => {
+    const flags: Flags = { [`${key}_accepted`]: true, [`${key}_step1`]: true };
+    expect(talk(id, flags)).toContain(old);
+    const after = talk(id, { ...flags, chapter9_cleared: true });
+    expect(after).not.toContain(old);
+    expect(after.length).toBeGreaterThan(0);
+  });
+});

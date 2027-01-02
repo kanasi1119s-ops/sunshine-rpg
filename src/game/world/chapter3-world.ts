@@ -6,6 +6,7 @@ import { createTetsukusariDeepData, TETSUKUSARI_DEEP_LANDMARKS } from "../map/ch
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
+import { onceFlag, say } from "./side-story";
 import { createTetsukusariFurnaceData, TETSUKUSARI_FURNACE_LANDMARKS } from "../map/chapter3/tetsukusari-furnace";
 import { comboSwitchCommands, investigateCommands, whenAllFound } from "./investigate";
 import { MINER_ROSTER_COMMANDS, ROSTER_START_COMMANDS, rosterNpcs, rosterReadyCommands } from "./chapter3-roster";
@@ -429,7 +430,9 @@ function orcaCommands(): EventCommand[] {
 }
 
 function clerkCommands(): EventCommand[] {
-  return investigateCommands({
+  return onceFlag("chapter8_reported", [
+    say("事務員", "あの点検の指示書、灯芯都の調べが入るそうです。……今度からは、中身を読ませてもらうまで、判を押しません。"),
+  ], investigateCommands({
     ...GATHER,
     flag: "chapter3_ask_clerk",
     speaker: "事務員",
@@ -440,7 +443,7 @@ function clerkCommands(): EventCommand[] {
       { type: "message", text: "点検の指示書は本社からで、私も中身は見せてもらえないんです。", speaker: "事務員" },
       { type: "message", text: "（会社の下の者も、中で何があるのか知らない）" },
     ],
-  });
+  }));
 }
 
 function minerCommands(): EventCommand[] {

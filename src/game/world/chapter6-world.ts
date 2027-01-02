@@ -6,6 +6,7 @@ import { createShimoharaCoreData, SHIMOHARA_CORE_LANDMARKS } from "../map/chapte
 import type { TileMapData } from "../map/types";
 import type { EventCommand } from "../event/types";
 import type { Npc } from "../npc";
+import { onceFlag, say } from "./side-story";
 import { behindGateCommands, investigateCommands, lampSwitchCommands, whenAllFound } from "./investigate";
 import { guideLampNpcs, guideLampReadyCommands, GUIDE_LAMP_START_COMMANDS } from "./chapter6-lamps";
 import { ayameSelfIntro, FOOTPRINT_START_COMMANDS, footprintNpcs, footprintReadyCommands, INNKEEPER_WITNESS_COMMANDS } from "./chapter6-footprints";
@@ -293,7 +294,9 @@ function watchmanCommands(): EventCommand[] {
       type: "if",
       flag: "chapter6_reported",
       equals: true,
-      then: [{ type: "message", text: "施設の入口は、番所で封をしました。雪がやめば、また静かな町に戻るでしょう。", speaker: "番所の守り" }],
+      then: onceFlag("chapter9_cleared", [
+        say("番所の守り", "雪の下の施設は、都の人が調べていきました。番所の封は、これからも私が見張ります。"),
+      ], [say("番所の守り", "施設の入口は、番所で封をしました。雪がやめば、また静かな町に戻るでしょう。")]),
       else: [
         {
           type: "if",

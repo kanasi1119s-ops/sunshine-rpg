@@ -62,7 +62,11 @@ export const SIDE_STORIES: SideStory[] = [
         mapId: "touri-branch", tileX: 2, tileY: 4, color: "#a08a6a", appearance: "letter",
         commands: [
           say(undefined, "棚の一番下に、古い封筒が挟まっている。表には、几帳面な字で「静まりの年 覚え書き」と書かれていた。"),
-          say("レト", "……あ、それ。ありがとう。中身は、まだ見せられないんだ。ごめん。"),
+          ...onceFlag(
+            "chapter9_cleared",
+            [say("レト", "……あ、それ。静まりの年を本にまとめる前に、取りに来ないとって思ってたんだ。ありがとう。")],
+            [say("レト", "……あ、それ。ありがとう。中身は、まだ見せられないんだ。ごめん。")],
+          ),
         ],
       },
     ],
@@ -227,10 +231,17 @@ export const SIDE_STORIES: SideStory[] = [
     unlockFlags: ["chapter2_guide_joined"],
     giver: { mapId: "garasuko-town", tileX: 16, tileY: 5, color: "#8a8aa8" },
     locked: [say("船乗り", "港は今日も、風向きが悪いな。")],
-    offer: [
-      say("船乗り", "密輸の元締めがガイドの従兄だって噂、聞いたか？ 町じゅうの噂だぜ。"),
-      say("船乗り", "確かめたいなら、港と市場で聞いてみな。ただし、本人の前では言わないほうがいい。"),
-    ],
+    offer: onceFlag(
+      "chapter4_reported",
+      [
+        say("船乗り", "密輸の元締めがガイドの従兄だって噂があったろ。違ったって話だが、まだ本気にしてるやつがいるんだ。"),
+        say("船乗り", "どんな噂だったのか、港と市場で聞いてみるか？ ただし、本人の前では言わないほうがいい。"),
+      ],
+      [
+        say("船乗り", "密輸の元締めがガイドの従兄だって噂、聞いたか？ 町じゅうの噂だぜ。"),
+        say("船乗り", "確かめたいなら、港と市場で聞いてみな。ただし、本人の前では言わないほうがいい。"),
+      ],
+    ),
     offerPrompt: "噂を聞き込みますか？",
     acceptLabel: "聞き込む",
     hint: [say("船乗り", "港の桟橋と、市場の裏で、口の軽いやつが話してるはずだ。")],
