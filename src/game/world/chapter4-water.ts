@@ -50,6 +50,7 @@ export function waterNpcs(): Npc[] {
         flag: "chapter4_water_tags",
         idle: "水札を入れる箱だ。木の札がぎっしり入っている。",
         after: "水札の箱には、新しい印を押した札がそろえて並んでいる。",
+        settled: { flag: "chapter4_water_solved", text: "水札の箱は、調べたときのまま置いてある。" },
         found: [
           narrate("にせの水札には、ガイドの従兄の屋号が書かれている。押された組合の印は、ふちが少し歪んでいた。"),
           say("ガイド", "……従兄の屋号。でも、あの人の字じゃない。屋号なんて、看板を見れば誰でも書けるもの。"),
@@ -67,6 +68,7 @@ export function waterNpcs(): Npc[] {
         flag: "chapter4_water_chips",
         idle: "砂の上に、細かな木くずが落ちている。",
         after: "木くずは、風に運ばれてなくなっていた。",
+        settled: { flag: "chapter4_water_solved", text: "木の札を削ったくずが、まだ少し砂に混じっている。" },
         found: [
           narrate("木くずと一緒に、彫りそこねた印の型が埋もれていた。組合の印を、紙に写して彫ったものらしい。"),
           say("ユーリ", "水売りの店は町の南東です。こんな町はずれで、こっそり彫る必要はありません。"),

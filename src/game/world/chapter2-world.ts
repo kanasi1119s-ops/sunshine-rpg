@@ -216,6 +216,7 @@ function gatherNpcs(): Npc[] {
         speaker: "荷受けの番頭",
         idle: "市場の荷は、ぜんぶうちの帳面を通るんだ。",
         after: "帳面の数が合うようになったよ。胸のつかえが取れた。",
+        settled: { flag: "chapter2_route_narrowed", text: "帳面と荷のことは、さっき話したとおりだよ。よろしく頼むね。" },
         found: [
           { type: "message", text: "変な話でね。市場を通る灯り石は、ふだんと変わらない数なんだ。", speaker: "荷受けの番頭" },
           { type: "message", text: "なのに、町には灯り石があふれてるって噂だ。表を通らない荷があるとしか思えないよ。", speaker: "荷受けの番頭" },
@@ -233,6 +234,7 @@ function gatherNpcs(): Npc[] {
         speaker: "渡し舟の船頭",
         idle: "夜の湖には出ないことにしてる。冷えるからな。",
         after: "夜の舟も見かけなくなった。湖は静かなのがいちばんだ。",
+        settled: { flag: "chapter2_route_narrowed", text: "夜の舟の話は、もうしたとおりだ。気をつけて行きなよ。" },
         found: [
           { type: "message", text: "灯りを消した舟が、夜中に桟橋の下へ入っていくのを、何度か見たよ。", speaker: "渡し舟の船頭" },
           { type: "message", text: "倉庫の戸口からじゃない。下のほうへ、すうっと消えるんだ。", speaker: "渡し舟の船頭" },
@@ -250,6 +252,7 @@ function gatherNpcs(): Npc[] {
         speaker: "網を直す漁師",
         idle: "網は、破れる前に直しておくのがこつさ。",
         after: "網に変なものが掛からなくなったよ。魚もそのうち戻るだろう。",
+        settled: { flag: "chapter2_route_narrowed", text: "見たことは、あれで全部さ。網を直しながら、湖は見ておくよ。" },
         found: [
           { type: "message", text: "このあいだ、網が桟橋の下で何かに引っかかってね。引き上げたら、光る石のかけらだった。", speaker: "網を直す漁師" },
           { type: "message", text: "あのあたりの水の下には、昔の水路があるって、じいさんが言ってたな。", speaker: "網を直す漁師" },

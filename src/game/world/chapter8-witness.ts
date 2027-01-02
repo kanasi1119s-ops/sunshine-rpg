@@ -41,6 +41,7 @@ export function witnessNpcs(): Npc[] {
         flag: "chapter8_witness_letter",
         idle: "合議会の掲示板に、審問の知らせがはってある。",
         after: "掲示板の取り下げ状には、赤い線が引かれている。",
+        settled: { flag: "chapter8_witness_solved", text: "審問の知らせが、掲示板にはったままになっている。" },
         found: [
           narrate("掲示された取り下げ状は、整った役所の言い回しで書かれている。下の名前だけが、ふるえた太い字だ。"),
           say("アヤメ", "本文と名前は、書いた手が違います。本文は、書き慣れた人のものですね。"),
@@ -58,6 +59,7 @@ export function witnessNpcs(): Npc[] {
         flag: "chapter8_witness_seal",
         idle: "石畳のすみに、紙くずが吹き寄せられている。",
         after: "紙くずは、もう掃き清められている。",
+        settled: { flag: "chapter8_witness_solved", text: "紙くずが吹き寄せられていた石畳だ。手がかりは、もう拾ってある。" },
         found: [
           narrate("紙くずの中に、割れた封ろうと、下書きが一枚あった。取り下げ状と同じ文で、日付はおととい。名前の欄は空いている。"),
           say("レト", "証人が取り下げを決める前に、文だけ先にできあがってる。"),

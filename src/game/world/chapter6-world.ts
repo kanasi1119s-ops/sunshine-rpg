@@ -81,6 +81,7 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
         flag: "chapter6_trace_pipe",
         idle: "雪が、細い筋の形にへこんでいる。",
         after: "溶けていた筋は、新しい雪でうまりはじめている。",
+        settled: { flag: "chapter6_door_found", text: "雪が細い筋の形にとけている。地下の扉へ続く、熱の通り道だ。" },
         found: [
           { type: "message", text: "雪が、細い筋の形に溶けている。さわると、地面がほんのり温かい。" },
           { type: "message", text: "地下に熱い管が通っているんだわ。筋は、北へ向かって太くなってる。", speaker: "ガイド" },
@@ -97,6 +98,7 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
         flag: "chapter6_trace_post",
         idle: "古い標柱が、雪から頭を出している。",
         after: "古い標柱は、今も北をさしている。",
+        settled: { flag: "chapter6_door_found", text: "古い標柱が、二本の壁の間の扉を教えてくれた。" },
         found: [
           { type: "message", text: "大乱期の軍の標柱だ。雪をはらうと、刻まれた文字が出てきた。「北の壕、二本の壁の間」。" },
           { type: "message", text: "軍が使った穴があるってことだ。二本の壁……北の奥に立ってる、あれか。", speaker: "オルカ" },
@@ -113,6 +115,7 @@ export const CHAPTER6_NPCS: Record<string, Npc[]> = {
         flag: "chapter6_trace_steps",
         idle: "雪の上に、足跡のようなくぼみがある。",
         after: "足跡は、もう雪に消えている。",
+        settled: { flag: "chapter6_door_found", text: "扉のほうへ続く足跡が、まだ少し残っている。" },
         found: [
           { type: "message", text: "深い靴の跡が、北へ続いている。行きの跡と帰りの跡が、何度も重なっている。" },
           { type: "message", text: "迷った跡がありません。扉の場所を、よく知っている人ですね。", speaker: "ミナ" },
@@ -264,6 +267,7 @@ function moundCommands(): EventCommand[] {
         flag: "chapter6_mound_seen",
         idle: "大きな雪の吹きだまりがある。",
         after: "雪の吹きだまりの奥は、静まり返っている。",
+        settled: { flag: "chapter6_door_found", text: "雪をかき分けた跡の奥に、鉄の扉がある。" },
         found: whenAllFound(
           [
             { flag: "chapter6_trace_pipe", hint: "扉を探す手がかりが足りない。西の、雪が筋のように溶けた所を調べよう。" },

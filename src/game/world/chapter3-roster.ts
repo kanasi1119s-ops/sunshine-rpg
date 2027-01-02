@@ -43,6 +43,7 @@ export function rosterNpcs(): Npc[] {
         flag: "chapter3_roster_board",
         idle: "組合の掲示板だ。当番の知らせが貼ってある。",
         after: "掲示板には、新しい当番表がきれいに貼り直されている。",
+        settled: { flag: "chapter3_roster_solved", text: "掲示板の当番表は、調べたときのまま貼ってある。" },
         found: [
           narrate("掲示板のくぎに、紙の角だけが残っている。やぶいたのではなく、くぎを抜いて、ていねいに外した跡だ。"),
           say("ミナ", "怒って破った人なら、こんなふうに、くぎを元に戻したりしませんよね。"),
@@ -60,6 +61,7 @@ export function rosterNpcs(): Npc[] {
         flag: "chapter3_roster_ash",
         idle: "事務所の裏に、何かを燃やした跡がある。",
         after: "燃やした跡は、もうすっかり掃き清められている。",
+        settled: { flag: "chapter3_roster_solved", text: "燃やされた当番表の燃え残りが、少しだけ残っている。" },
         found: [
           narrate("灰の中に、燃え残りの紙切れがある。夜の日付が、いくつも並んでいる。"),
           narrate("名前の欄は燃やされ、横に別の手で、番号だけが書きこまれていた。"),

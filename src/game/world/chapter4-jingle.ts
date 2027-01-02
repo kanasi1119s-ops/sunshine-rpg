@@ -21,8 +21,8 @@ export const JINGLE_START_COMMANDS: EventCommand[] = [
 ];
 
 export function jingleNpcs(): Npc[] {
-  const clue = (flag: string, idle: string, after: string, found: EventCommand[]): EventCommand[] =>
-    investigateCommands({ ...STAGE, flag, idle, after, found });
+  const clue = (flag: string, idle: string, after: string, settledText: string, found: EventCommand[]): EventCommand[] =>
+    investigateCommands({ ...STAGE, flag, idle, after, found, settled: { flag: "chapter4_jingle_solved", text: settledText } });
   return [
     {
       id: "sanone-jingle-post",
@@ -31,7 +31,7 @@ export function jingleNpcs(): Npc[] {
       color: "#8a6a3a",
       objectKind: "post",
       look: "object",
-      commands: clue("chapter4_jingle_post", "ラクダをつなぐ杭が立っている。", "杭には、鈴をつけた首ひもがかけ直されている。", [
+      commands: clue("chapter4_jingle_post", "ラクダをつなぐ杭が立っている。", "杭には、鈴をつけた首ひもがかけ直されている。", "鈴を外された首ひもが、杭に残っている。", [
         narrate("杭に首ひもだけが残っている。ひもは切られておらず、結び目をていねいにほどいて、鈴だけを外してある。"),
         say("レト", "急ぎの盗みじゃないな。ラクダが騒がないように、ゆっくりやってる。"),
       ]),
@@ -43,7 +43,7 @@ export function jingleNpcs(): Npc[] {
       color: "#b08a6a",
       objectKind: "cloth",
       look: "object",
-      commands: clue("chapter4_jingle_cloth", "天幕のわきに、布の束が置いてある。", "布の束は、きれいに巻き直されている。", [
+      commands: clue("chapter4_jingle_cloth", "天幕のわきに、布の束が置いてある。", "布の束は、きれいに巻き直されている。", "布の束の端は、裂き取られたままだ。", [
         narrate("布の端が、細く何本も裂き取られている。足もとには、丸めた綿くずが落ちている。"),
         say("ガイド", "鈴の中に綿を詰めて、布でくるめば、揺れても鳴らないわ。"),
       ]),
@@ -55,7 +55,7 @@ export function jingleNpcs(): Npc[] {
       color: "#a08a5a",
       objectKind: "footprint",
       look: "object",
-      commands: clue("chapter4_jingle_tracks", "砂の上に、ラクダの足あとが続いている。", "足あとは、風にならされて消えた。", [
+      commands: clue("chapter4_jingle_tracks", "砂の上に、ラクダの足あとが続いている。", "足あとは、風にならされて消えた。", "南の門へ向かう、重い足あとが残っている。", [
         narrate("南の門へ向かう足あとは深い。重い荷を背負った跡だ。けれど夜の見張りは、鈴の音を聞いていない。"),
         say("ユーリ", "何頭も通ったのに、誰も気づきませんでした。音がしなかったんです。"),
       ]),

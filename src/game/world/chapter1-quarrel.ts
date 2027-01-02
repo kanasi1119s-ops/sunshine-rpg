@@ -49,6 +49,7 @@ export function quarrelNpcs(): Npc[] {
         flag: "chapter1_quarrel_trace",
         idle: "せきのそばの土は、やわらかく湿っている。",
         after: "水が戻って、せきのそばの土は、すっかり流されている。",
+        settled: { flag: "chapter1_quarrel_settled", text: "せきのそばには、ミナの小さな足あとが残っている。" },
         found: [
           narrate("せきのそばに、足あとがいくつも残っている。"),
           say("レト", "小さいな。大人の男の足じゃない。それに、せき板のほうへは向かっていない。"),
@@ -66,6 +67,7 @@ export function quarrelNpcs(): Npc[] {
         flag: "chapter1_quarrel_gauge",
         idle: "水路に、古い杭が立っている。",
         after: "杭は、戻った水の中に立っている。いちばん上の刻みまで、水が来ている。",
+        settled: { flag: "chapter1_quarrel_settled", text: "杭の刻み目は、ミナが毎晩つけた水の記録だ。" },
         found: [
           narrate("杭に、細い刻み目と日付が並んでいる。誰かが毎晩、水の深さを記録していたらしい。"),
           say("ユーリ", "水が減りはじめたのは、北で音がした晩からですね。そのあと、少しずつ下がっています。"),

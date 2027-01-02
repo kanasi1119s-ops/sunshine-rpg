@@ -23,8 +23,8 @@ export const SCALE_START_COMMANDS: EventCommand[] = [
 ];
 
 export function scaleNpcs(): Npc[] {
-  const clue = (flag: string, idle: string, after: string, found: EventCommand[]): EventCommand[] =>
-    investigateCommands({ ...STAGE, flag, idle, after, found });
+  const clue = (flag: string, idle: string, after: string, settledText: string, found: EventCommand[]): EventCommand[] =>
+    investigateCommands({ ...STAGE, flag, idle, after, found, settled: { flag: "chapter2_scale_solved", text: settledText } });
   return [
     {
       id: "garasuko-scale-beam",
@@ -33,7 +33,7 @@ export function scaleNpcs(): Npc[] {
       color: "#8a7a5a",
       objectKind: "machine",
       look: "object",
-      commands: clue("chapter2_scale_beam", "市場の大秤だ。", "大秤は、まっすぐにつり合っている。", [
+      commands: clue("chapter2_scale_beam", "市場の大秤だ。", "大秤は、まっすぐにつり合っている。", "大秤は、こわれていなかった。", [
         narrate("皿を空にすると、大秤はぴたりと水平になる。さおも、つり糸も、曲がっていない。"),
         say("ユーリ", "秤そのものは、こわれていないようです。"),
       ]),
@@ -45,7 +45,7 @@ export function scaleNpcs(): Npc[] {
       color: "#6a6a6a",
       objectKind: "crate",
       look: "object",
-      commands: clue("chapter2_scale_weights", "分銅の箱が置いてある。", "新しい分銅が、そろって並んでいる。", [
+      commands: clue("chapter2_scale_weights", "分銅の箱が置いてある。", "新しい分銅が、そろって並んでいる。", "くり抜かれた分銅が、箱の中に分けてある。", [
         narrate("一番大きい分銅だけ、底のさびの色が違う。指ではじくと、うつろな音がした。"),
         say("レト", "中がくり抜いてあるな。見た目は十貫でも、実際はずっと軽いぞ。"),
       ]),
@@ -57,7 +57,7 @@ export function scaleNpcs(): Npc[] {
       color: "#c9b98a",
       objectKind: "books",
       look: "object",
-      commands: clue("chapter2_scale_ledger", "番頭の帳面が、ひもでつるしてある。", "帳面の重さの欄は、書き直されている。", [
+      commands: clue("chapter2_scale_ledger", "番頭の帳面が、ひもでつるしてある。", "帳面の重さの欄は、書き直されている。", "帳面の書き込みは、調べたとおりだ。", [
         narrate("帳面の欄外に書き込みがある。「にこにこした客が、分銅の箱を貸せと言った。翌日から重さが合わない」"),
         say("ミナ", "その日の前の荷は、ぴったり合っています。変わったのは、その日からですね。"),
       ]),

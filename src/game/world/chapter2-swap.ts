@@ -50,6 +50,7 @@ export function swapNpcs(): Npc[] {
         flag: "chapter2_swap_tag",
         idle: "荷札の束が、くぎに掛けてある。",
         after: "荷札の束は、新しいひもできちんと結び直されている。",
+        settled: { flag: "chapter2_swap_solved", text: "すり替えられた箱の荷札が、くぎに掛け直してある。" },
         found: [
           narrate("すり替えられた箱の荷札が残っている。札を結んだひもは、固いこぶ結びだ。"),
           say("ミナ", "舟をつなぐ結び方は、引けばすぐほどけますよね。これは、ほどけないように結んでいます。"),
@@ -67,6 +68,7 @@ export function swapNpcs(): Npc[] {
         flag: "chapter2_swap_boat",
         idle: "渡し舟が一そう、岸につないである。",
         after: "渡し舟は、今日も客を乗せる支度ができている。",
+        settled: { flag: "chapter2_swap_solved", text: "渡し舟が岸で揺れている。船頭の疑いは、もう晴れた。" },
         found: [
           narrate("渡し舟の底は丸く深い。苔と魚のうろこはあるが、光る石のかけらは一つもない。"),
           say("ユーリ", "重い石の箱を積んだなら、舟底に傷が残るはずです。新しい傷は、ありません。"),

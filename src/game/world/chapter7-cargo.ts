@@ -41,6 +41,7 @@ export function cargoNpcs(): Npc[] {
         flag: "chapter7_cargo_tags",
         idle: "荷下ろしの札が、箱にまとめて入っている。",
         after: "札の箱は、きれいに並べ直されている。",
+        settled: { flag: "chapter7_cargo_solved", text: "荷下ろしの札は、調べ終えて箱に戻してある。" },
         found: [
           narrate("札は三十枚。けれど、積んである木箱は二十四しかない。足りない六枚だけ、端に小さな切りこみがある。"),
           say("ミナ", "切りこみのある札は、はじめから分けるための印みたいです。"),
@@ -58,6 +59,7 @@ export function cargoNpcs(): Npc[] {
         flag: "chapter7_cargo_rope",
         idle: "使い古した係留の綱が、束ねてある。",
         after: "係留の綱は、もう乾いている。",
+        settled: { flag: "chapter7_cargo_solved", text: "係留の綱が束ねてある。もう、気になる点はない。" },
         found: [
           narrate("綱の束の中で、一本だけが夜露でしめっている。結び目は、島の人の結び方とは違っていた。"),
           say("オルカ", "きっちり締めて、すぐ解ける結びだ。急いで何度も舟をつけた者の手だな。"),

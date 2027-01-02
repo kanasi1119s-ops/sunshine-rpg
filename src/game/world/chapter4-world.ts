@@ -79,6 +79,7 @@ export const CHAPTER4_NPCS: Record<string, Npc[]> = {
         speaker: "水売り",
         idle: "水はいかが。砂の町じゃ、水がいちばんの宝だよ。",
         after: "地下の水道を、また水が通るようにしようって話が出てるんだ。",
+        settled: { flag: "chapter4_trail_narrowed", text: "水の話は、あれで全部だよ。のどが渇いたら寄っておくれ。" },
         found: [
           { type: "message", text: "野営地の下には、涸れた水道が通ってるんだ。今じゃ誰も使わないはずなんだがね。", speaker: "水売り" },
           { type: "message", text: "夜中に水をくみに行くと、地面の下から車輪の音がすることがある。", speaker: "水売り" },
@@ -358,6 +359,7 @@ function camelKeeperCommands(): EventCommand[] {
     speaker: "ラクダ番",
     idle: "ラクダは正直だよ。重けりゃ座りこむし、軽けりゃすぐ歩く。",
     after: "荷の重さが帳面どおりに戻った。ラクダも機嫌がいいや。",
+    settled: { flag: "chapter4_trail_narrowed", text: "ラクダのことは話したとおりさ。道中、気をつけてな。" },
     found: [
       { type: "message", text: "このごろ、帳面より重い荷を背負わされるラクダがいる。どれも野営地を通る隊だ。", speaker: "ラクダ番" },
       { type: "message", text: "ところが町に着くころには、ちょうど帳面どおりの重さになってるのさ。", speaker: "ラクダ番" },
@@ -438,6 +440,7 @@ function merchantCommands(): EventCommand[] {
         speaker: "商人",
         idle: "いらっしゃい！ 砂漠の香辛料に、干した果物、なんでもあるよ。……ただ最近、荷の数が帳面と合わなくてねえ。",
         after: "帳面の数が、やっと合うようになったよ。ありがとうね。",
+        settled: { flag: "chapter4_trail_narrowed", text: "帳面の話は、さっきのとおりだよ。頼りにしてるね。" },
         found: [
           { type: "message", text: "帳面の数は合ってるのに、木箱の中身が足りないことがあるんだよ。", speaker: "商人" },
           { type: "message", text: "どの隊も、町に入る前の晩は南の野営地に泊まる。封の印は、朝もそのままなんだがねえ。", speaker: "商人" },

@@ -3,6 +3,7 @@ import type { EventCommand } from "../event/types";
 /**
  * 依頼を受けたあとに調べる場所・話を聞く人。調べ終えた印に `flag` を立てる。
  * 依頼の前は `idle`、ボスを倒したあとは `after` だけを表示する。
+ * 手がかりをまとめ終えた（`settled.flag` が立った）あとは、調査中の会話をくり返さず `settled.text` だけを表示する。
  */
 export function investigateCommands(options: {
   quest: string;
@@ -12,23 +13,27 @@ export function investigateCommands(options: {
   idle: string;
   after: string;
   found: EventCommand[];
+  settled?: { flag: string; text: string };
 }): EventCommand[] {
-  const { quest, defeated, flag, speaker, idle, after, found } = options;
+  const { quest, defeated, flag, speaker, idle, after, found, settled } = options;
+  const search: EventCommand[] = [
+    {
+      type: "if",
+      flag: quest,
+      equals: true,
+      then: [...found, { type: "setFlag", flag, value: true }],
+      else: [{ type: "message", text: idle, speaker }],
+    },
+  ];
   return [
     {
       type: "if",
       flag: defeated,
       equals: true,
       then: [{ type: "message", text: after, speaker }],
-      else: [
-        {
-          type: "if",
-          flag: quest,
-          equals: true,
-          then: [...found, { type: "setFlag", flag, value: true }],
-          else: [{ type: "message", text: idle, speaker }],
-        },
-      ],
+      else: settled
+        ? [{ type: "if", flag: settled.flag, equals: true, then: [{ type: "message", text: settled.text, speaker }], else: search }]
+        : search,
     },
   ];
 }

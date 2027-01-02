@@ -43,6 +43,7 @@ export function bellNpcs(): Npc[] {
         flag: "chapter5_bell_tower",
         idle: "鐘楼の手入れの覚え書きが、聖堂の壁に下げてある。",
         after: "覚え書きに、今日の日付で「大鐘、異常なし」と書き足されている。",
+        settled: { flag: "chapter5_bell_solved", text: "鐘楼の覚え書きは、調べたときのまま下げてある。" },
         found: [
           narrate("覚え書きには「大鐘の舌は、外して倉にしまう」とある。鐘楼を見上げると、舌のない鐘に、くもの巣がかかったままだ。"),
           say("ミナ", "くもの巣が、破れていません。この鐘は、ゆうべ揺れていないんです。"),
@@ -60,6 +61,7 @@ export function bellNpcs(): Npc[] {
         flag: "chapter5_bell_plate",
         idle: "石柱のかげに、ひもの切れ端が落ちている。",
         after: "石柱のかげは、きれいに掃かれている。",
+        settled: { flag: "chapter5_bell_solved", text: "ひもの切れ端が落ちていた石柱だ。今は、ほかに気になるものはない。" },
         found: [
           narrate("石柱の裏に、薄い鉄の板と木づちが隠してあった。たたくと、かん高い音が崖にこだまする。"),
           say("ユーリ", "この町の崖は、音が何度も返ってきます。小さな板でも、どこで鳴ったか分からなくなります。"),

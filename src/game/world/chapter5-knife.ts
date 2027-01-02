@@ -22,8 +22,8 @@ export const KNIFE_START_COMMANDS: EventCommand[] = [
 ];
 
 export function knifeNpcs(): Npc[] {
-  const clue = (flag: string, idle: string, after: string, found: EventCommand[]): EventCommand[] =>
-    investigateCommands({ ...STAGE, flag, idle, after, found });
+  const clue = (flag: string, idle: string, after: string, settledText: string, found: EventCommand[]): EventCommand[] =>
+    investigateCommands({ ...STAGE, flag, idle, after, found, settled: { flag: "chapter5_knife_solved", text: settledText } });
   return [
     {
       id: "kiri-copy-shelf",
@@ -32,7 +32,7 @@ export function knifeNpcs(): Npc[] {
       color: "#8a6a4a",
       objectKind: "crate",
       look: "object",
-      commands: clue("chapter5_knife_shelf", "聖堂のわきに、書き写しの道具棚がある。", "道具棚には、新しい錠がかけられている。", [
+      commands: clue("chapter5_knife_shelf", "聖堂のわきに、書き写しの道具棚がある。", "道具棚には、新しい錠がかけられている。", "道具棚の削り刀の場所は、まだ空いたままだ。", [
         narrate("削り刀と軽石の場所だけが空いている。紙や筆は、そのまま残っていた。"),
         say("レト", "字を書く道具より、字を消す道具を持っていったのか。"),
       ]),
@@ -44,7 +44,7 @@ export function knifeNpcs(): Npc[] {
       color: "#9aa0a8",
       objectKind: "trace",
       look: "object",
-      commands: clue("chapter5_knife_wash", "町の南東の石の上に、白い粉が落ちている。", "石の上の粉は、霧に流されている。", [
+      commands: clue("chapter5_knife_wash", "町の南東の石の上に、白い粉が落ちている。", "石の上の粉は、霧に流されている。", "軽石の粉が、石の上に少し残っている。", [
         narrate("軽石の粉にまじって、薄い紙の削りくずがある。くずには、古い字の端が残っていた。"),
         say("ユーリ", "古い紙の表を、削っています。ここで刃のぐあいを試したみたいです。"),
       ]),
@@ -56,7 +56,7 @@ export function knifeNpcs(): Npc[] {
       color: "#c9b98a",
       objectKind: "tablet",
       look: "object",
-      commands: clue("chapter5_knife_note", "道具の持ち出し札が、壁にかかっている。", "持ち出し札には「返すまで記録の間は閉める」と足されている。", [
+      commands: clue("chapter5_knife_note", "道具の持ち出し札が、壁にかかっている。", "持ち出し札には「返すまで記録の間は閉める」と足されている。", "持ち出し札には、署名のない書きつけが残っている。", [
         narrate("いちばん下に、署名のない書きつけがある。「修復に使う。今夜じゅうに、年の欄を直す」"),
         say("ミナ", "年の欄……。どの年のことでしょう。「直す」というのも、気になります。"),
       ]),

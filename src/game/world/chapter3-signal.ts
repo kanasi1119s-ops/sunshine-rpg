@@ -22,8 +22,8 @@ export const SIGNAL_START_COMMANDS: EventCommand[] = [
 ];
 
 export function signalNpcs(): Npc[] {
-  const clue = (flag: string, idle: string, after: string, found: EventCommand[]): EventCommand[] =>
-    investigateCommands({ ...STAGE, flag, idle, after, found });
+  const clue = (flag: string, idle: string, after: string, settledText: string, found: EventCommand[]): EventCommand[] =>
+    investigateCommands({ ...STAGE, flag, idle, after, found, settled: { flag: "chapter3_signal_solved", text: settledText } });
   return [
     {
       id: "tetsukusari-signal-bell",
@@ -32,7 +32,7 @@ export function signalNpcs(): Npc[] {
       color: "#b0903a",
       objectKind: "post",
       look: "object",
-      commands: clue("chapter3_signal_bell", "坑口の合図鐘だ。", "合図の鐘は、新しい綱でつながれている。", [
+      commands: clue("chapter3_signal_bell", "坑口の合図鐘だ。", "合図の鐘は、新しい綱でつながれている。", "坑口の合図鐘は、こわれていない。", [
         narrate("鐘をたたくと、よい音がする。割れてもいないし、舌も落ちていない。けれど引き綱は、手ごたえがなく軽い。"),
         say("ユーリ", "鐘はこわれていません。おかしいのは、綱の先のようです。"),
       ]),
@@ -44,7 +44,7 @@ export function signalNpcs(): Npc[] {
       color: "#a08860",
       objectKind: "rope",
       look: "object",
-      commands: clue("chapter3_signal_rope", "岩のわきに、綱の切れ端が落ちている。", "古い綱は、もう片づけられている。", [
+      commands: clue("chapter3_signal_rope", "岩のわきに、綱の切れ端が落ちている。", "古い綱は、もう片づけられている。", "切られた綱の切れ端が、岩のわきに残っている。", [
         narrate("切り口は、まっすぐでそろっている。すり切れた綱のように、ほつれてはいない。"),
         say("レト", "刃物で一度に切ってるな。しかも、外から手の届く場所でだ。"),
       ]),
@@ -56,7 +56,7 @@ export function signalNpcs(): Npc[] {
       color: "#c9b98a",
       objectKind: "tablet",
       look: "object",
-      commands: clue("chapter3_signal_rule", "詰め所の前に、合図の決まり札がかかっている。", "決まり札の下に「綱は毎朝たしかめること」と書き足されている。", [
+      commands: clue("chapter3_signal_rule", "詰め所の前に、合図の決まり札がかかっている。", "決まり札の下に「綱は毎朝たしかめること」と書き足されている。", "「鐘三つは、中に人がいる合図」と書かれた札だ。", [
         narrate("「鐘三つは、中に人がいる合図。聞いた者は、仕事をおいて迎えに行くこと」"),
         say("ミナ", "この鐘が鳴れば、町じゅうが坑の中に目を向けます。それが困る人がいたのでしょうか。"),
       ]),

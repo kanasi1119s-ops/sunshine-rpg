@@ -76,6 +76,7 @@ export const CHAPTER3_NPCS: Record<string, Npc[]> = {
         speaker: "荷車引き",
         idle: "坑道が閉まっちまって、運ぶ物がねえや。",
         after: "また昼間の荷が運べるようになったよ。やっぱり仕事はお天道さまの下だな。",
+        settled: { flag: "chapter3_shaft_narrowed", text: "荷のことなら、話したとおりだ。坑道、気をつけてな。" },
         found: [
           { type: "message", text: "運ぶ物がねえって言ったが……夜はちがうんだ。覆いをかけた荷車が、坑道へ上っていく。", speaker: "荷車引き" },
           { type: "message", text: "下りてくるんじゃねえ。何かを、中へ運びこんでるのさ。", speaker: "荷車引き" },
@@ -438,6 +439,7 @@ function clerkCommands(): EventCommand[] {
     speaker: "事務員",
     idle: "組合の方々は誤解しています。坑道は、ただの安全点検で閉じているだけですよ。",
     after: "坑道の件、上から「立ち入り禁止を解く」と連絡がありました。……私は何も知らないんです、本当に。",
+    settled: { flag: "chapter3_shaft_narrowed", text: "……お話しすることは、もうありません。" },
     found: [
       { type: "message", text: "坑道は、ただの安全点検で閉じているだけですよ。……そう言うように言われています。", speaker: "事務員" },
       { type: "message", text: "点検の指示書は本社からで、私も中身は見せてもらえないんです。", speaker: "事務員" },
@@ -466,6 +468,7 @@ function minerAskCommands(): EventCommand[] {
     speaker: "坑夫",
     idle: "会社も組合も、言い分ばかりで話にならねえ。おれたちは灯り石を掘りたいだけなんだがな。",
     after: "坑道の唸り声が止んだな。あんたたちのおかげか。ありがとよ。",
+    settled: { flag: "chapter3_shaft_narrowed", text: "おれの知ってることは話したぜ。中の連中を頼む。" },
     found: [
       { type: "message", text: "閉まる少し前から、掘り出す灯り石が妙な熱を持ちはじめた。", speaker: "坑夫" },
       { type: "message", text: "奥のほうで、誰かが石に何かしてるんじゃねえかって、仲間と話してたんだ。", speaker: "坑夫" },

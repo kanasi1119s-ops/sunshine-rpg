@@ -305,6 +305,7 @@ function bellRingerCommands(): EventCommand[] {
     speaker: "鐘つき",
     idle: "霧の日は、鐘を多めにつくんだ。道に迷う人が出ないようにな。",
     after: "町の人の顔が明るくなった。鐘の音まで、軽く聞こえるよ。",
+    settled: { flag: "chapter5_history_narrowed", text: "鐘のことは、話したとおりだ。足もとに気をつけてな。" },
     found: [
       { type: "message", text: "夜の鐘をつきに出ると、記録の間に灯りがともっていることがある。", speaker: "鐘つき" },
       { type: "message", text: "朝になると誰もいない。あそこには、下の階へ続く階段があったはずだがね。", speaker: "鐘つき" },
@@ -335,6 +336,7 @@ function pilgrimCommands(): EventCommand[] {
         speaker: "巡礼者",
         idle: "予言の碑に「霧が町を呑む」と出たそうです。私はもう、帰ろうかと……。",
         after: "あの一節は、作り物だったのですね。胸のつかえが取れました。",
+        settled: { flag: "chapter5_history_narrowed", text: "碑の話は、お聞かせしたとおりです。もう少し、町で様子を見ます。" },
         found: [
           { type: "message", text: "古い巡礼歌には、そんな恐ろしい一節はありません。私は子どものころから歌っています。", speaker: "巡礼者" },
           { type: "message", text: "歌にあるのは「静まりの年、鐘は黙し、人は名を呼ぶ」という一節だけです。", speaker: "巡礼者" },
@@ -358,6 +360,7 @@ function scribeCommands(): EventCommand[] {
         speaker: "書記",
         idle: "私は聖堂の書記です。記録の間の書き写しも、私の役目でして。",
         after: "抜き取られた記録を、もう一度そろえ直しています。時間はかかりますが。",
+        settled: { flag: "chapter5_history_narrowed", text: "私からお話しできることは、先ほどのとおりです。" },
         found: [
           { type: "message", text: "ここ数年、古い巻物の一部が「修復」の名目で、灯芯都から来た方に預けられているのです。", speaker: "書記" },
           { type: "message", text: "灯芯都から……？", speaker: "レト" },

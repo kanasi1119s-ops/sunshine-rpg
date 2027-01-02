@@ -56,6 +56,7 @@ export function footprintNpcs(): Npc[] {
         flag: "chapter6_steps_north",
         idle: "雪の上に、柵のほうへ向かう足あとがある。",
         after: "北へ向かう足あとは、もう雪にうまっている。",
+        settled: { flag: "chapter6_steps_solved", text: "北の柵へ向かう足あとが、うっすら残っている。" },
         found: [
           narrate("小さめの靴の跡が、同じ歩幅でまっすぐ柵まで続いている。帰りの跡は、どこにもない。"),
           say("ガイド", "走っても、ふらついてもいない。迷った人の歩き方じゃないわ。"),
@@ -73,6 +74,7 @@ export function footprintNpcs(): Npc[] {
         flag: "chapter6_steps_swept",
         idle: "西の街道ぎわの雪が、妙に平らになっている。",
         after: "西の街道の雪は、荷ぞりの跡でもう分からない。",
+        settled: { flag: "chapter6_steps_solved", text: "雪をならした跡が、うっすら残っている。" },
         found: [
           narrate("松の枝で雪をならした跡が、西の街道から町の中まで続いている。端に、消し残した小さな靴の跡が一つあった。"),
           say("ミナ", "柵のところの足あとと、同じ大きさです。帰り道だけ、消してあります。"),

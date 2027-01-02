@@ -22,8 +22,8 @@ export const GUIDE_LAMP_START_COMMANDS: EventCommand[] = [
 ];
 
 export function guideLampNpcs(): Npc[] {
-  const clue = (flag: string, idle: string, after: string, found: EventCommand[]): EventCommand[] =>
-    investigateCommands({ ...STAGE, flag, idle, after, found });
+  const clue = (flag: string, idle: string, after: string, settledText: string, found: EventCommand[]): EventCommand[] =>
+    investigateCommands({ ...STAGE, flag, idle, after, found, settled: { flag: "chapter6_guide_solved", text: settledText } });
   return [
     {
       id: "shimohara-guide-lamp",
@@ -32,7 +32,7 @@ export function guideLampNpcs(): Npc[] {
       color: "#c0b070",
       objectKind: "post",
       look: "object",
-      commands: clue("chapter6_guide_post", "戦跡への道しるべの灯だ。", "道しるべの灯に、予備の石が入っている。", [
+      commands: clue("chapter6_guide_post", "戦跡への道しるべの灯だ。", "道しるべの灯に、予備の石が入っている。", "道しるべの灯の留め金は、外されたままだ。", [
         narrate("灯の覆いはこわれていない。留め金がきれいに外され、中の灯り石だけがなくなっていた。"),
         say("オルカ", "石の扱いを知っている手だな。力まかせではない。"),
       ]),
@@ -44,7 +44,7 @@ export function guideLampNpcs(): Npc[] {
       color: "#a8b4c4",
       objectKind: "trace",
       look: "object",
-      commands: clue("chapter6_guide_tracks", "雪に、何かを引きずった跡がある。", "引きずった跡は、雪にうまっている。", [
+      commands: clue("chapter6_guide_tracks", "雪に、何かを引きずった跡がある。", "引きずった跡は、雪にうまっている。", "北の柵へ向かう、引きずった跡が残っている。", [
         narrate("大きな靴の跡と、長い外套の裾が雪をなでた跡が、北の柵へ向かっている。"),
         say("レト", "さっきの小さな足あとじゃない。別の誰かだ。重い袋を持って、北へ行ってる。"),
       ]),
@@ -56,7 +56,7 @@ export function guideLampNpcs(): Npc[] {
       color: "#c9b98a",
       objectKind: "tablet",
       look: "object",
-      commands: clue("chapter6_guide_stock", "番所のわきに、灯り石の数を記した札がある。", "札の数は、書き直されている。", [
+      commands: clue("chapter6_guide_stock", "番所のわきに、灯り石の数を記した札がある。", "札の数は、書き直されている。", "灯り石の数の札は、調べたとおりだ。", [
         narrate("予備の石は一つも減っていない。抜かれたのは、町の外の灯の石ばかりだ。"),
         say("ミナ", "明かりが欲しいなら、箱の予備を持っていくほうが楽です。人目につかない石を集めたのですね。"),
       ]),
