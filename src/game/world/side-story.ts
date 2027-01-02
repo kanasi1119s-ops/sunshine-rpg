@@ -65,6 +65,11 @@ export function say(speaker: string | undefined, text: string): EventCommand {
 
 const flag = (key: string, name: string): string => `side_${key}_${name}`;
 
+/** 印が立っていれば later、まだなら before を流す（話が先へ進んだあとに、古い話が残らないように）。 */
+export function onceFlag(name: string, later: EventCommand[], before: EventCommand[]): EventCommand[] {
+  return [{ type: "if", flag: name, equals: true, then: later, else: before }];
+}
+
 /** すべてのフラグが立っているときだけ then を実行し、そうでなければ otherwise を実行する。 */
 function whenAll(flags: string[], then: EventCommand[], otherwise: EventCommand[]): EventCommand[] {
   if (flags.length === 0) {

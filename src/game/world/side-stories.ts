@@ -1,4 +1,4 @@
-import { buildSideStoryNpcs, say, type SideStory } from "./side-story";
+import { onceFlag, buildSideStoryNpcs, say, type SideStory } from "./side-story";
 import { SIDE_STORIES_LATE } from "./side-stories-late";
 import type { Npc } from "../npc";
 
@@ -162,7 +162,7 @@ export const SIDE_STORIES: SideStory[] = [
       say("洗濯おばさん", "ミナちゃんの顔が、少し明るくなったねえ。あの子の続きは、また遠くで見つかるかもしれないよ。"),
     ],
     reward: "ミナとの絆が深まった。",
-    after: [say("洗濯おばさん", "きっと、どこかで元気にしてるよ。信じて待つのも、大事なことさ。")],
+    after: onceFlag("side_s010_step1", [say("洗濯おばさん", "聞いたよ、あの子が見つかったんだってね！ ミナちゃんの晴れた顔を見て、こっちまで泣けてきたよ。")], [say("洗濯おばさん", "きっと、どこかで元気にしてるよ。信じて待つのも、大事なことさ。")]),
   },
   {
     id: "S-005",
@@ -239,10 +239,19 @@ export const SIDE_STORIES: SideStory[] = [
       { mapId: "garasuko-town", tileX: 14, tileY: 8, color: "#a09080", appearance: "person", commands: [say("市場の女", "ガイドちゃん、いい子なんだけどねえ。あの従兄が来ると、いつも青い顔をしてたわ。")] },
     ],
     complete: [
-      say("船乗り", "な、疑わしい話ばかりだろ。……まあ、ガイドが何も知らないって保証は、俺にはできねえがな。"),
-      say("ユーリ", "うーん……。本人が話してくれるまで、待ったほうがよさそうだ。"),
+      ...onceFlag(
+        "chapter4_reported",
+        [
+          say("船乗り", "まあ、この噂はもう片がついたんだってな。従兄は、名前を使われてただけだと聞いたぜ。"),
+          say("ユーリ", "はい。噂だけで決めつけなくて、よかったです。"),
+        ],
+        [
+          say("船乗り", "な、疑わしい話ばかりだろ。……まあ、ガイドが何も知らないって保証は、俺にはできねえがな。"),
+          say("ユーリ", "うーん……。本人が話してくれるまで、待ったほうがよさそうだ。"),
+        ],
+      ),
     ],
-    after: [say("船乗り", "噂は噂だ。あんたたちの目で、確かめるのがいい。")],
+    after: onceFlag("chapter4_reported", [say("船乗り", "ガイドの従兄は、名前を使われただけだったんだってな。……噂を真に受けて、悪いことをしたよ。")], [say("船乗り", "噂は噂だ。あんたたちの目で、確かめるのがいい。")]),
   },
   {
     id: "S-008",
