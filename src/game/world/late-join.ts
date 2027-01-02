@@ -1,4 +1,5 @@
 import type { EventCommand } from "../event/types";
+import { guideCousinHint, minaFriendHint, orcaAccidentHint } from "./companion-hints";
 
 /**
  * 誘いを断った（または返事をしないまま先へ進んだ）仲間が、あとから追いついて加わる（roadmap 7-20ao）。
@@ -26,6 +27,8 @@ interface LateJoin {
   /** 追いついてくる、最初の町。 */
   fromTown: string;
   lines: { speaker: string; text: string }[];
+  /** 加わった直後に流す、本人の気がかりの話（町に立ったままにしないため。`companion-hints.ts`）。断ったあと町で聞いていれば流さない。 */
+  after?: { heardFlag: string; commands: EventCommand[] };
   /** 本人の打ち明け話を聞かないまま来たときに、先に流す話（`heardFlag` が立っていれば流さない）。 */
   unheard?: {
     heardFlag: string;
@@ -41,6 +44,7 @@ export const LATE_JOINS: LateJoin[] = [
     joinedFlag: "chapter1_mina_joined",
     defeatedFlag: "chapter1_yugami_defeated",
     fromTown: "garasuko-town",
+    after: { heardFlag: "chapter1_mina_friend_hint_seen", commands: minaFriendHint(null, "……いえ、なんでもないです！　それより、先を急ぎましょう。") },
     lines: [
       { speaker: "ミナ", text: "待ってください……！　やっぱり、村で待っているだけはできませんでした。" },
       { speaker: "ミナ", text: "村長さんにも、ちゃんとお話ししてきました。ご一緒させてください。" },
@@ -52,6 +56,7 @@ export const LATE_JOINS: LateJoin[] = [
     joinedFlag: "chapter2_guide_joined",
     defeatedFlag: "chapter2_yugami_defeated",
     fromTown: "tetsukusari-town",
+    after: { heardFlag: "chapter2_guide_cousin_hint_seen", commands: guideCousinHint("なあ、硝子湖にいた怪しい男、名前くらいは知ってるんだろ？") },
     lines: [
       { speaker: "ガイド", text: "やっと見つけた。商会の仕事は、片づけてきたよ。" },
       { speaker: "ガイド", text: "同じ件を追うなら、一緒のほうが早いでしょ。今日からよろしく。" },
@@ -63,6 +68,7 @@ export const LATE_JOINS: LateJoin[] = [
     joinedFlag: "chapter3_orca_joined",
     defeatedFlag: "chapter3_yugami_defeated",
     fromTown: "sanone-town",
+    after: { heardFlag: "chapter3_orca_hint_seen", commands: orcaAccidentHint("鉱山を出るとき、坑道の入口をずっと見ていましたね。") },
     lines: [
       { speaker: "オルカ", text: "……追いついた。町のことは、組合の仲間に任せてきた。" },
       { speaker: "オルカ", text: "この件は、最後まで見届ける。私も行く。" },
@@ -116,6 +122,7 @@ export function lateJoinCommands(mapId: string, flags: Record<string, boolean | 
     ...(j.unheard ? [{ type: "setFlag", flag: j.unheard.heardFlag, value: true } as EventCommand] : []),
     { type: "message", text: `${j.name}が仲間に加わった！` },
     { type: "setFlag", flag: j.joinedFlag, value: true },
+    ...(j.after && !flags[j.after.heardFlag] ? j.after.commands : []),
     // 断っていた印は消す（仲間なら、ミナの幼なじみ捜しは本筋になる）
     ...(j.joinedFlag === "chapter1_mina_joined" ? [{ type: "setFlag", flag: "chapter1_mina_declined", value: false } as EventCommand] : []),
   ]);

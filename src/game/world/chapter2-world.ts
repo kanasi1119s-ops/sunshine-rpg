@@ -1,3 +1,4 @@
+import { guideCousinHint } from "./companion-hints";
 import {
   createGarasukoTownData,
   GARASUKO_TOWN_LANDMARKS,
@@ -367,20 +368,7 @@ function guideCommands(): EventCommand[] {
                   speaker: "ガイド",
                 },
               ],
-              else: [
-                { type: "message", text: "……なあ、さっきの男、名前くらいは知ってるんだろ？", speaker: "レト" },
-                {
-                  type: "message",
-                  text: "え？ いや、あんな怪しい奴、知り合うわけないでしょ。……知らないよ、本当に。",
-                  speaker: "ガイド",
-                },
-                {
-                  type: "message",
-                  text: "（少し早口だった。……気のせい、でしょうか）",
-                  speaker: "ミナ",
-                },
-                { type: "setFlag", flag: "chapter2_guide_cousin_hint_seen", value: true },
-              ],
+              else: guideCousinHint("……なあ、さっきの男、名前くらいは知ってるんだろ？"),
             },
           ],
           else: [
@@ -415,6 +403,7 @@ function guideCommands(): EventCommand[] {
                           speaker: "ガイド",
                         },
                         { type: "setFlag", flag: "chapter2_guide_joined", value: true },
+                        ...guideCousinHint("……なあ、さっきの男、名前くらいは知ってるんだろ？"),
                       ],
                     },
                     {

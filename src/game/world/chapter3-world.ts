@@ -1,3 +1,4 @@
+import { orcaAccidentHint } from "./companion-hints";
 import { signalNpcs, signalReadyCommands, SIGNAL_START_COMMANDS } from "./chapter3-signal";
 import { createTetsukusariMineData, TETSUKUSARI_MINE_LANDMARKS } from "../map/chapter3/tetsukusari-mine";
 import { createTetsukusariTownData, TETSUKUSARI_TOWN_LANDMARKS } from "../map/chapter3/tetsukusari-town";
@@ -328,12 +329,7 @@ function orcaCommands(): EventCommand[] {
               flag: "chapter3_orca_hint_seen",
               equals: true,
               then: [{ type: "message", text: "……行くよ。立ち止まっている暇はない。", speaker: "オルカ" }],
-              else: [
-                { type: "message", text: "オルカさん、坑道の入口をずっと見てましたね。", speaker: "ミナ" },
-                { type: "message", text: "……昔、あそこで落盤があった。それだけだ。", speaker: "オルカ" },
-                { type: "message", text: "（それだけ、という顔ではなかった）", speaker: "レト" },
-                { type: "setFlag", flag: "chapter3_orca_hint_seen", value: true },
-              ],
+              else: orcaAccidentHint("オルカさん、坑道の入口をずっと見てましたね。"),
             },
           ],
           else: [
@@ -368,6 +364,7 @@ function orcaCommands(): EventCommand[] {
                       commands: [
                         { type: "message", text: "……私がやる。足は引っ張らない。", speaker: "オルカ" },
                         { type: "setFlag", flag: "chapter3_orca_joined", value: true },
+                        ...orcaAccidentHint("オルカさん、さっきから坑道の入口をずっと見てますね。"),
                       ],
                     },
                     {

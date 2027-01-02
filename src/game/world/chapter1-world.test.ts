@@ -4,6 +4,7 @@ import { collectBattleIds, collectReferencedFlags, collectSetFlags, collectWarpT
 import { createTileMap, exitProblems, isWalkable } from "../map/tile-map";
 import { createEventRunner } from "../event/event-runner";
 import type { Flags } from "../event/types";
+import { visibleNpcs } from "../npc";
 
 function elderNpc() {
   const elder = CHAPTER1_NPCS["mugikano-village"]?.find((npc) => npc.id === "mugikano-elder");
@@ -227,5 +228,15 @@ describe("第1章・水源へ行く前の聞き込み", () => {
     expect(down).toBeDefined();
     expect(CHAPTER1_MAPS["mugikano-pit"].exits!.find((e) => e.targetMapId === "mugikano-depths")).toBeDefined();
     expect(npc("mugikano-depths", "mugikano-yugami")).toBeDefined();
+  });
+});
+
+describe("第1章・ミナを誘った直後", () => {
+  it("気がかりの話をその場で聞くので、町には立ったままにならない", () => {
+    const flags: Flags = { chapter1_reported_to_elder: true };
+    const texts = runScripted(minaNpc().commands, flags, [0]);
+    expect(texts.join("")).toContain("表情を曇らせた");
+    expect(flags.chapter1_mina_friend_hint_seen).toBe(true);
+    expect(visibleNpcs([minaNpc()], flags)).toHaveLength(0);
   });
 });

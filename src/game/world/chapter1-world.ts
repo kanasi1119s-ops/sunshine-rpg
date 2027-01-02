@@ -1,3 +1,4 @@
+import { minaFriendHint } from "./companion-hints";
 import {
   createMugikanoVillageData,
   MUGIKANO_VILLAGE_LANDMARKS,
@@ -481,23 +482,7 @@ function minaCommands(): EventCommand[] {
               speaker: "ミナ",
             },
           ],
-          else: [
-            { type: "message", text: "水源が元に戻って、本当によかったです。", speaker: "ミナ" },
-            { type: "message", text: "……あの、歪みって、人を襲うことも、あるんですよね。", speaker: "ミナ" },
-            { type: "message", text: "え、ええ。今回は、幸い誰も襲われていませんでしたが……", speaker: "ユーリ" },
-            { type: "message", text: "そう、ですよね。……すみません、変なことを聞いて。", speaker: "ミナ" },
-            {
-              type: "message",
-              text: "（ミナは、一瞬だけ表情を曇らせた。……何か、思うところがあるのかもしれない）",
-            },
-            { type: "message", text: "……おい、今の顔。何か知ってるのか？", speaker: "レト" },
-            {
-              type: "message",
-              text: "……いえ、なんでもないです！　それより、次はどこに向かうんですか？",
-              speaker: "ミナ",
-            },
-            { type: "setFlag", flag: "chapter1_mina_friend_hint_seen", value: true },
-          ],
+          else: minaFriendHint("水源が元に戻って、本当によかったです。", "……いえ、なんでもないです！　それより、次はどこに向かうんですか？"),
         },
       ],
       else: [
@@ -535,6 +520,7 @@ function minaCommands(): EventCommand[] {
                         { type: "setFlag", flag: "chapter1_mina_joined", value: true },
                         // 一度断ってから誘った場合も、仲間なら幼なじみ捜しを本筋にする。
                         { type: "setFlag", flag: "chapter1_mina_declined", value: false },
+                        ...minaFriendHint("水源が元に戻って、本当によかったです。", "……いえ、なんでもないです！　少し、気になっただけで。"),
                         { type: "message", text: "……それと、村を出る前に、ひとつだけいいですか。捜したい子がいるんです。", speaker: "ミナ" },
                         { type: "message", text: "洗濯おばさんが、最後に見かけた場所を知っているはずです。", speaker: "ミナ" },
                       ],
