@@ -5,11 +5,12 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
-2027-01-02 21:20 / claude/awesome-dirac-200l8d（実行350: 調べ直しの会話と、クリア後の台詞の画面確認。7-20bp・7-20bq）
 
-## 次回やること（2027-01-02 実行349の時点。下の古い項目より優先）
-1. roadmap 7-20bp: 章の町や道の「調べる物」を事件のあとに調べ直すと、調査中の会話がもう一度流れる（例: 麦香野の `mugikano-sluice-crate`、硝子湖の `garasuko-swap-ferry`）。短い一言に変えるか確かめる。
-2. roadmap 7-20bq: クリア後に変わる町の人の台詞を、画面の写真で確かめる。
+## 次回やること（2027-01-02 実行350の時点。下の古い項目より優先）
+1. roadmap 7-20br: 初めて会う仲間の加わり方が、クリア後の町でも不自然でないか確かめる（断った仲間が追いつく場面は `late-join.ts`）。
+2. roadmap 7-20bs: 虚灯宮の眠りの間など、クリア後に「空」になった場所を調べたときの絵（寝台・人の姿）が台詞と合うか、画面の写真で確かめる。
+- 手がかりを調べる場所を足すときは、`investigateCommands` の `settled`（まとめ終えた印と一言）も指定し、`recheck.test.ts` に足す。
+- 画面の写真で台詞を確かめるときは、会話を開いてから3秒ほど待つ（1文字ずつ出るため）。仲間の印（`chapter3_orca_joined` など）も立てないと、追いつきの場面が先に流れる。
 - 章の町の人の台詞を足すときは、`onceFlag("chapter9_cleared", 後, 前)`（`side-story.ts`）で分ける。各章の `chapterN-world.test.ts` の `EXTERNALLY_SET_FLAGS` に、ほかの章の印を足す。確認は `side-story-afterwards.test.ts`。
 - 村の人の進み具合の台詞は `villages-world.ts` の `later`（早い順に並べる）。寄り道の出し分けは `side-story.ts` の `onceFlag`。確認は `villages-world.test.ts`・`side-story-afterwards.test.ts`。
 - roadmap 7-20bi（クリア後の仲間の姿）は人間の返事待ち。
