@@ -5,11 +5,12 @@
 
 ## 作業中
 <!-- /rpg-cycle が作業を始めるときに「開始日時（日本時間） / 作業ブランチ名」を書き、終えるときに空に戻す。 -->
-2027-01-02 13:20 / claude/awesome-dirac-44o3t7（実行348: 村人の台詞と寄り道のあとの台詞の見直し）
 
-## 次回やること（2027-01-02 実行347の時点。下の古い項目より優先）
-1. roadmap 7-20bl: 小さな村の人が、船を手に入れたあと・環灯台がともったあとも「船がない」「光がない」と話すのを直す（`village-namioto`・`village-tomoshimori`。ほかの村の人も同じ目で見直す）。
-2. 全体の見直し: 寄り道を終えたあとの依頼人や調べる場所に、終える前の話が残っていないかを確かめる。
+## 次回やること（2027-01-02 実行348の時点。下の古い項目より優先）
+1. roadmap 7-20bn: 本編の章の町の人・脇役（依頼人以外の固定の人物）に、章の報告後やクリア後も事件の最中の話をする人が残っていないかを確かめる（`chapter0〜8-world.ts` を章ごとに読む）。
+2. roadmap 7-20bo: 寄り道を受ける前の説明（offer）と案内（hint）が、クリア後に受けても不自然でないかを確かめる（例: S-007「ガイドの従兄の噂」、S-024「下働きの証言」）。
+- 村の人の進み具合の台詞は `villages-world.ts` の `later`（早い順に並べる）。寄り道の出し分けは `side-story.ts` の `onceFlag`。確認は `villages-world.test.ts`・`side-story-afterwards.test.ts`。
+- roadmap 7-20bi（クリア後の仲間の姿）は人間の返事待ち。
 - 仲間の気がかりの話は `src/game/world/companion-hints.ts`。町で誘った直後と、追いついて加わった直後（`late-join.ts` の `after`）で流す。
 - 本格テストは実行346で実施。次は実行358まで。
 - 仲間の町の姿は `hiddenAfterFlag`・`hiddenAfterAllFlags`（`npc.ts`）。確認は `npc-presence.test.ts`。
