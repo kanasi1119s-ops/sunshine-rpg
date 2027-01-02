@@ -56,10 +56,7 @@ export const CHAPTER8_NPCS: Record<string, Npc[]> = {
       tileX: TOUSHIN_TOWN_LANDMARKS.innkeeper.tileX,
       tileY: TOUSHIN_TOWN_LANDMARKS.innkeeper.tileY,
       color: "#9a7a5a",
-      commands: [
-        { type: "message", text: "灯芯都へようこそ。今日は合議会の審問があるとかで、街じゅうその話で持ちきりですよ。", speaker: "宿屋の主人" },
-        { type: "message", text: "エドレア様は公正なお方だ。何があっても、きっと正しく裁いてくださる。……そう信じたいですがね。", speaker: "宿屋の主人" },
-      ],
+      commands: toushinInnkeeperCommands(),
     },
     ...witnessNpcs(),
   ],
@@ -126,7 +123,10 @@ export const CHAPTER8_NPCS: Record<string, Npc[]> = {
           type: "if",
           flag: "chapter8_reported",
           equals: true,
-          then: [{ type: "message", text: "議事録には、代表の席が空いたと記されました。……長い一日でした。", speaker: "書記" }],
+          then: afterClear(
+            [{ type: "message", text: "「静まりの年」の記録を、書き直しています。消された名前を、ひとつずつ戻しているところです。", speaker: "書記" }],
+            [{ type: "message", text: "議事録には、代表の席が空いたと記されました。……長い一日でした。", speaker: "書記" }],
+          ),
           else: [{ type: "message", text: "議事録は、すべて書き留めています。どうぞ、思うところを堂々とお話しください。", speaker: "書記" }],
         },
       ],
@@ -332,7 +332,10 @@ function guardCommands(): EventCommand[] {
       type: "if",
       flag: "chapter8_reported",
       equals: true,
-      then: [{ type: "message", text: "代表が行方をくらました。街は落ち着かないが、あなた方のおかげで、真実は明るみに出た。", speaker: "衛兵" }],
+      then: afterClear(
+        [{ type: "message", text: "街もようやく落ち着いた。合議会堂の番も、前より胸を張って立てるよ。", speaker: "衛兵" }],
+        [{ type: "message", text: "代表が行方をくらました。街は落ち着かないが、あなた方のおかげで、真実は明るみに出た。", speaker: "衛兵" }],
+      ),
       else: [{ type: "message", text: "ここは合議会堂の前だ。審問を受ける方は、議事官に声をかけてから中へどうぞ。", speaker: "衛兵" }],
     },
   ];
@@ -386,9 +389,10 @@ function clerkCommands(): EventCommand[] {
       type: "if",
       flag: "chapter8_reported",
       equals: true,
-      then: [
-        { type: "message", text: "議長から話は聞きました。虚灯宮……伝承の最果てへ行かれるのですね。どうか、ご無事で。", speaker: "議事官" },
-      ],
+      then: afterClear(
+        [{ type: "message", text: "おかえりなさい。虚灯宮の報告書は、わたしがまとめています。……長い調べものになりそうです。", speaker: "議事官" }],
+        [{ type: "message", text: "議長から話は聞きました。虚灯宮……伝承の最果てへ行かれるのですね。どうか、ご無事で。", speaker: "議事官" }],
+      ),
       else: [
         {
           type: "if",
@@ -474,29 +478,60 @@ function quizQuestion(
   return { type: "choice", text, options: [rest[0], first, ...rest.slice(1)] };
 }
 
+/** 本編クリア後は `cleared` の話に変える（事件が終わる前の話を残さない。roadmap 7-20bk）。 */
+function afterClear(cleared: EventCommand[], before: EventCommand[]): EventCommand[] {
+  return [{ type: "if", flag: "chapter9_cleared", equals: true, then: cleared, else: before }];
+}
+
+function chairVoyage(greeting: string): EventCommand[] {
+  return [
+    { type: "message", text: greeting, speaker: "議長セイラン" },
+    {
+      type: "choice",
+      text: "虚灯宮へ向かいますか？",
+      options: [
+        {
+          label: "向かう",
+          commands: [
+            { type: "message", text: "船の用意はできている。……どうか、ご無事で。", speaker: "議長セイラン" },
+            { type: "warp", mapId: "kyotoukyu-court", tileX: 12, tileY: 13 },
+          ],
+        },
+        { label: "まだ準備する", commands: [] },
+      ],
+    },
+  ];
+}
+
+function toushinInnkeeperCommands(): EventCommand[] {
+  const line = (text: string): EventCommand => ({ type: "message", text, speaker: "宿屋の主人" });
+  return afterClear(
+    [line("灯芯都へようこそ。合議会も新しい形で動きだしたそうで、街に、いつもの声が戻ってきましたよ。")],
+    [
+      {
+        type: "if",
+        flag: "chapter8_reported",
+        equals: true,
+        then: [line("あのエドレア様が……。お客さんに出すお茶をいれる手も、つい止まってしまいますよ。")],
+        else: [
+          line("灯芯都へようこそ。今日は合議会の審問があるとかで、街じゅうその話で持ちきりですよ。"),
+          line("エドレア様は公正なお方だ。何があっても、きっと正しく裁いてくださる。……そう信じたいですがね。"),
+        ],
+      },
+    ],
+  );
+}
+
 function chairCommands(): EventCommand[] {
   return [
     {
       type: "if",
       flag: "chapter8_reported",
       equals: true,
-      then: [
-        { type: "message", text: "エドレアは虚灯宮へ去った。合議会は、あなた方の旅を全力で支えよう。", speaker: "議長セイラン" },
-        {
-          type: "choice",
-          text: "虚灯宮へ向かいますか？",
-          options: [
-            {
-              label: "向かう",
-              commands: [
-                { type: "message", text: "船の用意はできている。……どうか、ご無事で。", speaker: "議長セイラン" },
-                { type: "warp", mapId: "kyotoukyu-court", tileX: 12, tileY: 13 },
-              ],
-            },
-            { label: "まだ準備する", commands: [] },
-          ],
-        },
-      ],
+      then: afterClear(
+        chairVoyage("虚灯宮のことは、すべて聞いた。眠っていた二人も、都で休んでいる。宮へ行くなら、船はいつでも出そう。"),
+        chairVoyage("エドレアは虚灯宮へ去った。合議会は、あなた方の旅を全力で支えよう。"),
+      ),
       else: [
         {
           type: "if",

@@ -37,6 +37,7 @@ const KNOWN_BATTLE_IDS = new Set(["toushin-yugami"]);
 /** main.ts側（戦闘勝利）で立てられるフラグと、前の章で立つフラグ。 */
 const EXTERNALLY_SET_FLAGS = new Set([
   "chapter8_yugami_defeated", "chapter7_ledger_found", "chapter5_record_found",
+  "chapter9_cleared", // 終章で立つ（クリア後の台詞の出し分け）
 ]);
 
 function allNpcCommands() {
@@ -234,5 +235,20 @@ describe("第8章・大灯の間の像の謎", () => {
     expect(exitProblems(stairs, { chapter8_edrea_revealed: true })).toEqual([]);
     expect(visibleNpcs([edrea()], { chapter8_edrea_revealed: true })).toEqual([]);
     expect(visibleNpcs([underEdrea()], { chapter8_edrea_fled: true })).toEqual([]);
+  });
+});
+
+describe("本編クリア後の灯芯都の人", () => {
+  it.each([
+    ["toushin-town", "toushin-clerk"],
+    ["toushin-town", "toushin-guard"],
+    ["toushin-town", "toushin-innkeeper"],
+    ["toushin-hall", "toushin-chair"],
+    ["toushin-hall", "toushin-hall-clerk"],
+  ])("%s の %s は、事件が終わる前の話をしない", (mapId, id) => {
+    const flags: Flags = { chapter8_reported: true, chapter9_cleared: true };
+    const texts = runScripted(npcById(mapId, id).commands, flags, [1]).join("");
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts).not.toMatch(/審問がある|行方をくらました|代表の席が空いた|虚灯宮へ去った|最果てへ行かれる/);
   });
 });
